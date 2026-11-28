@@ -6,6 +6,7 @@ import { Portal } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, createStore, For, onSettled, Show, untrack } from "solid-js";
 import type { DayMarkerOptions } from "./chat-day-markers";
 import type { ChatVirtualizer } from "./createChatVirtualizer";
+import { badgeCountLabel, nextAtLatest, scrollEndpointsAvailable } from "./scroll-navigation";
 
 const JUMP_MS = 450;
 
@@ -131,6 +132,10 @@ export interface ChatScrollRailProps {
   scrollElement: () => HTMLElement | undefined;
   sections: () => readonly ChatScrollSection[];
   onJump: (section: number) => void;
+  enabled?: boolean;
+  newMessageCount?: () => number;
+  onJumpToLatest?: () => void;
+  onJumpToOldest?: () => void;
 }
 
 export function createChatScrollRail<Row extends ChatScrollRow>(options: {
@@ -142,6 +147,9 @@ export function createChatScrollRail<Row extends ChatScrollRow>(options: {
   virtualizer: Pick<ChatVirtualizer<Element>, "itemStart" | "scrollToIndex" | "getTotalSize">;
   onLoadOlder: () => void;
   onJump: () => void;
+  enabled?: boolean;
+  newMessageCount?: () => number;
+  onJumpToLatest?: () => void;
 }): { ref: (element: HTMLElement) => void; props: ChatScrollRailProps } {
   const { t, format } = useText();
   const [scrollElement, setScrollElement] = createSignal<HTMLElement>();
@@ -174,7 +182,21 @@ export function createChatScrollRail<Row extends ChatScrollRow>(options: {
     }
     options.virtualizer.scrollToIndex(section.row, { smooth: !prefersReducedMotion() });
   };
-  return { ref: setScrollElement, props: { scrollElement, sections, onJump } };
+  return {
+    ref: setScrollElement,
+    props: {
+      scrollElement,
+      sections,
+      onJump,
+      enabled: options.enabled === true,
+      ...(options.newMessageCount ? { newMessageCount: options.newMessageCount } : {}),
+      ...(options.onJumpToLatest ? { onJumpToLatest: options.onJumpToLatest } : {}),
+      onJumpToOldest: () => {
+        options.onJump();
+        options.onLoadOlder();
+      },
+    },
+  };
 }
 
 export function ChatScrollRail(props: ChatScrollRailProps) {
@@ -188,6 +210,8 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
   const [held, setHeld] = createSignal(false);
   const [near, setNear] = createSignal(false);
   const [card, setCard] = createSignal<CardPlace>();
+  const [scrollableHeight, setScrollableHeight] = createSignal(0);
+  const [atLatest, setAtLatest] = createSignal(true);
 
   let nav: HTMLElement | undefined;
   let track: HTMLElement | undefined;
@@ -213,6 +237,8 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
       setHeld(false);
       setNear(false);
       setCard(undefined);
+      setScrollableHeight(0);
+      setAtLatest(true);
       opened = undefined;
       drawn = undefined;
       jump = undefined;
@@ -228,6 +254,8 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
         const height = element.clientHeight;
         const content = element.scrollHeight;
         const lastScroll = Math.max(0, content - height);
+        setScrollableHeight(lastScroll);
+        setAtLatest((previous) => nextAtLatest(previous, Math.max(0, lastScroll - element.scrollTop)));
         const sections = untrack(props.sections);
         if (lastScroll === 0 || sections.length < MIN_SECTIONS) {
           geometry = undefined;
@@ -295,6 +323,8 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
       };
       const onScroll = () => {
         if (opened !== undefined && !held() && !nav?.contains(document.activeElement)) opened = undefined;
+        const remaining = Math.max(0, element.scrollHeight - element.scrollTop - element.clientHeight);
+        setAtLatest((previous) => nextAtLatest(previous, remaining));
         schedule(false);
       };
       const onPointerMove = (event: PointerEvent) => {
@@ -411,106 +441,150 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
     const distance = Math.abs(index - open);
     return open >= 0 && (distance === 1 || distance === 2) ? String(distance) : undefined;
   };
+  const replyCount = () => props.newMessageCount?.() ?? 0;
+  const endpointsShown = () => scrollEndpointsAvailable(props.enabled === true, scrollableHeight());
+  const badgeShown = () => props.enabled === true && replyCount() > 0 && !atLatest();
+  const latestLabel = () => {
+    const count = replyCount();
+    return count > 0 ? t("chat.newMessages.jump", { count }) : t("chat.scrollRail.goLatest");
+  };
 
   return (
-    <Show when={rail.shown}>
-      <div
-        class="chat-scroll-rail"
-        data-near={near() ? "" : undefined}
-        style={{
-          height: `${rail.height}px`,
-          "margin-bottom": `${-rail.height}px`,
-          "--chat-scroll-rail-inset": `${rail.inset}px`,
-        }}
-      >
-        <nav
-          ref={(element) => {
-            nav = element;
-          }}
-          class="chat-scroll-rail-nav"
-          aria-label={t("chat.scrollRail.label")}
-          onPointerEnter={() => setHeld(true)}
-          onPointerLeave={leaveRail}
-        >
-          <div
-            ref={(element) => {
-              track = element;
-            }}
-            class="chat-scroll-rail-track"
-            onScroll={followCard}
+    <>
+      <Show when={endpointsShown()}>
+        <div class="chat-scroll-endpoints">
+          <Button
+            variant="ghost"
+            type="button"
+            class="chat-scroll-endpoints-button"
+            aria-label={t("chat.scrollRail.goOldest")}
+            data-cuelume-tap="navigate"
+            onClick={() => props.onJumpToOldest?.()}
           >
-            <ol
-              ref={(element) => {
-                list = element;
-              }}
-              class="chat-scroll-rail-list"
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 20V6m-6 6 6-6 6 6" />
+            </svg>
+          </Button>
+          <div class="chat-scroll-endpoints-latest">
+            <Button
+              variant="ghost"
+              type="button"
+              class="chat-scroll-endpoints-button"
+              aria-label={latestLabel()}
+              data-cuelume-tap="navigate"
+              onClick={() => props.onJumpToLatest?.()}
             >
-              <For each={props.sections()} keyed={false}>
-                {(section, index) => (
-                  <li
-                    class="chat-scroll-rail-item"
-                    data-state={state(index)}
-                    data-open={card()?.key === section().key ? "" : undefined}
-                    data-open-distance={openDistance(index)}
-                  >
-                    <Button
-                      variant="link"
-                      type="button"
-                      class="chat-scroll-rail-link"
-                      aria-label={section().label}
-                      aria-current={index === rail.active ? "location" : undefined}
-                      onPointerEnter={() => placeCard(section().key)}
-                      onFocus={() => placeCard(section().key)}
-                      onBlur={() => closeCard(section().key)}
-                      onClick={() => {
-                        opened = section().key;
-                        jump =
-                          drawn === undefined || prefersReducedMotion()
-                            ? undefined
-                            : { from: drawn, startedAt: performance.now() };
-                        schedule(false);
-                        props.onJump(index);
-                      }}
-                    >
-                      <span class="chat-scroll-rail-tick" aria-hidden="true" />
-                    </Button>
-                  </li>
-                )}
-              </For>
-            </ol>
-          </div>
-        </nav>
-        <Portal>
-          <div
-            class="chat-scroll-rail-card"
-            aria-hidden="true"
-            data-open={card() ? "" : undefined}
-            style={{
-              "--chat-scroll-rail-card-top": `${shownCard()?.top ?? 0}px`,
-              "--chat-scroll-rail-card-left": `${shownCard()?.left ?? 0}px`,
-              "--chat-scroll-rail-card-right": `${shownCard()?.right ?? 0}px`,
-            }}
-          >
-            <Show when={shownCard()}>
-              {(open) => (
-                <>
-                  <span class="chat-scroll-rail-card-title" dir="auto">
-                    {open().label}
-                  </span>
-                  <Show when={open().reply}>
-                    {(reply) => (
-                      <span class="chat-scroll-rail-card-reply" dir="auto">
-                        {reply()}
-                      </span>
-                    )}
-                  </Show>
-                </>
-              )}
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M12 4v14m-6-6 6 6 6-6" />
+              </svg>
+            </Button>
+            <Show when={badgeShown()}>
+              <span class="chat-scroll-endpoints-badge" aria-hidden="true">
+                {badgeCountLabel(replyCount())}
+              </span>
             </Show>
           </div>
-        </Portal>
-      </div>
-    </Show>
+        </div>
+      </Show>
+      <Show when={rail.shown}>
+        <div
+          class="chat-scroll-rail"
+          data-near={near() ? "" : undefined}
+          style={{
+            height: `${rail.height}px`,
+            "margin-bottom": `${-rail.height}px`,
+            "--chat-scroll-rail-inset": `${rail.inset}px`,
+          }}
+        >
+          <nav
+            ref={(element) => {
+              nav = element;
+            }}
+            class="chat-scroll-rail-nav"
+            aria-label={t("chat.scrollRail.label")}
+            onPointerEnter={() => setHeld(true)}
+            onPointerLeave={leaveRail}
+          >
+            <div
+              ref={(element) => {
+                track = element;
+              }}
+              class="chat-scroll-rail-track"
+              onScroll={followCard}
+            >
+              <ol
+                ref={(element) => {
+                  list = element;
+                }}
+                class="chat-scroll-rail-list"
+              >
+                <For each={props.sections()} keyed={false}>
+                  {(section, index) => (
+                    <li
+                      class="chat-scroll-rail-item"
+                      data-state={state(index)}
+                      data-open={card()?.key === section().key ? "" : undefined}
+                      data-open-distance={openDistance(index)}
+                    >
+                      <Button
+                        variant="link"
+                        type="button"
+                        class="chat-scroll-rail-link"
+                        aria-label={section().label}
+                        aria-current={index === rail.active ? "location" : undefined}
+                        onPointerEnter={() => placeCard(section().key)}
+                        onFocus={() => placeCard(section().key)}
+                        onBlur={() => closeCard(section().key)}
+                        onClick={() => {
+                          opened = section().key;
+                          jump =
+                            drawn === undefined || prefersReducedMotion()
+                              ? undefined
+                              : { from: drawn, startedAt: performance.now() };
+                          schedule(false);
+                          props.onJump(index);
+                        }}
+                      >
+                        <span class="chat-scroll-rail-tick" aria-hidden="true" />
+                      </Button>
+                    </li>
+                  )}
+                </For>
+              </ol>
+            </div>
+          </nav>
+          <Portal>
+            <div
+              class="chat-scroll-rail-card"
+              aria-hidden="true"
+              data-open={card() ? "" : undefined}
+              style={{
+                "--chat-scroll-rail-card-top": `${shownCard()?.top ?? 0}px`,
+                "--chat-scroll-rail-card-left": `${shownCard()?.left ?? 0}px`,
+                "--chat-scroll-rail-card-right": `${shownCard()?.right ?? 0}px`,
+              }}
+            >
+              <Show when={shownCard()}>
+                {(open) => (
+                  <>
+                    <span class="chat-scroll-rail-card-title" dir="auto">
+                      {open().label}
+                    </span>
+                    <Show when={open().reply}>
+                      {(reply) => (
+                        <span class="chat-scroll-rail-card-reply" dir="auto">
+                          {reply()}
+                        </span>
+                      )}
+                    </Show>
+                  </>
+                )}
+              </Show>
+            </div>
+          </Portal>
+        </div>
+      </Show>
+    </>
   );
 }
 
