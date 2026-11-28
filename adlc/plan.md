@@ -65,7 +65,7 @@ Endpoints independent of `MIN_SECTIONS`; enter 80 px / exit 120 px hysteresis; t
 
 ## Checkpoints
 
-- [ ] **Reviewed by AI Architect** (Verdict: REVISION_REQUIRED — see `adlc/review.md`; awaiting re-review after revisions)
+- [x] **Reviewed by AI Architect** (Verdict: APPROVED — see `adlc/review.md`)
 - [ ] **Checkpoint 1 (Human Lead Approval)**
 - [ ] **Checkpoint 2 (Implementation start — no code until approved)**
 
