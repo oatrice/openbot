@@ -22,7 +22,7 @@ Specify an additive, flag-gated enhancement that reuses the existing scroll rail
 
 1. Extend `ChatScrollRail`; do not add a separate floating button system.
 2. Keep the reader's position when new messages arrive; show a count instead of auto-jumping.
-3. Cover all surfaces: desktop, mobile, and web.
+3. Desktop and web are in scope. Mobile is gated by a prerequisite design ticket with its own flag, tests, and rollout; no parity claim until that ticket exists.
 4. "Top" means the top of the currently loaded history window plus a load-older request; repeated presses load more.
 5. The new-message count includes agent replies only, and resets when the reader returns to the bottom.
 6. Issue #18413 is submitted; implementation stays on a local flag-gated branch until a maintainer adds the `approved` label. No PR is opened before that label exists.
@@ -30,13 +30,14 @@ Specify an additive, flag-gated enhancement that reuses the existing scroll rail
 ## Non-goals
 
 - Rewriting the scroll store, virtualizer, or existing topic rail.
-- Fixing unrelated scroll bugs.
+- Fixing #17512 or any unrelated scroll bug; this feature adds a regression test only.
+- Mobile implementation in this issue; it needs its own design ticket.
 - Making backend, database, or public API changes.
 
 ## Negative constraints — MUST NOT TOUCH
 
 - `src/renderer/src/features/conversation/stores/scroll-store.ts` core follow-latest state machine
-- `src/renderer/src/features/conversation/conversation-scope.ts` follow/stick logic beyond a minimal hook if unavoidable
+- `src/renderer/src/features/conversation/conversation-scope.ts` follow/stick logic, including the `ResizeObserver` glide; no edit is authorized for #17512
 - Public API contracts, database schemas, persisted profile format
 - Provider CLI integrations and native runtime packaging scripts
 

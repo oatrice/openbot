@@ -8,18 +8,25 @@
 - `adlc verify --target <worktree>` — artifacts complete and checkpoints respected.
 - `adlc eval --output eval-report.json` — report must show all scenarios below passing.
 
-## Interaction scenario matrix (10)
+## Interaction scenario matrix
 
-1. Long chat, reader at bottom, new agent reply → stays pinned, no indicator.
-2. Reader scrolls up, agent reply arrives → position preserved, indicator = 1.
-3. Reader scrolls up, sends own message → indicator unchanged.
-4. Indicator activated → smooth jump to latest, indicator cleared, focus safe.
-5. Reduced motion enabled → jump is instant.
-6. Unloaded older pages → top endpoint loads one page per activation.
-7. Load-older fails → current window preserved, no misleading message.
-8. Flag disabled → previous rail only, no indicator.
-9. Flag provider unreachable → same as disabled.
-10. Keyboard-only navigation → both endpoints reachable and labelled.
+1. Long chat, reader at bottom, new completed agent reply → stays pinned, no indicator.
+2. Reader scrolls beyond 120 px, agent reply arrives → position preserved, indicator = 1.
+3. Reader moves back within 80 px → indicator clears.
+4. Streaming delta or thinking row arrives while scrolled up → indicator unchanged.
+5. Reader scrolls up and sends own message → indicator unchanged.
+6. Indicator activated → jump via `setStickToLatest(true)` + `scrollToLatestMessage`, indicator cleared, focus safe.
+7. Reduced motion enabled → jump is instant.
+8. One-section conversation → top/bottom endpoints still render (`MIN_SECTIONS` gate bypassed).
+9. Unloaded older pages → top endpoint calls `leaveLatest()` + `onLoadOlder()` once per activation.
+10. Discontinuous history → bottom endpoint calls `onLoadLatest` + `scrollToLatestMessage`; no third load path.
+11. Load-older fails → current window preserved, no misleading message.
+12. Flag disabled or unreadable → previous rail and floating button only, no indicator.
+13. Flag on → rail badge replaces floating button; never both.
+14. Counter exceeds 99 → badge shows `99+`, screen reader gets full count.
+15. #17512 regression → scroll-up does not jump to bottom while indicator is active; no glide edit.
+16. Keyboard-only navigation → both endpoints reachable and labelled; screen reader announces the count.
+17. Mobile gate → no mobile scenario passes until the prerequisite mobile design ticket exists.
 
 ## Probabilistic evaluation
 
@@ -29,7 +36,7 @@ Not applicable: no LLM call, summary, or generated text in scope. If added later
 
 - Zero LLM tokens on the scroll path.
 - Per-event work must remain O(1).
-- Animation duration capped at `JUMP_MS`.
+- Animation duration capped at `JUMP_MS`; rAF loops cancel on user input.
 
 ## Checkpoint
 
