@@ -2,7 +2,7 @@
 
 ## Deterministic gates
 
-- `bun run typecheck:desktop` — must pass.
+- `bun run typecheck:renderer` and `bun run typecheck:node` — must pass (there is no `typecheck:desktop` script; `desktop:typecheck` is an aggregate alias).
 - `bun run test:desktop` — must pass, including the new rail tests.
 - `bun run lint` — must pass.
 - `adlc verify --target <worktree>` — artifacts complete and checkpoints respected.
