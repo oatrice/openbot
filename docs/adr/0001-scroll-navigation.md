@@ -27,6 +27,10 @@ Long conversations have no explicit way to jump to the newest message or to the 
 
 Flag defaults off with a fail-safe fallback to current behavior. No coordinated client update, data cleanup, migration, or backfill is needed. Disable the flag to roll back; revert the commit if required.
 
+## Scope note — thread surface (2026-11-29)
+
+`AgentThreadView` (the side-thread panel rendered by `ConversationThread`) is a separate scroll owner. It already follows the tail while `atEnd` and renders `ScrollToLatestButton` only when `newerMessages` pagination exists, so it has no unread-reply badge and no explicit "go to latest" affordance while scrolled up. `ChatScrollRail` is not mounted on that surface, so this change does not cover it. Thread parity is a separate flag-gated ticket with its own tests; do not claim thread coverage for this issue.
+
 ## Architect rulings applied (2026-11-28)
 
 Endpoints render whenever `lastScroll > 0`, independent of `MIN_SECTIONS`; hysteresis enters at 80 px and exits at 120 px; top uses `leaveLatest()` + `onLoadOlder()`, bottom uses `setStickToLatest(true)` + `scrollToLatestMessage` + `clearNewMessages()`; rail badge replaces the floating button; only completed agent replies count; badge caps at `99+`; #17512 stays separate with a regression test only; mobile is gated by a prerequisite design ticket with its own flag and rollout.
