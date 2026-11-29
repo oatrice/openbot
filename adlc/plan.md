@@ -21,6 +21,7 @@
 ### Core Green
 
 - [ ] Add top/bottom endpoints to `ChatScrollRail` behind the feature flag, rendered independently of section count.
+- [x] Mount the shared `ScrollEndpoints` in `AgentThreadView` (full thread and side thread) with a local unread-reply tally, mutual exclusivity with the floating button, and thread-specific DOM tests.
 - [ ] Add the in-memory counter with 80/120 hysteresis and the shared near-bottom constant.
 - [ ] Wire top endpoint to `leaveLatest()` + `onLoadOlder()` and bottom endpoint to `setStickToLatest(true)` + `scrollToLatestMessage` + `clearNewMessages()`.
 

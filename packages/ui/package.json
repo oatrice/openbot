@@ -485,6 +485,7 @@
     "./features/conversation/DirectConversation": "./src/features/conversation/DirectConversation.tsx",
     "./features/conversation/createChatVirtualizer": "./src/features/conversation/createChatVirtualizer.ts",
     "./features/conversation/ChatScrollRail": "./src/features/conversation/ChatScrollRail.tsx",
+    "./features/conversation/ScrollEndpoints": "./src/features/conversation/ScrollEndpoints.tsx",
     "./features/conversation/chat-day-markers": "./src/features/conversation/chat-day-markers.ts",
     "./features/conversation/new-message-tally": "./src/features/conversation/new-message-tally.ts",
     "./features/conversation/scroll-navigation": "./src/features/conversation/scroll-navigation.ts",

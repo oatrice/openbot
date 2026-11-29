@@ -80,7 +80,7 @@ And the public issue makes no cross-surface parity claim
 
 - Fixing #17512 (root cause is the `ResizeObserver` glide in `conversation-scope.ts`, a protected file). This feature adds a regression test only.
 - Mobile implementation in this issue; it needs its own design ticket, flag, tests, and rollout gate.
-- Thread surface (`AgentThreadView` inside `ConversationThread` / side thread). It already auto-follows while `atEnd` and shows `ScrollToLatestButton` only when `newerMessages` pagination exists; it has no unread-reply badge and no explicit bottom affordance while scrolled up. `ChatScrollRail` is not mounted there, so this issue changes the main conversation surfaces only. Thread parity needs its own flag-gated ticket and tests and must not be claimed as covered here.
+- Thread surfaces are in scope: `AgentThreadView` (full thread and side thread) mounts the shared `ScrollEndpoints` under the same flag, with an in-memory unread-reply tally and the same 80/120 hysteresis. It keeps its own scroll owner and `atEnd` follow logic; `ChatScrollRail` stays on the main conversation only.
 - API, database, IPC, persisted-profile, or provider-CLI changes.
 
 ## Checkpoint

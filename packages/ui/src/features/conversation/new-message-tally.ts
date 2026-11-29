@@ -48,6 +48,11 @@ export function countableTimelineMessage(message: AgentMessage): boolean {
   return true;
 }
 
+/** Threads count a reply once it is appended as a completed row, never a streaming delta. */
+export function countableAgentThreadReply(message: AgentMessage): boolean {
+  return !message.streaming && countableTimelineMessage(message);
+}
+
 export function silentAgentAnswer(message: AgentMessage): boolean {
   return (
     message.author === "agent" &&

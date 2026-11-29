@@ -6,7 +6,8 @@ import { Portal } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, createStore, For, onSettled, Show, untrack } from "solid-js";
 import type { DayMarkerOptions } from "./chat-day-markers";
 import type { ChatVirtualizer } from "./createChatVirtualizer";
-import { badgeCountLabel, nextAtLatest, scrollEndpointsAvailable } from "./scroll-navigation";
+import { ScrollEndpoints } from "./ScrollEndpoints";
+import { nextAtLatest } from "./scroll-navigation";
 
 const JUMP_MS = 450;
 
@@ -441,51 +442,16 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
     const distance = Math.abs(index - open);
     return open >= 0 && (distance === 1 || distance === 2) ? String(distance) : undefined;
   };
-  const replyCount = () => props.newMessageCount?.() ?? 0;
-  const endpointsShown = () => scrollEndpointsAvailable(props.enabled === true, scrollableHeight());
-  const badgeShown = () => props.enabled === true && replyCount() > 0 && !atLatest();
-  const latestLabel = () => {
-    const count = replyCount();
-    return count > 0 ? t("chat.newMessages.jump", { count }) : t("chat.scrollRail.goLatest");
-  };
-
   return (
     <>
-      <Show when={endpointsShown()}>
-        <div class="chat-scroll-endpoints">
-          <Button
-            variant="ghost"
-            type="button"
-            class="chat-scroll-endpoints-button"
-            aria-label={t("chat.scrollRail.goOldest")}
-            data-cuelume-tap="navigate"
-            onClick={() => props.onJumpToOldest?.()}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M12 20V6m-6 6 6-6 6 6" />
-            </svg>
-          </Button>
-          <div class="chat-scroll-endpoints-latest">
-            <Button
-              variant="ghost"
-              type="button"
-              class="chat-scroll-endpoints-button"
-              aria-label={latestLabel()}
-              data-cuelume-tap="navigate"
-              onClick={() => props.onJumpToLatest?.()}
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M12 4v14m-6-6 6 6 6-6" />
-              </svg>
-            </Button>
-            <Show when={badgeShown()}>
-              <span class="chat-scroll-endpoints-badge" aria-hidden="true">
-                {badgeCountLabel(replyCount())}
-              </span>
-            </Show>
-          </div>
-        </div>
-      </Show>
+      <ScrollEndpoints
+        enabled={props.enabled === true}
+        lastScroll={scrollableHeight()}
+        atLatest={atLatest()}
+        newMessageCount={props.newMessageCount?.()}
+        onJumpToLatest={props.onJumpToLatest}
+        onJumpToOldest={props.onJumpToOldest}
+      />
       <Show when={rail.shown}>
         <div
           class="chat-scroll-rail"
