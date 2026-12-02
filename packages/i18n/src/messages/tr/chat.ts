@@ -326,6 +326,13 @@ export const messages = {
   "chat.tag.unavailableMcp": "Kullanılamayan mcp",
   "chat.citation.open": "Alıntıyı aç {number}: {label}",
   "chat.citation.openSource": "Kaynağı aç {number}: {label}",
+  "chat.link.actions": "Bağlantı eylemleri",
+  "chat.link.openInDefaultBrowser": "Varsayılan tarayıcıda aç",
+  "chat.link.fallback.remote": "Bu sohbet bağlı bir sunucuda olduğu için varsayılan tarayıcıda açıldı.",
+  "chat.link.fallback.disabled": "Bu sunucuda OpenBot tarayıcısı kapalı olduğu için varsayılan tarayıcıda açıldı.",
+  "chat.link.fallback.unsupported":
+    "OpenBot tarayıcısı yalnızca web bağlantılarını açtığı için varsayılan uygulamada açıldı.",
+  "chat.link.fallback.failed": "OpenBot tarayıcısı bu bağlantıyı açamadı.",
   "chat.files.changed": "Değişen dosyalar: {count}",
   "chat.files.more": "+{count} daha",
   "chat.files.outside": "Çalışma alanı dışında",

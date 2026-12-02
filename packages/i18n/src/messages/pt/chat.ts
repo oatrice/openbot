@@ -319,6 +319,14 @@ export const messages = {
   "chat.tag.unavailableMcp": "MCP indisponível",
   "chat.citation.open": "Abrir citação {number}: {label}",
   "chat.citation.openSource": "Abrir fonte {number}: {label}",
+  "chat.link.actions": "Ações do link",
+  "chat.link.openInDefaultBrowser": "Abrir no navegador padrão",
+  "chat.link.fallback.remote": "Aberto no navegador padrão porque este chat está em um servidor conectado.",
+  "chat.link.fallback.disabled":
+    "Aberto no navegador padrão porque o navegador do OpenBot está desativado neste servidor.",
+  "chat.link.fallback.unsupported":
+    "Aberto no aplicativo padrão porque o navegador do OpenBot abre apenas links da web.",
+  "chat.link.fallback.failed": "O navegador do OpenBot não conseguiu abrir este link.",
   "chat.files.changed": "Arquivos alterados: {count}",
   "chat.files.more": "+{count} mais",
   "chat.files.outside": "Fora do espaço de trabalho",
