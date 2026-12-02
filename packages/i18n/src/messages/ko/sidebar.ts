@@ -35,6 +35,7 @@ export const messages = {
   "sidebar.order.recent": "최근 활동",
   "sidebar.order.unreadGroup": "읽지 않음을 그룹으로",
   "sidebar.order.unreadFirst": "폴더에서 읽지 않음 먼저",
+  "sidebar.order.workingFirst": "작업 중 우선",
   "sidebar.topbar.openSettings": "{name} 설정 열기",
   "sidebar.topbar.localServer": "로컬",
   "sidebar.resizer.compactWidth": "간략히({width}px)",

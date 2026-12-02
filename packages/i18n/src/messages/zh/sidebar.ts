@@ -35,6 +35,7 @@ export const messages = {
   "sidebar.order.recent": "最近活动",
   "sidebar.order.unreadGroup": "未读集中显示",
   "sidebar.order.unreadFirst": "文件夹内未读优先",
+  "sidebar.order.workingFirst": "工作中优先",
   "sidebar.topbar.openSettings": "打开 {name} 的设置",
   "sidebar.topbar.localServer": "本地",
   "sidebar.resizer.compactWidth": "紧凑（{width}px）",

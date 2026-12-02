@@ -635,6 +635,7 @@ export const messages = {
   "mobile.agent.home.sort.recent": "Recente activiteit",
   "mobile.agent.home.sort.unreadGroup": "Ongelezen in een groep",
   "mobile.agent.home.sort.unreadFirst": "Ongelezen eerst in mappen",
+  "mobile.agent.home.sort.workingFirst": "Actief eerst",
   "mobile.agent.route.appearance": "Uiterlijk",
   "mobile.agent.route.cropPhoto": "Verplaats en schaal",
   "mobile.agent.info.memory.inclusion.label": "Geheugengebruik",

@@ -39,6 +39,7 @@ export const messages = {
   "sidebar.order.recent": "פעילות אחרונה",
   "sidebar.order.unreadGroup": "לא נקראו בקבוצה",
   "sidebar.order.unreadFirst": "לא נקראו ראשונים בתיקיות",
+  "sidebar.order.workingFirst": "פעילים תחילה",
   "sidebar.topbar.openSettings": "פתיחת ההגדרות של {name}",
   "sidebar.topbar.localServer": "מקומי",
   "sidebar.resizer.compactWidth": "קומפקטי ({width}px)",

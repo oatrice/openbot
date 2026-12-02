@@ -38,6 +38,7 @@ export const messages = {
   "sidebar.order.recent": "Son etkinlik",
   "sidebar.order.unreadGroup": "Okunmamışlar bir grupta",
   "sidebar.order.unreadFirst": "Klasörlerde önce okunmamışlar",
+  "sidebar.order.workingFirst": "Önce çalışanlar",
   "sidebar.topbar.openSettings": "{name} için ayarları aç",
   "sidebar.topbar.localServer": "Yerel",
   "sidebar.resizer.compactWidth": "Kompakt ({width}px)",

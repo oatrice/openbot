@@ -602,6 +602,7 @@ export const messages = {
   "mobile.agent.home.sort.recent": "กิจกรรมล่าสุด",
   "mobile.agent.home.sort.unreadGroup": "ยังไม่อ่านในกลุ่มเดียว",
   "mobile.agent.home.sort.unreadFirst": "ยังไม่อ่านก่อนในโฟลเดอร์",
+  "mobile.agent.home.sort.workingFirst": "กำลังทำงานก่อน",
   "mobile.agent.route.appearance": "รูปลักษณ์",
   "mobile.agent.route.cropPhoto": "ย้ายและปรับขนาด",
   "mobile.agent.info.memory.inclusion.label": "การใช้ความจำ",

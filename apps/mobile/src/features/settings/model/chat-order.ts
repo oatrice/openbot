@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
+import { chatOrderFrom } from "@/features/workspace/model/chat-order-sort";
 import { MOBILE_CHAT_ORDERS, type MobileChatOrder } from "@/features/workspace/model/sidebar-layout";
 import { writesInOrder } from "@/shared/lib/writes-in-order";
 
@@ -14,7 +15,7 @@ export async function loadChatOrderPreference(): Promise<void> {
   if (useChatOrderPreference.getState().ready) return;
   try {
     const stored = await SecureStore.getItemAsync(key);
-    const order = MOBILE_CHAT_ORDERS.find((candidate) => candidate === stored);
+    const order = chatOrderFrom(MOBILE_CHAT_ORDERS, stored);
     if (order && !useChatOrderPreference.getState().ready) useChatOrderPreference.setState({ order });
   } finally {
     useChatOrderPreference.setState({ ready: true });

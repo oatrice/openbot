@@ -601,6 +601,7 @@ export const messages = {
   "mobile.agent.home.sort.recent": "最近活動",
   "mobile.agent.home.sort.unreadGroup": "未讀集中顯示",
   "mobile.agent.home.sort.unreadFirst": "資料夾內未讀優先",
+  "mobile.agent.home.sort.workingFirst": "工作中優先",
   "mobile.agent.route.appearance": "外觀",
   "mobile.agent.route.cropPhoto": "移動與縮放",
   "mobile.agent.info.memory.inclusion.label": "記憶使用方式",

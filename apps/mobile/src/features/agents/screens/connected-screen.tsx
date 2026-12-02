@@ -88,7 +88,7 @@ import { usePlanLimits } from "@/features/servers/model/plan-limits";
 import { saveChatOrderPreference, useChatOrderPreference } from "@/features/settings/model/chat-order";
 import { useMutedAgentIds } from "@/features/settings/model/notification-levels";
 import { ConnectionHeaderStatus } from "@/features/workspace/components/connection-header-status";
-import { useWaitingAgentIds } from "@/features/workspace/components/use-agent-activity";
+import { useWaitingAgentIds, useWorkingAgentIds } from "@/features/workspace/components/use-agent-activity";
 import { useHomeThreadState } from "@/features/workspace/components/use-home-thread-state";
 import { useUnreadAgentIds, useUnreadCounts } from "@/features/workspace/components/use-live-workspace";
 import {
@@ -280,6 +280,7 @@ const CHAT_ORDER_LABEL = {
   recent: "mobile.agent.home.sort.recent",
   "unread-group": "mobile.agent.home.sort.unreadGroup",
   "unread-first": "mobile.agent.home.sort.unreadFirst",
+  "working-first": "mobile.agent.home.sort.workingFirst",
 } as const satisfies Record<MobileChatOrder, MobileTextKey>;
 
 function changeChatOrder(order: MobileChatOrder): void {
@@ -473,10 +474,11 @@ export function ConnectedScreen({ variant = "screen" }: { variant?: "screen" | "
   }, [activeAgents, pinnedAgentIds]);
   const sidebar = sidebarByServer[activeServer.id];
   const waitingAgentIds = useWaitingAgentIds();
+  const workingAgentIds = useWorkingAgentIds();
   const chatOrder = useChatOrderPreference((state) => state.order);
   const unreadChatIds = useMemo(
     () =>
-      chatOrder === "manual" || chatOrder === "recent"
+      chatOrder === "manual" || chatOrder === "recent" || chatOrder === "working-first"
         ? NO_CHAT_IDS
         : new Set<string>([
             ...listedUnreadAgentIds,
@@ -508,6 +510,7 @@ export function ConnectedScreen({ variant = "screen" }: { variant?: "screen" | "
       ...mobileSidebarItems(layout, listedAgents, listedChannels, undefined, t, {
         recent: chatOrder === "recent",
         unreadFirst: chatOrder === "unread-first" ? unread : null,
+        working: chatOrder === "working-first" ? workingAgentIds : null,
         aside: grouped ? unread : null,
       }),
     ];
@@ -517,6 +520,7 @@ export function ConnectedScreen({ variant = "screen" }: { variant?: "screen" | "
     sidebar?.layout,
     unpinnedAgents,
     waitingAgentIds,
+    workingAgentIds,
     openChannels,
     pinnedChannelIds,
     chatOrder,

@@ -18,13 +18,14 @@ import type { SidebarPinnedItem } from "./sidebar-pins";
 
 export const SIDEBAR_HIDDEN_GROUP_OPEN_ID = "hidden-agents:open";
 
-export type SidebarChatOrder = "manual" | "recent" | "unread-group" | "unread-first";
+export type SidebarChatOrder = "manual" | "recent" | "unread-group" | "unread-first" | "working-first";
 
 export const SIDEBAR_CHAT_ORDERS = [
   "manual",
   "recent",
   "unread-group",
   "unread-first",
+  "working-first",
 ] as const satisfies readonly SidebarChatOrder[];
 
 export const SIDEBAR_CHAT_ORDER_LABEL = {
@@ -32,10 +33,15 @@ export const SIDEBAR_CHAT_ORDER_LABEL = {
   recent: "sidebar.order.recent",
   "unread-group": "sidebar.order.unreadGroup",
   "unread-first": "sidebar.order.unreadFirst",
+  "working-first": "sidebar.order.workingFirst",
 } as const satisfies Record<SidebarChatOrder, AppTextKey>;
 
 export function sidebarChatOrderSortsSections(order: SidebarChatOrder | undefined): boolean {
   return order === "recent" || order === "unread-first";
+}
+
+export function sidebarChatOrderFrom(value: unknown): SidebarChatOrder | undefined {
+  return SIDEBAR_CHAT_ORDERS.find((order) => order === value);
 }
 
 export interface SidebarProps {

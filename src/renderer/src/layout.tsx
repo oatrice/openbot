@@ -1,6 +1,6 @@
 import type { AppInfo } from "@openbot/contracts/ipc";
 import type { ServerView } from "@openbot/ui/features/servers/ServerMenu";
-import { SIDEBAR_CHAT_ORDERS, type SidebarChatOrder } from "@openbot/ui/features/sidebar/sidebar-types";
+import { type SidebarChatOrder, sidebarChatOrderFrom } from "@openbot/ui/features/sidebar/sidebar-types";
 import {
   PAGE_RAIL_HIDEABLE_ITEMS,
   PAGE_RAIL_PINNABLE_PAGES,
@@ -82,7 +82,7 @@ function readUsagePaceChoices(): RailPinChoices {
 function readSidebarChatOrder(): SidebarChatOrder {
   try {
     const saved = window.localStorage.getItem(SIDEBAR_CHAT_ORDER_STORAGE_KEY);
-    return SIDEBAR_CHAT_ORDERS.find((order) => order === saved) ?? "unread-group";
+    return sidebarChatOrderFrom(saved) ?? "unread-group";
   } catch {
     return "unread-group";
   }

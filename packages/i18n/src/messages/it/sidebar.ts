@@ -35,6 +35,7 @@ export const messages = {
   "sidebar.order.recent": "Attività recente",
   "sidebar.order.unreadGroup": "Non lette in un gruppo",
   "sidebar.order.unreadFirst": "Non lette prima nelle cartelle",
+  "sidebar.order.workingFirst": "Attivi prima",
   "sidebar.topbar.openSettings": "Apri le impostazioni di {name}",
   "sidebar.topbar.localServer": "Locale",
   "sidebar.resizer.compactWidth": "Compatta ({width}px)",

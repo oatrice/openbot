@@ -45,6 +45,7 @@ export const messages = {
   "sidebar.order.recent": "Недавняя активность",
   "sidebar.order.unreadGroup": "Непрочитанные в группе",
   "sidebar.order.unreadFirst": "Непрочитанные первыми в папках",
+  "sidebar.order.workingFirst": "Активные сначала",
   "sidebar.topbar.openSettings": "Открыть настройки: {name}",
   "sidebar.topbar.localServer": "Локальный",
   "sidebar.resizer.compactWidth": "Компактная ({width}px)",

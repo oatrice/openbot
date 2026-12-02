@@ -11,7 +11,7 @@ import { createMemo, createSignal } from "solid-js";
 import type { AgentProfile } from "../../../data";
 import { currentText } from "../../../text";
 import { teamMemberName } from "../../team/TeamPersonAvatar";
-import { sidebarSectionResolver, sortByLayoutOrder } from "../sidebar-agent-order";
+import { orderChatsByWorking, sidebarSectionResolver, sortByLayoutOrder } from "../sidebar-agent-order";
 import {
   SIDEBAR_NO_LIST_FILTER,
   type SidebarChatFacts,
@@ -175,7 +175,7 @@ export function createSidebarDataStore(deps: {
   };
   let heldUnreadKey = "";
   const unreadKey = createMemo(() => {
-    if (chatOrder() === "manual" || chatOrder() === "recent") {
+    if (chatOrder() === "manual" || chatOrder() === "recent" || chatOrder() === "working-first") {
       heldUnreadKey = "";
       return "";
     }
@@ -239,7 +239,7 @@ export function createSidebarDataStore(deps: {
   }
   let heldActivityKey = "";
   const activityKey = createMemo(() => {
-    if (chatOrder() === "manual") {
+    if (chatOrder() === "manual" || chatOrder() === "working-first") {
       heldActivityKey = "";
       return "";
     }
@@ -269,6 +269,10 @@ export function createSidebarDataStore(deps: {
     () => ({ channels: filteredChannels(), agents: filteredAgents() }),
     (items) => {
       if (chatOrder() === "recent") return byRecent(items);
+      if (chatOrder() === "working-first") {
+        const working = new Set(props.agents.filter((agent) => agentWorks(agent.id)).map((agent) => agent.id));
+        return orderChatsByWorking(items, working);
+      }
       if (chatOrder() !== "unread-first") return items;
       const recent = byRecent(items);
       return [
