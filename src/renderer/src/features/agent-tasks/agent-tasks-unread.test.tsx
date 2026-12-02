@@ -125,13 +125,16 @@ describe("mark a thread unread", () => {
     const { tasks, markTaskRead, dispose } = setup(conversation(["assistant"]));
     try {
       await tasks.loadTasks(AGENT);
+      tasks.markTaskRead(AGENT, TASK, "assistant-0");
+      await vi.waitFor(() => expect(markTaskRead).toHaveBeenCalledTimes(1));
+
       await expect(tasks.markTaskUnread(AGENT, TASK)).resolves.toBe(true);
       expect(tasks.unreadCount(task())).toBe(1);
 
       tasks.releaseUnreadHold(TASK);
       tasks.markTaskRead(AGENT, TASK, "assistant-0");
 
-      await vi.waitFor(() => expect(markTaskRead).toHaveBeenCalled());
+      await vi.waitFor(() => expect(markTaskRead).toHaveBeenCalledTimes(2));
       await vi.waitFor(() => expect(tasks.unreadCount(task())).toBe(0));
     } finally {
       dispose();

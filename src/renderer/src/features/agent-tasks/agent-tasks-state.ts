@@ -851,6 +851,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
       const start = messages.findIndex((message) => message.id === boundary.id);
       const optimistic = messages.slice(Math.max(start, 0)).filter(isIncomingConversationMessage).length;
       heldUnread.add(taskId);
+      readMarks.delete(taskId);
       setUnread(agentId, taskId, Math.max(optimistic, 1));
       const read = await port().markTaskUnread({ agentId, taskId, fromMessageId: boundary.id });
       if (!scopeIsCurrent()) return true;
