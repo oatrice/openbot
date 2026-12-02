@@ -312,6 +312,7 @@ export interface SidePanelHeaderProps {
   onCollapse: () => void;
   outerToggle?: boolean | undefined;
   onNewBrowserTab?: (() => void) | undefined;
+  onCloseAllPages?: (() => void) | undefined;
   threads?: SidePanelThreads | undefined;
   files?: SidePanelFiles | undefined;
   browsers?: SidePanelBrowsers | undefined;
@@ -665,7 +666,8 @@ function SidePanelTabRow(
   const closablePaneValues = () => props.panes.filter((pane) => !pageTabs(pane));
   const closableCount = () => closablePaneValues().length + files().length;
   const closeAllTabs = () => {
-    for (const page of [...pages()]) props.browsers?.onClose(page.id);
+    if (props.onCloseAllPages) props.onCloseAllPages();
+    else for (const page of [...pages()]) props.browsers?.onClose(page.id);
     for (const file of [...files()]) props.files?.onClose(file.key);
     for (const pane of closablePaneValues()) props.onClose(pane);
   };

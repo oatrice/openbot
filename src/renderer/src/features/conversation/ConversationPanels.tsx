@@ -1055,6 +1055,11 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
               openSidePanelPane("browser");
               void openBrowserAddress(BROWSER_NEW_TAB_URL, true);
             }}
+            onCloseAllPages={() => {
+              if (pageTabs().length === 0) return;
+              for (const tab of pageTabs()) void closeBrowserTab(tab.id);
+              closeSidePanelPane("browser");
+            }}
           />
         </BrowserPageCover>
       </Show>

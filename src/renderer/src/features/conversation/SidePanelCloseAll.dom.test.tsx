@@ -88,6 +88,33 @@ describe("SidePanelHeader close all", () => {
     expect(closeThread).not.toHaveBeenCalled();
   });
 
+  it("closes browser pages that the panel keeps behind a hidden tab strip", async () => {
+    const closeAllPages = vi.fn();
+    render(() => (
+      <Header
+        {...props({
+          panes: ["browser", "files", "threads"],
+          files: undefined,
+          onCloseAllPages: closeAllPages,
+          browsers: {
+            items: [{ id: "page-1", title: "Docs", loading: false }],
+            selectedId: null,
+            onSelect: vi.fn(),
+            onClose: vi.fn(),
+            onMove: vi.fn(),
+          },
+        })}
+      />
+    ));
+    await openMoreMenu();
+
+    const item = await screen.findByRole("menuitem", { name: "Close all tabs" });
+    fireEvent.pointerDown(item);
+    fireEvent.pointerUp(item);
+
+    await waitFor(() => expect(closeAllPages).toHaveBeenCalled());
+  });
+
   it("is hidden with a single closable tab", async () => {
     render(() => <Header {...props({ panes: ["browser"], files: undefined, moves: ["up"] })} />);
     await openMoreMenu();
