@@ -32,6 +32,7 @@ export const messages = {
   "update.provider.startFailed": "Impossibile avviare l'aggiornamento. Riprova.",
   "update.provider.showDetails": "Mostra dettagli",
   "update.provider.hideDetails": "Nascondi dettagli",
+  "update.provider.closeAll": "Chiudi tutto",
 
   "update.scheduled.title": "{name} ha programmato un aggiornamento di OpenBot",
   "update.scheduled.automaticTitle": "OpenBot installa un aggiornamento",
