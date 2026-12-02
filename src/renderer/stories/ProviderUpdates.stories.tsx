@@ -9,6 +9,7 @@ import { createEffect, createSignal, createUniqueId, onCleanup, onSettled, Show,
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import {
   dismissProviderUpdateToast,
+  ProviderUpdateStackAction,
   reportProviderUpdateToast,
   showProviderUpdateToast,
 } from "../src/features/provider-updates/provider-update-toast";
@@ -79,6 +80,9 @@ const PROGRESS_STEP = 8;
 const PROGRESS_INTERVAL = 120;
 const FINISHING_DELAY = 500;
 
+// A second offer for the "Close all" story, so the stack has two provider bubbles.
+const SECOND_OFFER: Partial<Record<ManagedProviderId, string>> = { grok: "1.0.6" };
+
 function readyRuntimes(): Record<ManagedProviderId, ProviderRuntimeStatus> {
   return {
     codex: { phase: "ready", progress: 100, message: null, version: INSTALLED.codex },
@@ -97,7 +101,13 @@ function readyRuntimes(): Record<ManagedProviderId, ProviderRuntimeStatus> {
   };
 }
 
-function ProviderUpdateFlow(props: { controls?: boolean; failure?: string; companions?: boolean; waitMs?: number }) {
+function ProviderUpdateFlow(props: {
+  controls?: boolean;
+  failure?: string;
+  companions?: boolean;
+  waitMs?: number;
+  secondOffer?: boolean;
+}) {
   const [runtimes, setRuntimes] = createSignal(readyRuntimes());
   const [provider, setProvider] = createSignal<AgentProviderId>("claude");
   const [failNext, setFailNext] = createSignal(untrack(() => props.failure !== undefined));
@@ -106,12 +116,15 @@ function ProviderUpdateFlow(props: { controls?: boolean; failure?: string; compa
   const running = new Set<AgentProviderId>();
   let announced: ProviderUpdate[] = [];
 
+  const availableFor = (id: ManagedProviderId): string | null =>
+    (props.secondOffer ? SECOND_OFFER[id] : null) ?? AVAILABLE[id];
+
   const updates = (): ProviderUpdate[] =>
     PROVIDERS.map((id) => ({
       provider: id,
       name: NAMES[id],
       runtime: runtimes()[id],
-      availableVersion: AVAILABLE[id],
+      availableVersion: availableFor(id),
     }));
 
   function setRuntime(id: AgentProviderId, patch: Partial<ProviderRuntimeStatus>): void {
@@ -265,7 +278,7 @@ function ProviderUpdateFlow(props: { controls?: boolean; failure?: string; compa
         onDownloadProvider={startUpdate}
         onCancelProviderDownload={cancelUpdate}
       />
-      <Toaster />
+      <Toaster stackAction={() => <ProviderUpdateStackAction />} />
     </main>
   );
 }
@@ -294,6 +307,11 @@ export const Playground: Story = {
 };
 
 export const UpdateAvailable: Story = {};
+
+// Two providers (Claude and Grok) are offered here, so the stack shows "Close all".
+export const CloseAll: Story = {
+  render: () => <ProviderUpdateFlow secondOffer />,
+};
 
 export const WaitsForTurn: Story = {
   render: () => <ProviderUpdateFlow controls waitMs={3_000} />,

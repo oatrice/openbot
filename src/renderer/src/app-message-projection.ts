@@ -144,6 +144,7 @@ export function toAgentMessage(message: ConversationMessage, ownerAgentId?: stri
     ...(subagents?.length ? { subagents } : {}),
     ...(memoryChanges && message.memoryChanges ? { memoryChanges: message.memoryChanges } : {}),
     ...(message.trace === undefined ? {} : { trace: message.trace }),
+    ...(message.fileChanges === undefined ? {} : { fileChanges: message.fileChanges }),
     ...(status === undefined ? {} : { status }),
   };
 }
@@ -215,6 +216,7 @@ export function toAgentMessages(
       existing.itemStreaming = [...(existing.itemStreaming ?? []), message.status === "streaming"];
       existing.streaming = existing.streaming || message.status === "streaming";
       if (message.trace) existing.trace = message.trace;
+      if (message.fileChanges) existing.fileChanges = message.fileChanges;
       continue;
     }
 
@@ -234,6 +236,7 @@ export function toAgentMessages(
       itemCreatedAt: [message.createdAt],
       itemStreaming: [message.status === "streaming"],
       ...(message.trace === undefined ? {} : { trace: message.trace }),
+      ...(message.fileChanges === undefined ? {} : { fileChanges: message.fileChanges }),
     };
     thinkingByTurn.set(key, thinking);
     result.push(thinking);
@@ -338,7 +341,8 @@ export function agentMessagesEqual(left: AgentMessage, right: AgentMessage): boo
     sameJson(left.uiBlock, right.uiBlock) &&
     sameJson(left.nearPayment, right.nearPayment) &&
     sameJson(left.memoryChanges, right.memoryChanges) &&
-    sameJson(left.trace, right.trace)
+    sameJson(left.trace, right.trace) &&
+    sameJson(left.fileChanges, right.fileChanges)
   );
 }
 

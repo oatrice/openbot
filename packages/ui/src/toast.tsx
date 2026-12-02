@@ -1,7 +1,7 @@
 import { classifyFailure, type FailureProperties, type NotificationMetadata } from "@openbot/telemetry";
 import { errorReference } from "@openbot/user-errors";
-import type { ComponentProps, JSX } from "@solidjs/web";
-import { createEffect, omit, onSettled } from "solid-js";
+import { type ComponentProps, type JSX, Portal } from "@solidjs/web";
+import { createEffect, createSignal, omit, onSettled, Show } from "solid-js";
 import {
   Toaster as Sonner,
   type ExternalToast as SonnerExternalToast,
@@ -17,6 +17,12 @@ import { cx } from "./utils";
 export type ToasterProps = ComponentProps<typeof Sonner> & {
   onToastShown?: (metadata: FailureProperties) => void;
   hidden?: boolean;
+  /**
+   * Rendered as a direct child of the sonner list, so a stack-wide control (such as
+   * "Close all") can sit on the stack and shift it. Omitted by default, which keeps
+   * every other host byte-identical.
+   */
+  stackAction?: () => JSX.Element | undefined;
 };
 export type ExternalToast = SonnerExternalToast & {
   report?: NotificationMetadata;
@@ -90,7 +96,7 @@ export const TOAST_DURATION = 6_000;
 export function Toaster(props: ToasterProps): JSX.Element {
   const { t } = currentText();
   const notifications = useSonner();
-  const sonnerProps = omit(props, "onToastShown", "hidden");
+  const sonnerProps = omit(props, "onToastShown", "hidden", "stackAction");
   createEffect(
     () => ({ toasts: notifications.toasts(), hidden: props.hidden }),
     ({ toasts, hidden }) => {
@@ -119,19 +125,33 @@ export function Toaster(props: ToasterProps): JSX.Element {
     },
   );
   let layer: HTMLDivElement | undefined;
+  const [list, setList] = createSignal<HTMLOListElement>();
   onSettled(() => {
     if (!layer) return;
+    // Sonner mounts one list per position and only while that position has a toast, so
+    // pick the list for this Toaster's own position rather than the first one.
+    const syncList = () => {
+      if (!layer) return;
+      const [y, x] = (props.position ?? "top-right").split("-");
+      const lists = [...layer.querySelectorAll<HTMLOListElement>("ol[data-sonner-toaster]")];
+      setList(lists.find((item) => item.dataset.yPosition === y && item.dataset.xPosition === x) ?? lists[0]);
+    };
     const markCloseButtons = () => {
       for (const button of layer?.querySelectorAll("[data-close-button]:not([data-cuelume-close])") ?? []) {
         button.setAttribute("data-cuelume-close", "");
         button.setAttribute("data-cuelume-emphasis", "subtle");
       }
     };
-    const observer = new MutationObserver(markCloseButtons);
+    const observer = new MutationObserver(() => {
+      markCloseButtons();
+      syncList();
+    });
     observer.observe(layer, { childList: true, subtree: true });
     markCloseButtons();
+    syncList();
     return () => {
       observer.disconnect();
+      setList(undefined);
     };
   });
   return (
@@ -158,6 +178,11 @@ export function Toaster(props: ToasterProps): JSX.Element {
           ...props.icons,
         }}
       />
+      <Show when={props.stackAction}>
+        <Show when={list()} keyed>
+          {(target) => <Portal mount={target}>{props.stackAction?.()}</Portal>}
+        </Show>
+      </Show>
     </div>
   );
 }

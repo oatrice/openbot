@@ -8,7 +8,7 @@ export interface ExternalLinkPreference {
   target: ExternalLinkTarget;
 }
 
-export const DEFAULT_EXTERNAL_LINK_PREFERENCE: ExternalLinkPreference = { target: { kind: "default" } };
+export const DEFAULT_EXTERNAL_LINK_PREFERENCE: ExternalLinkPreference = { target: { kind: "openbot" } };
 
 export interface ExternalLinkBrowser {
   name: string;

@@ -18,5 +18,7 @@ export const messages = defineMessages("attachment", {
   "attachment.error.openFile": "Could not open this file. Try again.",
   "attachment.error.fileFallback": "File",
   "attachment.error.fileNotFound": "“{name}” was not found at this path. It may have been moved or deleted.",
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}” is outside this agent’s folders. Add its folder in Agent Settings → Folders, then try again.",
   "attachment.error.previewFile": "Could not preview “{name}”. Try again.",
 });
