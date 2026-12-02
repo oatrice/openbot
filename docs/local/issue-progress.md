@@ -11,8 +11,8 @@ without reading the chat history.
 | #1 | Clicking local file links does not open a preview | `fix/issue-1-file-preview-v2` | `2557803a5` | Local fix committed, tests pass |
 | #2 | Close all provider update notification bubbles | `feat/issue-2-close-all-v2` | `7c0fd4677` | Local feature committed, tests pass |
 | #3 | Scroll-to-top and scroll-to-bottom controls | `feat/issue-3-scroll-v2` | `56c6d9046` | Local feature committed, tests pass |
-| #4 | Close all side-panel tabs | `feat/issue-4-close-all-tabs` | `ea659cb58` | Local feature committed, tests pass |
-| #5 | Mark thread as unread | `feat/issue-5-thread-unread` | `7d1a8182e` | Local feature committed, tests pass |
+| #4 | Close all side-panel tabs | `feat/issue-4-close-all-tabs` | `ff9ec0c58` | Local feature committed, device E2E passes |
+| #5 | Mark thread as unread | `feat/issue-5-thread-unread` | `048ebc5c3` | Local feature committed, device E2E passes |
 | #6 | Changed-files summary under the last agent reply | `feat/issue-6-file-summary` | `5931fddef` | Local feature committed, tests pass |
 | #7 | Open chat links in the in-app browser by default | `feat/issue-7-browser-default` | `4f5f06a01` | Local feature committed, tests pass |
 | #8 | Cmd+F chat search focus | `fix/issue-8-chat-search-focus` | `ec5eb2249` | Local fix committed, tests pass |
@@ -21,6 +21,16 @@ without reading the chat history.
 
 All branches start from `main` at `946ff98ba` and are not pushed. Each has a `changelog.d` entry.
 `demo/board-advisor` merges #4–#7 for review and carries the Storybook demo stories.
+
+## Device E2E
+
+A dev app run on 2026-12-02 checked #4–#7 in the real Electron window, not Storybook. Start the
+worktree dev app, then run `.openbot-build/board-advisor-e2e.ts` with `--allow-mutations` from the
+demo worktree. It reloads the renderer first so a stale HMR module cannot pass. 13 checks pass: a
+chat link opens the OpenBot browser, the link menu offers the default browser, Close all tabs closes
+the browser pages and panes, a thread with no agent reply cannot be marked unread, marking and
+reopening a thread clears the dot, and a real agent turn produces the changed-files card. The script
+is git-ignored.
 
 ## Decisions
 
@@ -66,13 +76,18 @@ Delete them only after the new branches are reviewed and merged.
 
 - **#4:** Close all is on the main group only. It closes panes, file previews, and browser page tabs,
   and keeps side-thread tabs because their tab menu already has Close other tabs. Split groups keep
-  Close panel group. The tab context menu also has Close other tabs. Tests:
-  `SidePanelCloseAll.dom.test.tsx`.
+  Close panel group. The tab context menu also has Close other tabs. The action must clear panes and
+  files in one state update and close browser pages through an explicit callback: the page list is
+  empty while another pane is selected, and closing the selected pane first shows a remaining pane
+  as its replacement. Tests: `SidePanelCloseAll.dom.test.tsx`.
 - **#5:** no second unread store. The action rewinds the existing read cursor to the last incoming
   agent message. The local path uses the additive `agent:tasks:mark-unread` channel. A joined server
   uses the additive `agent-thread-unreads-v1` capability and `/v1/agent-threads/unread`; older hosts
   hide the action. No separate backend server is needed. One auto-read call is held after marking the
-  open thread. Tests: `conversation-read-migration.test.ts`, `ThreadTabsMarkUnread.dom.test.tsx`.
+  open thread; opening that thread again releases the hold and clears the stored read mark so the same
+  message is read again. A thread whose messages are not loaded is read first; without an agent reply
+  the action stays read and the app says there is nothing to mark. Tests:
+  `conversation-read-migration.test.ts`, `ThreadTabsMarkUnread.dom.test.tsx`, `agent-tasks-unread.test.tsx`.
 - **#6:** `TurnFileChanges` collects `file_change` items per turn. Codex supplies `changes[]`; the
   Claude and ACP clients now attach a `fileChanges` array to the tool item because the completed item
   did not keep the path. Merge one row per path, keep the last kind, sum known counts, skip failed,
