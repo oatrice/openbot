@@ -228,18 +228,28 @@ export function FileList(props: FileListProps) {
   );
 }
 
-export function FileSearch(props: { label: string; value: string; onChange: (value: string) => void; class?: string }) {
+export function FileSearch(props: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  class?: string;
+  inputRef?: (element: HTMLInputElement) => void;
+  onKeyDown?: (event: KeyboardEvent) => void;
+  placeholder?: string;
+}) {
   return (
     <div class={props.class ? `file-list-search ${props.class}` : "file-list-search"}>
       <Search class="file-list-search-icon" aria-hidden="true" />
       <Input
+        ref={props.inputRef}
         type="search"
         size="sm"
         class="file-list-search-input"
-        placeholder={props.label}
+        placeholder={props.placeholder ?? props.label}
         aria-label={props.label}
         value={props.value}
         onValueChange={props.onChange}
+        onKeyDown={props.onKeyDown}
       />
     </div>
   );
