@@ -382,3 +382,25 @@
 .file-preview-search-match[data-current="true"] {
   box-shadow: 0 0 0 2px var(--openbot-accent);
 }
+
+.file-preview-path-menu-header {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-preview-path-menu {
+  max-width: 420px;
+}
+
+.file-preview-path-menu-path {
+  max-height: 4.5em;
+  padding: 6px 10px;
+  overflow: hidden;
+  color: var(--openbot-text-muted);
+  font-family: var(--openbot-font-mono, monospace);
+  font-size: var(--openbot-text-xs);
+  overflow-wrap: anywhere;
+}

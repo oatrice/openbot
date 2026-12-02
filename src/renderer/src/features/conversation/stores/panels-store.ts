@@ -879,6 +879,25 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     sidebarFileAction("reveal");
   }
 
+  function revealWorkspaceEntry(path: string) {
+    const file = deps.sidebarFilePreview();
+    const source = file?.source;
+    if (!file || source?.kind !== "workspace-folder") return;
+    const target = { agentId: file.ownerAgentId, serverId: deps.props.server?.id ?? "local" };
+    const agent = conversationRuntime(deps.props).agent;
+    void agent
+      .openWorkspaceFile({ agentId: source.agentId, path, action: "reveal" })
+      .catch((error) => deps.setComposerError(errorMessage(error, t("attachment.error.openFile")), target));
+  }
+
+  const sidebarFileSourcePath = createMemo(() => {
+    const source = deps.sidebarFilePreview()?.source;
+    if (!source) return undefined;
+    return source.kind === "workspace" || source.kind === "workspace-folder" || source.kind === "shared"
+      ? source.path
+      : undefined;
+  });
+
   function sidebarFileAction(action: FileAction) {
     const file = deps.sidebarFilePreview();
     if (!file) return;
@@ -976,6 +995,8 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     downloadSidebarFile,
     downloadMessageImageFile,
     revealSidebarFile,
+    revealWorkspaceEntry,
+    sidebarFileSourcePath,
     clearSidebarFilePreview,
   };
 }
