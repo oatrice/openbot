@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "Показывать страницы вкладками",
   "conversation.sidePanel.pagesInOneTab": "Показывать страницы в одной вкладке",
   "conversation.sidePanel.closeGroup": "Закрыть группу панелей",
+  "conversation.sidePanel.closeAll": "Закрыть все вкладки",
   "conversation.sidePanel.resizeGroups": "Изменить размер группы панелей",
   "conversation.sidePanel.resizeGroup": "Изменить размер группы панелей {number}",
   "conversation.sidePanel.pane.browser": "Браузер",

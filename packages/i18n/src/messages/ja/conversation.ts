@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "ページをタブで表示",
   "conversation.sidePanel.pagesInOneTab": "ページを1つのタブで表示",
   "conversation.sidePanel.closeGroup": "パネルグループを閉じる",
+  "conversation.sidePanel.closeAll": "すべてのタブを閉じる",
   "conversation.sidePanel.resizeGroups": "パネルグループのサイズを変更",
   "conversation.sidePanel.resizeGroup": "パネルグループ {number} のサイズを変更",
   "conversation.sidePanel.pane.browser": "ブラウザ",

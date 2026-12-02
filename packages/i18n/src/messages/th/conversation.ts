@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "แสดงหน้าเป็นแท็บ",
   "conversation.sidePanel.pagesInOneTab": "แสดงหน้าในแท็บเดียว",
   "conversation.sidePanel.closeGroup": "ปิดกลุ่มแผง",
+  "conversation.sidePanel.closeAll": "ปิดแท็บทั้งหมด",
   "conversation.sidePanel.resizeGroups": "ปรับขนาดกลุ่มแผง",
   "conversation.sidePanel.resizeGroup": "ปรับขนาดกลุ่มแผง {number}",
   "conversation.sidePanel.pane.browser": "เบราว์เซอร์",

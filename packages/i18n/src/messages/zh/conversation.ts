@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "将页面显示为标签页",
   "conversation.sidePanel.pagesInOneTab": "在一个标签页中显示页面",
   "conversation.sidePanel.closeGroup": "关闭面板组",
+  "conversation.sidePanel.closeAll": "关闭所有标签页",
   "conversation.sidePanel.resizeGroups": "调整面板组大小",
   "conversation.sidePanel.resizeGroup": "调整面板组 {number} 大小",
   "conversation.sidePanel.pane.browser": "浏览器",

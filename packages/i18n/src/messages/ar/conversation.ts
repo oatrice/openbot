@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "عرض الصفحات كعلامات تبويب",
   "conversation.sidePanel.pagesInOneTab": "عرض الصفحات في علامة تبويب واحدة",
   "conversation.sidePanel.closeGroup": "إغلاق مجموعة اللوحات",
+  "conversation.sidePanel.closeAll": "إغلاق كل علامات التبويب",
   "conversation.sidePanel.resizeGroups": "تغيير حجم مجموعة اللوحات",
   "conversation.sidePanel.resizeGroup": "تغيير حجم مجموعة اللوحات {number}",
   "conversation.sidePanel.pane.browser": "المتصفح",

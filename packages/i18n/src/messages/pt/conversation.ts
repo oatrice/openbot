@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "Mostrar páginas como abas",
   "conversation.sidePanel.pagesInOneTab": "Mostrar páginas em uma aba",
   "conversation.sidePanel.closeGroup": "Fechar grupo de painéis",
+  "conversation.sidePanel.closeAll": "Fechar todas as abas",
   "conversation.sidePanel.resizeGroups": "Redimensionar grupo de painéis",
   "conversation.sidePanel.resizeGroup": "Redimensionar grupo de painéis {number}",
   "conversation.sidePanel.pane.browser": "Navegador",

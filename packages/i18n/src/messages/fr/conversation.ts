@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "Afficher les pages en onglets",
   "conversation.sidePanel.pagesInOneTab": "Afficher les pages dans un onglet",
   "conversation.sidePanel.closeGroup": "Fermer le groupe de panneaux",
+  "conversation.sidePanel.closeAll": "Fermer tous les onglets",
   "conversation.sidePanel.resizeGroups": "Redimensionner le groupe de panneaux",
   "conversation.sidePanel.resizeGroup": "Redimensionner le groupe de panneaux {number}",
   "conversation.sidePanel.pane.browser": "Navigateur",

@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "Sayfaları sekme olarak göster",
   "conversation.sidePanel.pagesInOneTab": "Sayfaları tek sekmede göster",
   "conversation.sidePanel.closeGroup": "Panel grubunu kapat",
+  "conversation.sidePanel.closeAll": "Tüm sekmeleri kapat",
   "conversation.sidePanel.resizeGroups": "Panel grubunu yeniden boyutlandır",
   "conversation.sidePanel.resizeGroup": "Panel grubu {number} yeniden boyutlandır",
   "conversation.sidePanel.pane.browser": "Tarayıcı",
