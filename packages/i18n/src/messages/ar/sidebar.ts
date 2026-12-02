@@ -49,6 +49,7 @@ export const messages = {
   "sidebar.order.recent": "النشاط الأخير",
   "sidebar.order.unreadGroup": "غير المقروءة في مجموعة",
   "sidebar.order.unreadFirst": "غير المقروءة أولًا في المجلدات",
+  "sidebar.order.workingFirst": "العاملون أولاً",
   "sidebar.topbar.openSettings": "فتح إعدادات {name}",
   "sidebar.topbar.localServer": "محلي",
   "sidebar.resizer.compactWidth": "مضغوط ({width}px)",

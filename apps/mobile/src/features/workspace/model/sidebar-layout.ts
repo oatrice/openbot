@@ -7,6 +7,7 @@ import {
 } from "@openbot/contracts/ipc";
 import type { MobileTranslate } from "@openbot/i18n/mobile";
 import { currentText } from "@/shared/lib/text";
+import { orderChatsByWorking } from "./chat-order-sort";
 import type { MobileAgent } from "./workspace-types";
 
 export type MobileSidebarItem =
@@ -27,13 +28,14 @@ export type MobileSidebarItem =
 
 type MobileChatItem = Extract<MobileSidebarItem, { kind: "agent" | "channel" }>;
 
-export type MobileChatOrder = "manual" | "recent" | "unread-group" | "unread-first";
+export type MobileChatOrder = "manual" | "recent" | "unread-group" | "unread-first" | "working-first";
 
 export const MOBILE_CHAT_ORDERS = [
   "manual",
   "recent",
   "unread-group",
   "unread-first",
+  "working-first",
 ] as const satisfies readonly MobileChatOrder[];
 
 export function mobileChatOrderSortsSections(order: MobileChatOrder): boolean {
@@ -66,18 +68,25 @@ export function mobileSidebarItems(
   channels: ChannelSummary[],
   collapsedSectionIds: ReadonlySet<string> = new Set(),
   t: MobileTranslate = currentText().t,
-  order: { recent?: boolean; unreadFirst?: ReadonlySet<string> | null; aside?: ReadonlySet<string> | null } = {},
+  order: {
+    recent?: boolean;
+    unreadFirst?: ReadonlySet<string> | null;
+    working?: ReadonlySet<string> | null;
+    aside?: ReadonlySet<string> | null;
+  } = {},
 ): MobileSidebarItem[] {
-  const { recent, unreadFirst, aside } = order;
+  const { recent, unreadFirst, working, aside } = order;
   const sorted = chatItems(layout, agents, channels);
-  const chats = unreadFirst
-    ? [
-        ...byRecent(sorted.filter((chat) => unreadFirst.has(chat.id))),
-        ...byRecent(sorted.filter((chat) => !unreadFirst.has(chat.id))),
-      ]
-    : recent
-      ? byRecent(sorted)
-      : sorted;
+  const chats = working
+    ? orderChatsByWorking(sorted, working)
+    : unreadFirst
+      ? [
+          ...byRecent(sorted.filter((chat) => unreadFirst.has(chat.id))),
+          ...byRecent(sorted.filter((chat) => !unreadFirst.has(chat.id))),
+        ]
+      : recent
+        ? byRecent(sorted)
+        : sorted;
   if (!layout) return aside ? chats.filter((chat) => !aside.has(chat.id)) : chats;
   const names = new Map(layout.sections.map((section) => [section.id, section.name]));
   const groups = new Map<string, MobileSidebarItem[]>();

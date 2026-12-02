@@ -631,6 +631,7 @@ export const messages = {
   "mobile.agent.home.sort.recent": "最近のアクティビティ",
   "mobile.agent.home.sort.unreadGroup": "未読をグループにまとめる",
   "mobile.agent.home.sort.unreadFirst": "フォルダー内で未読を先頭に",
+  "mobile.agent.home.sort.workingFirst": "作業中を先頭に",
   "mobile.agent.route.appearance": "外観",
   "mobile.agent.route.cropPhoto": "移動と拡大縮小",
   "mobile.agent.info.memory.inclusion.label": "メモリーの使い方",

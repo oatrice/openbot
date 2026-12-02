@@ -36,6 +36,7 @@ export const messages = {
   "sidebar.order.recent": "最近活動",
   "sidebar.order.unreadGroup": "未讀集中顯示",
   "sidebar.order.unreadFirst": "資料夾內未讀優先",
+  "sidebar.order.workingFirst": "工作中優先",
   "sidebar.topbar.openSettings": "開啟 {name} 的設定",
   "sidebar.topbar.localServer": "本機",
   "sidebar.resizer.compactWidth": "緊湊（{width}px）",

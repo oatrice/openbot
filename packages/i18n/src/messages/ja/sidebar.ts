@@ -35,6 +35,7 @@ export const messages = {
   "sidebar.order.recent": "最近のアクティビティ",
   "sidebar.order.unreadGroup": "未読をグループにまとめる",
   "sidebar.order.unreadFirst": "フォルダー内で未読を先頭に",
+  "sidebar.order.workingFirst": "作業中を先頭に",
   "sidebar.topbar.openSettings": "{name} の設定を開く",
   "sidebar.topbar.localServer": "ローカル",
   "sidebar.resizer.compactWidth": "コンパクト（{width}px）",

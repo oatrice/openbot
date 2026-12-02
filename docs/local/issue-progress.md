@@ -132,3 +132,23 @@ Delete them only after the new branches are reviewed and merged.
   browser, and non-web links open externally with a warning; a failed in-app open offers the default
   browser instead of switching silently. A right-click on a link has Open in default browser. Tests:
   `MessageLinkExternal.dom.test.tsx`.
+
+## Issue #11 — Working first (2026-12-02)
+
+- Branch `feat/issue-11-working-first` at `0d3a0f0e5a`, MR !14. Open, not merged.
+- Desktop: `working-first` is a `SidebarChatOrder`, a label, and a store sort. The comparator is
+  `orderChatsByWorking` in `sidebar-agent-order.ts`; it is a stable partition, so `sortByLayoutOrder`
+  order survives inside both groups. `readSidebarChatOrder` uses `sidebarChatOrderFrom`, which ignores
+  values the build does not know.
+- Mobile: `MobileChatOrder` and `MOBILE_CHAT_ORDERS` include the option. `useWorkingAgentIds` reads
+  live activity phases `working` and `responding` and passes the set to `mobileSidebarItems`. No new
+  state, endpoint, or store. `chat-order-sort.ts` holds the pure mobile comparator and parser.
+- Defaults are unchanged: desktop falls back to `unread-group`, mobile stays on `unread-group` until
+  the user picks another order. The new option does not reorder folders
+  (`sidebarChatOrderSortsSections` stays false for it).
+- i18n: `sidebar.order.workingFirst` and `mobile.agent.home.sort.workingFirst` in all 17 locales.
+- Tests: `sidebar-chat-order.test.ts` (desktop comparator and stored fallback) and
+  `chat-order-sort.test.ts` (mobile). 10 tests pass. Typechecks, `i18n:check`, and Biome pass.
+- Demo: Storybook `Navigation/Sidebar > WorkingFirst`; the fixtures already have one working agent and
+  one running routine.
+- Not checked: no device E2E yet, and the option has not been tried on a real phone.

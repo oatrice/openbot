@@ -617,6 +617,7 @@ export const messages = defineMessages("mobile.agent", {
   "mobile.agent.home.sort.recent": "Recent activity",
   "mobile.agent.home.sort.unreadGroup": "Unread in a group",
   "mobile.agent.home.sort.unreadFirst": "Unread first in folders",
+  "mobile.agent.home.sort.workingFirst": "Working first",
   "mobile.agent.route.appearance": "Appearance",
   "mobile.agent.route.cropPhoto": "Move and Scale",
   "mobile.agent.info.memory.inclusion.label": "Memory use",

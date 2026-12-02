@@ -45,6 +45,7 @@ export const messages = {
   "sidebar.order.recent": "Ostatnia aktywność",
   "sidebar.order.unreadGroup": "Nieprzeczytane w grupie",
   "sidebar.order.unreadFirst": "Nieprzeczytane najpierw w folderach",
+  "sidebar.order.workingFirst": "Aktywne najpierw",
   "sidebar.topbar.openSettings": "Otwórz ustawienia: {name}",
   "sidebar.topbar.localServer": "Lokalny",
   "sidebar.resizer.compactWidth": "Kompaktowy ({width}px)",

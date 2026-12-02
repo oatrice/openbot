@@ -645,6 +645,7 @@ export const messages = {
   "mobile.agent.home.sort.recent": "Son etkinlik",
   "mobile.agent.home.sort.unreadGroup": "Okunmamışlar bir grupta",
   "mobile.agent.home.sort.unreadFirst": "Klasörlerde önce okunmamışlar",
+  "mobile.agent.home.sort.workingFirst": "Önce çalışanlar",
   "mobile.agent.route.appearance": "Görünüm",
   "mobile.agent.route.cropPhoto": "Taşı ve Ölçeklendir",
   "mobile.agent.info.memory.inclusion.label": "Bellek kullanımı",

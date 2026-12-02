@@ -1,6 +1,13 @@
 import { SIDEBAR_UNASSIGNED_SECTION_ID, type SidebarLayoutSnapshot } from "@openbot/contracts/ipc";
 import type { SidebarPinnedItem } from "./sidebar-pins";
 
+export function orderChatsByWorking<T extends { id: string }>(items: readonly T[], working: ReadonlySet<string>): T[] {
+  const active: T[] = [];
+  const idle: T[] = [];
+  for (const item of items) (working.has(item.id) ? active : idle).push(item);
+  return [...active, ...idle];
+}
+
 export function sortByLayoutOrder<T extends { id: string }>(items: readonly T[], agentOrder: readonly string[]): T[] {
   const orderIndex = new Map(agentOrder.map((chatId, index) => [chatId, index]));
   const naturalIndex = new Map(items.map((item, index) => [item.id, index]));

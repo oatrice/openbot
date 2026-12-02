@@ -695,6 +695,7 @@ export const messages = {
   "mobile.agent.home.sort.recent": "النشاط الأخير",
   "mobile.agent.home.sort.unreadGroup": "غير المقروءة في مجموعة",
   "mobile.agent.home.sort.unreadFirst": "غير المقروءة أولًا في المجلدات",
+  "mobile.agent.home.sort.workingFirst": "العاملون أولاً",
   "mobile.agent.route.appearance": "المظهر",
   "mobile.agent.route.cropPhoto": "نقل وتغيير الحجم",
   "mobile.agent.info.memory.inclusion.label": "استخدام الذكرى",

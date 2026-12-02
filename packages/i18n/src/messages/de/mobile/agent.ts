@@ -642,6 +642,7 @@ export const messages = {
   "mobile.agent.home.sort.recent": "Letzte Aktivität",
   "mobile.agent.home.sort.unreadGroup": "Ungelesen als Gruppe",
   "mobile.agent.home.sort.unreadFirst": "Ungelesen zuerst in Ordnern",
+  "mobile.agent.home.sort.workingFirst": "Aktive zuerst",
   "mobile.agent.route.appearance": "Aussehen",
   "mobile.agent.route.cropPhoto": "Bewegen und skalieren",
   "mobile.agent.info.memory.inclusion.label": "Verwendung der Erinnerung",

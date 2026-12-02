@@ -35,6 +35,7 @@ export const messages = {
   "sidebar.order.recent": "กิจกรรมล่าสุด",
   "sidebar.order.unreadGroup": "รวมที่ยังไม่อ่านเป็นกลุ่ม",
   "sidebar.order.unreadFirst": "ยังไม่อ่านก่อนในโฟลเดอร์",
+  "sidebar.order.workingFirst": "กำลังทำงานก่อน",
   "sidebar.topbar.openSettings": "เปิดการตั้งค่าของ {name}",
   "sidebar.topbar.localServer": "ในเครื่อง",
   "sidebar.resizer.compactWidth": "กะทัดรัด ({width}px)",

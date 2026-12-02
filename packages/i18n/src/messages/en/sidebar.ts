@@ -34,6 +34,7 @@ export const messages = defineMessages("sidebar", {
   "sidebar.order.recent": "Recent activity",
   "sidebar.order.unreadGroup": "Unread in a group",
   "sidebar.order.unreadFirst": "Unread first in folders",
+  "sidebar.order.workingFirst": "Working first",
   "sidebar.topbar.openSettings": "Open settings for {name}",
   "sidebar.topbar.localServer": "Local",
   "sidebar.resizer.compactWidth": "Compact ({width}px)",

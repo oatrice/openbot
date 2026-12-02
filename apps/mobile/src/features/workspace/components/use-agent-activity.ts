@@ -132,6 +132,34 @@ export function useWaitingAgentIds(): ReadonlySet<string> {
   return useSyncExternalStore(subscribe, select);
 }
 
+function workingAgentIdsOf(activities: MobileAgentActivities | undefined): ReadonlySet<string> {
+  if (!activities) return NO_AGENT_IDS;
+  const working = new Set<string>();
+  for (const agentId in activities) {
+    const phase = activities[agentId]?.phase;
+    if (phase === "working" || phase === "responding") working.add(agentId);
+  }
+  return working.size === 0 ? NO_AGENT_IDS : working;
+}
+
+export function useWorkingAgentIds(): ReadonlySet<string> {
+  const liveState = useMobileWorkspaceSelector(selectLiveState);
+  const online = useMobileWorkspaceSelector((workspace) => showsOnline(workspace.activeServer));
+  const serverId = useMobileWorkspaceSelector((workspace) => workspace.activeServer.id);
+  const subscribe = useLiveKeySubscription(liveState, "activityByServer");
+  const kept = useRef<{ activities: MobileAgentActivities | undefined; ids: ReadonlySet<string> } | null>(null);
+  const select = useCallback(() => {
+    if (!online) return NO_AGENT_IDS;
+    const activities = liveState.get().activityByServer[serverId];
+    const previous = kept.current;
+    if (previous && previous.activities === activities) return previous.ids;
+    const ids = workingAgentIdsOf(activities);
+    kept.current = { activities, ids };
+    return ids;
+  }, [liveState, online, serverId]);
+  return useSyncExternalStore(subscribe, select);
+}
+
 export function useAgentWaits(serverId: string, online: boolean): Readonly<Record<string, MobileAgentWait>> {
   const liveState = useMobileWorkspaceSelector(selectLiveState);
   const waits = useCallback(
