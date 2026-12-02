@@ -57,11 +57,18 @@ function setup(read: ConversationSnapshot) {
     firstUnreadMessageId: input.fromMessageId,
     throughMessageId: null,
   }));
+  const markTaskRead = vi.fn(async () => ({
+    taskId: TASK,
+    unreadCount: 0,
+    firstUnreadMessageId: null,
+    throughMessageId: null,
+  }));
   const port = fakePort<AgentTasksPort>({
     listTasks: async () => snapshot,
     listTaskReads: async () => [{ taskId: TASK, unreadCount: 0, firstUnreadMessageId: null, throughMessageId: null }],
     readTask: async () => read,
     markTaskUnread,
+    markTaskRead,
   });
   const { tasks, dispose } = createRoot((dispose) => {
     const tasks = createAgentTasks({
@@ -83,7 +90,7 @@ function setup(read: ConversationSnapshot) {
     });
     return { tasks, dispose };
   });
-  return { tasks, markTaskUnread, dispose };
+  return { tasks, markTaskUnread, markTaskRead, dispose };
 }
 
 describe("mark a thread unread", () => {
@@ -109,6 +116,23 @@ describe("mark a thread unread", () => {
       await expect(tasks.markTaskUnread(AGENT, TASK)).resolves.toBe(true);
       expect(markTaskUnread).toHaveBeenCalledWith({ agentId: AGENT, taskId: TASK, fromMessageId: "assistant-3" });
       expect(tasks.unreadCount(task())).toBe(1);
+    } finally {
+      dispose();
+    }
+  });
+
+  it("lets a reopened thread clear the dot", async () => {
+    const { tasks, markTaskRead, dispose } = setup(conversation(["assistant"]));
+    try {
+      await tasks.loadTasks(AGENT);
+      await expect(tasks.markTaskUnread(AGENT, TASK)).resolves.toBe(true);
+      expect(tasks.unreadCount(task())).toBe(1);
+
+      tasks.releaseUnreadHold(TASK);
+      tasks.markTaskRead(AGENT, TASK, "assistant-0");
+
+      await vi.waitFor(() => expect(markTaskRead).toHaveBeenCalled());
+      await vi.waitFor(() => expect(tasks.unreadCount(task())).toBe(0));
     } finally {
       dispose();
     }

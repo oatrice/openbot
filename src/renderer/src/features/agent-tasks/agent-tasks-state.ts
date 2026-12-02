@@ -832,6 +832,10 @@ export function createAgentTasks(options: AgentTasksOptions) {
     return messages === undefined || messages.some(isIncomingConversationMessage);
   }
 
+  function releaseUnreadHold(taskId: string): void {
+    heldUnread.delete(taskId);
+  }
+
   async function markTaskUnread(agentId: string, taskId: string): Promise<boolean> {
     if (!unreadable() || markingUnread.has(taskId)) return false;
     markingUnread.add(taskId);
@@ -1009,6 +1013,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
     markTaskRead,
     markTaskUnread,
     canMarkUnread,
+    releaseUnreadHold,
     markAllTasksRead,
     taskHasMessage,
     loadMessage,
