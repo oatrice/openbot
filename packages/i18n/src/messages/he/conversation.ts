@@ -93,6 +93,8 @@ export const messages = {
   "conversation.threads.closeRight": "סגירת הלשוניות מימין",
   "conversation.threads.toSide": "פתיחה לצד הצ'אט",
   "conversation.threads.toChat": "פתיחה בצ'אט",
+  "conversation.threads.markUnread": "סמן כלא נקרא",
+  "conversation.threads.markUnread.none": "אין מה לסמן כלא נקרא בשרשור הזה.",
   "conversation.threads.archive": "העברה לארכיון",
   "conversation.threads.archived": "בארכיון",
   "conversation.threads.archivedOlder": "הצגת שרשורים ישנים יותר",

@@ -93,6 +93,8 @@ export const messages = {
   "conversation.threads.closeRight": "ปิดแท็บทางขวา",
   "conversation.threads.toSide": "เปิดข้างแชท",
   "conversation.threads.toChat": "เปิดในแชท",
+  "conversation.threads.markUnread": "ทำเครื่องหมายว่ายังไม่อ่าน",
+  "conversation.threads.markUnread.none": "ไม่มีข้อความให้ทำเครื่องหมายว่ายังไม่อ่านในเธรดนี้",
   "conversation.threads.archive": "เก็บถาวร",
   "conversation.threads.archived": "เก็บถาวรแล้ว",
   "conversation.threads.archivedOlder": "แสดงเธรดที่เก่ากว่า",

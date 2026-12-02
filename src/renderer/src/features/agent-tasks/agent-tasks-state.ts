@@ -14,6 +14,7 @@ import { actionToast } from "../../action-toast";
 import { desktopAnalytics } from "../../analytics";
 import { isQuietSteerRefusal } from "../../quiet-steer-refusal";
 import { createScopeGuard } from "../../scope-lifetime";
+import { isIncomingConversationMessage } from "../conversation/conversation-read-state";
 import type { AgentTasksPort } from "./agent-tasks-port";
 
 export type AgentTaskEvent = Extract<
@@ -80,6 +81,7 @@ export interface AgentTasksOptions {
   available: () => boolean;
   editable: () => boolean;
   readable: () => boolean;
+  unreadable: () => boolean;
   branchable: () => boolean;
   filesAccepted: () => boolean;
   repliable: () => boolean;
@@ -98,6 +100,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
     available,
     editable,
     readable,
+    unreadable,
     branchable,
     filesAccepted,
     repliable,
@@ -120,6 +123,8 @@ export function createAgentTasks(options: AgentTasksOptions) {
   const unreadRequests = new Map<string, number>();
   const readMarks = new Map<string, string>();
   const marking = new Set<string>();
+  const markingUnread = new Set<string>();
+  const heldUnread = new Set<string>();
   let shown: ReadonlySet<string> = new Set();
   const hidden = new Set<string>();
   const newestMessages = new Map<string, string>();
@@ -582,6 +587,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
   });
 
   function openTask(agentId: string, taskId: string): void {
+    heldUnread.delete(taskId);
     const request = (readRequests.get(taskId) ?? 0) + 1;
     readRequests.set(taskId, request);
     void port()
@@ -788,6 +794,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
   }
 
   function markTaskRead(agentId: string, taskId: string, throughMessageId: string): void {
+    if (heldUnread.delete(taskId)) return;
     if (!readable() || readMarks.get(taskId) === throughMessageId || state.history[taskId]?.hasNewer) return;
     readMarks.set(taskId, throughMessageId);
     nextUnreadRequest(agentId);
@@ -806,6 +813,62 @@ export function createAgentTasks(options: AgentTasksOptions) {
         readMarks.delete(taskId);
         if (scopeIsCurrent()) loadUnread(agentId);
       });
+  }
+
+  function listedTask(taskId: string): AgentTask | undefined {
+    for (const snapshot of Object.values(state.snapshots)) {
+      const task = snapshot.tasks.find((entry) => entry.id === taskId);
+      if (task) return task;
+    }
+    return undefined;
+  }
+
+  function canMarkUnread(taskId: string): boolean {
+    if (!unreadable()) return false;
+    const task = listedTask(taskId);
+    if (!task || task.state === "closed" || task.state === "running" || task.state === "queued") return false;
+    if (unreadCount(task) > 0) return false;
+    const messages = state.conversations[taskId]?.messages;
+    return messages === undefined || messages.some(isIncomingConversationMessage);
+  }
+
+  function releaseUnreadHold(taskId: string): void {
+    heldUnread.delete(taskId);
+  }
+
+  async function markTaskUnread(agentId: string, taskId: string): Promise<boolean> {
+    if (!unreadable() || markingUnread.has(taskId)) return false;
+    markingUnread.add(taskId);
+    try {
+      const messages = await taskMessages(agentId, taskId);
+      if (!scopeIsCurrent()) return false;
+      const boundary = [...messages].reverse().find(isIncomingConversationMessage);
+      if (!boundary) {
+        const { t } = currentText();
+        actionToast.warning(t("conversation.threads.markUnread.none"));
+        return false;
+      }
+      const start = messages.findIndex((message) => message.id === boundary.id);
+      const optimistic = messages.slice(Math.max(start, 0)).filter(isIncomingConversationMessage).length;
+      heldUnread.add(taskId);
+      readMarks.delete(taskId);
+      setUnread(agentId, taskId, Math.max(optimistic, 1));
+      const read = await port().markTaskUnread({ agentId, taskId, fromMessageId: boundary.id });
+      if (!scopeIsCurrent()) return true;
+      setUnread(agentId, taskId, read.unreadCount);
+      if (read.unreadCount === 0) heldUnread.delete(taskId);
+      return true;
+    } catch (error) {
+      heldUnread.delete(taskId);
+      if (scopeIsCurrent()) {
+        loadUnread(agentId);
+        const { t, errorMessage } = currentText();
+        actionToast.error(errorMessage(error, t("conversation.threads.error.read")));
+      }
+      return false;
+    } finally {
+      markingUnread.delete(taskId);
+    }
   }
 
   async function taskMessages(agentId: string, taskId: string): Promise<ConversationSnapshot["messages"]> {
@@ -949,6 +1012,9 @@ export function createAgentTasks(options: AgentTasksOptions) {
     canDeleteMessage,
     deleteTaskMessage,
     markTaskRead,
+    markTaskUnread,
+    canMarkUnread,
+    releaseUnreadHold,
     markAllTasksRead,
     taskHasMessage,
     loadMessage,

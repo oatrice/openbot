@@ -127,6 +127,8 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
       onCloseToTheRight: (id) => tabs.closeToTheRight(agentId, id),
       onMove: (id, index) => tabs.move(agentId, id, index),
       onArchive: (id) => void tabs.archive(agentId, id),
+      onMarkUnread: (id) => void tasks.markTaskUnread(agentId, id),
+      canMarkUnread: (thread) => tasks.canMarkUnread(thread.id),
       onRestore: (id) => void tabs.restore(agentId, id),
       olderArchived: tasks.olderArchived(agentId),
       onShowOlderArchived: () => tasks.loadArchivedPage(agentId),

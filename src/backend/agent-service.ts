@@ -81,6 +81,7 @@ import type {
   ListRoutineRunsInput,
   LocalBrowserSecretResponse,
   MarkAgentTaskReadInput,
+  MarkAgentTaskUnreadInput,
   McpServerConfig,
   McpSignInAppInput,
   McpSignInAppState,
@@ -7103,6 +7104,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return {
       taskId: task.taskId,
       ...this.#reader.markThreadRead(memberId, task.threadId, input.throughMessageId, options),
+    };
+  }
+
+  markTaskUnread(
+    input: MarkAgentTaskUnreadInput,
+    memberId: string,
+    options?: ConversationMarkerExclusions,
+  ): AgentTaskReadState {
+    const task = this.#tasks.require(input.agentId, input.taskId);
+    return {
+      taskId: task.taskId,
+      ...this.#reader.markThreadUnread(memberId, task.threadId, input.fromMessageId, options),
     };
   }
 

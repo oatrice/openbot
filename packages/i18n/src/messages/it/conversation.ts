@@ -93,6 +93,8 @@ export const messages = {
   "conversation.threads.closeRight": "Chiudi schede a destra",
   "conversation.threads.toSide": "Apri accanto alla chat",
   "conversation.threads.toChat": "Apri nella chat",
+  "conversation.threads.markUnread": "Segna come non letto",
+  "conversation.threads.markUnread.none": "Non c'è nulla da segnare come non letto in questo thread.",
   "conversation.threads.archive": "Archivia",
   "conversation.threads.archived": "Archiviati",
   "conversation.threads.archivedOlder": "Mostra thread precedenti",

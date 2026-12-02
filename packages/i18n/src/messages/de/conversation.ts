@@ -93,6 +93,8 @@ export const messages = {
   "conversation.threads.closeRight": "Tabs rechts schließen",
   "conversation.threads.toSide": "Neben dem Chat öffnen",
   "conversation.threads.toChat": "Im Chat öffnen",
+  "conversation.threads.markUnread": "Als ungelesen markieren",
+  "conversation.threads.markUnread.none": "In diesem Thread gibt es nichts als ungelesen zu markieren.",
   "conversation.threads.archive": "Archivieren",
   "conversation.threads.archived": "Archiviert",
   "conversation.threads.archivedOlder": "Ältere Threads zeigen",

@@ -181,6 +181,10 @@ export interface MarkAgentTaskReadInput extends AgentTaskInput {
   throughMessageId: string;
 }
 
+export interface MarkAgentTaskUnreadInput extends AgentTaskInput {
+  fromMessageId: string | null;
+}
+
 export interface AgentTaskReadState extends ConversationReadState {
   taskId: string;
 }

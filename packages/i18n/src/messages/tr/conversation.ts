@@ -93,6 +93,8 @@ export const messages = {
   "conversation.threads.closeRight": "Sağdaki sekmeleri kapat",
   "conversation.threads.toSide": "Sohbetin yanında aç",
   "conversation.threads.toChat": "Sohbette aç",
+  "conversation.threads.markUnread": "Okunmadı olarak işaretle",
+  "conversation.threads.markUnread.none": "Bu konuda okunmadı olarak işaretlenecek bir şey yok.",
   "conversation.threads.archive": "Arşivle",
   "conversation.threads.archived": "Arşivlenenler",
   "conversation.threads.archivedOlder": "Eski dizileri göster",

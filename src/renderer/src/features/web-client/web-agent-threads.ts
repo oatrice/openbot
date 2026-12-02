@@ -23,6 +23,7 @@ import {
   isAgentThreadRequests,
   withAgentThreadRequests,
 } from "@openbot/contracts/team-protocol/agent-thread-requests-v1";
+import { AGENT_THREAD_UNREADS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-unreads-v1";
 import { AGENT_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-threads-v1";
 import { MESSAGE_DELETE_CAPABILITY, MESSAGE_DELETE_ROUTES } from "@openbot/contracts/team-protocol/message-delete-v1";
 import { MESSAGE_PINS_CAPABILITY } from "@openbot/contracts/team-protocol/message-pins-v1";
@@ -36,6 +37,7 @@ import {
   listAgentThreadBranches,
   listArchivedAgentTasks,
   markAgentThreadRead,
+  markAgentThreadUnread,
   readAgentTask,
   readAgentThreadAround,
   readAgentThreadPage,
@@ -129,6 +131,7 @@ function webAgentTasksPort(
     renameTask: (input) => run((host) => renameAgentThread(host, input)),
     deleteTask: (input) => run((host) => deleteAgentThread(host, input)),
     markTaskRead: (input) => run((host) => markAgentThreadRead(host, input)),
+    markTaskUnread: (input) => run((host) => markAgentThreadUnread(host, input)),
     branchTask: (input) => run((host) => branchAgentThread(host, input)),
     runQueuedMessageAsTask: (input) => run((host) => runQueuedMessageAsAgentTask(host, input)),
     deleteTaskMessage: async ({ agentId, taskId, messageId }) => {
@@ -154,6 +157,7 @@ export function createWebAgentThreads(options: {
     available: () => workspace.state.capabilities.includes(AGENT_TASKS_CAPABILITY),
     editable: () => workspace.state.capabilities.includes(AGENT_THREADS_CAPABILITY),
     readable: () => workspace.state.capabilities.includes(AGENT_THREAD_READS_CAPABILITY),
+    unreadable: () => workspace.state.capabilities.includes(AGENT_THREAD_UNREADS_CAPABILITY),
     branchable,
     filesAccepted: () => workspace.state.capabilities.includes(AGENT_THREAD_FILES_CAPABILITY),
     repliable: () => workspace.state.capabilities.includes(AGENT_THREAD_REPLIES_CAPABILITY),

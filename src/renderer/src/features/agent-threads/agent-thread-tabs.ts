@@ -118,6 +118,7 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
       writeTabs(agentId, { open: keptIds(agentId), active: id === MAIN_THREAD_ID ? null : id });
       return;
     }
+    tasks.releaseUnreadHold(id);
     const ids = keptIds(agentId);
     writeTabs(agentId, { open: ids.includes(id) ? ids : [...ids, id], active: id });
   }

@@ -94,6 +94,8 @@ export const messages = {
   "conversation.threads.closeRight": "關閉右側分頁",
   "conversation.threads.toSide": "在聊天旁開啟",
   "conversation.threads.toChat": "在聊天中開啟",
+  "conversation.threads.markUnread": "標記為未讀",
+  "conversation.threads.markUnread.none": "此執行緒中沒有可標記為未讀的內容。",
   "conversation.threads.archive": "歸檔",
   "conversation.threads.archived": "已歸檔",
   "conversation.threads.archivedOlder": "顯示更早的討論串",

@@ -706,6 +706,7 @@ const agentGroup = bridgeGroup(IPC_ENDPOINTS.agent, {
   deleteTask: decodeVoid,
   listTaskReads: decodeAgentTaskReadStates,
   markTaskRead: decodeAgentTaskReadState,
+  markTaskUnread: decodeAgentTaskReadState,
   acknowledgeFailedTurn: decodeVoid,
   cancelQueuedMessage: decodeVoid,
   steerQueuedMessage: decodeVoid,

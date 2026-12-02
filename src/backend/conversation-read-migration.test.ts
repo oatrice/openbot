@@ -125,6 +125,95 @@ describe("conversation read-state migration", () => {
     });
     database.close();
   });
+
+  it("marks a thread unread from its last incoming agent message", async () => {
+    const root = await mkdtemp(join(tmpdir(), "openbot-conversation-read-unread-"));
+    roots.push(root);
+    const database = new OpenBotDatabase(root);
+    await runCauseEffect(database.initialize());
+    database.connection
+      .prepare(
+        `INSERT INTO projection_threads (
+          thread_id, agent_id, title, active_turn_id, created_at, updated_at, last_event_sequence
+        ) VALUES (?, ?, ?, NULL, ?, ?, ?)`,
+      )
+      .run("thread-chief", "chief", "Chief", "2026-08-19T09:00:00.000Z", "2026-08-19T09:04:00.000Z", 4);
+    const insert = database.connection.prepare(
+      `INSERT INTO projection_thread_messages (
+        thread_id, message_id, turn_id, author, status, item_type, created_at,
+        ordinal, message_json, last_event_sequence, group_start, group_first, group_id, turn_rank
+      ) VALUES (?, ?, NULL, ?, 'completed', NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const rows: Array<[string, "assistant" | "user", string, number]> = [
+      ["u-1", "user", "2026-08-19T09:00:00.000Z", 0],
+      ["a-2", "assistant", "2026-08-19T09:01:00.000Z", 1],
+      ["u-3", "user", "2026-08-19T09:02:00.000Z", 2],
+      ["a-4", "assistant", "2026-08-19T09:03:00.000Z", 3],
+    ];
+    for (const [id, author, createdAt, ordinal] of rows)
+      insert.run(
+        "thread-chief",
+        id,
+        author,
+        createdAt,
+        ordinal,
+        JSON.stringify(message(id, author)),
+        ordinal + 1,
+        createdAt,
+        ordinal,
+        `turn-${ordinal}`,
+        ordinal,
+      );
+
+    database.connection
+      .prepare(
+        `INSERT INTO projection_threads (
+          thread_id, agent_id, title, active_turn_id, created_at, updated_at, last_event_sequence
+        ) VALUES (?, ?, ?, NULL, ?, ?, ?)`,
+      )
+      .run("thread-quiet", "chief", "Quiet", "2026-08-19T09:05:00.000Z", "2026-08-19T09:05:00.000Z", 5);
+    insert.run(
+      "thread-quiet",
+      "u-5",
+      "user",
+      "2026-08-19T09:05:00.000Z",
+      0,
+      JSON.stringify(message("u-5", "user")),
+      5,
+      "2026-08-19T09:05:00.000Z",
+      0,
+      "turn-5",
+      0,
+    );
+
+    const reads = new ConversationReadStore(database);
+    expect(reads.markUnreadForThread("member-a", "thread-chief")).toEqual({
+      unreadCount: 1,
+      firstUnreadMessageId: "a-4",
+      throughMessageId: "u-3",
+    });
+    expect(reads.markUnreadForThread("member-a", "thread-chief", "a-2")).toEqual({
+      unreadCount: 2,
+      firstUnreadMessageId: "a-2",
+      throughMessageId: "u-1",
+    });
+    expect(reads.markUnreadForThread("member-a", "thread-missing")).toEqual({
+      unreadCount: 0,
+      firstUnreadMessageId: null,
+      throughMessageId: null,
+    });
+    expect(reads.markReadForThread("member-a", "thread-quiet", "u-5")).toEqual({
+      unreadCount: 0,
+      firstUnreadMessageId: null,
+      throughMessageId: "u-5",
+    });
+    expect(reads.markUnreadForThread("member-a", "thread-quiet")).toEqual({
+      unreadCount: 0,
+      firstUnreadMessageId: null,
+      throughMessageId: "u-5",
+    });
+    database.close();
+  });
 });
 
 function legacyDatabase(path: string): DatabaseSync {

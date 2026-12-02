@@ -374,6 +374,7 @@ export type TeamApiAgentTasks = Pick<
   | "deleteTask"
   | "listTaskReads"
   | "markTaskRead"
+  | "markTaskUnread"
   | "branchTask"
   | "runQueuedMessageAsTask"
 >;
