@@ -35,6 +35,7 @@ import { holdFlag } from "@openbot/ui/utils";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show, untrack } from "solid-js";
 
+import { FilePreviewPathMenu } from "./FilePreviewPathMenu";
 import { MediaFilePreview } from "./MediaFilePreview";
 
 const PANEL_MIN = SETTINGS_PANEL_DEFAULT;
@@ -59,6 +60,8 @@ interface FilePreviewPanelProps {
   onOpenSharedFile: (path: string) => void;
   onOpenWorkspaceFile?: ((path: string) => void) | undefined;
   onOpenWorkspaceFolder?: (path: string) => void;
+  onRevealEntry?: ((path: string) => void) | undefined;
+  sourcePath?: string | undefined;
   onBack?: (() => void) | undefined;
   sourceUrl?: string | null;
   pageUrl?: string | null | undefined;
@@ -104,6 +107,15 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
   const showsSourceText = () =>
     (previewKind() === "text" && (rawSource() || !hasPage())) || (previewKind() === "markdown" && rawSource());
   const title = () => props.directory?.name ?? props.preview?.name ?? "";
+  const headerPath = () => props.directory?.path ?? props.sourcePath ?? undefined;
+  const headerTitle = () => (
+    <>
+      <Show when={props.directory} fallback={<File class="file-preview-file-icon" />}>
+        <Folder class="file-preview-file-icon" />
+      </Show>
+      <h2 title={props.directory?.path ?? title()}>{title()}</h2>
+    </>
+  );
   const source = createMemo(() => {
     const preview = file();
     if (!preview?.bytes || (preview.previewKind !== "text" && preview.previewKind !== "markdown")) return "";
@@ -225,10 +237,18 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
             </HeaderButton>
           )}
         </Show>
-        <Show when={props.directory} fallback={<File class="file-preview-file-icon" />}>
-          <Folder class="file-preview-file-icon" />
+        <Show when={headerPath()} fallback={headerTitle()}>
+          {(path) => (
+            <FilePreviewPathMenu
+              as="div"
+              class="file-preview-path-menu-header"
+              path={path()}
+              onReveal={props.directory ? undefined : props.onReveal}
+            >
+              {headerTitle()}
+            </FilePreviewPathMenu>
+          )}
         </Show>
-        <h2 title={props.directory?.path ?? title()}>{title()}</h2>
         <Show when={previewKind() === "markdown"}>
           <HeaderButton
             label={t("preview.panel.rawMarkdown")}
@@ -303,7 +323,15 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
               <ul class="file-preview-folder" aria-label={directory().name}>
                 <For each={directory().entries}>
                   {(entry) => (
-                    <li>
+                    <FilePreviewPathMenu
+                      as="li"
+                      path={entry.path}
+                      onReveal={
+                        entry.kind === "file" && props.onRevealEntry
+                          ? () => props.onRevealEntry?.(entry.path)
+                          : undefined
+                      }
+                    >
                       <Button
                         variant="ghost"
                         type="button"
@@ -322,7 +350,7 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
                           {entry.modifiedAt > 0 ? format.date(entry.modifiedAt, { dateStyle: "medium" }) : ""}
                         </span>
                       </Button>
-                    </li>
+                    </FilePreviewPathMenu>
                   )}
                 </For>
               </ul>
