@@ -2074,3 +2074,141 @@ button.chat-action-target:active,
 .media-stage-details .image-generation-spec:nth-child(2)::before {
   content: none;
 }
+
+.message-file-changes {
+  margin-top: var(--openbot-space-2);
+  overflow: hidden;
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-md);
+  background: var(--openbot-bg-control);
+}
+
+.message-file-changes-header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: var(--openbot-space-2);
+  padding: var(--openbot-space-2) var(--openbot-space-3);
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.message-file-changes-header:is(:hover, :focus-visible) {
+  color: var(--openbot-text-primary);
+  background: var(--openbot-bg-control-hover);
+  outline: none;
+}
+
+.message-file-changes-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.message-file-changes-total {
+  display: inline-flex;
+  gap: var(--openbot-space-2);
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.message-file-changes-chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transition: rotate var(--openbot-duration-fast) var(--openbot-ease-out);
+}
+
+.message-file-changes-chevron[data-open="true"] {
+  rotate: 180deg;
+}
+
+.message-file-changes-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--openbot-border);
+}
+
+.message-file-change {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  gap: var(--openbot-space-2);
+  padding: var(--openbot-space-2) var(--openbot-space-3);
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+button.message-file-change:is(:hover, :focus-visible) {
+  color: var(--openbot-text-primary);
+  background: var(--openbot-bg-control-hover);
+  outline: none;
+}
+
+.message-file-change[data-disabled] {
+  cursor: default;
+}
+
+.message-file-change-kind {
+  flex: none;
+  min-width: 58px;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-xs);
+}
+
+.message-file-change-kind[data-kind="add"] {
+  color: var(--openbot-success);
+}
+
+.message-file-change-kind[data-kind="delete"] {
+  color: var(--openbot-danger);
+}
+
+.message-file-change-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message-file-change-outside {
+  flex: none;
+  padding: 0 var(--openbot-space-1);
+  border: 1px solid var(--openbot-border);
+  border-radius: var(--openbot-radius-sm);
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-xs);
+}
+
+.message-file-change-lines,
+.message-file-changes-total {
+  flex: none;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.message-file-change-additions {
+  color: var(--openbot-success);
+}
+
+.message-file-change-deletions {
+  color: var(--openbot-danger);
+}
+
+.message-file-changes-more {
+  padding: var(--openbot-space-2) var(--openbot-space-3);
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-xs);
+}
