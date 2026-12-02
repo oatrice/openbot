@@ -32,6 +32,7 @@ export const messages = {
   "update.provider.startFailed": "无法开始更新，请重试。",
   "update.provider.showDetails": "显示详情",
   "update.provider.hideDetails": "隐藏详情",
+  "update.provider.closeAll": "全部关闭",
 
   "update.scheduled.title": "{name} 计划了一次 OpenBot 更新",
   "update.scheduled.automaticTitle": "OpenBot 正在安装更新",
