@@ -12,7 +12,16 @@ export interface NewMessageTally {
 }
 
 export function anchorNewMessages(rows: readonly TimelineRow[]): NewMessageTally {
-  return { count: 0, anchorId: rows.at(-1)?.id };
+  return { count: 0, anchorId: lastCountableId(rows) };
+}
+
+/** Do not advance the anchor over a row that is not countable yet, such as a streaming reply. */
+function lastCountableId(rows: readonly TimelineRow[]): string | undefined {
+  for (let index = rows.length - 1; index >= 0; index -= 1) {
+    const row = rows[index];
+    if (row?.countable) return row.id;
+  }
+  return undefined;
 }
 
 export function tallyNewMessages(
@@ -23,14 +32,22 @@ export function tallyNewMessages(
   if (following) return anchorNewMessages(rows);
   const latest = rows[rows.length - 1];
   if (!latest) return { count: 0, anchorId: undefined };
-  const latestId = latest.id;
   const anchorIndex = previous.anchorId === undefined ? -1 : rows.findIndex((row) => row.id === previous.anchorId);
-  if (anchorIndex < 0) return { count: previous.count, anchorId: latestId };
+  if (anchorIndex < 0) {
+    // No counted baseline yet: every countable row now is new.
+    const arrived = previous.anchorId === undefined ? rows.filter((row) => row.countable).length : 0;
+    return { count: previous.count + arrived, anchorId: lastCountableId(rows) };
+  }
   let arrived = 0;
   for (let index = anchorIndex + 1; index < rows.length; index += 1) {
     if (rows[index]?.countable) arrived += 1;
   }
-  return { count: previous.count + arrived, anchorId: latestId };
+  return { count: previous.count + arrived, anchorId: lastCountableId(rows) };
+}
+
+/** Threads count a reply once it is appended as a completed row, never a streaming delta. */
+export function countableAgentThreadReply(message: AgentMessage): boolean {
+  return !message.streaming && countableTimelineMessage(message);
 }
 
 export function countableTimelineMessage(message: AgentMessage): boolean {
@@ -46,11 +63,6 @@ export function countableTimelineMessage(message: AgentMessage): boolean {
   if (message.itemType === ROUTINE_QUIET_ANSWER_ITEM_TYPE) return false;
   if (message.actionMarker && !message.exchange) return false;
   return true;
-}
-
-/** Threads count a reply once it is appended as a completed row, never a streaming delta. */
-export function countableAgentThreadReply(message: AgentMessage): boolean {
-  return !message.streaming && countableTimelineMessage(message);
 }
 
 export function silentAgentAnswer(message: AgentMessage): boolean {

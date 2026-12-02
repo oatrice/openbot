@@ -77,7 +77,12 @@ function renderThread(
     scroller.scrollTop = 300;
     scroller.dispatchEvent(new Event("scroll"));
   };
-  return { setMessages, onLoadLatest, scrollTo, scrollUp, scrollTop: () => scroller?.scrollTop };
+  const scrollToOffset = (top: number) => {
+    if (!scroller) throw new Error("thread scroller was not mounted");
+    scroller.scrollTop = top;
+    scroller.dispatchEvent(new Event("scroll"));
+  };
+  return { setMessages, onLoadLatest, scrollTo, scrollUp, scrollToOffset, scrollTop: () => scroller?.scrollTop };
 }
 
 async function endpointsShown(): Promise<void> {
@@ -143,11 +148,37 @@ describe("AgentThreadView scroll-to-bottom navigation", () => {
     expect(onJumpToOldest).toHaveBeenCalledTimes(1);
   });
 
-  it("does not count a streaming delta as a new reply", async () => {
+  it("counts a reply once it completes and ignores later streaming deltas", async () => {
     const view = renderThread({ scrollNavigation: true });
     await endpointsShown();
     view.scrollUp();
     view.setMessages((current) => [...current, message("stream", { streaming: true })]);
+    await Promise.resolve();
+    expect(screen.queryByRole("button", { name: /new message/i })).toBeNull();
+
+    view.setMessages((current) =>
+      current.map((entry) => (entry.id === "stream" ? message("stream", { streaming: false }) : entry)),
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: /1 new message/i })).toBeTruthy());
+
+    view.setMessages((current) =>
+      current.map((entry) => (entry.id === "stream" ? message("stream", { body: "more text" }) : entry)),
+    );
+    await Promise.resolve();
+    expect(screen.getByRole("button", { name: /1 new message/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /2 new messages/i })).toBeNull();
+  });
+
+  it("clears the count inside the 80 px band and never resurfaces a stale badge", async () => {
+    const view = renderThread({ scrollNavigation: true });
+    await endpointsShown();
+    view.scrollUp();
+    view.setMessages((current) => [...current, message("c")]);
+    await waitFor(() => expect(screen.getByRole("button", { name: /new message/i })).toBeTruthy());
+    // 50 px from the bottom: inside the 80 px band but outside the 48 px follow threshold.
+    view.scrollToOffset(1550);
+    await waitFor(() => expect(screen.queryByRole("button", { name: /new message/i })).toBeNull());
+    view.scrollToOffset(300);
     await Promise.resolve();
     expect(screen.queryByRole("button", { name: /new message/i })).toBeNull();
   });

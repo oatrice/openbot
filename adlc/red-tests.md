@@ -1,9 +1,9 @@
 # ADLC Stage 3 — Red test specifications (issue #18413)
 
 - **Owner**: implementation owner for #18413, branch `feat/issue-18413-scroll-nav`.
-- **Status**: prepared only. No test file and no implementation file was created.
-- **Gate**: `adlc/review.md` verdict is `REVISION_REQUIRED`, not `APPROVED`. Implementation (including the Red test files below) starts only after the architect verdict changes to `APPROVED` and checkpoint 2 is signed.
-- **Constraint check**: every hook below is additive. No API, DB, IPC, profile-format, or provider-CLI change. `scroll-store.ts` follow-latest logic and `conversation-scope.ts` stick logic stay untouched; only their existing exports are consumed.
+- **Status**: superseded by implementation. This file recorded the Red-phase specification before code existed; the test files listed below now exist and pass (see `adlc/plan.md` "Verification evidence"). Kept as the historical TDD contract.
+- **Gate history**: an architect review on 2026-11-28 returned `REVISION_REQUIRED`, the docs were revised, a second pass returned `APPROVED`, and implementation then proceeded. The 2026-11-29 adversarial re-review (GitLab issue #3, worktree `review/issue-3-adlc`) returned `REVISION_REQUIRED` for the thread additions; its findings are applied in the working tree and recorded in `adlc/review.md`.
+- **Constraint check**: every hook below is additive. No API, DB, IPC, profile-format, or provider-CLI change. `conversation-scope.ts` stick logic stays untouched; `scroll-store.ts` received one recorded exception (constant substitution only, see §6).
 
 ## 1. Confirmed hook points
 
@@ -21,7 +21,7 @@ Line numbers are for the current worktree HEAD (`5d65e81e5`). Re-verify before e
 | 8 | same | 292–295 | `clearNewMessages()` already exported | **Read only.** No rail-side clear: `jumpToLatestMessage` (475–485) already calls it, so a second call from the rail would double-clear. |
 | 9 | same | 393–400 | `updateScrollFade`: `remaining > 80` / `remaining <= 80` already clear the count | **Read only.** Hysteresis lives in the new module, not here, so flag-off behavior is byte-identical. |
 | 10 | same | 475–485 | `jumpToLatestMessage()` already exported | **Read only.** Rail bottom endpoint calls it. |
-| 11 | `packages/ui/src/features/conversation/new-message-tally.ts` | 14–49 | `anchorNewMessages`, `tallyNewMessages`, `countableTimelineMessage` | **Read only** for flag-off. Add a separate `countableAgentReply` predicate for the flag-on path; do not change `countableTimelineMessage` (it also counts streaming rows and channel peers, and is shared with `DirectConversation`). |
+| 11 | `packages/ui/src/features/conversation/new-message-tally.ts` | 14–49 | `anchorNewMessages`, `tallyNewMessages`, `countableTimelineMessage` | **Reused unchanged** for both surfaces (final ruling O5): one append-time predicate, so a new reply row counts once and later streaming updates to it add nothing. |
 | 12 | `src/renderer/src/features/conversation/ConversationTimeline.tsx` | 683–694 | `createChatScrollRail` wiring (`onLoadOlder`, `onJump`, `sticky` off on jump) | Pass `newMessageCount()` and `() => void jumpToLatestMessage()` here; `jumpToLatestMessage` already clears the count. This is the only renderer wiring point needed; `conversation-scope.ts` needs no change. |
 | 13 | same | 855–869 | `<ChatScrollRail {...rail.props} />`; floating button gated by `showScrollToLatest() \|\| props.discontinuous` with `newMessageCount` at 862 | Apply the mutual-exclusivity helper here. `discontinuous` still needs a load-latest path; see open decision O3. |
 | 14 | `packages/ui/src/features/conversation/DirectConversation.tsx` | 56–59, 68, 76–79 | Same tally pattern, second (web/direct) surface; `newMessageCount` at 59 | Same optional props on the rail here; count with the agent-reply predicate when the flag is on. |
@@ -68,7 +68,7 @@ Expected Red failure before implementation: `Failed to resolve import ".../scrol
 | `nextAtLatest(previous, remaining)` | `previous === false` → `remaining <= 80`; `previous === true` → `remaining <= 120` | Hysteresis; 81–120 keeps the prior state |
 | `scrollEndpointsAvailable(flag, rowCount)` | `flag && rowCount > 0`; must not read section count | ADR consequence 3 |
 | `showsFloatingScrollButton({ flag, railAvailable, showScrollToLatest, discontinuous })` | flag off → `showScrollToLatest \|\| discontinuous`; flag on and rail available → `discontinuous` only; flag on and rail unavailable → `showScrollToLatest \|\| discontinuous` | Mutual exclusivity + fail-safe |
-| `countableAgentReply(message)` | existing exclusions **plus** `!message.streaming` | ADR decision 3 ("completed agent replies only") |
+| `countableTimelineMessage(message)` | existing exclusions only (append-time rule) | Ruling O5 — a reply counts once when its row is appended, on both surfaces |
 
 ## 4. Red tests — desktop / web
 
@@ -141,10 +141,10 @@ Build a fake scroll element (`scrollHeight = 2000`, `clientHeight = 400`, writab
     Assert current behavior of `anchorNewMessages` and `tallyNewMessages` for: following → reset; user-only row → no increment; unknown anchor → keeps count.
 
 21. **agent replies only**
-    Assert: `countableAgentReply` is `true` for a completed agent text row; `false` for `author === "you"`; `false` for `kind === "thinking"`, `"plan"`, `"subagents"`, `"memory-changes"`; `false` for `silentAgentAnswer` and routine quiet answers.
+    Assert: `countableTimelineMessage` is `true` for a completed agent text row; `false` for `author === "you"`; `false` for `kind === "thinking"`, `"plan"`, `"subagents"`, `"memory-changes"`; `false` for `silentAgentAnswer` and routine quiet answers.
 
-22. **streaming replies are not counted until they complete**
-    Assert: `countableAgentReply({ ...agentText, streaming: true }) === false`; the same row with `streaming: false` is `true`. This is the only behavioral difference from `countableTimelineMessage`, and it must not be applied on the flag-off path.
+22. **a reply row is counted once, at append, and streaming updates add nothing**
+    Assert: appending a `streaming: true` agent row while scrolled up increments the count by one; re-rendering that same row id with a longer body keeps the count unchanged; `countableTimelineMessage` still excludes thinking, plan, subagent, memory, silent-answer and user rows. Flag-off behavior is byte-identical.
 
 ## 5. Red tests — mobile
 
@@ -172,24 +172,24 @@ All in `apps/mobile/src/features/chat/model/scroll-navigation.test.ts` (node env
 
 Per `adlc/intent.md`:
 
-- `src/renderer/src/features/conversation/stores/scroll-store.ts` — follow-latest state machine: no edits at all. Only existing exports are consumed.
+- `src/renderer/src/features/conversation/stores/scroll-store.ts` — follow-latest state machine: no state edits. **Recorded exception (2026-11-29):** `updateScrollFade` imports `NEAR_ENTER_PX` instead of a hardcoded `80` (architect NF-1). Value-identical; no ordering or contract change. Only existing exports are consumed otherwise.
 - `src/renderer/src/features/conversation/conversation-scope.ts` — no edits; the required values already reach `ConversationTimeline` (`newMessageCount` at 887/2883, `showScrollToLatest` at 885/3001, plus `clearNewMessages`, `jumpToLatestMessage` in the same destructure).
 - Public API contracts, DB schemas, persisted profile format.
 - Provider CLI integrations and native runtime packaging.
 
 If a test can only pass by editing a protected file, the test is wrong; move the pure logic into the new module instead.
 
-## 7. Open decisions that block the Red phase
+## 7. Open decisions — resolved (2026-11-28 architect rulings, refined 2026-11-29)
 
-These need the architect's `APPROVED` verdict or an explicit ruling, otherwise tests 9, 15, and 22 encode a guess:
+All seven are closed; the rulings below are authoritative and implemented:
 
-- **O1 — hysteresis numbers.** `80 / 120` is proposed from review action item 4; the ADR leaves it open.
-- **O2 — mobile flag key and storage.** `openbot:mobile-chat-scroll-navigation` via `SecureStore` (matching `split-pane-preference.ts`) is proposed; plain storage is not available in this app.
-- **O3 — `discontinuous` history.** The floating button is the only load-latest path when `props.discontinuous` is true. Test 9 keeps it visible but with no count badge. Alternative: the rail bottom endpoint also calls `onLoadLatest`, making the button fully hidden.
-- **O4 — badge vs button exclusivity.** The ADR sentence can mean "no badge on the floating button" or "no floating button at all". Test 9 assumes the former plus visibility only for `discontinuous`.
-- **O5 — done-ness of a reply.** `countableAgentReply` treats `streaming: false` as completed. If a row can be `streaming: false` while a turn is still running (tool steps), the count may tick early.
-- **O6 — #17512 scope.** The ADR does not say whether the existing jump is fixed here or tracked separately. Test 17 only asserts that this feature adds no new jump; it does not claim to fix the pre-existing one.
-- **O7 — who performs the jump.** Option A: the rail calls `onJumpToLatest` / `onJumpToOldest`, and the view runs the existing `jumpToLatestMessage` / `props.onLoadOlder` (no new scroll code). Option B: the rail calls `virtualizer.scrollToIndex` itself, like the topic links at `ChatScrollRail.tsx:171-175`. Option A reuses tested code and respects the protected store; Option B keeps the rail self-contained. Tests 15 and 16 are written for Option A and need a one-line change if B wins.
+- **O1 — hysteresis:** 80 px enter / 120 px exit, single 80 px clear. Encoded in `scroll-navigation.ts`.
+- **O2 — mobile:** same logical flag key with a native store, default false, fallback false, independent rollback. Mobile stays gated by its own ticket.
+- **O3 — discontinuous history:** reuse `onLoadOlder` for top and `onLoadLatest` + `scrollToLatestMessage` for bottom; the floating button stays available on the main surface because it is the only load-latest path there.
+- **O4 — exclusivity:** the new badge replaces the floating button on continuous history; discontinuous history keeps the button. The thread hides the button because its bottom endpoint covers that case.
+- **O5 — done-ness of a reply:** count once when the reply row is appended (streaming rows count at append, matching the main surface); later streaming updates to that row add nothing.
+- **O6 — #17512 scope:** separate issue, regression test only, no edit to the protected glide.
+- **O7 — jump ownership:** the view owns the jump (option A); the rail only calls the callbacks.
 
 ## 8. Verification (after approval)
 

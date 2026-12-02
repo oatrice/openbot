@@ -303,7 +303,9 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   let tallyTaskId = untrack(() => props.task?.id);
   const [threadNewCount, setThreadNewCount] = createSignal(0);
   createEffect(
-    () => ({ rows: threadRows(), taskId: props.task?.id, following: following() }),
+    // The badge uses the 80/120 band, so the tally must stop accumulating inside that
+    // band too; otherwise a count collected between 48 and 80 px reappears later.
+    () => ({ rows: threadRows(), taskId: props.task?.id, following: following() || atLatest() }),
     ({ rows, taskId, following: isFollowing }) => {
       if (taskId !== tallyTaskId) {
         tallyTaskId = taskId;
@@ -390,6 +392,10 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     setFollowing(false);
     const older = untrack(() => props.olderMessages);
     if (older) loadOlder(older);
+    // The reader asked for the top, so do not restore the previous anchor position
+    // when the prepended page arrives.
+    olderAnchor = undefined;
+    autoLoadedFirstId = untrack(() => props.messages[0]?.id);
     if (scroller) scroller.scrollTo({ top: 0, behavior: preferredMessageScrollBehavior() });
     props.onJumpToOldest?.();
   }
@@ -447,6 +453,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     follow.observe(list);
     const endpointsResize = new ResizeObserver(measureEndpoints);
     endpointsResize.observe(element);
+    endpointsResize.observe(list);
     if (atEnd) element.scrollTop = element.scrollHeight;
     measureEndpoints();
     loadOlderNearTop(element);
