@@ -31,6 +31,7 @@ export const messages = {
   "update.provider.startFailed": "เริ่มการอัปเดตไม่สำเร็จ ลองอีกครั้ง",
   "update.provider.showDetails": "แสดงรายละเอียด",
   "update.provider.hideDetails": "ซ่อนรายละเอียด",
+  "update.provider.closeAll": "ปิดทั้งหมด",
   "update.scheduled.title": "{name} ตั้งเวลาอัปเดต OpenBot ไว้แล้ว",
   "update.scheduled.automaticTitle": "OpenBot กำลังติดตั้งอัปเดต",
   "update.scheduled.whenIdle": "OpenBot จะรีสตาร์ตเมื่อเอเจนต์ว่าง",

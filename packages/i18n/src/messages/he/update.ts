@@ -31,6 +31,7 @@ export const messages = {
   "update.provider.startFailed": "לא ניתן להתחיל את העדכון. אפשר לנסות שוב.",
   "update.provider.showDetails": "הצגת פרטים",
   "update.provider.hideDetails": "הסתרת פרטים",
+  "update.provider.closeAll": "סגור הכול",
   "update.scheduled.title": "{name} תזמן עדכון של OpenBot",
   "update.scheduled.automaticTitle": "OpenBot מתקין עדכון",
   "update.scheduled.whenIdle": "OpenBot יופעל מחדש כשהסוכנים לא פעילים.",

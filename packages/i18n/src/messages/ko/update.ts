@@ -31,6 +31,7 @@ export const messages = {
   "update.provider.startFailed": "업데이트를 시작하지 못했어요. 다시 시도해 주세요.",
   "update.provider.showDetails": "자세히 보기",
   "update.provider.hideDetails": "자세히 숨기기",
+  "update.provider.closeAll": "모두 닫기",
   "update.scheduled.title": "{name} 님이 OpenBot 업데이트를 예약했어요",
   "update.scheduled.automaticTitle": "OpenBot이 업데이트를 설치해요",
   "update.scheduled.whenIdle": "에이전트가 대기 상태가 되면 OpenBot이 다시 시작돼요.",

@@ -31,6 +31,7 @@ export const messages = defineMessages("update", {
   "update.provider.startFailed": "The update could not start. Try again.",
   "update.provider.showDetails": "Show details",
   "update.provider.hideDetails": "Hide details",
+  "update.provider.closeAll": "Close all",
 
   "update.scheduled.title": "{name} scheduled an OpenBot update",
   "update.scheduled.automaticTitle": "OpenBot installs an update",

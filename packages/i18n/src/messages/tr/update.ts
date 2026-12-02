@@ -32,6 +32,7 @@ export const messages = {
   "update.provider.startFailed": "Güncelleme başlatılamadı. Tekrar deneyin.",
   "update.provider.showDetails": "Ayrıntıları göster",
   "update.provider.hideDetails": "Ayrıntıları gizle",
+  "update.provider.closeAll": "Tümünü kapat",
 
   "update.scheduled.title": "{name} bir OpenBot güncellemesi zamanladı",
   "update.scheduled.automaticTitle": "OpenBot bir güncelleme yüklüyor",
