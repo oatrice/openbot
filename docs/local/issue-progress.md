@@ -11,7 +11,7 @@ without reading the chat history.
 | #1 | Clicking local file links does not open a preview | `fix/issue-1-file-preview-v2` | `2557803a5` | Local fix committed, tests pass |
 | #2 | Close all provider update notification bubbles | `feat/issue-2-close-all-v2` | `7c0fd4677` | Local feature committed, tests pass |
 | #3 | Scroll-to-top and scroll-to-bottom controls | `feat/issue-3-scroll-v2` | `56c6d9046` | Local feature committed, tests pass |
-| #4 | Close all side-panel tabs | `feat/issue-4-close-all-tabs` | `ff9ec0c58` | Local feature committed, device E2E passes |
+| #4 | Close all side-panel tabs | `feat/issue-4-close-all-tabs` | `f1e67df06` | Local feature committed, device E2E passes; empty-column follow-up fixed |
 | #5 | Mark thread as unread | `feat/issue-5-thread-unread` | `048ebc5c3` | Local feature committed, device E2E passes |
 | #6 | Changed-files summary under the last agent reply | `feat/issue-6-file-summary` | `5931fddef` | Local feature committed, tests pass |
 | #7 | Open chat links in the in-app browser by default | `feat/issue-7-browser-default` | `4f5f06a01` | Local feature committed, tests pass |
@@ -31,6 +31,11 @@ chat link opens the OpenBot browser, the link menu offers the default browser, C
 the browser pages and panes, a thread with no agent reply cannot be marked unread, marking and
 reopening a thread clears the dot, and a real agent turn produces the changed-files card. The script
 is git-ignored.
+
+A second device run on the same day checked the empty-column follow-up on `demo/board-advisor` at
+`55fe4c662`: with Browser, Files, and Threads tabs open and Threads selected, Close all tabs leaves
+the launcher with zero pane tabs and no "No threads yet" column. The short demo video is
+`.openbot-build/video-fix/close-all-fix.mp4` in the demo worktree (git-ignored).
 
 ## Decisions
 
@@ -79,7 +84,11 @@ Delete them only after the new branches are reviewed and merged.
   Close panel group. The tab context menu also has Close other tabs. The action must clear panes and
   files in one state update and close browser pages through an explicit callback: the page list is
   empty while another pane is selected, and closing the selected pane first shows a remaining pane
-  as its replacement. Tests: `SidePanelCloseAll.dom.test.tsx`.
+  as its replacement. Clearing the tabs must also leave the right panel mode, or the Threads, Files,
+  or file-preview column stays open and empty; `sidePanelModeAfterCloseAll` returns the panel to its
+  launcher, keeps an open side thread, and does not open a panel that is closed. The sidebar preview
+  is cleared only when it belongs to this agent. Tests: `SidePanelCloseAll.dom.test.tsx`,
+  `panels-store.dom.test.ts`.
 - **#5:** no second unread store. The action rewinds the existing read cursor to the last incoming
   agent message. The local path uses the additive `agent:tasks:mark-unread` channel. A joined server
   uses the additive `agent-thread-unreads-v1` capability and `/v1/agent-threads/unread`; older hosts
