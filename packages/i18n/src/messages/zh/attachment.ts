@@ -19,5 +19,7 @@ export const messages = {
   "attachment.error.openFile": "无法打开该文件，请重试。",
   "attachment.error.fileFallback": "文件",
   "attachment.error.fileNotFound": "在该路径下找不到“{name}”，它可能已被移动或删除。",
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}”不在该智能体的文件夹内。请在智能体设置 → 文件夹中添加其所在文件夹，然后重试。",
   "attachment.error.previewFile": "无法预览“{name}”，请重试。",
 } as const satisfies PartialTranslation<typeof source>;

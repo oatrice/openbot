@@ -56,6 +56,7 @@ import {
   type ListArchivedAgentTasksInput,
   type LocalBrowserSecretResponse,
   type MarkAgentTaskReadInput,
+  type MarkAgentTaskUnreadInput,
   type OpenBotDesktopApi,
   type PinnedMessagesSnapshot,
   type QueuedMessageReceipt,
@@ -103,6 +104,7 @@ import { AGENT_THREAD_FILES_ROUTES } from "@openbot/contracts/team-protocol/agen
 import { AGENT_THREAD_PAGES_ROUTES } from "@openbot/contracts/team-protocol/agent-thread-pages-v1";
 import { AGENT_THREAD_READS_ROUTES } from "@openbot/contracts/team-protocol/agent-thread-reads-v1";
 import { AGENT_THREAD_REPLIES_ROUTES } from "@openbot/contracts/team-protocol/agent-thread-replies-v1";
+import { AGENT_THREAD_UNREADS_ROUTES } from "@openbot/contracts/team-protocol/agent-thread-unreads-v1";
 import { AGENT_THREADS_ROUTES } from "@openbot/contracts/team-protocol/agent-threads-v1";
 import { BROWSER_SECRET_VAULT_ROUTES } from "@openbot/contracts/team-protocol/browser-secret-vault-v1";
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
@@ -449,6 +451,15 @@ export const markAgentThreadRead = Effect.fn("TeamClient.markAgentThreadRead")(f
 ): Effect.fn.Return<AgentTaskReadState, TeamRequestError> {
   return yield* teamCall(() =>
     request("POST", AGENT_THREAD_READS_ROUTES.mark, decodeThreadReadState, { agentId, taskId, throughMessageId }),
+  );
+});
+
+export const markAgentThreadUnread = Effect.fn("TeamClient.markAgentThreadUnread")(function* (
+  request: TeamApiRequest,
+  { agentId, taskId, fromMessageId }: MarkAgentTaskUnreadInput,
+): Effect.fn.Return<AgentTaskReadState, TeamRequestError> {
+  return yield* teamCall(() =>
+    request("POST", AGENT_THREAD_UNREADS_ROUTES.mark, decodeThreadReadState, { agentId, taskId, fromMessageId }),
   );
 });
 

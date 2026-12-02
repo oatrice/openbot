@@ -19,5 +19,7 @@ export const messages = {
   "attachment.error.openFile": "تعذّر فتح هذا الملف. حاول مرة أخرى.",
   "attachment.error.fileFallback": "ملف",
   "attachment.error.fileNotFound": "لم يتم العثور على «{name}» في هذا المسار. ربما تم نقله أو حذفه.",
+  "attachment.error.fileOutsideWorkspace":
+    "«{name}» خارج مجلدات هذا الوكيل. أضف مجلده في إعدادات الوكيل ← المجلدات، ثم أعد المحاولة.",
   "attachment.error.previewFile": "تعذّرت معاينة «{name}». حاول مرة أخرى.",
 } as const satisfies PartialTranslation<typeof source>;

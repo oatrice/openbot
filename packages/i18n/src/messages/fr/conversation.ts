@@ -94,6 +94,8 @@ export const messages = {
   "conversation.threads.closeRight": "Fermer les onglets à droite",
   "conversation.threads.toSide": "Ouvrir à côté du chat",
   "conversation.threads.toChat": "Ouvrir dans le chat",
+  "conversation.threads.markUnread": "Marquer comme non lu",
+  "conversation.threads.markUnread.none": "Il n'y a rien à marquer comme non lu dans ce fil.",
   "conversation.threads.archive": "Archiver",
   "conversation.threads.archived": "Archivés",
   "conversation.threads.archivedOlder": "Voir les fils plus anciens",

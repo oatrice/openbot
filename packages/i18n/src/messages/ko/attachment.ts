@@ -19,5 +19,7 @@ export const messages = {
   "attachment.error.openFile": "이 파일을 열지 못했어요. 다시 시도해 주세요.",
   "attachment.error.fileFallback": "파일",
   "attachment.error.fileNotFound": "이 경로에서 “{name}”을(를) 찾을 수 없어요. 이동되었거나 삭제되었을 수 있어요.",
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}” 파일이 이 에이전트의 폴더 밖에 있어요. 에이전트 설정 → 폴더에서 해당 폴더를 추가한 뒤 다시 시도하세요.",
   "attachment.error.previewFile": "“{name}”을(를) 미리 보지 못했어요. 다시 시도해 주세요.",
 } as const satisfies PartialTranslation<typeof source>;

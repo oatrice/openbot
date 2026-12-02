@@ -94,6 +94,8 @@ export const messages = {
   "conversation.threads.closeRight": "إغلاق علامات التبويب على اليسار",
   "conversation.threads.toSide": "فتح بجانب الدردشة",
   "conversation.threads.toChat": "فتح في الدردشة",
+  "conversation.threads.markUnread": "وضع علامة غير مقروء",
+  "conversation.threads.markUnread.none": "لا يوجد شيء لتعليمه كغير مقروء في هذا الخيط.",
   "conversation.threads.archive": "أرشفة",
   "conversation.threads.archived": "مؤرشفة",
   "conversation.threads.archivedOlder": "عرض السلاسل الأقدم",

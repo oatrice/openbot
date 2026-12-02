@@ -24,6 +24,7 @@ import type {
   HostStatus,
   InviteSummary,
   MarkAgentTaskReadInput,
+  MarkAgentTaskUnreadInput,
   MarkConversationReadInput,
   MarkConversationUnreadInput,
   MarkDirectReadInput,
@@ -189,7 +190,10 @@ interface HostServiceOptions {
   appVersion: string;
   store: TeamStore;
   agents: ForwardedApiOptions["agents"] &
-    Pick<AgentService, "adoptConversationReads" | "branchTask" | "listTaskReads" | "markTaskRead" | "readTask">;
+    Pick<
+      AgentService,
+      "adoptConversationReads" | "branchTask" | "listTaskReads" | "markTaskRead" | "markTaskUnread" | "readTask"
+    >;
   agentsReady: NonNullable<ForwardedApiOptions["agentsReady"]>;
   skills: NonNullable<ForwardedApiOptions["skills"]>;
   sidebarLayout: NonNullable<ForwardedApiOptions["sidebarLayout"]>;
@@ -1450,6 +1454,10 @@ export class HostService extends EventEmitter<HostEvents> {
 
   markAgentTaskRead(input: MarkAgentTaskReadInput): AgentTaskReadState {
     return this.#options.agents.markTaskRead(input, this.#currentAgentReaderId());
+  }
+
+  markAgentTaskUnread(input: MarkAgentTaskUnreadInput): AgentTaskReadState {
+    return this.#options.agents.markTaskUnread(input, this.#currentAgentReaderId());
   }
 
   listDirectThreads(): DirectThreadSummary[] {

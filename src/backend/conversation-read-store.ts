@@ -153,9 +153,16 @@ export class ConversationReadStore {
     options: ConversationMarkerExclusions = {},
   ): ConversationReadState {
     if (!threadId) return emptyReadState();
-    const fromKey = fromMessageId ? this.#messageOrderKey(threadId, fromMessageId) : undefined;
-    if (fromMessageId && !fromKey) throw new Error(sourceText("error.backend.readBoundaryUnavailable"));
-    const throughMessageId = fromKey ? this.#messageBefore(threadId, fromKey) : null;
+    const boundary = fromMessageId ?? this.#latestIncomingMessageId(threadId);
+    if (!boundary)
+      return this.#withSupportedCursor(
+        threadId,
+        this.#stateFromDatabase(threadId, this.#storedCursor(threadId, memberId) ?? null),
+        options,
+      );
+    const fromKey = this.#messageOrderKey(threadId, boundary);
+    if (!fromKey) throw new Error(sourceText("error.backend.readBoundaryUnavailable"));
+    const throughMessageId = this.#messageBefore(threadId, fromKey);
     this.#saveCursor(threadId, memberId, throughMessageId, "marked");
     return this.#withSupportedCursor(threadId, this.#stateFromDatabase(threadId, throughMessageId), options);
   }
@@ -245,6 +252,22 @@ export class ConversationReadStore {
     if (row === undefined) return null;
     if (!isDynamicRecord(row) || !isString(row.message_id)) {
       throw new Error("The previous conversation message is malformed.");
+    }
+    return row.message_id;
+  }
+
+  #latestIncomingMessageId(threadId: string): string | null {
+    const row = this.database.connection
+      .prepare(
+        `${ORDERED_THREAD_MESSAGES}
+         SELECT message_id FROM ordered
+         WHERE ${UNREAD_FILTER}
+         ORDER BY ${ORDER_KEY_DESC} LIMIT 1`,
+      )
+      .get(threadId);
+    if (row === undefined) return null;
+    if (!isDynamicRecord(row) || !isString(row.message_id)) {
+      throw new Error("The latest incoming conversation message is malformed.");
     }
     return row.message_id;
   }

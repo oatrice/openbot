@@ -19,5 +19,7 @@ export const messages = {
   "attachment.error.openFile": "Bu dosya açılamadı. Tekrar deneyin.",
   "attachment.error.fileFallback": "Dosya",
   "attachment.error.fileNotFound": "“{name}” bu konumda bulunamadı. Taşınmış veya silinmiş olabilir.",
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}” bu aracının klasörlerinin dışında. Klasörünü Aracı Ayarları → Klasörler bölümünden ekleyip yeniden deneyin.",
   "attachment.error.previewFile": "“{name}” önizlenemedi. Tekrar deneyin.",
 } as const satisfies PartialTranslation<typeof source>;

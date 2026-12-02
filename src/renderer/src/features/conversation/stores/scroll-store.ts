@@ -14,6 +14,7 @@ import {
   silentAgentAnswer,
   tallyNewMessages,
 } from "@openbot/ui/features/conversation/new-message-tally";
+import { NEAR_ENTER_PX } from "@openbot/ui/features/conversation/scroll-navigation";
 import {
   scrollToUnreadBoundary,
   unreadMessagesDividerIsVisible,
@@ -389,8 +390,8 @@ export function createScrollStore(deps: ScrollStoreDeps) {
     scrollFades.measure();
     updateHistoryBoundary(element);
     const remaining = element.scrollHeight - element.scrollTop - element.clientHeight;
-    setShowScrollToLatest(remaining > 80 && !deps.sticky.getStickToLatest());
-    if (remaining <= 80) clearNewMessages();
+    setShowScrollToLatest(remaining > NEAR_ENTER_PX && !deps.sticky.getStickToLatest());
+    if (remaining <= NEAR_ENTER_PX) clearNewMessages();
   }
 
   function updateVirtualScrollMargin(): void {

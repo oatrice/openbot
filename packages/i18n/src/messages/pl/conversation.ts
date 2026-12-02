@@ -94,6 +94,8 @@ export const messages = {
   "conversation.threads.closeRight": "Zamknij karty po prawej",
   "conversation.threads.toSide": "Otwórz obok czatu",
   "conversation.threads.toChat": "Otwórz w czacie",
+  "conversation.threads.markUnread": "Oznacz jako nieprzeczytane",
+  "conversation.threads.markUnread.none": "W tym wątku nie ma nic do oznaczenia jako nieprzeczytane.",
   "conversation.threads.archive": "Archiwizuj",
   "conversation.threads.archived": "Zarchiwizowane",
   "conversation.threads.archivedOlder": "Pokaż starsze wątki",

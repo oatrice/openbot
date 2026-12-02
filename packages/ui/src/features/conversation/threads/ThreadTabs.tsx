@@ -5,6 +5,7 @@ import {
   CircleX,
   ContextMenu,
   Input,
+  Mail,
   PanelRight,
   PencilLine,
   SlidingTabs,
@@ -467,6 +468,17 @@ export function ThreadTabs(props: ThreadHeaderProps) {
   const canRename = () => renamable(props, target());
   const canDelete = () => isSide() && props.onDelete !== undefined;
   const canMoveToSide = () => isSide() && props.onMoveToSide !== undefined;
+  const canMarkUnread = () => {
+    const thread = target();
+    return (
+      isSide() &&
+      props.onMarkUnread !== undefined &&
+      thread !== undefined &&
+      props.canMarkUnread?.(thread) === true &&
+      !targetBusy() &&
+      thread.status.kind !== "queued"
+    );
+  };
   const isMenuTarget = (id: string) => menuOpen() && menuTarget() === id;
   const openChosen = (id: string) => {
     if (choosing) props.onOpen(id);
@@ -539,6 +551,13 @@ export function ThreadTabs(props: ThreadHeaderProps) {
               <ContextMenu.Item onSelect={() => props.onMoveToSide?.(targetId())}>
                 <PanelRight class="agent-context-icon size-4" aria-hidden="true" />
                 <span>{t("conversation.threads.toSide")}</span>
+              </ContextMenu.Item>
+              <ContextMenu.Separator />
+            </Show>
+            <Show when={isSide() && props.onMarkUnread !== undefined}>
+              <ContextMenu.Item disabled={!canMarkUnread()} onSelect={() => props.onMarkUnread?.(targetId())}>
+                <Mail class="agent-context-icon size-4" aria-hidden="true" />
+                <span>{t("conversation.threads.markUnread")}</span>
               </ContextMenu.Item>
               <ContextMenu.Separator />
             </Show>

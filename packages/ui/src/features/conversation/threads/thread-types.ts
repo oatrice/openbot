@@ -43,6 +43,8 @@ export interface ThreadHeaderProps {
   onCloseToTheRight: (id: string) => void;
   onMove: (id: string, index: number) => void;
   onArchive?: ((id: string) => void) | undefined;
+  onMarkUnread?: ((id: string) => void) | undefined;
+  canMarkUnread?: ((thread: ThreadItem) => boolean) | undefined;
   onRestore: (id: string) => void;
   olderArchived?: { loading: boolean } | undefined;
   onShowOlderArchived?: (() => void) | undefined;

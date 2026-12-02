@@ -94,6 +94,8 @@ export const messages = {
   "conversation.threads.closeRight": "Fechar abas à direita",
   "conversation.threads.toSide": "Abrir ao lado do chat",
   "conversation.threads.toChat": "Abrir no chat",
+  "conversation.threads.markUnread": "Marcar como não lido",
+  "conversation.threads.markUnread.none": "Não há nada para marcar como não lido nesta thread.",
   "conversation.threads.archive": "Arquivar",
   "conversation.threads.archived": "Arquivados",
   "conversation.threads.archivedOlder": "Ver tópicos anteriores",
