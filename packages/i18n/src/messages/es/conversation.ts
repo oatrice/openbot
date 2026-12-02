@@ -93,6 +93,7 @@ export const messages = {
   "conversation.threads.closeRight": "Cerrar pestañas a la derecha",
   "conversation.threads.toSide": "Abrir junto al chat",
   "conversation.threads.toChat": "Abrir en el chat",
+  "conversation.threads.markUnread": "Marcar como no leído",
   "conversation.threads.archive": "Archivar",
   "conversation.threads.archived": "Archivados",
   "conversation.threads.archivedOlder": "Ver hilos anteriores",

@@ -93,6 +93,7 @@ export const messages = {
   "conversation.threads.closeRight": "Tabbladen rechts sluiten",
   "conversation.threads.toSide": "Naast de chat openen",
   "conversation.threads.toChat": "In de chat openen",
+  "conversation.threads.markUnread": "Als ongelezen markeren",
   "conversation.threads.archive": "Archiveren",
   "conversation.threads.archived": "Gearchiveerd",
   "conversation.threads.archivedOlder": "Oudere threads tonen",

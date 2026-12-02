@@ -26,6 +26,10 @@ import {
   AGENT_THREAD_REPLIES_CAPABILITY,
   AGENT_THREAD_REPLIES_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-thread-replies-v1";
+import {
+  AGENT_THREAD_UNREADS_CAPABILITY,
+  AGENT_THREAD_UNREADS_ROUTES,
+} from "@openbot/contracts/team-protocol/agent-thread-unreads-v1";
 import { AGENT_THREADS_CAPABILITY, AGENT_THREADS_ROUTES } from "@openbot/contracts/team-protocol/agent-threads-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect, Result } from "effect";
@@ -37,6 +41,7 @@ import {
   conversationSnapshotForCapabilities,
   markerExclusionsForCapabilities,
   memberSender,
+  nullableString,
   readJson,
   requireAgentLevel,
   requireListedAgent,
@@ -96,6 +101,28 @@ export async function routeAgentThreadReads(
     throughMessageId: stringField(body, "throughMessageId"),
   };
   return json(200, tasks.markTaskRead(input, member.id, exclusions));
+}
+
+export async function routeAgentThreadUnreads(
+  context: TeamApiRequestContext,
+  tasks: TeamApiAgentTasks | undefined,
+  hiddenAgentIds: ReadonlySet<string>,
+): Promise<RouteOutcome> {
+  const { method, url, capabilities, request, member, json } = context;
+  if (method !== "POST" || url.pathname !== AGENT_THREAD_UNREADS_ROUTES.mark) return "unmatched";
+  if (!tasks || !capabilities.has(AGENT_THREAD_UNREADS_CAPABILITY))
+    throw new HttpError(400, sourceText("error.backend.threadRemoteUnsupported"));
+  const body = await readJson(request);
+  const agentId = stringField(body, "agentId");
+  if (hiddenAgentIds.has(agentId)) throw new HttpError(404, sourceText("error.team.agentNotFound"));
+  requireListedAgent(tasks, agentId);
+  requireAgentLevel(context, agentId, "chat");
+  const input = {
+    agentId,
+    taskId: stringField(body, "taskId"),
+    fromMessageId: nullableString(body, "fromMessageId"),
+  };
+  return json(200, tasks.markTaskUnread(input, member.id, markerExclusionsForCapabilities(capabilities)));
 }
 
 export async function routeAgentThreadFiles(

@@ -491,6 +491,7 @@ import {
   routeAgentThreadReads,
   routeAgentThreadReplies,
   routeAgentThreads,
+  routeAgentThreadUnreads,
 } from "./team-api/route-agent-threads";
 import { routeAgentUsageLimit } from "./team-api/route-agent-usage-limit";
 import { routeAgentWaits } from "./team-api/route-agent-waits";
@@ -1584,6 +1585,7 @@ export class TeamApiServer {
       if ((await routeAgentPendingRuntime(context, this.#options.agents, hidden)) === "handled") return;
       if ((await routeAgentThreads(context, this.#options.agentTasks, hidden)) === "handled") return;
       if ((await routeAgentThreadReads(context, this.#options.agentTasks, hidden)) === "handled") return;
+      if ((await routeAgentThreadUnreads(context, this.#options.agentTasks, hidden)) === "handled") return;
       if ((await routeAgentThreadFiles(context, this.#options.agentTasks, hidden)) === "handled") return;
       if ((await routeAgentThreadReplies(context, this.#options.agentTasks, hidden)) === "handled") return;
       if ((await routeAgentThreadBranches(context, this.#options.agentTasks, hidden)) === "handled") return;

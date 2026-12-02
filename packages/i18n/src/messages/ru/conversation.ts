@@ -93,6 +93,7 @@ export const messages = {
   "conversation.threads.closeRight": "Закрыть вкладки справа",
   "conversation.threads.toSide": "Открыть рядом с чатом",
   "conversation.threads.toChat": "Открыть в чате",
+  "conversation.threads.markUnread": "Отметить как непрочитанное",
   "conversation.threads.archive": "Архивировать",
   "conversation.threads.archived": "В архиве",
   "conversation.threads.archivedOlder": "Показать прежние ветки",

@@ -93,6 +93,7 @@ export const messages = {
   "conversation.threads.closeRight": "关闭右侧标签页",
   "conversation.threads.toSide": "在聊天旁打开",
   "conversation.threads.toChat": "在聊天中打开",
+  "conversation.threads.markUnread": "标记为未读",
   "conversation.threads.archive": "归档",
   "conversation.threads.archived": "已归档",
   "conversation.threads.archivedOlder": "显示更早的话题",

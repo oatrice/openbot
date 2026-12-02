@@ -1,5 +1,6 @@
 import { AGENT_ARCHIVED_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-archived-threads-v1";
 import { AGENT_THREAD_PAGES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-pages-v1";
+import { AGENT_THREAD_UNREADS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-unreads-v1";
 import { MESSAGE_DELETE_CAPABILITY } from "@openbot/contracts/team-protocol/message-delete-v1";
 import { MESSAGE_PINS_CAPABILITY } from "@openbot/contracts/team-protocol/message-pins-v1";
 import { untrack } from "solid-js";
@@ -26,6 +27,7 @@ const AgentTasks = createSimpleContext({
       available: () => local() || activeServerSupportsCapability("agent-tasks-v1"),
       editable: () => local() || activeServerSupportsCapability("agent-threads-v1"),
       readable: () => local() || activeServerSupportsCapability("agent-thread-reads-v1"),
+      unreadable: () => local() || activeServerSupportsCapability(AGENT_THREAD_UNREADS_CAPABILITY),
       branchable: () => local() || activeServerSupportsCapability("agent-thread-branches-v1"),
       filesAccepted: () => local() || activeServerSupportsCapability("agent-thread-files-v1"),
       repliable: () => local() || activeServerSupportsCapability("agent-thread-replies-v1"),

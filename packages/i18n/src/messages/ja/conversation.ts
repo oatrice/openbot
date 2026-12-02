@@ -93,6 +93,7 @@ export const messages = {
   "conversation.threads.closeRight": "右のタブを閉じる",
   "conversation.threads.toSide": "チャットの横に開く",
   "conversation.threads.toChat": "チャットで開く",
+  "conversation.threads.markUnread": "未読にする",
   "conversation.threads.archive": "アーカイブ",
   "conversation.threads.archived": "アーカイブ済み",
   "conversation.threads.archivedOlder": "以前のスレッドを表示",

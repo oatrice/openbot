@@ -93,6 +93,7 @@ export const messages = {
   "conversation.threads.closeRight": "오른쪽 탭 닫기",
   "conversation.threads.toSide": "채팅 옆에 열기",
   "conversation.threads.toChat": "채팅에서 열기",
+  "conversation.threads.markUnread": "읽지 않음으로 표시",
   "conversation.threads.archive": "보관",
   "conversation.threads.archived": "보관됨",
   "conversation.threads.archivedOlder": "이전 스레드 보기",

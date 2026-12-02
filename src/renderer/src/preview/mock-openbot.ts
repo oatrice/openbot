@@ -3498,6 +3498,16 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
           throughMessageId: input.throughMessageId,
         };
       },
+      markTaskUnread: async (input) => {
+        findTask(input.agentId, input.taskId);
+        taskUnread.set(input.taskId, 1);
+        return {
+          taskId: input.taskId,
+          unreadCount: 1,
+          firstUnreadMessageId: input.fromMessageId,
+          throughMessageId: null,
+        };
+      },
       acknowledgeFailedTurn: async () => undefined,
       cancelQueuedMessage: async (input) => {
         const queue = queues.get(input.agentId) ?? emptyQueue(input.agentId);

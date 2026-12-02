@@ -93,6 +93,7 @@ export const messages = {
   "conversation.threads.closeRight": "Zamknij karty po prawej",
   "conversation.threads.toSide": "Otwórz obok czatu",
   "conversation.threads.toChat": "Otwórz w czacie",
+  "conversation.threads.markUnread": "Oznacz jako nieprzeczytane",
   "conversation.threads.archive": "Archiwizuj",
   "conversation.threads.archived": "Zarchiwizowane",
   "conversation.threads.archivedOlder": "Pokaż starsze wątki",

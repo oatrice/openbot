@@ -14,6 +14,7 @@ import { actionToast } from "../../action-toast";
 import { desktopAnalytics } from "../../analytics";
 import { isQuietSteerRefusal } from "../../quiet-steer-refusal";
 import { createScopeGuard } from "../../scope-lifetime";
+import { isIncomingConversationMessage } from "../conversation/conversation-read-state";
 import type { AgentTasksPort } from "./agent-tasks-port";
 
 export type AgentTaskEvent = Extract<
@@ -80,6 +81,7 @@ export interface AgentTasksOptions {
   available: () => boolean;
   editable: () => boolean;
   readable: () => boolean;
+  unreadable: () => boolean;
   branchable: () => boolean;
   filesAccepted: () => boolean;
   repliable: () => boolean;
@@ -98,6 +100,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
     available,
     editable,
     readable,
+    unreadable,
     branchable,
     filesAccepted,
     repliable,
@@ -120,6 +123,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
   const unreadRequests = new Map<string, number>();
   const readMarks = new Map<string, string>();
   const marking = new Set<string>();
+  const heldUnread = new Set<string>();
   let shown: ReadonlySet<string> = new Set();
   const hidden = new Set<string>();
   const newestMessages = new Map<string, string>();
@@ -582,6 +586,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
   });
 
   function openTask(agentId: string, taskId: string): void {
+    heldUnread.delete(taskId);
     const request = (readRequests.get(taskId) ?? 0) + 1;
     readRequests.set(taskId, request);
     void port()
@@ -788,6 +793,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
   }
 
   function markTaskRead(agentId: string, taskId: string, throughMessageId: string): void {
+    if (heldUnread.delete(taskId)) return;
     if (!readable() || readMarks.get(taskId) === throughMessageId || state.history[taskId]?.hasNewer) return;
     readMarks.set(taskId, throughMessageId);
     nextUnreadRequest(agentId);
@@ -806,6 +812,51 @@ export function createAgentTasks(options: AgentTasksOptions) {
         readMarks.delete(taskId);
         if (scopeIsCurrent()) loadUnread(agentId);
       });
+  }
+
+  function listedTask(taskId: string): AgentTask | undefined {
+    for (const snapshot of Object.values(state.snapshots)) {
+      const task = snapshot.tasks.find((entry) => entry.id === taskId);
+      if (task) return task;
+    }
+    return undefined;
+  }
+
+  function canMarkUnread(taskId: string): boolean {
+    if (!unreadable()) return false;
+    const task = listedTask(taskId);
+    if (!task || task.state === "closed" || task.state === "running" || task.state === "queued") return false;
+    if (unreadCount(task) > 0) return false;
+    const messages = state.conversations[taskId]?.messages;
+    return messages === undefined || messages.some(isIncomingConversationMessage);
+  }
+
+  async function markTaskUnread(agentId: string, taskId: string): Promise<boolean> {
+    if (!unreadable()) return false;
+    const messages = state.conversations[taskId]?.messages;
+    const boundary = messages ? [...messages].reverse().find(isIncomingConversationMessage) : undefined;
+    if (messages && !boundary) return false;
+    const fromMessageId = boundary?.id ?? null;
+    const start = boundary && messages ? messages.findIndex((message) => message.id === boundary.id) : -1;
+    const optimistic =
+      boundary && messages && start >= 0 ? messages.slice(start).filter(isIncomingConversationMessage).length : 1;
+    heldUnread.add(taskId);
+    setUnread(agentId, taskId, Math.max(optimistic, 1));
+    try {
+      const read = await port().markTaskUnread({ agentId, taskId, fromMessageId });
+      if (!scopeIsCurrent()) return true;
+      setUnread(agentId, taskId, read.unreadCount);
+      if (read.unreadCount === 0) heldUnread.delete(taskId);
+      return true;
+    } catch (error) {
+      heldUnread.delete(taskId);
+      if (scopeIsCurrent()) {
+        loadUnread(agentId);
+        const { t, errorMessage } = currentText();
+        actionToast.error(errorMessage(error, t("conversation.threads.error.read")));
+      }
+      return false;
+    }
   }
 
   async function taskMessages(agentId: string, taskId: string): Promise<ConversationSnapshot["messages"]> {
@@ -949,6 +1000,8 @@ export function createAgentTasks(options: AgentTasksOptions) {
     canDeleteMessage,
     deleteTaskMessage,
     markTaskRead,
+    markTaskUnread,
+    canMarkUnread,
     markAllTasksRead,
     taskHasMessage,
     loadMessage,
