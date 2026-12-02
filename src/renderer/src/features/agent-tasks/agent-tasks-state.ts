@@ -123,6 +123,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
   const unreadRequests = new Map<string, number>();
   const readMarks = new Map<string, string>();
   const marking = new Set<string>();
+  const markingUnread = new Set<string>();
   const heldUnread = new Set<string>();
   let shown: ReadonlySet<string> = new Set();
   const hidden = new Set<string>();
@@ -832,18 +833,22 @@ export function createAgentTasks(options: AgentTasksOptions) {
   }
 
   async function markTaskUnread(agentId: string, taskId: string): Promise<boolean> {
-    if (!unreadable()) return false;
-    const messages = state.conversations[taskId]?.messages;
-    const boundary = messages ? [...messages].reverse().find(isIncomingConversationMessage) : undefined;
-    if (messages && !boundary) return false;
-    const fromMessageId = boundary?.id ?? null;
-    const start = boundary && messages ? messages.findIndex((message) => message.id === boundary.id) : -1;
-    const optimistic =
-      boundary && messages && start >= 0 ? messages.slice(start).filter(isIncomingConversationMessage).length : 1;
-    heldUnread.add(taskId);
-    setUnread(agentId, taskId, Math.max(optimistic, 1));
+    if (!unreadable() || markingUnread.has(taskId)) return false;
+    markingUnread.add(taskId);
     try {
-      const read = await port().markTaskUnread({ agentId, taskId, fromMessageId });
+      const messages = await taskMessages(agentId, taskId);
+      if (!scopeIsCurrent()) return false;
+      const boundary = [...messages].reverse().find(isIncomingConversationMessage);
+      if (!boundary) {
+        const { t } = currentText();
+        actionToast.warning(t("conversation.threads.markUnread.none"));
+        return false;
+      }
+      const start = messages.findIndex((message) => message.id === boundary.id);
+      const optimistic = messages.slice(Math.max(start, 0)).filter(isIncomingConversationMessage).length;
+      heldUnread.add(taskId);
+      setUnread(agentId, taskId, Math.max(optimistic, 1));
+      const read = await port().markTaskUnread({ agentId, taskId, fromMessageId: boundary.id });
       if (!scopeIsCurrent()) return true;
       setUnread(agentId, taskId, read.unreadCount);
       if (read.unreadCount === 0) heldUnread.delete(taskId);
@@ -856,6 +861,8 @@ export function createAgentTasks(options: AgentTasksOptions) {
         actionToast.error(errorMessage(error, t("conversation.threads.error.read")));
       }
       return false;
+    } finally {
+      markingUnread.delete(taskId);
     }
   }
 

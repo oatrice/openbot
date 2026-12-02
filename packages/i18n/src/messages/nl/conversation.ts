@@ -94,6 +94,7 @@ export const messages = {
   "conversation.threads.toSide": "Naast de chat openen",
   "conversation.threads.toChat": "In de chat openen",
   "conversation.threads.markUnread": "Als ongelezen markeren",
+  "conversation.threads.markUnread.none": "Er is niets om als ongelezen te markeren in deze thread.",
   "conversation.threads.archive": "Archiveren",
   "conversation.threads.archived": "Gearchiveerd",
   "conversation.threads.archivedOlder": "Oudere threads tonen",

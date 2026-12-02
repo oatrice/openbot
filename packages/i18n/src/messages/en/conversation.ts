@@ -93,6 +93,7 @@ export const messages = defineMessages("conversation", {
   "conversation.threads.toSide": "Open beside the chat",
   "conversation.threads.toChat": "Open in the chat",
   "conversation.threads.markUnread": "Mark as unread",
+  "conversation.threads.markUnread.none": "There is nothing to mark as unread in this thread.",
   "conversation.threads.archive": "Archive",
   "conversation.threads.archived": "Archived",
   "conversation.threads.archivedOlder": "Show older threads",

@@ -165,6 +165,27 @@ describe("conversation read-state migration", () => {
         ordinal,
       );
 
+    database.connection
+      .prepare(
+        `INSERT INTO projection_threads (
+          thread_id, agent_id, title, active_turn_id, created_at, updated_at, last_event_sequence
+        ) VALUES (?, ?, ?, NULL, ?, ?, ?)`,
+      )
+      .run("thread-quiet", "chief", "Quiet", "2026-08-19T09:05:00.000Z", "2026-08-19T09:05:00.000Z", 5);
+    insert.run(
+      "thread-quiet",
+      "u-5",
+      "user",
+      "2026-08-19T09:05:00.000Z",
+      0,
+      JSON.stringify(message("u-5", "user")),
+      5,
+      "2026-08-19T09:05:00.000Z",
+      0,
+      "turn-5",
+      0,
+    );
+
     const reads = new ConversationReadStore(database);
     expect(reads.markUnreadForThread("member-a", "thread-chief")).toEqual({
       unreadCount: 1,
@@ -176,10 +197,20 @@ describe("conversation read-state migration", () => {
       firstUnreadMessageId: "a-2",
       throughMessageId: "u-1",
     });
-    expect(reads.markUnreadForThread("member-a", "thread-only-user")).toEqual({
+    expect(reads.markUnreadForThread("member-a", "thread-missing")).toEqual({
       unreadCount: 0,
       firstUnreadMessageId: null,
       throughMessageId: null,
+    });
+    expect(reads.markReadForThread("member-a", "thread-quiet", "u-5")).toEqual({
+      unreadCount: 0,
+      firstUnreadMessageId: null,
+      throughMessageId: "u-5",
+    });
+    expect(reads.markUnreadForThread("member-a", "thread-quiet")).toEqual({
+      unreadCount: 0,
+      firstUnreadMessageId: null,
+      throughMessageId: "u-5",
     });
     database.close();
   });

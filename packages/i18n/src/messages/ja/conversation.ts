@@ -94,6 +94,7 @@ export const messages = {
   "conversation.threads.toSide": "チャットの横に開く",
   "conversation.threads.toChat": "チャットで開く",
   "conversation.threads.markUnread": "未読にする",
+  "conversation.threads.markUnread.none": "このスレッドに未読にするメッセージはありません。",
   "conversation.threads.archive": "アーカイブ",
   "conversation.threads.archived": "アーカイブ済み",
   "conversation.threads.archivedOlder": "以前のスレッドを表示",
