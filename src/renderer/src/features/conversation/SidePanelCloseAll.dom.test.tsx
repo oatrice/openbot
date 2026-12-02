@@ -115,6 +115,29 @@ describe("SidePanelHeader close all", () => {
     await waitFor(() => expect(closeAllPages).toHaveBeenCalled());
   });
 
+  it("uses the panel-wide action when the panel provides one", async () => {
+    const closeAll = vi.fn();
+    const closePane = vi.fn();
+    render(() => (
+      <Header
+        {...props({
+          panes: ["browser", "files", "threads"],
+          files: undefined,
+          onClose: closePane,
+          onCloseAllTabs: closeAll,
+        })}
+      />
+    ));
+    await openMoreMenu();
+
+    const item = await screen.findByRole("menuitem", { name: "Close all tabs" });
+    fireEvent.pointerDown(item);
+    fireEvent.pointerUp(item);
+
+    await waitFor(() => expect(closeAll).toHaveBeenCalled());
+    expect(closePane).not.toHaveBeenCalled();
+  });
+
   it("is hidden with a single closable tab", async () => {
     render(() => <Header {...props({ panes: ["browser"], files: undefined, moves: ["up"] })} />);
     await openMoreMenu();

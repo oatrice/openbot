@@ -265,6 +265,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
     sidePanel,
     sidePanelOpen,
     setSidePanelMaximized,
+    clearSidePanelTabs,
     openSidePanelPane,
     toggleSidePanel,
     closeSidePanelPane,
@@ -1059,6 +1060,10 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
               if (pageTabs().length === 0) return;
               for (const tab of pageTabs()) void closeBrowserTab(tab.id);
               closeSidePanelPane("browser");
+            }}
+            onCloseAllTabs={() => {
+              for (const tab of pageTabs()) void closeBrowserTab(tab.id);
+              clearSidePanelTabs();
             }}
           />
         </BrowserPageCover>

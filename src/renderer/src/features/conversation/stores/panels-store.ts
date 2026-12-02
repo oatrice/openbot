@@ -185,6 +185,18 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const agentId = conversationOwnerId(deps.props);
     if (agentId) updateSidePanel(agentId, (state) => ({ ...state, maximized }));
   }
+  function clearSidePanelTabs(): void {
+    const agentId = conversationOwnerId(deps.props);
+    if (!agentId) return;
+    updateSidePanel(agentId, (state) => ({
+      ...state,
+      panes: [],
+      selected: null,
+      files: [],
+      file: null,
+      maximized: false,
+    }));
+  }
   function removeSidePanelPane(pane: SidePanelPane): SidePanelPane | null {
     const agentId = conversationOwnerId(deps.props);
     if (!agentId) return null;
@@ -940,6 +952,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     sidePanel,
     sidePanelOpen,
     setSidePanelMaximized,
+    clearSidePanelTabs,
     removeSidePanelPane,
     removeSidePanelFile,
     moveSidePanelFile,
