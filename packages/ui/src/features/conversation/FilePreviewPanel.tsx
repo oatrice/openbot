@@ -18,6 +18,7 @@ import {
   FolderOpen,
   LabelTooltip,
   LabelTooltipTrigger,
+  Search,
   WrapText,
   X,
 } from "@openbot/ui";
@@ -30,10 +31,21 @@ import { MarkdownFilePreview } from "@openbot/ui/features/conversation/MarkdownF
 import type { QuoteShortcutModifier } from "@openbot/ui/features/conversation/SelectionActions";
 import { SpreadsheetFilePreview } from "@openbot/ui/features/conversation/SpreadsheetFilePreview";
 import { WordFilePreview } from "@openbot/ui/features/conversation/WordFilePreview";
+import { FileSearch } from "@openbot/ui/features/files/FileList";
 import { useText } from "@openbot/ui/text";
-import { holdFlag } from "@openbot/ui/utils";
+import { holdFlag, prefersReducedMotion } from "@openbot/ui/utils";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show, untrack } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  onCleanup,
+  onSettled,
+  Show,
+  untrack,
+} from "solid-js";
 
 import { FilePreviewPathMenu } from "./FilePreviewPathMenu";
 import { MediaFilePreview } from "./MediaFilePreview";
@@ -43,6 +55,10 @@ const TEXT_LIMIT = 1_000_000;
 const HIGHLIGHT_LIMIT = 200_000;
 const HIGHLIGHT_LINE_LIMIT = 5_000;
 const BLOB_PREVIEW_KINDS = new Set<FilePreview["previewKind"]>(["image", "pdf", "audio", "video"]);
+const SEARCH_DEBOUNCE_MS = 120;
+const SEARCH_MATCH_LIMIT = 1_000;
+const SEARCH_SCAN_LIMIT = SEARCH_MATCH_LIMIT + 1;
+const SEARCH_PATTERN_SPECIALS = /[.*+?^${}()|[\]\\]/gu;
 
 interface FilePreviewPanelProps {
   readWidth: () => number;
@@ -126,6 +142,138 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
     if (entry.kind === "directory") props.onOpenWorkspaceFolder?.(entry.path);
     else props.onOpenWorkspaceFile?.(entry.path);
   };
+
+  const [searchOpen, setSearchOpen] = createSignal(false);
+  const [searchQuery, setSearchQuery] = createSignal("");
+  const [matchQuery, setMatchQuery] = createSignal("");
+  const [activeMatch, setActiveMatch] = createSignal(-1);
+  const searchRowId = `file-preview-search-${createUniqueId()}`;
+  let searchInput: HTMLInputElement | undefined;
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const searchMode = createMemo<"entries" | "text" | null>(() => {
+    if (props.directory) return props.directory.entries.length > 0 ? "entries" : null;
+    return showsSourceText() ? "text" : null;
+  });
+  const filteredEntries = createMemo(() => {
+    const directory = props.directory;
+    if (!directory) return [];
+    const query = searchQuery().trim().toLocaleLowerCase();
+    if (!query) return directory.entries;
+    return directory.entries.filter((entry) => entry.name.toLocaleLowerCase().includes(query));
+  });
+  const textMatches = createMemo(() => {
+    const query = matchQuery().trim();
+    if (!query) return [];
+    const pattern = new RegExp(query.replace(SEARCH_PATTERN_SPECIALS, "\\$&"), "giu");
+    const matches: { start: number; end: number }[] = [];
+    for (const match of text().value.matchAll(pattern)) {
+      matches.push({ start: match.index, end: match.index + match[0].length });
+      if (matches.length >= SEARCH_SCAN_LIMIT) break;
+    }
+    return matches;
+  });
+  const searchCapped = () => textMatches().length > SEARCH_MATCH_LIMIT;
+  const shownMatches = createMemo(() => textMatches().slice(0, SEARCH_MATCH_LIMIT));
+  const searchCount = createMemo(() => {
+    if (!searchOpen() || !searchQuery().trim()) return "";
+    if (searchMode() === "entries") {
+      const directory = props.directory;
+      if (!directory) return "";
+      if (filteredEntries().length === 0) return t("preview.search.noMatches");
+      return t("preview.search.entriesPosition", {
+        shown: format.number(filteredEntries().length),
+        count: directory.entries.length,
+      });
+    }
+    if (textMatches().length === 0) return t("preview.search.noMatches");
+    if (searchCapped()) return t("preview.search.capped", { limit: format.number(SEARCH_MATCH_LIMIT) });
+    return t("preview.search.position", {
+      current: format.number(activeMatch() + 1),
+      total: format.number(textMatches().length),
+    });
+  });
+
+  createEffect(
+    () => ({ query: matchQuery(), total: shownMatches().length }),
+    ({ query, total }) => {
+      if (!query.trim() || total === 0) setActiveMatch(-1);
+      else setActiveMatch((current) => (current < 0 || current >= total ? 0 : current));
+    },
+  );
+  createEffect(
+    () => `${props.directory?.path ?? ""}\u0000${String(shownFile())}`,
+    () => {
+      resetSearch();
+      setSearchOpen(false);
+    },
+  );
+
+  function clearSearchTimer() {
+    if (searchTimer !== undefined) clearTimeout(searchTimer);
+    searchTimer = undefined;
+  }
+  function resetSearch() {
+    clearSearchTimer();
+    setSearchQuery("");
+    setMatchQuery("");
+    setActiveMatch(-1);
+  }
+  function closeSearch() {
+    resetSearch();
+    setSearchOpen(false);
+    document.querySelector<HTMLElement>(`[aria-controls="${searchRowId}"]`)?.focus();
+  }
+  function openSearch() {
+    if (searchMode() === null) return;
+    setSearchOpen(true);
+    if (searchInput?.isConnected) {
+      searchInput.focus({ preventScroll: true });
+      searchInput.select();
+    }
+  }
+  function updateSearchQuery(value: string) {
+    setSearchQuery(value);
+    clearSearchTimer();
+    searchTimer = setTimeout(() => setMatchQuery(value), SEARCH_DEBOUNCE_MS);
+  }
+  function moveMatch(direction: 1 | -1) {
+    const total = shownMatches().length;
+    if (total === 0) return;
+    setActiveMatch((current) => (current < 0 ? 0 : (current + direction + total) % total));
+  }
+  function handleSearchKeyDown(event: KeyboardEvent) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSearch();
+      return;
+    }
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    moveMatch(event.shiftKey ? -1 : 1);
+  }
+  function handlePanelKeyDown(event: KeyboardEvent) {
+    if (event.key === "Escape" && searchOpen()) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSearch();
+      return;
+    }
+    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+    if (event.key.toLocaleLowerCase() !== "f" || searchMode() === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openSearch();
+  }
+  const setSearchInputElement = (element: HTMLInputElement) => {
+    searchInput = element;
+    if (searchOpen()) {
+      element.focus({ preventScroll: true });
+      element.select();
+    }
+  };
+  onCleanup(clearSearchTimer);
 
   createEffect(
     () => panelWidth(),
@@ -211,6 +359,7 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
       class="browser-panel file-preview-panel t-panel-slide"
       data-open={revealed() ? "true" : "false"}
       aria-label={t("preview.panel.label")}
+      onKeyDown={handlePanelKeyDown}
     >
       <PanelResizer
         class="right-panel-resizer"
@@ -248,6 +397,16 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
               {headerTitle()}
             </FilePreviewPathMenu>
           )}
+        </Show>
+        <Show when={searchMode()}>
+          <HeaderButton
+            label={t("preview.search.label")}
+            expanded={searchOpen()}
+            controls={searchRowId}
+            onClick={() => (searchOpen() ? closeSearch() : openSearch())}
+          >
+            <Search class="browser-toolbar-icon" />
+          </HeaderButton>
         </Show>
         <Show when={previewKind() === "markdown"}>
           <HeaderButton
@@ -313,15 +472,40 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
           <X class="browser-toolbar-icon" />
         </HeaderButton>
       </header>
+      <Show when={searchOpen() && searchMode()}>
+        <div class="file-preview-search" id={searchRowId}>
+          <FileSearch
+            class="file-preview-search-field"
+            label={t("preview.search.label")}
+            placeholder={
+              searchMode() === "entries" ? t("preview.search.filterPlaceholder") : t("preview.search.findPlaceholder")
+            }
+            value={searchQuery()}
+            onChange={updateSearchQuery}
+            inputRef={setSearchInputElement}
+            onKeyDown={handleSearchKeyDown}
+          />
+          <span class="file-preview-search-count" aria-live="polite">
+            {searchCount()}
+          </span>
+        </div>
+        <Show when={searchMode() === "text" && text().truncated}>
+          <p class="file-preview-search-note">{t("preview.search.loadedOnly")}</p>
+        </Show>
+      </Show>
       <div class="file-preview-content">
         <Show when={props.directory}>
           {(directory) => (
             <Show
-              when={directory().entries.length > 0}
-              fallback={<p class="file-preview-folder-empty">{t("preview.folder.empty")}</p>}
+              when={filteredEntries().length > 0}
+              fallback={
+                <p class="file-preview-folder-empty">
+                  {searchQuery().trim() ? t("preview.search.noMatches") : t("preview.folder.empty")}
+                </p>
+              }
             >
               <ul class="file-preview-folder" aria-label={directory().name}>
-                <For each={directory().entries}>
+                <For each={filteredEntries()}>
                   {(entry) => (
                     <FilePreviewPathMenu
                       as="li"
@@ -401,6 +585,9 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
             name={title()}
             text={text().value}
             wrap={wrapLines()}
+            query={searchMode() === "text" ? matchQuery() : ""}
+            matches={shownMatches()}
+            activeMatch={activeMatch()}
             selectionQuoteId={props.selectionQuoteId}
           />
           <Show when={previewKind() === "text" && text().truncated}>
@@ -450,11 +637,14 @@ function HeaderButton(props: {
   label: string;
   class?: string;
   pressed?: boolean;
+  expanded?: boolean;
+  controls?: string;
   onClick: () => void;
   "data-cuelume-tap"?: string;
   children: JSX.Element;
 }) {
   const pressed = () => (props.pressed === undefined ? undefined : String(props.pressed));
+  const expanded = () => (props.expanded === undefined ? undefined : String(props.expanded));
   return (
     <LabelTooltip content={props.label}>
       <LabelTooltipTrigger
@@ -464,6 +654,8 @@ function HeaderButton(props: {
         class={["browser-toolbar-button", props.class]}
         aria-label={props.label}
         aria-pressed={pressed()}
+        aria-expanded={expanded()}
+        aria-controls={props.controls}
         data-cuelume-tap={props["data-cuelume-tap"]}
         onClick={() => props.onClick()}
       >
@@ -473,9 +665,49 @@ function HeaderButton(props: {
   );
 }
 
-function FileSourceText(props: { name: string; text: string; wrap: boolean; selectionQuoteId?: string | undefined }) {
+function FileSourceText(props: {
+  name: string;
+  text: string;
+  wrap: boolean;
+  selectionQuoteId?: string | undefined;
+  query?: string | undefined;
+  matches?: readonly { start: number; end: number }[] | undefined;
+  activeMatch?: number | undefined;
+}) {
   const [tokens, setTokens] = createSignal<CodeToken[] | null>(null);
   let highlightRun = 0;
+  let pre: HTMLPreElement | undefined;
+
+  const segments = createMemo(() => {
+    const matches = props.matches ?? [];
+    if (!props.query || matches.length === 0) return null;
+    const parts: JSX.Element[] = [];
+    let cursor = 0;
+    matches.forEach((match, index) => {
+      if (match.start > cursor) parts.push(props.text.slice(cursor, match.start));
+      parts.push(
+        <mark class="file-preview-search-match" data-current={index === props.activeMatch ? "true" : undefined}>
+          {props.text.slice(match.start, match.end)}
+        </mark>,
+      );
+      cursor = match.end;
+    });
+    if (cursor < props.text.length) parts.push(props.text.slice(cursor));
+    return parts;
+  });
+
+  createEffect(
+    () => ({ index: props.activeMatch, count: props.matches?.length ?? 0, query: props.query }),
+    ({ query }) => {
+      if (!query) return;
+      const current = pre?.querySelector<HTMLElement>('[data-current="true"]');
+      current?.scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        block: "center",
+        inline: "nearest",
+      });
+    },
+  );
 
   createEffect(
     () => ({ language: fileCodeLanguage(props.name), text: props.text }),
@@ -496,14 +728,24 @@ function FileSourceText(props: { name: string; text: string; wrap: boolean; sele
 
   return (
     <pre
+      ref={(element) => {
+        pre = element;
+      }}
       class={{ "file-preview-text": true, "file-preview-text-wrap": props.wrap }}
       data-selection-file-quote={props.selectionQuoteId}
       data-selection-file-lines={props.selectionQuoteId ? "true" : undefined}
     >
-      <Show when={tokens()} fallback={props.text}>
-        {(highlighted) => (
-          <For each={highlighted()}>{(token) => <span data-code-token={token.type}>{token.text}</span>}</For>
-        )}
+      <Show
+        when={props.query}
+        fallback={
+          <Show when={tokens()} fallback={props.text}>
+            {(highlighted) => (
+              <For each={highlighted()}>{(token) => <span data-code-token={token.type}>{token.text}</span>}</For>
+            )}
+          </Show>
+        }
+      >
+        {segments() ?? props.text}
       </Show>
     </pre>
   );

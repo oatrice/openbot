@@ -342,6 +342,47 @@
   transform: scaleX(-1);
 }
 
+.file-preview-search {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--openbot-border);
+  padding: 6px 11px;
+}
+
+.file-preview-search-field {
+  min-width: 0;
+  flex: 1;
+}
+
+.file-preview-search-count {
+  flex: 0 0 auto;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.file-preview-search-note {
+  flex: 0 0 auto;
+  margin: 0;
+  border-bottom: 1px solid var(--openbot-border);
+  padding: 4px 11px;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-xs);
+}
+
+.file-preview-search-match {
+  border-radius: var(--openbot-radius-xs);
+  background: var(--openbot-accent-soft);
+  color: var(--openbot-accent-text);
+}
+
+.file-preview-search-match[data-current="true"] {
+  box-shadow: 0 0 0 2px var(--openbot-accent);
+}
+
 .file-preview-path-menu-header {
   display: flex;
   min-width: 0;
