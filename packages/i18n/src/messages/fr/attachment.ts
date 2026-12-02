@@ -20,5 +20,7 @@ export const messages = {
   "attachment.error.fileFallback": "Fichier",
   "attachment.error.fileNotFound":
     "« {name} » est introuvable à cet emplacement. Il a peut-être été déplacé ou supprimé.",
+  "attachment.error.fileOutsideWorkspace":
+    "« {name} » se trouve en dehors des dossiers de cet agent. Ajoutez son dossier dans les réglages de l’agent → Dossiers, puis réessayez.",
   "attachment.error.previewFile": "Impossible d’afficher l’aperçu de « {name} ». Réessayez.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -17,6 +17,7 @@ import { useText } from "../../text";
 import { AgentAvatar } from "../agents/AgentAvatar";
 import type { AttachmentDownloads, AttachmentMediaSource } from "./AttachmentCards";
 import { chatBubbleColor, useBackdropBubbles } from "./BackdropBubbles";
+import { FileChangesCard } from "./FileChangesCard";
 import type { ImageCopies } from "./ImageLightbox";
 import type { MessageImageFile } from "./MarkdownMessageText";
 import { conversationBubbleVariant, MessageBody } from "./MessageRendering";
@@ -325,6 +326,14 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
           <Show when={props.actionRow !== false && beside()}>{actionRow()}</Show>
         </div>
         <Show when={props.actionRow !== false && !beside()}>{actionRow()}</Show>
+        <Show when={!person() && props.message.fileChanges}>
+          {(changes) => (
+            <FileChangesCard
+              changes={changes()}
+              onOpenFile={props.onOpenWorkspaceFile ? (path) => props.onOpenWorkspaceFile?.(path) : undefined}
+            />
+          )}
+        </Show>
       </MessageContent>
     </>
   );

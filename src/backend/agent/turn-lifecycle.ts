@@ -72,6 +72,7 @@ import { HANDOFF_START } from "./delivery-content";
 import type { DeltaBuffer } from "./delta-buffer";
 import { type OpenBotStop, openBotStopNote, type StopNote } from "./developer-instructions";
 import type { FailureContext, FailureSignal } from "./failure-signal";
+import { TurnFileChanges, type TurnFileChangesSnapshot } from "./file-changes";
 import {
   completedFormLine,
   FINISH_CHECK_ABORT_POLL,
@@ -445,6 +446,7 @@ export class TurnLifecycle {
   readonly #observedCompactions = new Map<string, string>();
   readonly #itemTurns = new Map<string, string>();
   readonly #traces = new TurnTraces();
+  readonly #fileChanges = new TurnFileChanges();
   #scope = Scope.makeUnsafe();
   readonly #turnAssociations = new Map<string, Deferred.Deferred<void, TurnOperationFailed>>();
   readonly #turnErrors = new Map<string, string>();
@@ -699,6 +701,7 @@ export class TurnLifecycle {
     this.#waitingThreads.clear();
     this.#itemTurns.clear();
     this.#traces.clear();
+    this.#fileChanges.clear();
     this.#noUpdateSteps.clear();
     this.#observedCompactions.clear();
     this.#compactionFailures.clear();
@@ -738,6 +741,7 @@ export class TurnLifecycle {
           .some(({ delivery }) => delivery.status === "starting" || delivery.status === "running")
       ) {
         this.#traces.drop(turnId);
+        this.#fileChanges.drop(turnId);
         this.#noUpdateSteps.delete(turnId);
         this.#instructions.dropTurn(turn.agentId, turnId);
         this.#browser.endControl(this.#conversation.publicThreadId(turn.agentId, turn.threadId), turnId);
@@ -1596,6 +1600,7 @@ export class TurnLifecycle {
           taskReports: unprompted ? startedTaskReports(params) : new Map(),
         });
         this.#traces.begin(turnId, new Date().toISOString());
+        this.#fileChanges.begin(turnId);
         const publicThreadId = this.#conversation.publicThreadId(agentId, threadId);
         const reportsKey = `${agentId}\u0000${publicThreadId}`;
         const reports = this.#unreadReports.get(reportsKey);
@@ -3837,6 +3842,8 @@ export class TurnLifecycle {
     }
     const failure = completed ? toolFailureText(item, (text) => this.#hooks.redactMcp(text)) : null;
     this.#observeTraceStep(turnId, item, completed, toolProgress, failure);
+    const fileChanges = this.#fileChanges.observe(turnId, item, this.#store.get(agentId)?.workspacePath, completed);
+    if (fileChanges) this.#publishFileChanges(agentId, threadId, turnId, fileChanges);
     if (toolProgress) {
       const activity = toolActivity(item, completed);
       this.#emitTurnProgress(
@@ -4085,6 +4092,20 @@ export class TurnLifecycle {
       this.#traces.observe(turnId, item.id, item.phase === "commentary" ? "reasoning" : "message", { completed });
   }
 
+  #publishFileChanges(agentId: string, threadId: string, turnId: string, fileChanges: TurnFileChangesSnapshot): void {
+    const snapshot = this.#conversation.ensureSnapshot(agentId, threadId);
+    this.#placeFileChanges(snapshot.messages, turnId, fileChanges);
+    this.#conversation.emitConversation(snapshot);
+  }
+
+  #placeFileChanges(messages: ConversationMessage[], turnId: string, fileChanges: TurnFileChangesSnapshot): void {
+    const message = traceMessage(messages, turnId);
+    if (!message) return;
+    for (const candidate of messages)
+      if (candidate !== message && candidate.turnId === turnId) candidate.fileChanges = undefined;
+    message.fileChanges = fileChanges;
+  }
+
   #attachTrace(
     messages: ConversationMessage[],
     agentId: string,
@@ -4093,6 +4114,8 @@ export class TurnLifecycle {
   ): ConversationMessage | undefined {
     const message = traceMessage(messages, turnId);
     if (!message) return undefined;
+    const fileChanges = this.#fileChanges.take(turnId);
+    if (fileChanges) this.#placeFileChanges(messages, turnId, fileChanges);
     let usage: { tokens: number; cachedInput: number; costUsd: number | null } | null = null;
     try {
       const since = new Date(Date.parse(trace.startedAt) - TURN_USAGE_MARGIN_MS).toISOString();

@@ -364,6 +364,8 @@ export function createConversationViewScope(props: ConversationProps) {
     downloadSidebarFile,
     downloadMessageImageFile,
     revealSidebarFile,
+    revealWorkspaceEntry,
+    sidebarFileSourcePath,
     clearSidebarFilePreview,
   } = panels;
   const changeMarkerActions = createChangeMarkerActions(props, Boolean(channel), {
@@ -2999,6 +3001,8 @@ export function createConversationViewScope(props: ConversationProps) {
     downloadSidebarFile,
     downloadMessageImageFile,
     revealSidebarFile,
+    revealWorkspaceEntry,
+    sidebarFileSourcePath,
     openThreadFile,
     openWorkspaceFile,
     openWorkspaceFolder,
