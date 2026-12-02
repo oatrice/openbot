@@ -1,7 +1,7 @@
 import { type ChatTagKind, chatTagReferences } from "@openbot/contracts/chat-tag-references";
 import type { AttachmentSummary } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
-import { AppWindow, Blocks, Button, Puzzle, Split, TextQuote } from "@openbot/ui";
+import { AppWindow, Blocks, Button, ContextMenu, Puzzle, Split, SquareArrowOutUpRight, TextQuote } from "@openbot/ui";
 import { ReferenceChip } from "@openbot/ui/reference-chip";
 import { usesTouchLayout } from "@openbot/ui/utils";
 import type { JSX } from "@solidjs/web";
@@ -29,6 +29,7 @@ export interface RichMessageTextProps {
   citations?: MessageCitation[] | undefined;
   onSelectAgent: (agentId: string) => void;
   onOpenLink: (url: string) => void;
+  onOpenLinkExternally?: ((url: string) => void) | undefined;
   onOpenAttachment?: ((attachment: AttachmentSummary) => void) | undefined;
   onOpenSharedFile?: ((path: string, asWritten?: string) => void) | undefined;
   onOpenWorkspaceFile?: ((path: string, asWritten?: string) => void) | undefined;
@@ -149,6 +150,7 @@ export function RichMessageText(props: RichMessageTextProps) {
                 isolate={linkTitle(part.text, part.url) === undefined}
                 favicon={props.linkFavicons !== false && props.remoteContent === true}
                 onOpenLink={props.onOpenLink}
+                onOpenLinkExternally={props.onOpenLinkExternally}
               >
                 {part.text}
               </MessageLink>
@@ -316,20 +318,11 @@ export function MessageLink(props: {
   favicon?: boolean;
   isolate?: boolean | undefined;
   onOpenLink: (url: string) => void;
+  onOpenLinkExternally?: ((url: string) => void) | undefined;
 }) {
-  return (
-    <a
-      class="message-link"
-      href={props.url}
-      dir={props.isolate ? "auto" : undefined}
-      data-cuelume-navigate=""
-      data-cuelume-emphasis="subtle"
-      title={props.title}
-      onClick={(event) => {
-        event.preventDefault();
-        props.onOpenLink(props.url);
-      }}
-    >
+  const { t } = useText();
+  const content = () => (
+    <>
       <span class="message-link-icon" aria-hidden="true">
         <LinkIcon />
         <Show when={props.favicon !== false}>
@@ -344,7 +337,56 @@ export function MessageLink(props: {
         </Show>
       </span>
       {props.children}
-    </a>
+    </>
+  );
+  return (
+    <Show
+      when={props.onOpenLinkExternally}
+      fallback={
+        <a
+          class="message-link"
+          href={props.url}
+          dir={props.isolate ? "auto" : undefined}
+          data-cuelume-navigate=""
+          data-cuelume-emphasis="subtle"
+          title={props.title}
+          onClick={(event) => {
+            event.preventDefault();
+            props.onOpenLink(props.url);
+          }}
+        >
+          {content()}
+        </a>
+      }
+    >
+      {(openExternally) => (
+        <ContextMenu.Root>
+          <ContextMenu.Trigger
+            as="a"
+            class="message-link"
+            href={props.url}
+            dir={props.isolate ? "auto" : undefined}
+            data-cuelume-navigate=""
+            data-cuelume-emphasis="subtle"
+            title={props.title}
+            onClick={(event: MouseEvent) => {
+              event.preventDefault();
+              props.onOpenLink(props.url);
+            }}
+          >
+            {content()}
+          </ContextMenu.Trigger>
+          <ContextMenu.Portal>
+            <ContextMenu.Content aria-label={t("chat.link.actions")}>
+              <ContextMenu.Item onSelect={() => openExternally()(props.url)}>
+                <SquareArrowOutUpRight aria-hidden="true" />
+                <span>{t("chat.link.openInDefaultBrowser")}</span>
+              </ContextMenu.Item>
+            </ContextMenu.Content>
+          </ContextMenu.Portal>
+        </ContextMenu.Root>
+      )}
+    </Show>
   );
 }
 

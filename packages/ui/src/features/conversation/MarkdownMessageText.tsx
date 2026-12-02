@@ -267,6 +267,7 @@ export function MarkdownMessageText(props: MarkdownMessageTextProps) {
       citations: props.citations,
       onSelectAgent: props.onSelectAgent,
       onOpenLink: props.onOpenLink,
+      onOpenLinkExternally: props.onOpenLinkExternally,
       onOpenAttachment: props.onOpenAttachment,
       onOpenSharedFile: props.onOpenSharedFile,
       onOpenWorkspaceFile: props.onOpenWorkspaceFile,
@@ -307,6 +308,7 @@ export function MarkdownInlineText(
     citations: props.citations,
     onSelectAgent: props.onSelectAgent,
     onOpenLink: props.onOpenLink,
+    onOpenLinkExternally: props.onOpenLinkExternally,
     onOpenAttachment: props.onOpenAttachment,
     onOpenSharedFile: props.onOpenSharedFile,
     onOpenWorkspaceFile: props.onOpenWorkspaceFile,
@@ -744,6 +746,7 @@ function MarkdownInline(props: {
                 isolate={linkTitle(token.text, token.href) === undefined}
                 favicon={props.content.linkFavicons !== false && props.content.remoteContent === true}
                 onOpenLink={props.content.onOpenLink}
+                onOpenLinkExternally={props.content.onOpenLinkExternally}
               >
                 {token.text === token.href ? (
                   token.text
@@ -783,6 +786,7 @@ function MarkdownInline(props: {
                   title={url}
                   favicon={props.content.linkFavicons !== false && props.content.remoteContent === true}
                   onOpenLink={props.content.onOpenLink}
+                  onOpenLinkExternally={props.content.onOpenLinkExternally}
                 >
                   {token.text || t("chat.image.view")}
                 </MessageLink>

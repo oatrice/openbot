@@ -334,6 +334,15 @@ export const messages = {
   "chat.tag.unavailableMcp": "MCP no disponible",
   "chat.citation.open": "Abrir cita {number}: {label}",
   "chat.citation.openSource": "Abrir fuente {number}: {label}",
+  "chat.link.actions": "Acciones del enlace",
+  "chat.link.openInDefaultBrowser": "Abrir en el navegador predeterminado",
+  "chat.link.fallback.remote":
+    "Se abrió en el navegador predeterminado porque este chat está en un servidor conectado.",
+  "chat.link.fallback.disabled":
+    "Se abrió en el navegador predeterminado porque el navegador de OpenBot está desactivado en este servidor.",
+  "chat.link.fallback.unsupported":
+    "Se abrió en la aplicación predeterminada porque el navegador de OpenBot solo abre enlaces web.",
+  "chat.link.fallback.failed": "El navegador de OpenBot no pudo abrir este enlace.",
   "chat.image.view": "Ver imagen",
   "chat.image.previewUnavailable": "La vista previa de la imagen no está disponible.",
   "chat.image.generatedPreviewUnavailable": "La vista previa de la imagen generada no está disponible.",
