@@ -6,21 +6,42 @@ without reading the chat history.
 
 ## Status
 
-| Issue | Title | Branch | Head | State |
-| --- | --- | --- | --- | --- |
-| #1 | Clicking local file links does not open a preview | `fix/issue-1-file-preview-v2` | `2557803a5` | Local fix committed, tests pass |
-| #2 | Close all provider update notification bubbles | `feat/issue-2-close-all-v2` | `7c0fd4677` | Local feature committed, tests pass |
-| #3 | Scroll-to-top and scroll-to-bottom controls | `feat/issue-3-scroll-v2` | `56c6d9046` | Local feature committed, tests pass |
-| #4 | Close all side-panel tabs | `feat/issue-4-close-all-tabs` | `f1e67df06` | Local feature committed, device E2E passes; empty-column follow-up fixed |
-| #5 | Mark thread as unread | `feat/issue-5-thread-unread` | `048ebc5c3` | Local feature committed, device E2E passes |
-| #6 | Changed-files summary under the last agent reply | `feat/issue-6-file-summary` | `5931fddef` | Local feature committed, tests pass |
-| #7 | Open chat links in the in-app browser by default | `feat/issue-7-browser-default` | `4f5f06a01` | Local feature committed, tests pass |
-| #8 | Cmd+F chat search focus | `fix/issue-8-chat-search-focus` | `ec5eb2249` | Local fix committed, tests pass |
-| #9 | Search box in the file preview panel | `feat/issue-9-preview-search-v2` | `6adfd5177` | Local feature committed, tests pass |
-| #10 | Show and copy a file path from the preview menu | `feat/issue-10-preview-path-v2` | `d1d3aeac0` | Local feature committed, tests pass |
-
-All branches start from `main` at `946ff98ba` and are not pushed. Each has a `changelog.d` entry.
+All ten issues are merged into `main` on GitLab and closed. Each branch has a `changelog.d` entry.
 `demo/board-advisor` merges #4–#7 for review and carries the Storybook demo stories.
+
+| Issue | Title | MR | Merge commit | State |
+| --- | --- | --- | --- | --- |
+| #1 | Clicking local file links does not open a preview | !8 | `82a2cec43` | Merged, issue closed |
+| #2 | Close all provider update notification bubbles | !5 | `1bbdaf382` | Merged, issue closed |
+| #3 | Scroll-to-top and scroll-to-bottom controls | !7 | `cb2254e8d` | Merged, issue closed; i18n follow-up !11 |
+| #4 | Close all side-panel tabs | !13 | `7280265b0` | Merged, issue closed |
+| #5 | Mark thread as unread | !12 | `028b2fd03` | Merged, issue closed |
+| #6 | Changed-files summary under the last agent reply | !9 | `cbfc3adf1` | Merged, issue closed |
+| #7 | Open chat links in the in-app browser by default | !10 | `228b3b5cd` | Merged, issue closed |
+| #8 | Cmd+F chat search focus | !6 | `ddf6f7f73` | Merged, issue closed |
+| #9 | Search box in the file preview panel | !4 | `5154d38b7` | Merged, issue closed |
+| #10 | Show and copy a file path from the preview menu | !3 | `e6928b0a4` | Merged, issue closed |
+
+## Merge log (2026-12-02)
+
+Order: !3, !5, !6, !7, !8, !9, !10, !11, !12, !13, then !4.
+
+- `main` moved from `57668ad9a` to `7454ba034` first (the 397 upstream commits plus the local docs
+  commits).
+- Each branch merged the current `gitlab/main` before its MR merged, so `main` had no conflict at
+  merge time. The only conflicts were the locale key unions in `preview.ts` (!4) and `chat.ts` (!10).
+  Both were resolved by keeping both key sets.
+- !11 is a follow-up, not an issue: #3 added `chat.scrollRail.goLatest` and `.goOldest` to English
+  only, so `i18n:check` failed on `main`. !11 adds the 16 missing locales.
+- !4 (issue #9) was created early and merged last by mistake. It merged clean after a fresh `main`
+  merge, and the issue closed on its own.
+- The remote branches were deleted after merge by the project setting. Local branches and worktrees
+  are kept. `staging` is still at `57668ad9a` and was not updated.
+- The GitHub fork `origin` was not pushed. Upstream was not contacted.
+
+Checks run for each MR: the focused desktop test files, `typecheck:renderer`, plus `typecheck:node`
+where main-process code changed, and `i18n:check` where locale files changed. The team protocol test
+`test:team-protocol-v10` ran for #5. No full `bun run check` ran locally, as AGENTS.md asks.
 
 ## Device E2E
 
@@ -55,13 +76,18 @@ the launcher with zero pane tabs and no "No threads yet" column. The short demo 
 
 ## Resume
 
-1. Read the issue in GitLab: `glab issue view <id> -R oatricedev/openbot`.
-2. Use the branch above. The worktree paths are under `.worktrees/` and match the branch name.
+All ten issues are merged. Use this section for review or rework, not for a first implementation.
+
+1. Read the issue and its merge request in GitLab: `glab issue view <id> -R oatricedev/openbot`,
+   then open the MR in the table above.
+2. Start from current `main`. The worktree of a merged branch still exists under `.worktrees/` and
+   matches the branch name, but that branch is behind `main` after the merge.
 3. Run the focused tests named in the branch changelog or `bun run test:related -- <source file>`.
 4. Keep the checklist in `TASKS.md` at the worktree root. It is git-ignored.
 5. Add or update the `changelog.d` entry before the commit.
 6. Run `bun run i18n:check` after adding a text key. Translate every locale; `zh-Hant` is generated
    from `zh` with `bun run i18n:check --fix`.
+7. A fresh worktree needs `bun install --frozen-lockfile` before `i18n:check` can run.
 
 ## Old worktrees
 
