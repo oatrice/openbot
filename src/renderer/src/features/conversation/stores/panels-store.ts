@@ -8,13 +8,11 @@ import {
   type WorkspaceDirectory,
 } from "@openbot/contracts/ipc";
 import { ATTACHMENT_PREVIEW_CAPABILITY } from "@openbot/contracts/team-protocol/attachment-preview-v1";
-import { matchingSourceKeys } from "@openbot/i18n";
 import type { AgentSettingLinkId, AgentSettingReveal } from "@openbot/ui/features/conversation/agent-setting-links";
 import type { ImageCopies } from "@openbot/ui/features/conversation/ImageLightbox";
 import type { MessageImageFile } from "@openbot/ui/features/conversation/MarkdownMessageText";
 import { isSidePanelPane } from "@openbot/ui/features/conversation/SidePanel";
 import { currentText } from "@openbot/ui/text";
-import { normalizeMessage } from "@openbot/user-errors/reference";
 import { createEffect, createMemo, createSignal, onCleanup, type Store, type StoreSetter, untrack } from "solid-js";
 import { createScopeGuard } from "../../../scope-lifetime";
 import { serverSupportsCapability } from "../../servers/server-capabilities";
@@ -30,6 +28,7 @@ import type {
   SidebarFilePreview,
   SidePanelPane,
 } from "../conversation-types";
+import { filePreviewError } from "../file-preview-error";
 import { agentSkillsMode } from "../installed-skills-source";
 import { decodedPath, SHARED_FOLDER_PATH } from "../message-image-files";
 import { filePreviewQuoteId } from "../quoted-text";
@@ -104,6 +103,16 @@ export function isSidePanelMode(mode: RightPanelMode | undefined): boolean {
     mode === "file-preview" ||
     (mode !== undefined && isSidePanelPane(mode))
   );
+}
+
+/**
+ * The right panel mode to show after Close all tabs clears a group. A pane, its file, and the file
+ * preview each render an empty column once their tabs are gone, so the panel returns to its
+ * launcher. An open side thread keeps its panel because this action never closes side-thread tabs.
+ */
+export function sidePanelModeAfterCloseAll(mode: RightPanelMode, panelThreadId: string | null): RightPanelMode {
+  if (mode === "thread" && panelThreadId !== null) return "thread";
+  return isSidePanelMode(mode) ? "side-panel" : mode;
 }
 
 const SIDE_PANEL_EMPTY: SidePanelState = { panes: [], selected: null, files: [], file: null, maximized: false };
@@ -184,6 +193,22 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   function setSidePanelMaximized(maximized: boolean) {
     const agentId = conversationOwnerId(deps.props);
     if (agentId) updateSidePanel(agentId, (state) => ({ ...state, maximized }));
+  }
+  function clearSidePanelTabs(): void {
+    const agentId = conversationOwnerId(deps.props);
+    if (!agentId) return;
+    const current = activeRightPanel();
+    const next = sidePanelModeAfterCloseAll(current, panelThreadId());
+    if (deps.sidebarFilePreview()?.ownerAgentId === agentId) clearSidebarFilePreview();
+    updateSidePanel(agentId, (state) => ({
+      ...state,
+      panes: [],
+      selected: null,
+      files: [],
+      file: null,
+      maximized: false,
+    }));
+    if (next !== current) setActiveRightPanel(next, agentId);
   }
   function removeSidePanelPane(pane: SidePanelPane): SidePanelPane | null {
     const agentId = conversationOwnerId(deps.props);
@@ -959,6 +984,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     sidePanel,
     sidePanelOpen,
     setSidePanelMaximized,
+    clearSidePanelTabs,
     removeSidePanelPane,
     removeSidePanelFile,
     moveSidePanelFile,
@@ -1006,23 +1032,6 @@ export function filePreviewKey(source: SidebarFilePreview["source"]): string {
   if (source.kind === "shared") return `shared\u0000${source.path}`;
   return `${source.kind}\u0000${source.agentId}\u0000${source.path}`;
 }
-
-function filePreviewError(error: unknown, path: string): string {
-  const name = decodedPath(path).replaceAll("\\", "/").split("/").pop() || t("attachment.error.fileFallback");
-  if (error instanceof Error && /\bENOENT\b/u.test(error.message)) {
-    return t("attachment.error.fileNotFound", { name });
-  }
-  const fallback = t("attachment.error.previewFile", { name });
-  const message = errorMessage(error, fallback);
-  return message === fallback && matchingSourceKeys(normalizeMessage(error)).some((key) => MISSING_PATH_KEYS.has(key))
-    ? t("attachment.error.fileNotFound", { name })
-    : message;
-}
-
-const MISSING_PATH_KEYS = new Set([
-  "error.backend.workspacePathMissing",
-  "error.backend.workspacePathMissingForMember",
-]);
 
 function pageLinkPath(documentPath: string, link: string): string | null {
   const relative = decodedPath(link.split(/[?#]/u, 1)[0] ?? "");

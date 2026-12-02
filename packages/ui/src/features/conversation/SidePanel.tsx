@@ -7,6 +7,7 @@ import {
   Button,
   buttonVariants,
   ChevronDown,
+  CircleX,
   ContextMenu,
   DropdownMenu,
   Ellipsis,
@@ -311,6 +312,8 @@ export interface SidePanelHeaderProps {
   onCollapse: () => void;
   outerToggle?: boolean | undefined;
   onNewBrowserTab?: (() => void) | undefined;
+  onCloseAllPages?: (() => void) | undefined;
+  onCloseAllTabs?: (() => void) | undefined;
   threads?: SidePanelThreads | undefined;
   files?: SidePanelFiles | undefined;
   browsers?: SidePanelBrowsers | undefined;
@@ -485,6 +488,25 @@ export function SidePanelHeader(props: SidePanelHeaderProps) {
     else if ("page" in tab) props.browsers?.onClose(tab.page);
     else props.files?.onClose(tab.file);
   };
+  const visiblePaneTabs = () =>
+    props.panes.filter((pane) => pane !== "browser" || (props.browsers?.items.length ?? 0) === 0);
+  const otherTabsCount = () =>
+    visiblePaneTabs().length +
+    (props.files?.items.length ?? 0) +
+    (props.browsers?.items.length ?? 0) +
+    (props.threads?.items.length ?? 0) -
+    1;
+  const closeOtherTabs = () => {
+    const tab = liveMenuTab();
+    if (!tab) return;
+    for (const pane of visiblePaneTabs()) if (!("pane" in tab) || pane !== tab.pane) props.onClose(pane);
+    for (const file of props.files?.items ?? [])
+      if (!("file" in tab) || file.key !== tab.file) props.files?.onClose(file.key);
+    for (const page of props.browsers?.items ?? [])
+      if (!("page" in tab) || page.id !== tab.page) props.browsers?.onClose(page.id);
+    for (const thread of props.threads?.items ?? [])
+      if (!("thread" in tab) || thread.id !== tab.thread) props.threads?.onClose(thread.id);
+  };
   const returnFocus = (event: Event) => {
     const back = menuReturn?.focus?.isConnected
       ? menuReturn.focus
@@ -551,6 +573,10 @@ export function SidePanelHeader(props: SidePanelHeaderProps) {
             <ContextMenu.Item class="side-panel-menu-item" onSelect={closeMenuTab}>
               <X aria-hidden="true" />
               {t("conversation.threads.closeTab")}
+            </ContextMenu.Item>
+            <ContextMenu.Item class="side-panel-menu-item" disabled={otherTabsCount() < 1} onSelect={closeOtherTabs}>
+              <CircleX aria-hidden="true" />
+              {t("conversation.threads.closeOthers")}
             </ContextMenu.Item>
           </Show>
           <Show when={threadRemovable() && menuThreadItem()}>
@@ -638,6 +664,18 @@ function SidePanelTabRow(
   const files = () => props.files?.items ?? [];
   const pages = () => props.browsers?.items ?? [];
   const pageTabs = (pane: SidePanelPane) => pane === "browser" && pages().length > 0;
+  const closablePaneValues = () => props.panes.filter((pane) => !pageTabs(pane));
+  const closableCount = () => closablePaneValues().length + files().length;
+  const closeAllTabs = () => {
+    if (props.onCloseAllTabs) {
+      props.onCloseAllTabs();
+      return;
+    }
+    if (props.onCloseAllPages) props.onCloseAllPages();
+    else for (const page of [...pages()]) props.browsers?.onClose(page.id);
+    for (const file of [...files()]) props.files?.onClose(file.key);
+    for (const pane of closablePaneValues()) props.onClose(pane);
+  };
   const hasTabs = () => props.panes.length + threads().length + files().length > 0;
   const newBrowserTab = () =>
     props.panes.includes("browser") && props.available.includes("browser") ? props.onNewBrowserTab : undefined;
@@ -678,9 +716,11 @@ function SidePanelTabRow(
     if (next) tabList?.querySelector<HTMLElement>(`[data-key="${CSS.escape(next)}"]`)?.focus();
   };
   const showAdd = () => hasTabs() && (newBrowserTab() !== undefined || closedPanes().length > 0);
+  const showCloseAll = () => props.onCloseGroup === undefined && closableCount() >= 2;
   const showMore = () =>
-    actionPane() !== null &&
-    ((props.moves?.length ?? 0) > 0 || actionWindow() !== undefined || actionPageTabs() !== undefined);
+    showCloseAll() ||
+    (actionPane() !== null &&
+      ((props.moves?.length ?? 0) > 0 || actionWindow() !== undefined || actionPageTabs() !== undefined));
   const showMaximize = () => hasTabs() && props.onCloseGroup === undefined;
   const actionCount = () => [showAdd(), showMore(), showMaximize()].filter(Boolean).length;
   const combined = () => crowded() && actionCount() > 1;
@@ -824,6 +864,15 @@ function SidePanelTabRow(
             </DropdownMenu.Item>
           </>
         )}
+      </Show>
+      <Show when={showCloseAll()}>
+        <Show when={(props.moves?.length ?? 0) > 0 || actionWindow() !== undefined || actionPageTabs() !== undefined}>
+          <DropdownMenu.Separator />
+        </Show>
+        <DropdownMenu.Item class="side-panel-menu-item" onSelectAfterClose={closeAllTabs}>
+          <X aria-hidden="true" />
+          {t("conversation.sidePanel.closeAll")}
+        </DropdownMenu.Item>
       </Show>
     </>
   );

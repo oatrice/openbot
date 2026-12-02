@@ -2299,6 +2299,7 @@ const fakeAgentTasks: TeamApiAgentTasks = {
   deleteTask: (input) => Effect.sync(() => record("deleteTask", input)),
   listTaskReads: unused("listTaskReads"),
   markTaskRead: unused("markTaskRead"),
+  markTaskUnread: unused("markTaskUnread"),
   branchTask: unused("branchTask"),
 };
 

@@ -20,5 +20,7 @@ export const messages = {
   "attachment.error.fileFallback": "Plik",
   "attachment.error.fileNotFound":
     "Nie znaleziono „{name}” pod tą ścieżką. Plik mógł zostać przeniesiony lub usunięty.",
+  "attachment.error.fileOutsideWorkspace":
+    "„{name}” znajduje się poza folderami tego agenta. Dodaj jego folder w ustawieniach agenta → Foldery i spróbuj ponownie.",
   "attachment.error.previewFile": "Nie udało się wyświetlić podglądu „{name}”. Spróbuj ponownie.",
 } as const satisfies PartialTranslation<typeof source>;

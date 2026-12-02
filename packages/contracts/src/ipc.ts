@@ -46,6 +46,7 @@ export * from "./ipc-chat-colors";
 export * from "./ipc-claude-compact-window";
 export * from "./ipc-claude-user-setup";
 export * from "./ipc-conversation-events";
+export * from "./ipc-conversation-file-changes";
 export * from "./ipc-conversation-memory-changes";
 export * from "./ipc-conversation-messages";
 export * from "./ipc-conversation-plan";

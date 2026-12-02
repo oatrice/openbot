@@ -134,6 +134,7 @@ export function serverSupportsCapability(
       capability === "agent-tasks-v1" ||
       capability === "agent-threads-v1" ||
       capability === "agent-thread-reads-v1" ||
+      capability === "agent-thread-unreads-v1" ||
       capability === "agent-thread-branches-v1" ||
       capability === "agent-thread-pages-v1" ||
       capability === "agent-thread-replies-v1" ||

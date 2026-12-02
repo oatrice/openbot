@@ -120,6 +120,10 @@ import {
   AGENT_THREAD_REQUESTS_ROUTES,
   withAgentThreadRequests,
 } from "@openbot/contracts/team-protocol/agent-thread-requests-v1";
+import {
+  AGENT_THREAD_UNREADS_CAPABILITY,
+  AGENT_THREAD_UNREADS_ROUTES,
+} from "@openbot/contracts/team-protocol/agent-thread-unreads-v1";
 import { AGENT_THREADS_CAPABILITY, AGENT_THREADS_ROUTES } from "@openbot/contracts/team-protocol/agent-threads-v1";
 import {
   AGENT_USAGE_LIMIT_CAPABILITY,
@@ -279,6 +283,7 @@ import {
   parseInterrupt,
   parseListArchivedAgentTasks,
   parseMarkAgentTaskRead,
+  parseMarkAgentTaskUnread,
   parseMarkConversationRead,
   parseMarkConversationUnread,
   parseMessageReaction,
@@ -1546,6 +1551,18 @@ export function agentIpcHandlers({
             remoteServers.request(serverId, AGENT_THREAD_READS_ROUTES.mark, decodeRemoteTaskReadState, {
               method: "POST",
               body: { agentId: parsed.agentId, taskId: parsed.taskId, throughMessageId: parsed.throughMessageId },
+            }),
+          );
+        },
+      }),
+      markTaskUnread: scopedHandler(parseMarkAgentTaskUnread, {
+        local: (parsed) => host.markAgentTaskUnread(parsed),
+        remote: (parsed, serverId) => {
+          if (!remoteServers.supportsCapability(serverId, AGENT_THREAD_UNREADS_CAPABILITY)) taskRemoteUnsupported();
+          return runCauseEffect(
+            remoteServers.request(serverId, AGENT_THREAD_UNREADS_ROUTES.mark, decodeRemoteTaskReadState, {
+              method: "POST",
+              body: { agentId: parsed.agentId, taskId: parsed.taskId, fromMessageId: parsed.fromMessageId },
             }),
           );
         },

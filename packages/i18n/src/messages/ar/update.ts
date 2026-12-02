@@ -31,6 +31,7 @@ export const messages = {
   "update.provider.startFailed": "تعذّر بدء التحديث. حاول مرة أخرى.",
   "update.provider.showDetails": "عرض التفاصيل",
   "update.provider.hideDetails": "إخفاء التفاصيل",
+  "update.provider.closeAll": "إغلاق الكل",
   "update.scheduled.title": "جدول {name} تحديثًا لـ OpenBot",
   "update.scheduled.automaticTitle": "يثبّت OpenBot تحديثًا",
   "update.scheduled.whenIdle": "يعيد OpenBot التشغيل عندما يكون الوكلاء في وضع الخمول.",
