@@ -455,6 +455,8 @@ export const messages = defineMessages("chat", {
   "chat.scrollRail.label": "In this chat",
   "chat.scrollRail.earlier": "Earlier messages",
   "chat.scrollRail.earlierSince": "Earlier, since {date}",
+  "chat.scrollRail.goLatest": "Go to latest message",
+  "chat.scrollRail.goOldest": "Go to oldest loaded message",
   "chat.day.now": "now",
   "chat.errorStatus.readState": "Could not mark the conversation as read",
   "chat.errorStatus.deleteMessage": "Could not delete the message",

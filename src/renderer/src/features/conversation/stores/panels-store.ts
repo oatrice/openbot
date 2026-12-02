@@ -8,13 +8,11 @@ import {
   type WorkspaceDirectory,
 } from "@openbot/contracts/ipc";
 import { ATTACHMENT_PREVIEW_CAPABILITY } from "@openbot/contracts/team-protocol/attachment-preview-v1";
-import { matchingSourceKeys } from "@openbot/i18n";
 import type { AgentSettingLinkId, AgentSettingReveal } from "@openbot/ui/features/conversation/agent-setting-links";
 import type { ImageCopies } from "@openbot/ui/features/conversation/ImageLightbox";
 import type { MessageImageFile } from "@openbot/ui/features/conversation/MarkdownMessageText";
 import { isSidePanelPane } from "@openbot/ui/features/conversation/SidePanel";
 import { currentText } from "@openbot/ui/text";
-import { normalizeMessage } from "@openbot/user-errors/reference";
 import { createEffect, createMemo, createSignal, onCleanup, type Store, type StoreSetter, untrack } from "solid-js";
 import { createScopeGuard } from "../../../scope-lifetime";
 import { serverSupportsCapability } from "../../servers/server-capabilities";
@@ -30,6 +28,7 @@ import type {
   SidebarFilePreview,
   SidePanelPane,
 } from "../conversation-types";
+import { filePreviewError } from "../file-preview-error";
 import { agentSkillsMode } from "../installed-skills-source";
 import { decodedPath, SHARED_FOLDER_PATH } from "../message-image-files";
 import { filePreviewQuoteId } from "../quoted-text";
@@ -879,6 +878,25 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     sidebarFileAction("reveal");
   }
 
+  function revealWorkspaceEntry(path: string) {
+    const file = deps.sidebarFilePreview();
+    const source = file?.source;
+    if (!file || source?.kind !== "workspace-folder") return;
+    const target = { agentId: file.ownerAgentId, serverId: deps.props.server?.id ?? "local" };
+    const agent = conversationRuntime(deps.props).agent;
+    void agent
+      .openWorkspaceFile({ agentId: source.agentId, path, action: "reveal" })
+      .catch((error) => deps.setComposerError(errorMessage(error, t("attachment.error.openFile")), target));
+  }
+
+  const sidebarFileSourcePath = createMemo(() => {
+    const source = deps.sidebarFilePreview()?.source;
+    if (!source) return undefined;
+    return source.kind === "workspace" || source.kind === "workspace-folder" || source.kind === "shared"
+      ? source.path
+      : undefined;
+  });
+
   function sidebarFileAction(action: FileAction) {
     const file = deps.sidebarFilePreview();
     if (!file) return;
@@ -976,6 +994,8 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     downloadSidebarFile,
     downloadMessageImageFile,
     revealSidebarFile,
+    revealWorkspaceEntry,
+    sidebarFileSourcePath,
     clearSidebarFilePreview,
   };
 }
@@ -985,23 +1005,6 @@ export function filePreviewKey(source: SidebarFilePreview["source"]): string {
   if (source.kind === "shared") return `shared\u0000${source.path}`;
   return `${source.kind}\u0000${source.agentId}\u0000${source.path}`;
 }
-
-function filePreviewError(error: unknown, path: string): string {
-  const name = decodedPath(path).replaceAll("\\", "/").split("/").pop() || t("attachment.error.fileFallback");
-  if (error instanceof Error && /\bENOENT\b/u.test(error.message)) {
-    return t("attachment.error.fileNotFound", { name });
-  }
-  const fallback = t("attachment.error.previewFile", { name });
-  const message = errorMessage(error, fallback);
-  return message === fallback && matchingSourceKeys(normalizeMessage(error)).some((key) => MISSING_PATH_KEYS.has(key))
-    ? t("attachment.error.fileNotFound", { name })
-    : message;
-}
-
-const MISSING_PATH_KEYS = new Set([
-  "error.backend.workspacePathMissing",
-  "error.backend.workspacePathMissingForMember",
-]);
 
 function pageLinkPath(documentPath: string, link: string): string | null {
   const relative = decodedPath(link.split(/[?#]/u, 1)[0] ?? "");
