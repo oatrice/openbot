@@ -487,6 +487,8 @@ export const messages = {
   "chat.scrollRail.label": "In diesem Chat",
   "chat.scrollRail.earlier": "Frühere Nachrichten",
   "chat.scrollRail.earlierSince": "Früher, seit {date}",
+  "chat.scrollRail.goLatest": "Zur neuesten Nachricht springen",
+  "chat.scrollRail.goOldest": "Zur ältesten geladenen Nachricht springen",
   "chat.day.now": "jetzt",
   "chat.errorStatus.readState": "Die Unterhaltung konnte nicht als gelesen markiert werden",
   "chat.errorStatus.deleteMessage": "Die Nachricht konnte nicht gelöscht werden",

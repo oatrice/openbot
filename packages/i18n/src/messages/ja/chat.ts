@@ -455,6 +455,8 @@ export const messages = {
   "chat.scrollRail.label": "このチャット内",
   "chat.scrollRail.earlier": "以前のメッセージ",
   "chat.scrollRail.earlierSince": "以前のメッセージ ({date} 以降)",
+  "chat.scrollRail.goLatest": "最新のメッセージへ移動",
+  "chat.scrollRail.goOldest": "読み込み済みの最も古いメッセージへ移動",
   "chat.day.now": "今",
   "chat.errorStatus.readState": "会話を既読にできませんでした",
   "chat.errorStatus.deleteMessage": "メッセージを削除できませんでした",

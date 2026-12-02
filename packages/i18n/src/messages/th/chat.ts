@@ -451,6 +451,8 @@ export const messages = {
   "chat.scrollRail.label": "ในแชทนี้",
   "chat.scrollRail.earlier": "ข้อความก่อนหน้า",
   "chat.scrollRail.earlierSince": "ก่อนหน้า ตั้งแต่ {date}",
+  "chat.scrollRail.goLatest": "ไปยังข้อความล่าสุด",
+  "chat.scrollRail.goOldest": "ไปยังข้อความเก่าสุดที่โหลดไว้",
   "chat.day.now": "ตอนนี้",
   "chat.errorStatus.readState": "ทำเครื่องหมายบทสนทนาว่าอ่านแล้วไม่สำเร็จ",
   "chat.errorStatus.deleteMessage": "ลบข้อความไม่สำเร็จ",

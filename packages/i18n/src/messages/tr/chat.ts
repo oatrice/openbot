@@ -479,6 +479,8 @@ export const messages = {
   "chat.scrollRail.label": "Bu sohbette",
   "chat.scrollRail.earlier": "Daha eski mesajlar",
   "chat.scrollRail.earlierSince": "Daha eski, {date} tarihinden itibaren",
+  "chat.scrollRail.goLatest": "En son mesaja git",
+  "chat.scrollRail.goOldest": "Yüklenen en eski mesaja git",
   "chat.day.now": "şimdi",
   "chat.errorStatus.readState": "Konuşma okundu olarak işaretlenemedi",
   "chat.errorStatus.deleteMessage": "Mesaj silinemedi",

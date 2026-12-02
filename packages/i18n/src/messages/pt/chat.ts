@@ -470,6 +470,8 @@ export const messages = {
   "chat.scrollRail.label": "Neste chat",
   "chat.scrollRail.earlier": "Mensagens anteriores",
   "chat.scrollRail.earlierSince": "Anteriores, desde {date}",
+  "chat.scrollRail.goLatest": "Ir para a mensagem mais recente",
+  "chat.scrollRail.goOldest": "Ir para a mensagem carregada mais antiga",
   "chat.day.now": "agora",
   "chat.errorStatus.readState": "Não foi possível marcar a conversa como lida",
   "chat.errorStatus.deleteMessage": "Não foi possível excluir a mensagem",

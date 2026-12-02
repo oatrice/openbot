@@ -567,6 +567,8 @@ export const messages = {
   "chat.scrollRail.label": "В этом чате",
   "chat.scrollRail.earlier": "Прежние сообщения",
   "chat.scrollRail.earlierSince": "Раньше, с {date}",
+  "chat.scrollRail.goLatest": "Перейти к последнему сообщению",
+  "chat.scrollRail.goOldest": "Перейти к самому старому загруженному сообщению",
   "chat.day.now": "сейчас",
   "chat.errorStatus.readState": "Не удалось отметить диалог как прочитанный",
   "chat.errorStatus.deleteMessage": "Не удалось удалить сообщение",

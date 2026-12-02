@@ -471,6 +471,8 @@ export const messages = {
   "chat.scrollRail.label": "In deze chat",
   "chat.scrollRail.earlier": "Eerdere berichten",
   "chat.scrollRail.earlierSince": "Eerder, sinds {date}",
+  "chat.scrollRail.goLatest": "Naar het nieuwste bericht gaan",
+  "chat.scrollRail.goOldest": "Naar het oudste geladen bericht gaan",
   "chat.day.now": "nu",
   "chat.errorStatus.readState": "Kan het gesprek niet als gelezen markeren",
   "chat.errorStatus.deleteMessage": "Kan het bericht niet verwijderen",
