@@ -6,7 +6,8 @@ without reading the chat history.
 
 ## Status
 
-All ten issues are merged into `main` on GitLab and closed. Each branch has a `changelog.d` entry.
+All ten original issues plus #11 are merged into `main` on GitLab and closed. Each branch has a
+`changelog.d` entry.
 `demo/board-advisor` merges #4–#7 for review and carries the Storybook demo stories.
 
 | Issue | Title | MR | Merge commit | State |
@@ -135,7 +136,8 @@ Delete them only after the new branches are reviewed and merged.
 
 ## Issue #11 — Working first (2026-12-02)
 
-- Branch `feat/issue-11-working-first` at `0d3a0f0e5a`, MR !14. Open, not merged.
+- Branch `feat/issue-11-working-first` at `0d3a0f0e5a`, docs at `e4d865b517`, MR !14. Merged in
+  `6f9c06feb2`; pipeline passed and issue #11 closed.
 - Desktop: `working-first` is a `SidebarChatOrder`, a label, and a store sort. The comparator is
   `orderChatsByWorking` in `sidebar-agent-order.ts`; it is a stable partition, so `sortByLayoutOrder`
   order survives inside both groups. `readSidebarChatOrder` uses `sidebarChatOrderFrom`, which ignores
