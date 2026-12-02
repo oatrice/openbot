@@ -460,6 +460,8 @@ export const messages = {
   "chat.scrollRail.label": "本对话中",
   "chat.scrollRail.earlier": "更早的消息",
   "chat.scrollRail.earlierSince": "更早，自 {date} 起",
+  "chat.scrollRail.goLatest": "转到最新消息",
+  "chat.scrollRail.goOldest": "转到已加载的最早消息",
   "chat.day.now": "刚刚",
   "chat.errorStatus.readState": "无法将对话标为已读",
   "chat.errorStatus.deleteMessage": "无法删除消息",

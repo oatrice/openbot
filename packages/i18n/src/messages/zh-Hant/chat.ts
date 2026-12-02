@@ -461,6 +461,8 @@ export const messages = {
   "chat.scrollRail.label": "本對話中",
   "chat.scrollRail.earlier": "更早的訊息",
   "chat.scrollRail.earlierSince": "更早，自 {date} 起",
+  "chat.scrollRail.goLatest": "轉到最新訊息",
+  "chat.scrollRail.goOldest": "轉到已載入的最早訊息",
   "chat.day.now": "剛剛",
   "chat.errorStatus.readState": "無法將對話標為已讀",
   "chat.errorStatus.deleteMessage": "無法刪除訊息",

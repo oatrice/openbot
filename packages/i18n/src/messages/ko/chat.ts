@@ -461,6 +461,8 @@ export const messages = {
   "chat.scrollRail.label": "이 채팅",
   "chat.scrollRail.earlier": "이전 메시지",
   "chat.scrollRail.earlierSince": "이전, {date}부터",
+  "chat.scrollRail.goLatest": "최신 메시지로 이동",
+  "chat.scrollRail.goOldest": "불러온 가장 오래된 메시지로 이동",
   "chat.day.now": "지금",
   "chat.errorStatus.readState": "대화를 읽음으로 표시할 수 없어요",
   "chat.errorStatus.deleteMessage": "메시지를 삭제할 수 없어요",

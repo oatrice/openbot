@@ -572,6 +572,8 @@ export const messages = {
   "chat.scrollRail.label": "W tym czacie",
   "chat.scrollRail.earlier": "Wcześniejsze wiadomości",
   "chat.scrollRail.earlierSince": "Wcześniej, od {date}",
+  "chat.scrollRail.goLatest": "Przejdź do najnowszej wiadomości",
+  "chat.scrollRail.goOldest": "Przejdź do najstarszej wczytanej wiadomości",
   "chat.day.now": "teraz",
   "chat.errorStatus.readState": "Nie udało się oznaczyć rozmowy jako przeczytanej",
   "chat.errorStatus.deleteMessage": "Nie udało się usunąć wiadomości",

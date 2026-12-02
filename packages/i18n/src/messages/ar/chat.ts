@@ -621,6 +621,8 @@ export const messages = {
   "chat.scrollRail.label": "في هذه الدردشة",
   "chat.scrollRail.earlier": "رسائل سابقة",
   "chat.scrollRail.earlierSince": "سابقًا، منذ {date}",
+  "chat.scrollRail.goLatest": "الانتقال إلى أحدث رسالة",
+  "chat.scrollRail.goOldest": "الانتقال إلى أقدم رسالة محمّلة",
   "chat.day.now": "الآن",
   "chat.errorStatus.readState": "تعذّر تعليم المحادثة كمقروءة",
   "chat.errorStatus.deleteMessage": "تعذّر حذف الرسالة",

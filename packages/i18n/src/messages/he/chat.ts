@@ -477,6 +477,8 @@ export const messages = {
   "chat.scrollRail.label": "בצ'אט הזה",
   "chat.scrollRail.earlier": "הודעות קודמות",
   "chat.scrollRail.earlierSince": "קודם, מאז {date}",
+  "chat.scrollRail.goLatest": "מעבר להודעה החדשה ביותר",
+  "chat.scrollRail.goOldest": "מעבר להודעה הטעונה הישנה ביותר",
   "chat.day.now": "עכשיו",
   "chat.errorStatus.readState": "לא ניתן היה לסמן את השיחה כנקראה",
   "chat.errorStatus.deleteMessage": "לא ניתן היה למחוק את ההודעה",
