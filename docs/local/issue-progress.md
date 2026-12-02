@@ -11,15 +11,16 @@ without reading the chat history.
 | #1 | Clicking local file links does not open a preview | `fix/issue-1-file-preview-v2` | `2557803a5` | Local fix committed, tests pass |
 | #2 | Close all provider update notification bubbles | `feat/issue-2-close-all-v2` | `7c0fd4677` | Local feature committed, tests pass |
 | #3 | Scroll-to-top and scroll-to-bottom controls | `feat/issue-3-scroll-v2` | `56c6d9046` | Local feature committed, tests pass |
-| #4 | Close all side-panel tabs | not started | - | Open |
-| #5 | Mark thread as unread | not started | - | Open |
-| #6 | Changed-files summary under the last agent reply | not started | - | Open |
-| #7 | Open chat links in the in-app browser by default | not started | - | Open |
+| #4 | Close all side-panel tabs | `feat/issue-4-close-all-tabs` | `ea659cb58` | Local feature committed, tests pass |
+| #5 | Mark thread as unread | `feat/issue-5-thread-unread` | `7d1a8182e` | Local feature committed, tests pass |
+| #6 | Changed-files summary under the last agent reply | `feat/issue-6-file-summary` | `5931fddef` | Local feature committed, tests pass |
+| #7 | Open chat links in the in-app browser by default | `feat/issue-7-browser-default` | `4f5f06a01` | Local feature committed, tests pass |
 | #8 | Cmd+F chat search focus | `fix/issue-8-chat-search-focus` | `ec5eb2249` | Local fix committed, tests pass |
 | #9 | Search box in the file preview panel | `feat/issue-9-preview-search-v2` | `6adfd5177` | Local feature committed, tests pass |
 | #10 | Show and copy a file path from the preview menu | `feat/issue-10-preview-path-v2` | `d1d3aeac0` | Local feature committed, tests pass |
 
-All branches start from `main` at `1016c33b9` and are not pushed. Each has a `changelog.d` entry.
+All branches start from `main` at `946ff98ba` and are not pushed. Each has a `changelog.d` entry.
+`demo/board-advisor` merges #4–#7 for review and carries the Storybook demo stories.
 
 ## Decisions
 
@@ -61,14 +62,23 @@ The original worktrees with uncommitted work are kept as a backup and are not ch
 
 Delete them only after the new branches are reviewed and merged.
 
-## Remaining notes
+## Issue notes
 
-- **#4:** the side panel keeps panes, file tabs, side-thread tabs, and browser page tabs in one
-  strip. Decide whether Close all closes side-thread tabs and page tabs, or only panes and file
-  previews. The issue says every closable tab in the active group. Split groups only show panes.
-- **#5:** use the existing read cursor. Do not add a second unread store. Suppress the auto-read
-  effect once for the thread that was just marked.
-- **#6:** aggregate `file_change` items per turn in `TurnLifecycle`. The data already exists per
-  item; no provider change is needed.
-- **#7:** change the default in `packages/contracts/src/ipc-external-links.ts` and keep the setting
-  override. Cover remote hosts and `browserEnabled === false` fallbacks with a visible reason.
+- **#4:** Close all is on the main group only. It closes panes, file previews, and browser page tabs,
+  and keeps side-thread tabs because their tab menu already has Close other tabs. Split groups keep
+  Close panel group. The tab context menu also has Close other tabs. Tests:
+  `SidePanelCloseAll.dom.test.tsx`.
+- **#5:** no second unread store. The action rewinds the existing read cursor to the last incoming
+  agent message. The local path uses the additive `agent:tasks:mark-unread` channel. A joined server
+  uses the additive `agent-thread-unreads-v1` capability and `/v1/agent-threads/unread`; older hosts
+  hide the action. No separate backend server is needed. One auto-read call is held after marking the
+  open thread. Tests: `conversation-read-migration.test.ts`, `ThreadTabsMarkUnread.dom.test.tsx`.
+- **#6:** `TurnFileChanges` collects `file_change` items per turn. Codex supplies `changes[]`; the
+  Claude and ACP clients now attach a `fileChanges` array to the tool item because the completed item
+  did not keep the path. Merge one row per path, keep the last kind, sum known counts, skip failed,
+  declined, interrupted, and incomplete calls. The optional message field is additive in
+  `message_json`. Tests: `file-changes.test.ts`, `FileChangesCard.dom.test.tsx`.
+- **#7:** the default target is OpenBot. The setting still overrides it. Remote hosts, a disabled
+  browser, and non-web links open externally with a warning; a failed in-app open offers the default
+  browser instead of switching silently. A right-click on a link has Open in default browser. Tests:
+  `MessageLinkExternal.dom.test.tsx`.
