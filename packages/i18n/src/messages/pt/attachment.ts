@@ -19,5 +19,7 @@ export const messages = {
   "attachment.error.openFile": "Não foi possível abrir este arquivo. Tente novamente.",
   "attachment.error.fileFallback": "Arquivo",
   "attachment.error.fileNotFound": "“{name}” não foi encontrado neste caminho. Ele pode ter sido movido ou excluído.",
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}” está fora das pastas deste agente. Adicione a pasta em Configurações do agente → Pastas e tente novamente.",
   "attachment.error.previewFile": "Não foi possível visualizar “{name}”. Tente novamente.",
 } as const satisfies PartialTranslation<typeof source>;
