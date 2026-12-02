@@ -1727,6 +1727,49 @@ html.ui-textarea-resizing {
   --border-radius: var(--openbot-radius-card);
 }
 
+/* A stack-wide control (for example "Close all") is a child of the sonner list. The list
+   shifts to make room; never set transform on [data-sonner-toast], sonner writes it inline
+   for its stack, expand, and swipe animations. The extra space-1-5 clears the close button
+   that overhangs each bubble by that amount. */
+.ui-toaster > .ui-toast-stack-action {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 1;
+  display: flex;
+  list-style: none;
+  pointer-events: auto;
+}
+
+.ui-toaster[data-y-position="top"] > .ui-toast-stack-action {
+  top: calc(-1 * (var(--openbot-control-xs) + var(--gap) + var(--openbot-space-1-5)));
+}
+
+.ui-toaster[data-y-position="bottom"] > .ui-toast-stack-action {
+  bottom: calc(-1 * (var(--openbot-control-xs) + var(--gap) + var(--openbot-space-1-5)));
+}
+
+.ui-toaster:has(> .ui-toast-stack-action)[data-y-position="top"] {
+  margin-top: calc(var(--openbot-control-xs) + var(--gap) + var(--openbot-space-1-5));
+  transition: margin-top var(--openbot-duration-toast-enter) var(--openbot-ease-out);
+}
+
+.ui-toaster:has(> .ui-toast-stack-action)[data-y-position="bottom"] {
+  margin-bottom: calc(var(--openbot-control-xs) + var(--gap) + var(--openbot-space-1-5));
+  transition: margin-bottom var(--openbot-duration-toast-enter) var(--openbot-ease-out);
+}
+
+.ui-toast-stack-action .ui-button:focus-visible {
+  outline: 0;
+  box-shadow: var(--openbot-focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-toaster:has(> .ui-toast-stack-action)[data-y-position="top"],
+  .ui-toaster:has(> .ui-toast-stack-action)[data-y-position="bottom"] {
+    transition: none;
+  }
+}
+
 .ui-toaster [data-sonner-toast][data-styled="true"] {
   --ui-toast-tone: transparent;
   --ui-toast-motion-duration: var(--openbot-duration-toast-enter);
