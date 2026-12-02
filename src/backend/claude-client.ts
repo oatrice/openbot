@@ -3019,6 +3019,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           ...(name === "Skill" && isRecord(input) && typeof input.skill === "string"
             ? { skill: input.skill.slice(0, INPUT_LIMITS.identifier) }
             : {}),
+          ...(CLAUDE_FILE_CHANGE_TOOLS.has(name) && isRecord(input)
+            ? { fileChanges: claudeFileChanges(name, input) }
+            : {}),
           ...(!completed && LABELLED_TOOLS.has(name) && isRecord(input) && typeof input.description === "string"
             ? { description: input.description.slice(0, TOOL_DESCRIPTION_LIMIT) }
             : {}),
@@ -4305,6 +4308,56 @@ function claudeTurnModelUsage(
     total.smallestRequestInputTokens = isNumber(smallest) && prompt !== null ? Math.min(smallest, prompt) : null;
   }
   return models;
+}
+
+const CLAUDE_FILE_CHANGE_TOOLS = new Set(["Edit", "MultiEdit", "Write", "NotebookEdit"]);
+
+function claudeFileChanges(
+  name: string,
+  input: DynamicRecord,
+): Array<{ path: string; kind: "update"; additions?: number; deletions?: number }> {
+  const path =
+    typeof input.file_path === "string"
+      ? input.file_path
+      : typeof input.notebook_path === "string"
+        ? input.notebook_path
+        : null;
+  if (!path) return [];
+  if (name === "Edit") {
+    const counts = textLineCounts(input.old_string, input.new_string);
+    return [{ path, kind: "update", ...counts }];
+  }
+  if (name === "MultiEdit" && Array.isArray(input.edits)) {
+    let additions = 0;
+    let deletions = 0;
+    let known = false;
+    for (const edit of input.edits) {
+      if (!isRecord(edit)) continue;
+      const counts = textLineCounts(edit.old_string, edit.new_string);
+      if (counts.additions !== undefined && counts.deletions !== undefined) {
+        additions += counts.additions;
+        deletions += counts.deletions;
+        known = true;
+      }
+    }
+    return [{ path, kind: "update", ...(known ? { additions, deletions } : {}) }];
+  }
+  if (name === "Write" && typeof input.content === "string")
+    return [{ path, kind: "update", additions: lineCount(input.content) }];
+  return [{ path, kind: "update" }];
+}
+
+function textLineCounts(oldText: unknown, newText: unknown): { additions?: number; deletions?: number } {
+  const additions = typeof newText === "string" ? lineCount(newText) : undefined;
+  const deletions = typeof oldText === "string" ? lineCount(oldText) : undefined;
+  return {
+    ...(additions === undefined ? {} : { additions }),
+    ...(deletions === undefined ? {} : { deletions }),
+  };
+}
+
+function lineCount(text: string): number {
+  return text.length === 0 ? 0 : text.split("\n").length;
 }
 
 function claudeStepTarget(name: string, input: unknown): Record<string, string> {

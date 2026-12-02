@@ -4,6 +4,7 @@ import { INPUT_LIMITS } from "./input-limits";
 import { type AgentInstructionsChange, isAgentInstructionsChange } from "./ipc-agent-instructions";
 import { type AttachmentSummary, isAttachmentSummary } from "./ipc-attachments";
 import { isBoundedString, isIdentifier, isRequestId } from "./ipc-bounded-values";
+import { type ConversationFileChanges, isConversationFileChanges } from "./ipc-conversation-file-changes";
 import { type ConversationMemoryChange, isConversationMemoryChanges } from "./ipc-conversation-memory-changes";
 import { CONVERSATION_PLAN_ITEM_TYPE, type ConversationPlan, isConversationPlan } from "./ipc-conversation-plan";
 import {
@@ -301,6 +302,7 @@ export interface ConversationMessage {
   uiBlock?: ConversationUiBlock | undefined;
   nearPayment?: ConversationNearPayment | undefined;
   trace?: ConversationTurnTrace | undefined;
+  fileChanges?: ConversationFileChanges | undefined;
 }
 
 export function isConversationMessage(value: unknown): value is ConversationMessage {
@@ -353,7 +355,8 @@ export function isConversationMessage(value: unknown): value is ConversationMess
     (value.skillSuggestion === undefined || isConversationSkillSuggestion(value.skillSuggestion)) &&
     (value.uiBlock === undefined || isConversationUiBlock(value.uiBlock)) &&
     (value.nearPayment === undefined || isConversationNearPayment(value.nearPayment)) &&
-    (value.trace === undefined || isConversationTurnTrace(value.trace))
+    (value.trace === undefined || isConversationTurnTrace(value.trace)) &&
+    (value.fileChanges === undefined || isConversationFileChanges(value.fileChanges))
   );
 }
 
