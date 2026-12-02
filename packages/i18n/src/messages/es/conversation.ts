@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "Mostrar páginas como pestañas",
   "conversation.sidePanel.pagesInOneTab": "Mostrar páginas en una pestaña",
   "conversation.sidePanel.closeGroup": "Cerrar grupo de paneles",
+  "conversation.sidePanel.closeAll": "Cerrar todas las pestañas",
   "conversation.sidePanel.resizeGroups": "Cambiar tamaño del grupo de paneles",
   "conversation.sidePanel.resizeGroup": "Cambiar tamaño del grupo de paneles {number}",
   "conversation.sidePanel.pane.browser": "Navegador",

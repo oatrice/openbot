@@ -105,6 +105,16 @@ export function isSidePanelMode(mode: RightPanelMode | undefined): boolean {
   );
 }
 
+/**
+ * The right panel mode to show after Close all tabs clears a group. A pane, its file, and the file
+ * preview each render an empty column once their tabs are gone, so the panel returns to its
+ * launcher. An open side thread keeps its panel because this action never closes side-thread tabs.
+ */
+export function sidePanelModeAfterCloseAll(mode: RightPanelMode, panelThreadId: string | null): RightPanelMode {
+  if (mode === "thread" && panelThreadId !== null) return "thread";
+  return isSidePanelMode(mode) ? "side-panel" : mode;
+}
+
 const SIDE_PANEL_EMPTY: SidePanelState = { panes: [], selected: null, files: [], file: null, maximized: false };
 const NO_SPLITS: readonly SideSplitState[] = [];
 
@@ -183,6 +193,22 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   function setSidePanelMaximized(maximized: boolean) {
     const agentId = conversationOwnerId(deps.props);
     if (agentId) updateSidePanel(agentId, (state) => ({ ...state, maximized }));
+  }
+  function clearSidePanelTabs(): void {
+    const agentId = conversationOwnerId(deps.props);
+    if (!agentId) return;
+    const current = activeRightPanel();
+    const next = sidePanelModeAfterCloseAll(current, panelThreadId());
+    if (deps.sidebarFilePreview()?.ownerAgentId === agentId) clearSidebarFilePreview();
+    updateSidePanel(agentId, (state) => ({
+      ...state,
+      panes: [],
+      selected: null,
+      files: [],
+      file: null,
+      maximized: false,
+    }));
+    if (next !== current) setActiveRightPanel(next, agentId);
   }
   function removeSidePanelPane(pane: SidePanelPane): SidePanelPane | null {
     const agentId = conversationOwnerId(deps.props);
@@ -958,6 +984,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     sidePanel,
     sidePanelOpen,
     setSidePanelMaximized,
+    clearSidePanelTabs,
     removeSidePanelPane,
     removeSidePanelFile,
     moveSidePanelFile,

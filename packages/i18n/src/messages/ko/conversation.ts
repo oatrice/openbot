@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "페이지를 탭으로 표시",
   "conversation.sidePanel.pagesInOneTab": "페이지를 한 탭에 표시",
   "conversation.sidePanel.closeGroup": "패널 그룹 닫기",
+  "conversation.sidePanel.closeAll": "모든 탭 닫기",
   "conversation.sidePanel.resizeGroups": "패널 그룹 크기 조정",
   "conversation.sidePanel.resizeGroup": "패널 그룹 {number} 크기 조정",
   "conversation.sidePanel.pane.browser": "브라우저",

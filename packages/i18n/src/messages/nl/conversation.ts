@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "Pagina's als tabbladen tonen",
   "conversation.sidePanel.pagesInOneTab": "Pagina's in één tabblad tonen",
   "conversation.sidePanel.closeGroup": "Paneelgroep sluiten",
+  "conversation.sidePanel.closeAll": "Alle tabbladen sluiten",
   "conversation.sidePanel.resizeGroups": "Grootte van paneelgroep wijzigen",
   "conversation.sidePanel.resizeGroup": "Grootte van paneelgroep {number} wijzigen",
   "conversation.sidePanel.pane.browser": "Browser",

@@ -73,6 +73,7 @@ export const messages = defineMessages("conversation", {
   "conversation.sidePanel.pagesAsTabs": "Show pages as tabs",
   "conversation.sidePanel.pagesInOneTab": "Show pages in one tab",
   "conversation.sidePanel.closeGroup": "Close panel group",
+  "conversation.sidePanel.closeAll": "Close all tabs",
   "conversation.sidePanel.resizeGroups": "Resize panel groups",
   "conversation.sidePanel.resizeGroup": "Resize panel group {number}",
   "conversation.sidePanel.pane.browser": "Browser",

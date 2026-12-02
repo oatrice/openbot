@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "Pokaż strony jako karty",
   "conversation.sidePanel.pagesInOneTab": "Pokaż strony w jednej karcie",
   "conversation.sidePanel.closeGroup": "Zamknij grupę paneli",
+  "conversation.sidePanel.closeAll": "Zamknij wszystkie karty",
   "conversation.sidePanel.resizeGroups": "Zmień rozmiar grupy paneli",
   "conversation.sidePanel.resizeGroup": "Zmień rozmiar grupy paneli {number}",
   "conversation.sidePanel.pane.browser": "Przeglądarka",

@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "Mostra le pagine come schede",
   "conversation.sidePanel.pagesInOneTab": "Mostra le pagine in una scheda",
   "conversation.sidePanel.closeGroup": "Chiudi gruppo di riquadri",
+  "conversation.sidePanel.closeAll": "Chiudi tutte le schede",
   "conversation.sidePanel.resizeGroups": "Ridimensiona gruppo di riquadri",
   "conversation.sidePanel.resizeGroup": "Ridimensiona il gruppo di pannelli {number}",
   "conversation.sidePanel.pane.browser": "Browser",

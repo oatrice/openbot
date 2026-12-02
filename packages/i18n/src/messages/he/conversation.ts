@@ -74,6 +74,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "הצגת דפים כלשוניות",
   "conversation.sidePanel.pagesInOneTab": "הצגת דפים בלשונית אחת",
   "conversation.sidePanel.closeGroup": "סגירת קבוצת החלוניות",
+  "conversation.sidePanel.closeAll": "סגירת כל הלשוניות",
   "conversation.sidePanel.resizeGroups": "שינוי גודל קבוצת החלוניות",
   "conversation.sidePanel.resizeGroup": "שינוי גודל קבוצת החלוניות {number}",
   "conversation.sidePanel.pane.browser": "דפדפן",

@@ -75,6 +75,7 @@ export const messages = {
   "conversation.sidePanel.pagesAsTabs": "將頁面顯示為分頁",
   "conversation.sidePanel.pagesInOneTab": "在一個分頁中顯示頁面",
   "conversation.sidePanel.closeGroup": "關閉面板組",
+  "conversation.sidePanel.closeAll": "關閉所有分頁",
   "conversation.sidePanel.resizeGroups": "調整面板組大小",
   "conversation.sidePanel.resizeGroup": "調整面板組 {number} 大小",
   "conversation.sidePanel.pane.browser": "瀏覽器",
