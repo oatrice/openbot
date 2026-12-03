@@ -230,17 +230,25 @@ checks.push({
     const installed = await page.evaluate(() => {
       window.__sidePanelExternalCalls = 0;
       try {
-        const original = window.openbot.openExternal;
-        window.openbot.openExternal = async (destination) => {
+        const count = () => {
           window.__sidePanelExternalCalls = (window.__sidePanelExternalCalls ?? 0) + 1;
-          return original(destination);
+        };
+        const openExternal = window.openbot.openExternal;
+        window.openbot.openExternal = async (destination) => {
+          count();
+          return openExternal(destination);
+        };
+        const openUrl = window.openbot.openUrl;
+        window.openbot.openUrl = async (url) => {
+          count();
+          return openUrl(url);
         };
       } catch {
         return false;
       }
       return true;
     });
-    if (!installed) throw new BlockedError("The page did not allow the openExternal probe.");
+    if (!installed) throw new BlockedError("The page did not allow the external-link probe.");
     const link = replyLinks().last();
     const href = await link.getAttribute("href");
     assert.ok(href, "The reply link has no href.");
