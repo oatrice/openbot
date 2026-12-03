@@ -22,9 +22,10 @@ from the demo worktree and the 13 checks that ran on 2026-12-02.
 | 6a | #6 | A file-editing turn shows one collapsed card with one row per path |
 | 6b | #6 | The card expands and collapses with the keyboard |
 
-Each check writes a screenshot to `.openbot-build/side-panel-e2e/<id>.png` when it fails, and the
-run writes `.openbot-build/side-panel-e2e/report.json`. The exit code is 1 when a check fails or
-blocks.
+Before the first check, the script reloads the renderer and waits for the app, so a stale module
+cannot pass. Each check writes a screenshot to `.openbot-build/side-panel-e2e/<id>.png` when it
+fails, and the run writes `.openbot-build/side-panel-e2e/report.json`. The exit code is 1 when a
+check fails, a check blocks, or the renderer reports a page error.
 
 ## Prerequisites
 

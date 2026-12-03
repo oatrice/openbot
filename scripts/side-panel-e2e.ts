@@ -46,6 +46,9 @@ const page = session.page;
 page.setDefaultTimeout(UI_WAIT_MS);
 const pageErrors: string[] = [];
 page.on("pageerror", (error) => pageErrors.push(error.message));
+await page.reload();
+await page.locator(".side-panel-toggle").first().waitFor();
+await page.locator('[role="textbox"][aria-multiline="true"]').waitFor();
 
 const closeAllLabel = t("conversation.sidePanel.closeAll");
 const markUnreadLabel = t("conversation.threads.markUnread");
@@ -110,6 +113,25 @@ async function chooseSidePanelMenu(text: string): Promise<void> {
   await menuClose();
 }
 
+function openPaneLabel(name: string): string {
+  return t("conversation.sidePanel.openPane", { name });
+}
+
+function sameUrl(left: string, right: string): boolean {
+  try {
+    const a = new URL(left);
+    const b = new URL(right);
+    const clean = (value: string) => value.replace(/\/$/u, "");
+    return a.origin === b.origin && clean(a.pathname) === clean(b.pathname) && a.search === b.search;
+  } catch {
+    return left === right;
+  }
+}
+
+function addressBox(): Locator {
+  return page.getByRole("combobox", { name: t("browser.address.label"), exact: true });
+}
+
 async function openPane(name: string): Promise<void> {
   await launcher().getByRole("button", { name, exact: true }).click();
   await header().waitFor();
@@ -123,7 +145,7 @@ async function closeAllTabs(): Promise<void> {
 
 async function openAgentChat(name: string): Promise<Locator> {
   await page
-    .getByRole("navigation", { name: "Chat list", exact: true })
+    .getByRole("navigation", { name: t("sidebar.nav.label"), exact: true })
     .getByRole("button", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")},`) })
     .click();
   const composer = page.locator('[role="textbox"][aria-multiline="true"]');
@@ -219,12 +241,16 @@ checks.push({
       return true;
     });
     if (!installed) throw new BlockedError("The page did not allow the openExternal probe.");
-    await replyLinks().last().click();
+    const link = replyLinks().last();
+    const href = await link.getAttribute("href");
+    assert.ok(href, "The reply link has no href.");
+    await link.click();
     await page.locator(".browser-pane-view").waitFor();
     await page.waitForTimeout(500);
     const calls = await page.evaluate(() => window.__sidePanelExternalCalls ?? 0);
     assert.equal(calls, 0, "A reply link called the system browser.");
-    return "0 external calls";
+    assert.ok(sameUrl(await addressBox().inputValue(), href), "The in-app browser did not open the link.");
+    return "0 external calls, in-app URL matches";
   },
 });
 
@@ -254,11 +280,14 @@ checks.push({
   name: "#7 opening the same link again reuses the page tab",
   run: async () => {
     const before = await pageTabs().count();
+    const href = await replyLinks().last().getAttribute("href");
+    assert.ok(href, "The reply link has no href.");
     await replyLinks().last().click();
     await page.locator(".browser-pane-view").waitFor();
     await page.waitForTimeout(1_000);
     assert.equal(await pageTabs().count(), before, "The second click added a page tab instead of reusing the panel.");
-    return `${before} page tabs kept`;
+    assert.ok(sameUrl(await addressBox().inputValue(), href), "The reused tab does not show the clicked link.");
+    return `${before} page tabs kept, URL matches`;
   },
 });
 
@@ -268,10 +297,16 @@ checks.push({
   run: async () => {
     await closeAllTabs();
     await openPane(t("conversation.sidePanel.pane.browser"));
-    const items = await openSidePanelMenu();
+    const one = await openSidePanelMenu();
     await menuClose();
-    assert.ok(!items.includes(closeAllLabel), `Close all tabs is offered with one tab: ${items.join(", ")}`);
-    return "hidden with one tab";
+    assert.ok(!one.includes(closeAllLabel), `Close all tabs is offered with one tab: ${one.join(", ")}`);
+    await openSidePanelMenu();
+    await chooseSidePanelMenu(openPaneLabel(t("conversation.sidePanel.pane.settings")));
+    assert.ok((await paneTabs().count()) >= 2, "The second pane did not open.");
+    const two = await openSidePanelMenu();
+    await menuClose();
+    assert.ok(two.includes(closeAllLabel), `Close all tabs is hidden with two tabs: ${two.join(", ")}`);
+    return "hidden with one tab, shown with two";
   },
 });
 
@@ -280,7 +315,7 @@ checks.push({
   name: "#4 Close all tabs closes every pane and browser page and shows the launcher",
   run: async () => {
     await openSidePanelMenu();
-    await chooseSidePanelMenu(t("conversation.sidePanel.pane.files"));
+    await chooseSidePanelMenu(openPaneLabel(t("conversation.sidePanel.pane.files")));
     await replyLinks().last().click();
     await page.locator(".browser-pane-view").waitFor();
     assert.ok((await pageTabs().count()) > 0, "No browser page tab is open before Close all.");
@@ -289,9 +324,10 @@ checks.push({
     assert.equal(await paneTabs().count(), 0, "A pane tab remains after Close all.");
     assert.equal(await pageTabs().count(), 0, "A browser page tab remains after Close all.");
     await header().waitFor({ state: "detached" });
-    const focusOk = await page.evaluate(() => document.activeElement?.isConnected === true);
-    assert.ok(focusOk, "Focus landed on a removed element after Close all.");
-    return "launcher shown, 0 pane tabs, 0 page tabs";
+    assert.ok(await launcher().isVisible(), "The launcher is not visible after Close all.");
+    const focusInLauncher = await page.evaluate(() => document.activeElement?.closest(".side-panel-launcher") !== null);
+    assert.ok(focusInLauncher, "Focus is not in the launcher after Close all.");
+    return "launcher visible and focused, 0 pane tabs, 0 page tabs";
   },
 });
 
@@ -304,10 +340,13 @@ checks.push({
     if ((await threadTabs().count()) === 0) {
       throw new BlockedError("Seed: open a side thread in the side panel so a thread tab exists before the check.");
     }
-    await replyLinks()
-      .last()
-      .click()
-      .catch(() => undefined);
+    const pagesBefore = await pageTabs().count();
+    await replyLinks().last().click();
+    await page.waitForFunction(
+      (count) => document.querySelectorAll(".conversation-panel .side-panel-page-tab").length > count,
+      pagesBefore,
+      { timeout: UI_WAIT_MS },
+    );
     await closeAllTabs();
     assert.ok((await threadTabs().count()) > 0, "Close all closed a thread tab.");
     return `${await threadTabs().count()} thread tabs kept`;
@@ -341,6 +380,18 @@ checks.push({
     }
     for (let index = 0; index < (await tabs.count()); index += 1) {
       const tab = tabs.nth(index);
+      const threadId = await tab.getAttribute("data-thread-id");
+      assert.ok(threadId, "The thread tab has no id.");
+      await tab.click();
+      await page.waitForFunction(
+        (id) =>
+          document.querySelector(`.agent-threads-tab[data-thread-id="${id}"]`)?.getAttribute("aria-selected") ===
+          "true",
+        threadId,
+        { timeout: UI_WAIT_MS },
+      );
+      await page.waitForTimeout(300);
+      if ((await replies().count()) !== 0) continue;
       const menu = await openChatThreadMenu(tab);
       const item = menu.getByRole("menuitem", { name: markUnreadLabel, exact: true });
       if ((await item.count()) === 0) {
@@ -431,10 +482,11 @@ checks.push({
     if (agentArgument === undefined) throw new BlockedError("Pass --agent=<agent name> to send the file-editing turn.");
     const composer = await openAgentChat(agentArgument);
     const before = await messageCount();
+    const beforeReplies = await replies().count();
     await typeDraft(composer, PROBE_PROMPT.replace(/\n/gu, " "));
     await composer.press("Enter");
     await waitForTurnEnd(before);
-    const card = replies().last().locator(".message-file-changes");
+    const card = replies().nth(beforeReplies).locator(".message-file-changes");
     await card.waitFor({ timeout: TURN_WAIT_MS });
     const toggle = card.locator(".message-file-changes-header");
     assert.equal(
@@ -444,8 +496,12 @@ checks.push({
     );
     await toggle.click();
     const paths = await card.locator(".message-file-change-path").allInnerTexts();
-    assert.ok(paths.length >= 2, `The card lists ${paths.length} paths; the turn changed two files.`);
-    assert.equal(new Set(paths).size, paths.length, "The card lists a duplicate path.");
+    assert.equal(paths.length, 2, `The card lists ${paths.length} paths; the turn changed two files.`);
+    assert.deepEqual(
+      [...paths].sort(),
+      ["e2e/side-panel-a.txt", "e2e/side-panel-b.txt"],
+      "The card does not list the probe files.",
+    );
     const label = await toggle.getAttribute("aria-label");
     assert.match(label ?? "", /\d+/, "The card header has no file count.");
     return `${paths.length} unique rows`;
@@ -474,7 +530,7 @@ for (const entry of checks) await check(entry.id, entry.name, entry.run);
 
 const passed = results.filter((result) => result.status === "passed").length;
 const report = {
-  passed: passed === results.length && failed === 0,
+  passed: passed === results.length && failed === 0 && pageErrors.length === 0,
   port: session.instance.remoteDebuggingPort,
   instance: session.instance.instanceId,
   provider: agentArgument ?? null,
@@ -482,6 +538,7 @@ const report = {
     passed,
     failed: results.filter((result) => result.status === "failed").length,
     blocked: results.filter((result) => result.status === "blocked").length,
+    pageErrors: pageErrors.length,
   },
   results,
   pageErrors,
@@ -491,6 +548,6 @@ await session.close();
 
 const blocked = report.counts.blocked;
 process.stdout.write(
-  `${passed}/${results.length} checks passed, ${report.counts.failed} failed, ${blocked} blocked. Report: ${path}\n`,
+  `${passed}/${results.length} checks passed, ${report.counts.failed} failed, ${blocked} blocked, ${pageErrors.length} renderer errors. Report: ${path}\n`,
 );
 if (!report.passed) process.exitCode = 1;
