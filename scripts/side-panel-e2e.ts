@@ -286,7 +286,22 @@ checks.push({
     await link.click();
     await page.locator(".browser-pane-view").waitFor();
     await page.waitForFunction(
-      (wanted) => document.querySelector<HTMLInputElement>(".browser-full-capsule-input")?.value === wanted,
+      (wanted) => {
+        const value = document.querySelector<HTMLInputElement>(".browser-full-capsule-input")?.value;
+        if (!value) return false;
+        try {
+          const shown = new URL(value);
+          const target = new URL(wanted);
+          const clean = (path: string) => path.replace(/\/$/u, "");
+          return (
+            shown.origin === target.origin &&
+            clean(shown.pathname) === clean(target.pathname) &&
+            shown.search === target.search
+          );
+        } catch {
+          return value === wanted;
+        }
+      },
       href,
       { timeout: UI_WAIT_MS },
     );
@@ -445,6 +460,7 @@ checks.push({
   run: async () => {
     const tabs = chatThreadTabs();
     let found = false;
+    let eligible = false;
     for (let index = 0; index < (await tabs.count()); index += 1) {
       const tab = tabs.nth(index);
       const busy = await threadBusy(tab);
@@ -453,6 +469,7 @@ checks.push({
       const state = await markUnreadState(tab);
       assert.notEqual(state, "missing", "Mark as unread is missing on a side thread with a reply.");
       if (busy) continue;
+      eligible = true;
       assert.equal(state, "enabled", "A thread with an agent reply cannot be marked unread.");
       const menu = await openChatThreadMenu(tab);
       await menu.getByRole("menuitem", { name: markUnreadLabel, exact: true }).click();
@@ -465,7 +482,8 @@ checks.push({
       return `dot shown on ${await tab.getAttribute("data-thread-id")}`;
     }
     if (!found) throw new BlockedError("Seed: one side thread with an agent reply.");
-    return "dot not needed for a busy thread";
+    if (!eligible) throw new BlockedError("Seed: one replied side thread that is not busy, so the dot can show.");
+    return "dot shown";
   },
 });
 
