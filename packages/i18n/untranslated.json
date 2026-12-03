@@ -1666,6 +1666,7 @@
   ],
   "error.provider.customAgentUsagePromptInvalid": ["ko"],
   "error.provider.customAgentsUnavailable": ["de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
+  "error.provider.opencodeProviderKeyRefused": ["th"],
   "error.provider.removeDownloadsFailed": ["nl"],
   "error.provider.removeIncomplete": ["nl"],
   "error.provider.removeWhileDownloading": ["nl"],
