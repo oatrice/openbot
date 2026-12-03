@@ -32,6 +32,14 @@ under `docs/` and `plans/` alone selects no test.
 It deliberately does not run the full suite, builds, E2E, deploy, or anything that needs a secret.
 It does not change deploy configuration or production secrets.
 
+## Example pipelines
+
+- First real run, green: <https://gitlab.com/oatricedev/openbot/-/pipelines/3148367491> (merge request !15).
+  `lint` 421 s, both typechecks 139–148 s, `test:related` 162 s.
+- Red proof: a throwaway merge request changed `src/main/renderer-permissions.ts` so one test failed.
+  `test:related` failed with `AssertionError: expected false to be true` and the merge request showed
+  `ci_must_pass`, so it could not merge. The probe merge request and branch were removed afterwards.
+
 ## Reading a pipeline
 
 - Merge request page, **Pipelines** tab: each job shows its log and how long it took. A real run
@@ -44,9 +52,9 @@ It does not change deploy configuration or production secrets.
 ## Required check
 
 The project setting **Merge requests → Merge checks → Pipelines must succeed** makes the pipeline a
-required check on `main`. It is on only when the pipeline has passed at least once, so a broken CI
-configuration cannot block every merge. A merge request with a failing job cannot be merged while
-the setting is on.
+required check. It was turned on on 2026-12-03, after the first pipeline passed, so a broken CI
+configuration could not block every merge before that. A merge request with a failing job now shows
+`ci_must_pass` and cannot be merged.
 
 ## Troubleshooting
 
