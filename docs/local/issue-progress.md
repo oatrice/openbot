@@ -22,6 +22,7 @@ All ten original issues plus #11 are merged into `main` on GitLab and closed. Ea
 | #8 | Cmd+F chat search focus | !6 | `ddf6f7f73` | Merged, issue closed |
 | #9 | Search box in the file preview panel | !4 | `5154d38b7` | Merged, issue closed |
 | #10 | Show and copy a file path from the preview menu | !3 | `e6928b0a4` | Merged, issue closed |
+| #13 | GitLab CI: real pipeline instead of external status | pending | pending | In progress |
 
 ## Merge log (2026-12-02)
 

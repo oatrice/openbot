@@ -1,0 +1,84 @@
+# GitLab CI for the local fork (oatricedev/openbot).
+#
+# These jobs exist so a GitLab merge request shows checks that really ran. Before
+# this file, GitLab showed only an external status that turned green in under a
+# second. The GitHub Actions workflows remain the upstream source of truth; this
+# pipeline runs the minimum the fork needs: lint, both typechecks, and the tests
+# that import the changed source files.
+#
+# Read docs/local/ci.md before changing a job.
+
+stages:
+  - lint
+  - typecheck
+  - test
+
+variables:
+  # Bun downloads every package into the project so the cache below can keep it
+  # between jobs. The lockfile is the cache key.
+  BUN_INSTALL_CACHE_DIR: "$CI_PROJECT_DIR/.bun-cache"
+  # The test job diffs against the target branch, so the clone must contain it.
+  GIT_DEPTH: "50"
+
+default:
+  image: node:24-bookworm
+  interruptible: true
+  timeout: 30 minutes
+  cache:
+    key:
+      files:
+        - bun.lock
+    paths:
+      - .bun-cache
+  before_script:
+    - npm install --global --silent bun@1.4.2
+    - bun --version
+    - bun install --frozen-lockfile --ignore-scripts
+
+lint:
+  stage: lint
+  script:
+    - bun run lint
+
+typecheck:renderer:
+  stage: typecheck
+  script:
+    - bun run typecheck:renderer
+
+typecheck:node:
+  stage: typecheck
+  script:
+    - bun run typecheck:node
+
+test:related:
+  stage: test
+  script:
+    - |
+      set -eu
+      if [ -n "${CI_MERGE_REQUEST_IID:-}" ]; then
+        git fetch --no-tags --depth=50 origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+        base="origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+        range="$base...HEAD"
+      elif [ -n "${CI_COMMIT_BEFORE_SHA:-}" ] && [ "$CI_COMMIT_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+        base="$CI_COMMIT_BEFORE_SHA"
+        range="$base...HEAD"
+      elif git rev-parse --verify --quiet HEAD^ >/dev/null; then
+        range="HEAD^...HEAD"
+      else
+        echo "First commit: no base to diff against, so no related tests to select."
+        exit 0
+      fi
+
+      files="$(git diff --name-only --diff-filter=d "$range" \
+        | grep -E '\.(ts|tsx|js|jsx|mjs|cjs)$' \
+        | grep -Ev '^(docs|plans)/' || true)"
+
+      if [ -z "$files" ]; then
+        echo "No changed source files; skipping test:related."
+        exit 0
+      fi
+
+      echo "Changed source files:"
+      printf '%s\n' "$files"
+      # shellcheck disable=SC2086
+      bun run test:related -- $files
