@@ -49,12 +49,21 @@ It does not change deploy configuration or production secrets.
 - To reproduce a job locally, run its command from the table after `bun install --frozen-lockfile
   --ignore-scripts`. `bun run test:related -- <file>` needs no GitLab variable.
 
+## Merge request pipelines
+
+`workflow: rules` in `.gitlab-ci.yml` runs one pipeline per merge request event
+(`CI_PIPELINE_SOURCE=merge_request_event`) and no duplicate branch pipeline while a merge request is
+open. On `main` every push still runs. `test:related` refuses to run when a merge-request-event
+pipeline has no `CI_MERGE_REQUEST_IID`, so a branch-style single-commit diff cannot pass as the
+merge request check. The target branch is fetched in full, so a long-lived merge request still finds
+its merge base.
+
 ## Required check
 
 The project setting **Merge requests → Merge checks → Pipelines must succeed** makes the pipeline a
-required check. It was turned on on 2026-12-03, after the first pipeline passed, so a broken CI
-configuration could not block every merge before that. A merge request with a failing job now shows
-`ci_must_pass` and cannot be merged.
+required check. It was turned on on 2026-12-03, after the first pipeline passed. A merge
+request with a failing job shows `ci_must_pass` and cannot be merged: a throwaway merge request with
+one failing test proved this (see the red proof above).
 
 ## Troubleshooting
 

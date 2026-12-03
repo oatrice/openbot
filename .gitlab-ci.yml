@@ -8,6 +8,19 @@
 #
 # Read docs/local/ci.md before changing a job.
 
+# A merge request runs one pipeline for the merge request event, not a second one
+# for its branch. Without the MR rule, GitLab starts a branch pipeline and
+# `CI_MERGE_REQUEST_IID` is empty, so test:related would diff only the last commit.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # The default branch always runs: a merge to main must not be skipped just
+    # because some other branch has an open merge request.
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
 stages:
   - lint
   - typecheck
@@ -21,7 +34,9 @@ variables:
   GIT_DEPTH: "50"
 
 default:
-  image: node:24-bookworm
+  # The tag is floating; the digest pins the exact image that was tested. Update
+  # both together and run a pipeline before changing the digest.
+  image: node:24-bookworm@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
   interruptible: true
   timeout: 30 minutes
   cache:
@@ -55,8 +70,18 @@ test:related:
   script:
     - |
       set -eu
+      echo "pipeline source: ${CI_PIPELINE_SOURCE:-unknown}"
+      echo "merge request: ${CI_MERGE_REQUEST_IID:-none}"
+
+      if [ "${CI_PIPELINE_SOURCE:-}" = "merge_request_event" ] && [ -z "${CI_MERGE_REQUEST_IID:-}" ]; then
+        echo "merge_request_event pipeline without CI_MERGE_REQUEST_IID; refusing to diff a single commit." >&2
+        exit 1
+      fi
+
       if [ -n "${CI_MERGE_REQUEST_IID:-}" ]; then
-        git fetch --no-tags --depth=50 origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+        # A full fetch of the target branch, so the merge base cannot fall outside
+        # a shallow clone on a long-lived merge request.
+        git fetch --no-tags origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
         base="origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
         range="$base...HEAD"
       elif [ -n "${CI_COMMIT_BEFORE_SHA:-}" ] && [ "$CI_COMMIT_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
@@ -69,6 +94,7 @@ test:related:
         exit 0
       fi
 
+      echo "diff range: $range"
       files="$(git diff --name-only --diff-filter=d "$range" \
         | grep -E '\.(ts|tsx|js|jsx|mjs|cjs)$' \
         | grep -Ev '^(docs|plans)/' || true)"
