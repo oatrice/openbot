@@ -735,6 +735,21 @@ export const HiddenAgents: Story = {
   decorators: [(Story) => <div style={{ width: "280px", height: "100vh" }}>{Story()}</div>],
 };
 
+export const AllAgentActions: Story = {
+  args: {
+    layout: sectionedLayout,
+    pinnedItems: [],
+    onNewAgentThread: fn(),
+    onOpenAgentWindow: fn(),
+    onMarkAgentRead: fn(),
+    onMarkAgentUnread: fn(),
+    onDuplicateAgent: fn(async () => undefined),
+    onHideAgent: fn(),
+    onRestoreAgent: fn(),
+  },
+  decorators: [(Story) => <div style={{ width: "280px", height: "100vh" }}>{Story()}</div>],
+};
+
 export const HiddenAgentsOpen: Story = {
   args: {
     layout: sectionedLayout,

@@ -21,5 +21,7 @@ export const messages = {
   "attachment.error.fileNotFound": "在该路径下找不到“{name}”，它可能已被移动或删除。",
   "attachment.error.fileOutsideWorkspace":
     "“{name}”不在该智能体的文件夹内。请在智能体设置 → 文件夹中添加其所在文件夹，然后重试。",
+  "attachment.error.linkBesideOriginal":
+    "此链接是相对于原始文件的路径，而附件不会保留原始文件所在的文件夹。请让智能体一并发送链接的文件，或从智能体的文件夹中打开原始文件。",
   "attachment.error.previewFile": "无法预览“{name}”，请重试。",
 } as const satisfies PartialTranslation<typeof source>;

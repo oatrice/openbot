@@ -21,5 +21,7 @@ export const messages = {
   "attachment.error.fileNotFound": "No se encontró «{name}» en esta ruta. Puede que se haya movido o eliminado.",
   "attachment.error.fileOutsideWorkspace":
     "«{name}» está fuera de las carpetas de este agente. Añade su carpeta en Ajustes del agente → Carpetas y vuelve a intentarlo.",
+  "attachment.error.linkBesideOriginal":
+    "Este enlace es relativo al archivo original y un adjunto no guarda su carpeta. Pide al agente que envíe también el archivo enlazado o abre el archivo original desde la carpeta del agente.",
   "attachment.error.previewFile": "No se pudo mostrar la vista previa de «{name}». Vuelve a intentarlo.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -22,5 +22,7 @@ export const messages = {
     "Nie znaleziono „{name}” pod tą ścieżką. Plik mógł zostać przeniesiony lub usunięty.",
   "attachment.error.fileOutsideWorkspace":
     "„{name}” znajduje się poza folderami tego agenta. Dodaj jego folder w ustawieniach agenta → Foldery i spróbuj ponownie.",
+  "attachment.error.linkBesideOriginal":
+    "Ten link jest względny wobec oryginalnego pliku, a załącznik nie zachowuje jego folderu. Poproś agenta, aby wysłał też podlinkowany plik, albo otwórz oryginalny plik z folderu agenta.",
   "attachment.error.previewFile": "Nie udało się wyświetlić podglądu „{name}”. Spróbuj ponownie.",
 } as const satisfies PartialTranslation<typeof source>;

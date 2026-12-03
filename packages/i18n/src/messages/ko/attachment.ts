@@ -21,5 +21,7 @@ export const messages = {
   "attachment.error.fileNotFound": "이 경로에서 “{name}”을(를) 찾을 수 없어요. 이동되었거나 삭제되었을 수 있어요.",
   "attachment.error.fileOutsideWorkspace":
     "“{name}” 파일이 이 에이전트의 폴더 밖에 있어요. 에이전트 설정 → 폴더에서 해당 폴더를 추가한 뒤 다시 시도하세요.",
+  "attachment.error.linkBesideOriginal":
+    "이 링크는 원본 파일 기준의 상대 경로인데, 첨부 파일은 원본 폴더를 기억하지 않아요. 에이전트에게 링크된 파일도 보내 달라고 하거나, 에이전트 폴더에서 원본 파일을 여세요.",
   "attachment.error.previewFile": "“{name}”을(를) 미리 보지 못했어요. 다시 시도해 주세요.",
 } as const satisfies PartialTranslation<typeof source>;

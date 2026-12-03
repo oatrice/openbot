@@ -8,11 +8,13 @@ import {
   type WorkspaceDirectory,
 } from "@openbot/contracts/ipc";
 import { ATTACHMENT_PREVIEW_CAPABILITY } from "@openbot/contracts/team-protocol/attachment-preview-v1";
+import { matchingSourceKeys } from "@openbot/i18n";
 import type { AgentSettingLinkId, AgentSettingReveal } from "@openbot/ui/features/conversation/agent-setting-links";
 import type { ImageCopies } from "@openbot/ui/features/conversation/ImageLightbox";
 import type { MessageImageFile } from "@openbot/ui/features/conversation/MarkdownMessageText";
 import { isSidePanelPane } from "@openbot/ui/features/conversation/SidePanel";
 import { currentText } from "@openbot/ui/text";
+import { normalizeMessage } from "@openbot/user-errors/reference";
 import { createEffect, createMemo, createSignal, onCleanup, type Store, type StoreSetter, untrack } from "solid-js";
 import { createScopeGuard } from "../../../scope-lifetime";
 import { serverSupportsCapability } from "../../servers/server-capabilities";
@@ -28,7 +30,6 @@ import type {
   SidebarFilePreview,
   SidePanelPane,
 } from "../conversation-types";
-import { filePreviewError } from "../file-preview-error";
 import { agentSkillsMode } from "../installed-skills-source";
 import { decodedPath, SHARED_FOLDER_PATH } from "../message-image-files";
 import { filePreviewQuoteId } from "../quoted-text";
@@ -628,6 +629,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     place: FileTabPlace = "tab",
     attachment?: AttachmentSummary,
     fallback?: () => void,
+    lookup: WorkspaceLinkLookup = {},
   ) {
     const ownerAgentId = conversationOwnerId(deps.props);
     if (!agentId || !ownerAgentId) return;
@@ -642,7 +644,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       conversationOwnerId(deps.props) === ownerAgentId;
     const agent = conversationRuntime(deps.props).agent;
     deps.setComposerError(null, target);
-    void agent.previewWorkspaceFile({ agentId, path }).then(
+    void agent.previewWorkspaceFile({ agentId, path, ...(lookup.exactPath ? { exactPath: true } : {}) }).then(
       (preview) => {
         if (!current()) {
           releaseFilePreviewPage(preview.pageUrl);
@@ -662,10 +664,13 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
           () => {
             if (!scopeActive() || generation !== deps.currentFilePreviewGeneration()) return;
             if (!attachment || !canPreviewAttachment(attachment)) {
-              if (next) {
+              if (next && (!lookup.exactPath || linkTargetMissing(error))) {
                 if (current()) openFileFromThread(threadId, next);
               } else {
-                deps.setComposerError(filePreviewError(error, path), target);
+                deps.setComposerError(
+                  lookup.missingText && linkTargetMissing(error) ? lookup.missingText : filePreviewError(error, path),
+                  target,
+                );
                 fileTabReadFailed(place);
               }
               return;
@@ -791,10 +796,20 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const file = deps.sidebarFilePreview();
     const folder = file?.directory?.path;
     const agentId = previewWorkspaceAgentId();
-    const openInWorkspace = () => openWorkspaceFile(path, folder, agentId, "here");
-    const sibling = file?.source.kind === "shared" ? sharedSiblingPath(file.source.path, path) : null;
-    if (sibling) openSharedFile(sibling, "here", openInWorkspace);
-    else openInWorkspace();
+    const source = file?.source;
+    const missingText =
+      source?.kind === "attachment" && !rootedLink(path) ? t("attachment.error.linkBesideOriginal") : undefined;
+    const openInWorkspace = () =>
+      openWorkspaceFile(path, folder, agentId, "here", undefined, undefined, { missingText });
+    if (source?.kind === "shared") {
+      const sibling = sharedSiblingPath(source.path, path);
+      if (sibling) openSharedFile(sibling, "here", openInWorkspace);
+      else openInWorkspace();
+      return;
+    }
+    const sibling = source?.kind === "workspace" && !rootedLink(path) ? pageLinkPath(source.path, path) : null;
+    if (sibling === null || sibling === path) openInWorkspace();
+    else openWorkspaceFile(sibling, undefined, agentId, "here", undefined, openInWorkspace, { exactPath: true });
   }
 
   function openPreviewPageFile(link: string) {
@@ -1033,6 +1048,41 @@ export function filePreviewKey(source: SidebarFilePreview["source"]): string {
   return `${source.kind}\u0000${source.agentId}\u0000${source.path}`;
 }
 
+function filePreviewError(error: unknown, path: string): string {
+  const name = decodedPath(path).replaceAll("\\", "/").split("/").pop() || t("attachment.error.fileFallback");
+  if (error instanceof Error && /\bENOENT\b/u.test(error.message)) {
+    return t("attachment.error.fileNotFound", { name });
+  }
+  const fallback = t("attachment.error.previewFile", { name });
+  const message = errorMessage(error, fallback);
+  return message === fallback && matchingSourceKeys(normalizeMessage(error)).some((key) => MISSING_PATH_KEYS.has(key))
+    ? t("attachment.error.fileNotFound", { name })
+    : message;
+}
+
+const MISSING_PATH_KEYS = new Set([
+  "error.backend.workspacePathMissing",
+  "error.backend.workspacePathMissingForMember",
+]);
+
+const MISSING_LINK_TARGET_KEYS = new Set([...MISSING_PATH_KEYS, "error.backend.workspaceFileOutside"]);
+
+function linkTargetMissing(error: unknown): boolean {
+  if (error instanceof Error && /\bENOENT\b/u.test(error.message)) return true;
+  return matchingSourceKeys(normalizeMessage(error)).some((key) => MISSING_LINK_TARGET_KEYS.has(key));
+}
+
+interface WorkspaceLinkLookup {
+  exactPath?: boolean;
+  missingText?: string | undefined;
+}
+
+function rootedLink(link: string): boolean {
+  return (
+    /^(?:[/\\]|~(?:[/\\]|$)|[A-Za-z]:|OpenBot[/\\](?:Agents|Bots)[/\\])/u.test(link) || SHARED_FOLDER_PATH.test(link)
+  );
+}
+
 function pageLinkPath(documentPath: string, link: string): string | null {
   const relative = decodedPath(link.split(/[?#]/u, 1)[0] ?? "");
   if (!relative || /[\0\r\n]/u.test(relative)) return null;
@@ -1048,7 +1098,7 @@ function pageLinkPath(documentPath: string, link: string): string | null {
 }
 
 function sharedSiblingPath(documentPath: string, link: string): string | null {
-  if (/^(?:[/\\~]|[A-Za-z]:)/u.test(link) || SHARED_FOLDER_PATH.test(link)) return null;
+  if (rootedLink(link)) return null;
   const end = Math.max(documentPath.lastIndexOf("/"), documentPath.lastIndexOf("\\"));
   if (end < 0) return null;
   return `${documentPath.slice(0, end + 1)}${decodedPath(link)}`;
