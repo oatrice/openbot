@@ -12,11 +12,11 @@ from the demo worktree and the 13 checks that ran on 2026-12-02.
 | 7b | #7 | The same click does not call the system browser |
 | 7c | #7 | The link menu offers "Open in default browser" and opens the link once |
 | 7d | #7 | A second click on the same link reuses the page tab |
-| 4a | #4 | Close all tabs is hidden with one closable tab |
+| 4a | #4 | Close all tabs is hidden with one closable tab and shown with two |
 | 4b | #4 | Close all tabs closes every pane and page tab, shows the launcher, keeps focus |
 | 4c | #4 | Close all tabs keeps a side-panel thread tab |
 | 4d | #4 | Close all tabs keeps the composer draft |
-| 5a | #5 | A thread with no agent reply cannot be marked unread |
+| 5a | #5 | A thread with no agent reply has the item disabled and cannot be marked unread |
 | 5b | #5 | Marking a thread unread shows the dot |
 | 5c | #5 | Opening the thread again clears the dot |
 | 6a | #6 | A file-editing turn shows one collapsed card with one row per path |

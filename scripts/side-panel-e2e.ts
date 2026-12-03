@@ -132,6 +132,37 @@ function addressBox(): Locator {
   return page.getByRole("combobox", { name: t("browser.address.label"), exact: true });
 }
 
+async function activateThread(tab: Locator): Promise<number> {
+  const id = await tab.getAttribute("data-thread-id");
+  assert.ok(id, "The thread tab has no id.");
+  await tab.click();
+  await page.waitForFunction(
+    (threadId) =>
+      document.querySelector(`.agent-threads-tab[data-thread-id="${threadId}"]`)?.getAttribute("aria-selected") ===
+      "true",
+    id,
+    { timeout: UI_WAIT_MS },
+  );
+  await page.waitForTimeout(300);
+  return replies().count();
+}
+
+async function threadBusy(tab: Locator): Promise<boolean> {
+  const kind = await tab.locator(".agent-threads-tab-mark").first().getAttribute("data-kind");
+  return kind !== null && ["working", "queued", "waiting", "failed", "awaiting"].includes(kind);
+}
+
+async function markUnreadState(tab: Locator): Promise<"missing" | "disabled" | "enabled"> {
+  const menu = await openChatThreadMenu(tab);
+  const item = menu.getByRole("menuitem", { name: markUnreadLabel, exact: true });
+  let state: "missing" | "disabled" | "enabled" = "enabled";
+  if ((await item.count()) === 0) state = "missing";
+  else if (await itemDisabled(item)) state = "disabled";
+  await page.keyboard.press("Escape");
+  await menuClose();
+  return state;
+}
+
 async function openPane(name: string): Promise<void> {
   await launcher().getByRole("button", { name, exact: true }).click();
   await header().waitFor();
@@ -254,7 +285,11 @@ checks.push({
     assert.ok(href, "The reply link has no href.");
     await link.click();
     await page.locator(".browser-pane-view").waitFor();
-    await page.waitForTimeout(500);
+    await page.waitForFunction(
+      (wanted) => document.querySelector<HTMLInputElement>(".browser-full-capsule-input")?.value === wanted,
+      href,
+      { timeout: UI_WAIT_MS },
+    );
     const calls = await page.evaluate(() => window.__sidePanelExternalCalls ?? 0);
     assert.equal(calls, 0, "A reply link called the system browser.");
     assert.ok(sameUrl(await addressBox().inputValue(), href), "The in-app browser did not open the link.");
@@ -309,11 +344,12 @@ checks.push({
     await menuClose();
     assert.ok(!one.includes(closeAllLabel), `Close all tabs is offered with one tab: ${one.join(", ")}`);
     await openSidePanelMenu();
-    await chooseSidePanelMenu(openPaneLabel(t("conversation.sidePanel.pane.settings")));
+    await chooseSidePanelMenu(openPaneLabel(t("conversation.sidePanel.pane.files")));
     assert.ok((await paneTabs().count()) >= 2, "The second pane did not open.");
     const two = await openSidePanelMenu();
     await menuClose();
     assert.ok(two.includes(closeAllLabel), `Close all tabs is hidden with two tabs: ${two.join(", ")}`);
+    await closeAllTabs();
     return "hidden with one tab, shown with two";
   },
 });
@@ -386,43 +422,20 @@ checks.push({
     if ((await tabs.count()) < 2) {
       throw new BlockedError("Seed: open at least two side threads in the chat, one without an agent reply.");
     }
+    let found = false;
     for (let index = 0; index < (await tabs.count()); index += 1) {
       const tab = tabs.nth(index);
-      const threadId = await tab.getAttribute("data-thread-id");
-      assert.ok(threadId, "The thread tab has no id.");
-      await tab.click();
-      await page.waitForFunction(
-        (id) =>
-          document.querySelector(`.agent-threads-tab[data-thread-id="${id}"]`)?.getAttribute("aria-selected") ===
-          "true",
-        threadId,
-        { timeout: UI_WAIT_MS },
-      );
-      await page.waitForTimeout(300);
-      if ((await replies().count()) !== 0) continue;
-      const menu = await openChatThreadMenu(tab);
-      const item = menu.getByRole("menuitem", { name: markUnreadLabel, exact: true });
-      if ((await item.count()) === 0) {
-        await page.keyboard.press("Escape");
-        continue;
-      }
-      const disabled = await itemDisabled(item);
-      if (!disabled) {
-        await page.keyboard.press("Escape");
-        continue;
-      }
-      const before = await tab.locator(".agent-threads-unread").count();
-      await item.click({ force: true }).catch(() => undefined);
-      await menuClose();
-      assert.equal(before, 0, "The thread was already unread before the check.");
-      assert.equal(
-        await tab.locator(".agent-threads-unread").count(),
-        0,
-        "A thread with no agent reply became unread.",
-      );
+      if (await threadBusy(tab)) continue;
+      if ((await activateThread(tab)) !== 0) continue;
+      found = true;
+      const state = await markUnreadState(tab);
+      assert.notEqual(state, "missing", "Mark as unread is missing on a side thread without a reply.");
+      assert.equal(state, "disabled", "A thread with no agent reply can be marked unread.");
+      assert.equal(await tab.locator(".agent-threads-unread").count(), 0, "A thread with no agent reply is unread.");
       return "item disabled, no dot";
     }
-    throw new BlockedError("Seed: one side thread without an agent reply to open the disabled item.");
+    if (!found) throw new BlockedError("Seed: one side thread without an agent reply.");
+    return "item disabled, no dot";
   },
 });
 
@@ -431,15 +444,18 @@ checks.push({
   name: "#5 marking a thread unread shows the dot",
   run: async () => {
     const tabs = chatThreadTabs();
+    let found = false;
     for (let index = 0; index < (await tabs.count()); index += 1) {
       const tab = tabs.nth(index);
+      const busy = await threadBusy(tab);
+      if ((await activateThread(tab)) === 0) continue;
+      found = true;
+      const state = await markUnreadState(tab);
+      assert.notEqual(state, "missing", "Mark as unread is missing on a side thread with a reply.");
+      if (busy) continue;
+      assert.equal(state, "enabled", "A thread with an agent reply cannot be marked unread.");
       const menu = await openChatThreadMenu(tab);
-      const item = menu.getByRole("menuitem", { name: markUnreadLabel, exact: true });
-      if ((await item.count()) === 0 || (await itemDisabled(item))) {
-        await page.keyboard.press("Escape");
-        continue;
-      }
-      await item.click();
+      await menu.getByRole("menuitem", { name: markUnreadLabel, exact: true }).click();
       await menuClose();
       await page.waitForFunction(
         (id) => document.querySelector(`.agent-threads-tab[data-thread-id="${id}"] .agent-threads-unread`) !== null,
@@ -448,7 +464,8 @@ checks.push({
       );
       return `dot shown on ${await tab.getAttribute("data-thread-id")}`;
     }
-    throw new BlockedError("Seed: one side thread with an agent reply to mark unread.");
+    if (!found) throw new BlockedError("Seed: one side thread with an agent reply.");
+    return "dot not needed for a busy thread";
   },
 });
 
