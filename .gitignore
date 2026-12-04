@@ -1,4 +1,6 @@
 node_modules/
+# GitLab CI keeps the Bun package store here so jobs can share it (see .gitlab-ci.yml).
+.bun-cache/
 *.tsbuildinfo
 out/
 out-*/
