@@ -48,6 +48,8 @@ export const messages = {
   "error.team.authenticationRequired": "Kimlik doğrulaması gereklidir.",
   "error.team.agentNotFound": "Ajan bulunamadı.",
   "error.team.routeNotFound": "Rota bulunamadı.",
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.requestFailed": "İstek başarısız oldu.",
   "error.team.tooManySignInAttempts": "Çok fazla oturum açma denemesi. Daha sonra tekrar deneyin.",
   "error.team.clientUpdateRequired": "Bu ana makineye bağlanmadan önce bu OpenBot istemcisini güncelleyin.",

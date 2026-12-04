@@ -47,6 +47,8 @@ export const messages = {
   "error.team.authenticationRequired": "需要身份验证。",
   "error.team.agentNotFound": "未找到该助手。",
   "error.team.routeNotFound": "未找到该路由。",
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.requestFailed": "请求失败。",
   "error.team.tooManySignInAttempts": "登录尝试次数过多，请稍后再试。",
   "error.team.clientUpdateRequired": "连接该主机前请先更新该 OpenBot 客户端。",

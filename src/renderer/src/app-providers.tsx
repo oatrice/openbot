@@ -15,6 +15,8 @@ import { BrowserTabsProvider } from "./features/browser/browser-context";
 import { ServerBrowserWindowBridge } from "./features/browser/ServerBrowserWindowBridge";
 import { ChannelsProvider } from "./features/channels/channels-context";
 import { ChatChartProvider } from "./features/conversation/chat-chart";
+import { ComposerDraftHostSync } from "./features/conversation/composer-draft-host-sync";
+
 import { readStoredComposerDrafts } from "./features/conversation/composer-draft-storage";
 import { ConversationProvider } from "./features/conversation/conversation-context";
 import {
@@ -173,6 +175,10 @@ function ScopedProviders(props: ParentProps<ScopedConversationProps>): JSX.Eleme
                                   <ServerScopeProvider>
                                     <AgentEventBridge />
                                     <DeepLinkBridge />
+                                    <ComposerDraftHostSync
+                                      serverId={activeServerId()}
+                                      controller={conversationController}
+                                    />
                                     <Show when={!platform.secondaryWindow}>
 
                                       <DynamicIslandBridge />

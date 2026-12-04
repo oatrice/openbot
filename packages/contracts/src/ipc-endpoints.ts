@@ -788,6 +788,11 @@ import type { PluginCatalog } from "./plugin-catalog";
 import type { ReferralPageRequest, ReferralState } from "./referral";
 import type { AgentActiveQueues } from "./team-protocol/agent-active-queues-v1";
 import type { ChannelCompactAvailability } from "./team-protocol/channel-compact-availability-v1";
+import type {
+  ComposerDraftRecord,
+  DeleteComposerDraftInput,
+  SetComposerDraftInput,
+} from "./team-protocol/composer-drafts-v1";
 import type { WorkflowSpotInput } from "./team-protocol/workflow-presence-v1";
 
 declare const payloadType: unique symbol;
@@ -1700,6 +1705,10 @@ export const IPC_ENDPOINTS = {
     setAgentNotificationLevel: scopedRequest<SetAgentNotificationLevelInput, AgentNotificationLevelsSnapshot>()(
       "agent:notification-levels:set",
     ),
+    listComposerDrafts: scopedQuery<ComposerDraftRecord[]>()("agent:composer-drafts:list"),
+    setComposerDraft: scopedRequest<SetComposerDraftInput, ComposerDraftRecord>()("agent:composer-drafts:set"),
+    deleteComposerDraft: scopedRequest<DeleteComposerDraftInput, boolean>()("agent:composer-drafts:delete"),
+    deleteAllComposerDrafts: scopedQuery<number>()("agent:composer-drafts:delete-all"),
     generateProfile: scopedRequest<GenerateAgentProfileInput, AgentProfileDraft>()("agent:generate-profile"),
     saveProfile: scopedRequest<SaveAgentProfileInput, SaveAgentProfileResult>()("agent:save-profile"),
     askSideQuestion: scopedRequest<AskSideQuestionInput, string>()("agent:ask-side-question"),

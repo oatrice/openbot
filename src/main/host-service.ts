@@ -55,6 +55,7 @@ import {
   type WorkflowGraph,
 } from "@openbot/contracts/ipc";
 import type { AndroidLiveUpdateRelayPush, LiveActivityRelayPush } from "@openbot/contracts/live-activity-relay";
+import type { ComposerDraftRecord } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import type { ServerAppearance } from "@openbot/contracts/team-protocol/host-appearance-v1";
 import type { HostRestartState } from "@openbot/contracts/team-protocol/host-update-v1";
 import type { WorkflowSpotEvent, WorkflowSpotInput } from "@openbot/contracts/team-protocol/workflow-presence-v1";
@@ -84,6 +85,7 @@ import {
   type RemoteHostTicketHome,
   type VerifiedRemoteSessionTicket,
 } from "./central-auth-manager";
+import type { ComposerDraftStore } from "./composer-draft-store";
 import { LiveActivityPushService, LiveActivitySendFailure } from "./live-activity-push";
 import type { PushNotificationStore } from "./push-notification-store";
 import {
@@ -107,7 +109,11 @@ import {
 import { RemoteWorkflowError, remoteDecode } from "./remote-service-effects";
 import { memberAuditChanges, memberAuditName, type ServerAuditStore } from "./server-audit-store";
 import { OWNER_PIN_KEY, type SidebarPinStore } from "./sidebar-pin-store";
-import type { TeamApiAgentNotificationLevels, TeamApiSidebarPins } from "./team-api/dependencies";
+import type {
+  TeamApiAgentNotificationLevels,
+  TeamApiComposerDrafts,
+  TeamApiSidebarPins,
+} from "./team-api/dependencies";
 import { workflowGraphVisible } from "./team-api/workflow-visibility";
 import { TeamApiServer } from "./team-api-server";
 import type { RemoteDirectoryMember, TeamIdentity, TeamStore } from "./team-store";
@@ -178,6 +184,7 @@ interface HostServiceOptions {
   hiddenAgents?: ForwardedApiOptions["hiddenAgents"];
   routineRunPlaces?: ForwardedApiOptions["routineRunPlaces"];
   agentNotificationLevels?: AgentNotificationLevelStore;
+  composerDrafts?: ComposerDraftStore;
   sidebarPins?: SidebarPinStore;
   agentAccess?: AgentAccessStore;
   serverAudit?: Pick<ServerAuditStore, "read" | "record">;
@@ -550,6 +557,7 @@ export class HostService extends EventEmitter<HostEvents> {
         ? {}
         : { agentNotificationLevels: this.#agentNotificationLevels(options.agentNotificationLevels) }),
       ...(options.sidebarPins === undefined ? {} : { sidebarPins: this.#sidebarPins(options.sidebarPins) }),
+      ...(options.composerDrafts === undefined ? {} : { composerDrafts: this.#composerDrafts(options.composerDrafts) }),
       ...(options.agentAccess === undefined ? {} : { agentAccess: options.agentAccess }),
       ...(options.serverAudit === undefined ? {} : { serverAudit: options.serverAudit }),
       ...(options.agentTasks === undefined ? {} : { agentTasks: options.agentTasks }),
@@ -1610,6 +1618,7 @@ export class HostService extends EventEmitter<HostEvents> {
         yield* this.#revokeMemberSessions(memberId);
         yield* this.#forgetMemberRoles(hostId, memberId);
         yield* this.#forgetNotificationLevels(memberId);
+        yield* this.#forgetComposerDrafts(memberId);
         yield* this.#forgetSidebarPins(memberId);
         return;
       }
@@ -1618,6 +1627,7 @@ export class HostService extends EventEmitter<HostEvents> {
       if (hostId) yield* this.#auditMembers(hostId, before, { actor, memberId });
       if (hostId) yield* this.#forgetMemberRoles(hostId, memberId);
       yield* this.#forgetNotificationLevels(memberId);
+      yield* this.#forgetComposerDrafts(memberId);
       yield* this.#forgetSidebarPins(memberId);
       yield* this.#remoteScreen.revokeMember(memberId);
       this.#options.browser.releaseUserControlHeldBy({ kind: "member", memberId });
@@ -1663,6 +1673,22 @@ export class HostService extends EventEmitter<HostEvents> {
     return memberId === this.#options.store.getOwnerMemberId() ? OWNER_NOTIFICATION_KEY : memberId;
   }
 
+  readonly composerDraftStore = (): ComposerDraftStore | undefined => this.#options.composerDrafts;
+
+  readonly ownerMemberId = (): string | null => this.#options.store.getOwnerMemberId();
+
+  #composerDrafts(store: ComposerDraftStore): TeamApiComposerDrafts {
+    const alive = (draft: ComposerDraftRecord): boolean =>
+      draft.kind !== "agent" || this.#options.agents.listAgents().some((agent) => agent.id === draft.targetId);
+    return {
+      records: (memberId) => store.records(memberId).filter(alive),
+      upsert: (memberId, draft) => store.upsert(memberId, draft),
+      remove: (memberId, selector) => store.remove(memberId, selector),
+      removeAll: (memberId) => store.removeAll(memberId),
+      subscribe: (listener) => store.subscribe(listener),
+    };
+  }
+
   #agentNotificationLevels(store: AgentNotificationLevelStore): TeamApiAgentNotificationLevels {
     return {
       snapshot: (memberId, hidden) => store.snapshot(this.#notificationKey(memberId), hidden),
@@ -1701,6 +1727,18 @@ export class HostService extends EventEmitter<HostEvents> {
       .pipe(
         Effect.catch((error) =>
           Effect.sync(() => logger.warn("The removed member's pinned chats did not save.", toLogValue(error))),
+        ),
+      );
+  }
+
+  #forgetComposerDrafts(memberId: string): Effect.Effect<void> {
+    const store = this.#options.composerDrafts;
+    if (!store || memberId === this.#options.store.getOwnerMemberId()) return Effect.void;
+    return store
+      .removeMember(memberId)
+      .pipe(
+        Effect.catch((error) =>
+          Effect.sync(() => logger.warn("The removed member's composer drafts did not delete.", toLogValue(error))),
         ),
       );
   }

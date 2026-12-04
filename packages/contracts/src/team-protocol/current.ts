@@ -100,6 +100,7 @@ import { CLAUDE_COMPACT_WINDOW_CAPABILITY } from "./claude-compact-window-v1";
 import { CLAUDE_USER_SETUP_CAPABILITY } from "./claude-user-setup-v1";
 import { CLIENT_BROWSER_CAPABILITY } from "./client-browser-v1";
 import { CODEX_API_KEY_CAPABILITY } from "./codex-api-key-v1";
+import { COMPOSER_DRAFTS_CAPABILITY } from "./composer-drafts-v1";
 import { COMPUTER_ACTIVITY_CAPABILITY } from "./computer-activity-v1";
 import { CONNECTORS_CAPABILITY } from "./connectors-v1";
 import { CONTEXT_COMPACT_CAPABILITY } from "./context-compact-v1";
@@ -754,6 +755,7 @@ const TEAM_CAPABILITY_REGISTRY = [
   [CUSTOM_AGENTS_CAPABILITY, V9],
   [CHANNEL_TASK_CANCEL_CAPABILITY, V9],
   [WORKFLOWS_GITHUB_CAPABILITY, V9],
+  [COMPOSER_DRAFTS_CAPABILITY, V10],
   [TEAM_SVG_ATTACHMENTS_CAPABILITY, V9],
   [AGENT_HIDDEN_WORK_CAPABILITY, V9],
   [MCP_ACCOUNTS_CAPABILITY, V9],

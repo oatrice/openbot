@@ -316,6 +316,7 @@ import {
   type WebhookSecret,
   type WebhookTestResult,
 } from "@openbot/contracts/ipc-events";
+import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { AGENT_ACCESS_ROUTES } from "@openbot/contracts/team-protocol/agent-access-v1";
 import { AGENT_ADMIN_ROUTES } from "@openbot/contracts/team-protocol/agent-admin-v1";
@@ -347,6 +348,12 @@ import {
   CLAUDE_COMPACT_WINDOW_ROUTES,
   decodeClaudeCompactWindowResponse,
 } from "@openbot/contracts/team-protocol/claude-compact-window-v1";
+import {
+  COMPOSER_DRAFTS_ROUTES,
+  type ComposerDraftRecord,
+  type ComposerDraftTarget,
+  isComposerDraftRecord,
+} from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import { CONNECTORS_ROUTES } from "@openbot/contracts/team-protocol/connectors-v1";
 import { CUSTOM_AGENTS_ROUTES } from "@openbot/contracts/team-protocol/custom-agents-v1";
 import { CUSTOM_PROVIDER_EDIT_ROUTES } from "@openbot/contracts/team-protocol/custom-provider-edit-v1";
@@ -2086,6 +2093,70 @@ export function setOwnServerNotificationLevel(
 ): Effect.Effect<AgentNotificationLevelsSnapshot, TeamAdminRequestError> {
   return adminCall(() =>
     request("POST", AGENT_NOTIFICATION_LEVELS_ROUTES.server, decodeAgentNotificationLevels, { level }),
+  );
+}
+
+function decodeComposerDraft(value: unknown): ComposerDraftRecord {
+  if (!isDynamicRecord(value) || !isComposerDraftRecord(value.draft))
+    throw new Error("Invalid composer draft response.");
+  return value.draft;
+}
+
+function composerDraftJson(draft: ComposerDraftRecord) {
+  return {
+    id: draft.id,
+    kind: draft.kind,
+    serverId: draft.serverId,
+    targetId: draft.targetId,
+    threadId: draft.threadId,
+    text: draft.text,
+    attachments: draft.attachments.map((attachment) => ({ ...attachment })),
+    replyToMessageId: draft.replyToMessageId,
+    updatedAt: draft.updatedAt,
+    writerId: draft.writerId,
+    deleted: draft.deleted,
+  };
+}
+
+export function setComposerDraft(
+  request: TeamApiRequest,
+  draft: ComposerDraftRecord,
+): Effect.Effect<ComposerDraftRecord, TeamAdminRequestError> {
+  return adminCall(() =>
+    request("POST", COMPOSER_DRAFTS_ROUTES.set, decodeComposerDraft, { draft: composerDraftJson(draft) }),
+  );
+}
+
+export function deleteComposerDraft(
+  request: TeamApiRequest,
+  selector: { id: string } | { target: ComposerDraftTarget },
+): Effect.Effect<boolean, TeamAdminRequestError> {
+  const decode = (value: unknown) => isDynamicRecord(value) && value.deleted === true;
+  return adminCall(() =>
+    "id" in selector
+      ? request("POST", COMPOSER_DRAFTS_ROUTES.delete, decode, { id: selector.id })
+      : request("POST", COMPOSER_DRAFTS_ROUTES.delete, decode, {
+          target: {
+            kind: selector.target.kind,
+            serverId: selector.target.serverId,
+            targetId: selector.target.targetId,
+            threadId: selector.target.threadId,
+          },
+        }),
+  );
+}
+
+export function deleteAllComposerDrafts(request: TeamApiRequest): Effect.Effect<number, TeamAdminRequestError> {
+  return adminCall(() =>
+    request(
+      "POST",
+      COMPOSER_DRAFTS_ROUTES.deleteAll,
+      (value) => {
+        if (!isDynamicRecord(value) || typeof value.deleted !== "number") throw new Error("Invalid delete response.");
+        return value.deleted;
+      },
+      {},
+    ),
   );
 }
 

@@ -1,15 +1,19 @@
+import type { ComposerDraftRecord } from "@openbot/contracts/team-protocol/composer-drafts-v1";
+import { draftKeyOf } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import { type SetStateAction, useCallback } from "react";
 import { create } from "zustand";
 import { outboxChatKey } from "./outbox";
 
 type DraftChat = Parameters<typeof outboxChatKey>[0];
 
-interface Draft {
+export interface ComposerDraftEntry {
   serverId: string;
   text: string;
+  updatedAt: number;
+  id?: string;
 }
 
-const useComposerDrafts = create<{ drafts: Readonly<Record<string, Draft>> }>(() => ({ drafts: {} }));
+const useComposerDrafts = create<{ drafts: Readonly<Record<string, ComposerDraftEntry>> }>(() => ({ drafts: {} }));
 
 function writeDraft({ serverId }: DraftChat, key: string, value: SetStateAction<string>): void {
   useComposerDrafts.setState(({ drafts }) => {
@@ -17,7 +21,10 @@ function writeDraft({ serverId }: DraftChat, key: string, value: SetStateAction<
     const text = typeof value === "function" ? value(current) : value;
     if (text === current) return {};
     const { [key]: _previous, ...rest } = drafts;
-    return { drafts: text ? { ...rest, [key]: { serverId, text } } : rest };
+    const id = drafts[key]?.id;
+    return {
+      drafts: text ? { ...rest, [key]: { serverId, text, updatedAt: Date.now(), ...(id ? { id } : {}) } } : rest,
+    };
   });
 }
 
@@ -49,4 +56,83 @@ export function deleteServerDrafts(serverIds: ReadonlySet<string>): void {
 
 export function deleteComposerDrafts(): void {
   useComposerDrafts.setState({ drafts: {} });
+}
+
+export function exportComposerDrafts(): ({ key: string } & ComposerDraftEntry)[] {
+  return Object.entries(useComposerDrafts.getState().drafts).map(([key, draft]) => ({ key, ...draft }));
+}
+
+export function hydrateComposerDrafts(entries: readonly ({ key: string } & ComposerDraftEntry)[]): void {
+  if (!entries.length) return;
+  useComposerDrafts.setState(({ drafts }) => {
+    const next = { ...drafts };
+    let changed = false;
+    for (const entry of entries) {
+      if (next[entry.key]) continue;
+      if (!entry.text) continue;
+      next[entry.key] = {
+        serverId: entry.serverId,
+        text: entry.text,
+        updatedAt: entry.updatedAt,
+        ...(entry.id ? { id: entry.id } : {}),
+      };
+      changed = true;
+    }
+    return changed ? { drafts: next } : {};
+  });
+}
+
+export function mergeComposerDrafts(records: readonly ComposerDraftRecord[]): void {
+  if (!records.length) return;
+  useComposerDrafts.setState(({ drafts }) => {
+    const next = { ...drafts };
+    let changed = false;
+    for (const record of records) {
+      const key = draftKeyOf(record);
+      const current = next[key];
+      if (record.deleted) {
+        if (!current) continue;
+        delete next[key];
+        changed = true;
+        continue;
+      }
+      if (current && current.updatedAt > record.updatedAt) continue;
+      if (!record.text) continue;
+      if (current?.text === record.text && current.updatedAt === record.updatedAt) continue;
+      next[key] = { serverId: record.serverId, text: record.text, updatedAt: record.updatedAt, id: record.id };
+      changed = true;
+    }
+    return changed ? { drafts: next } : {};
+  });
+}
+
+export function reconcileComposerDrafts(serverId: string, records: readonly ComposerDraftRecord[]): void {
+  mergeComposerDrafts(records);
+  const known = new Set(records.map((record) => record.id));
+  useComposerDrafts.setState(({ drafts }) => {
+    const next = { ...drafts };
+    let changed = false;
+    for (const [key, draft] of Object.entries(drafts)) {
+      if (draft.serverId !== serverId || draft.id === undefined || known.has(draft.id)) continue;
+      delete next[key];
+      changed = true;
+    }
+    return changed ? { drafts: next } : {};
+  });
+}
+
+export function draftEntries(): readonly ({ key: string } & ComposerDraftEntry)[] {
+  return exportComposerDrafts();
+}
+
+export function assignComposerDraftId(key: string, id: string): void {
+  useComposerDrafts.setState(({ drafts }) => {
+    const current = drafts[key];
+    if (!current || current.id === id) return {};
+    return { drafts: { ...drafts, [key]: { ...current, id } } };
+  });
+}
+
+export function subscribeComposerDrafts(listener: () => void): () => void {
+  return useComposerDrafts.subscribe(listener);
 }

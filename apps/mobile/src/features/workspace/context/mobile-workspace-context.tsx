@@ -207,7 +207,8 @@ import { decodeMobileBrowserTabs, mobileHttpSignIns } from "@/features/browser/m
 import { useCarPlayConnected } from "@/features/car-play/car-play-native";
 import { CarPlaySync } from "@/features/car-play/car-play-sync";
 import { MobileChannelStore } from "@/features/channels/model/channel-store";
-import { deleteServerDrafts } from "@/features/chat/model/composer-drafts";
+import { ComposerDraftsSync } from "@/features/chat/components/composer-drafts-sync";
+import { deleteServerDrafts, reconcileComposerDrafts } from "@/features/chat/model/composer-drafts";
 import {
   forgetLocationAlwaysAllowed,
   retainLocationAlwaysAllowed,
@@ -2230,6 +2231,9 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       conversationReads: (serverId) => {
         if (kept(serverId)) void refreshConversationReads(serverId).catch(() => undefined);
       },
+      composerDrafts: (serverId, drafts) => {
+        if (kept(serverId)) reconcileComposerDrafts(serverId, drafts);
+      },
       routines: (serverId, agentId, routines) => {
         if (kept(serverId))
           queryClient.setQueryData(queryKeys.agentRecord(queryScope, serverId, agentId, "routines"), [...routines]);
@@ -3413,6 +3417,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
             serversReady={serverDirectoryState === "ready"}
             agents={directoryAgents}
           />
+          <ComposerDraftsSync />
           <ShortcutsSync
             apiUrl={session.apiUrl}
             userId={session.user.id}

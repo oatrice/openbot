@@ -24,6 +24,7 @@ import type {
   VoiceTranscriptionResult,
 } from "@openbot/contracts/ipc";
 import type { TeamClientUseKind } from "@openbot/contracts/team-protocol/client-kind-v1";
+import type { ComposerDraftRecord, ComposerDraftTarget } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import type { WatchRelaySetup } from "@openbot/contracts/team-protocol/watch-relay-v1";
 import type { WorkflowSpotEvent } from "@openbot/contracts/team-protocol/workflow-presence-v1";
 import type { Logger } from "@openbot/logging";
@@ -61,6 +62,7 @@ import type { ChannelFolders } from "../channel-folders";
 import type { ClaudeCompactWindowControl } from "../claude-compact-window-preference-store";
 import type { ClaudeUserSetupControl } from "../claude-user-setup-preference-store";
 import type { ClientBrowserHub } from "../client-browser-hub";
+import type { ComposerDraftStoreFailure } from "../composer-draft-store";
 import type { CustomAgentChanges } from "../custom-agent-changes";
 import type { PeerCustomProviderChanges } from "../custom-provider-changes";
 import type { EmailOperations } from "../email/email-operations";
@@ -335,6 +337,17 @@ export type TeamApiHostedSites = Pick<HostedSiteDesktopService, "listServerSites
 export type TeamApiHiddenAgents = Pick<AgentService, "listHiddenAgents" | "setAgentHidden">;
 
 export type TeamApiRoutineRunPlaces = Pick<AgentService["routineRecords"], "list" | "get" | "save">;
+
+export interface TeamApiComposerDrafts {
+  records(memberId: string): readonly ComposerDraftRecord[];
+  upsert(memberId: string, draft: ComposerDraftRecord): Effect.Effect<ComposerDraftRecord, ComposerDraftStoreFailure>;
+  remove(
+    memberId: string,
+    selector: { id: string } | { target: ComposerDraftTarget },
+  ): Effect.Effect<boolean, ComposerDraftStoreFailure>;
+  removeAll(memberId: string): Effect.Effect<number, ComposerDraftStoreFailure>;
+  subscribe(listener: (id: string) => void): () => void;
+}
 
 export interface TeamApiAgentNotificationLevels {
   snapshot(memberId: string, hidden: ReadonlySet<string>): AgentNotificationLevelsSnapshot;
@@ -733,6 +746,7 @@ export interface TeamApiOptions {
   hiddenAgents?: TeamApiHiddenAgents;
   routineRunPlaces?: TeamApiRoutineRunPlaces;
   agentNotificationLevels?: TeamApiAgentNotificationLevels;
+  composerDrafts?: TeamApiComposerDrafts;
   sidebarPins?: TeamApiSidebarPins;
   agentAccess?: TeamApiAgentAccess;
   serverAudit?: TeamApiServerAudit;

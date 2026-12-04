@@ -287,6 +287,10 @@ import {
 import { TEAM_CLIENT_KIND_HEADER, type TeamClientUseKind } from "@openbot/contracts/team-protocol/client-kind-v1";
 import { CODEX_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/codex-api-key-v1";
 import {
+  COMPOSER_DRAFTS_CAPABILITY,
+  COMPOSER_DRAFTS_ROUTES,
+} from "@openbot/contracts/team-protocol/composer-drafts-v1";
+import {
   CONTEXT_COMPACT_CAPABILITY,
   CONTEXT_COMPACT_ROUTES,
   ContextCompactRefusedError,
@@ -684,6 +688,7 @@ import {
   createClaudeUserSetupPreferenceStore,
 } from "../src/main/claude-user-setup-preference-store";
 import { ClientBrowserHub } from "../src/main/client-browser-hub";
+import { ComposerDraftStore } from "../src/main/composer-draft-store";
 import { createCustomProviderChanges } from "../src/main/custom-provider-changes";
 import { CustomProviderStore } from "../src/main/custom-provider-store";
 import { createEmailService } from "../src/main/email/email-service";
@@ -3010,6 +3015,8 @@ const remoteChatContentFile = join(root, "remote-chat-content.json");
 const remoteChatContent = new RemoteChatContentPreferenceStore(remoteChatContentFile);
 const agentLevelsFile = join(root, "agent-notification-levels.json");
 const agentLevels = new AgentNotificationLevelStore(agentLevelsFile);
+const composerDrafts = new ComposerDraftStore(join(root, "composer-drafts"));
+await Effect.runPromise(composerDrafts.load());
 const sidebarPinsFile = join(root, "sidebar-pins.json");
 const sidebarPinStore = new SidebarPinStore(sidebarPinsFile);
 let customEndpoints: CustomProviderSummary[] = [
@@ -3759,6 +3766,13 @@ try {
       set: (memberId, input) => agentLevels.set(memberId, input),
       setServer: (memberId, level) => agentLevels.setServer(memberId, level),
       subscribe: (listener) => agentLevels.subscribe(listener),
+    },
+    composerDrafts: {
+      records: (memberId) => composerDrafts.records(memberId),
+      upsert: (memberId, draft) => composerDrafts.upsert(memberId, draft),
+      remove: (memberId, selector) => composerDrafts.remove(memberId, selector),
+      removeAll: (memberId) => composerDrafts.removeAll(memberId),
+      subscribe: (listener) => composerDrafts.subscribe(listener),
     },
     routineRunPlaces: fakeRoutineRunPlaces,
     events: fakeEvents,
@@ -19603,6 +19617,117 @@ try {
       { toDisabled: summary(toDisabled), threadsAfter: summary(threadsAfter) },
     );
   }
+  const draftCapabilities = [COMPOSER_DRAFTS_CAPABILITY];
+  const draftBase = {
+    kind: "agent" as const,
+    serverId: "server-1",
+    targetId: "agent-ada",
+    threadId: null,
+    text: "unsent text",
+    attachments: [],
+    replyToMessageId: null,
+    updatedAt: 1_000,
+    writerId: "device-a",
+    deleted: false,
+  };
+  const draftUnsupported = await call("POST", COMPOSER_DRAFTS_ROUTES.read, { token: bobToken, json: {} });
+  check(
+    "composer drafts without the capability get 400 composerDraftsUnsupported",
+    errorIs(draftUnsupported, 400, sourceText("error.team.composerDraftsUnsupported")),
+    draftUnsupported,
+  );
+  const draftSaved = await call("POST", COMPOSER_DRAFTS_ROUTES.set, {
+    token: owner.sessionToken,
+    capabilities: draftCapabilities,
+    json: { draft: { ...draftBase, id: "draft-a" } },
+  });
+  const draftRead = await call("POST", COMPOSER_DRAFTS_ROUTES.read, {
+    token: owner.sessionToken,
+    capabilities: draftCapabilities,
+    json: {},
+  });
+  const draftOtherMember = await call("POST", COMPOSER_DRAFTS_ROUTES.read, {
+    token: bobToken,
+    capabilities: draftCapabilities,
+    json: {},
+  });
+  check(
+    "a composer draft is saved for its member and stays out of another member's read",
+    draftSaved.status === 200 &&
+      field(draftSaved.body, "draft") !== null &&
+      isDeepStrictEqual(field(list(field(draftRead.body, "drafts"))[0] ?? {}, "text"), "unsent text") &&
+      list(field(draftOtherMember.body, "drafts")).length === 0,
+    [summary(draftSaved), summary(draftRead), summary(draftOtherMember)],
+  );
+  const draftTooBig = await call("POST", COMPOSER_DRAFTS_ROUTES.set, {
+    token: owner.sessionToken,
+    capabilities: draftCapabilities,
+    json: { draft: { ...draftBase, id: "draft-big", text: "x".repeat(64 * 1024 + 1) } },
+  });
+  const draftBatchTooMany = await call("POST", COMPOSER_DRAFTS_ROUTES.batch, {
+    token: owner.sessionToken,
+    capabilities: draftCapabilities,
+    json: {
+      drafts: Array.from({ length: 51 }, (_, index) => ({ ...draftBase, id: `draft-many-${index}`, text: "" })),
+    },
+  });
+  check(
+    "a composer draft over 64 KB and a batch over 50 items are refused",
+    errorIs(draftTooBig, 413, sourceText("error.team.requestTooLarge")) && draftBatchTooMany.status === 400,
+    [summary(draftTooBig), summary(draftBatchTooMany)],
+  );
+  const draftDeleted = await call("POST", COMPOSER_DRAFTS_ROUTES.delete, {
+    token: owner.sessionToken,
+    capabilities: draftCapabilities,
+    json: { id: "draft-a" },
+  });
+  const draftDeleteMissing = await call("POST", COMPOSER_DRAFTS_ROUTES.delete, {
+    token: owner.sessionToken,
+    capabilities: draftCapabilities,
+    json: { id: "draft-a" },
+  });
+  const draftStale = await call("POST", COMPOSER_DRAFTS_ROUTES.set, {
+    token: owner.sessionToken,
+    capabilities: draftCapabilities,
+    json: { draft: { ...draftBase, id: "draft-a", text: "resurrect", updatedAt: 900 } },
+  });
+  const draftAfterDelete = await call("POST", COMPOSER_DRAFTS_ROUTES.read, {
+    token: owner.sessionToken,
+    capabilities: draftCapabilities,
+    json: {},
+  });
+  check(
+    "delete writes a tombstone, a second delete is idempotent, and a stale push does not resurrect",
+    draftDeleted.status === 200 &&
+      draftDeleteMissing.status === 204 &&
+      field(draftStale.body, "draft") !== null &&
+      field(field(draftStale.body, "draft"), "deleted") === true &&
+      list(field(draftAfterDelete.body, "drafts")).every((entry) => field(entry, "deleted") === true),
+    [summary(draftDeleted), summary(draftDeleteMissing), summary(draftStale), summary(draftAfterDelete)],
+  );
+  const draftAll = await call("POST", COMPOSER_DRAFTS_ROUTES.deleteAll, {
+    token: owner.sessionToken,
+    capabilities: draftCapabilities,
+    json: {},
+  });
+  check(
+    "delete-all of composer drafts reports a count",
+    draftAll.status === 200 && typeof field(draftAll.body, "deleted") === "number",
+    draftAll,
+  );
+  process.env.OPENBOT_COMPOSER_DRAFT_SYNC = "0";
+  const draftDisabled = await call("POST", COMPOSER_DRAFTS_ROUTES.read, {
+    token: owner.sessionToken,
+    capabilities: draftCapabilities,
+    json: {},
+  });
+  delete process.env.OPENBOT_COMPOSER_DRAFT_SYNC;
+  check(
+    "OPENBOT_COMPOSER_DRAFT_SYNC=0 turns the composer draft routes off",
+    errorIs(draftDisabled, 400, sourceText("error.team.composerDraftsUnsupported")),
+    draftDisabled,
+  );
+
   check(
     "no log line holds a session token, an invitation token or the fake secret",
     logged.every(

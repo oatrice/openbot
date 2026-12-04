@@ -48,6 +48,8 @@ export const messages = {
   "error.team.authenticationRequired": "נדרש אימות.",
   "error.team.agentNotFound": "הסוכן לא נמצא.",
   "error.team.routeNotFound": "הנתיב לא נמצא.",
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.requestFailed": "הבקשה נכשלה.",
   "error.team.tooManySignInAttempts": "יותר מדי ניסיונות התחברות. אפשר לנסות שוב מאוחר יותר.",
   "error.team.clientUpdateRequired": "יש לעדכן את לקוח OpenBot הזה לפני ההתחברות למארח הזה.",

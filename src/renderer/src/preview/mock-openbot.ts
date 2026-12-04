@@ -2223,6 +2223,10 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       },
     },
     agent: {
+      listComposerDrafts: async () => [],
+      setComposerDraft: async ({ draft }) => clone(draft),
+      deleteComposerDraft: async () => true,
+      deleteAllComposerDrafts: async () => 0,
       getStatus: async (serverId) =>
         clone(serverId === storyForeignServerId ? withStoryForeignProvider(agentStatus) : agentStatus),
       getRuntimeSnapshot: async () => clone(runtimeSnapshot),

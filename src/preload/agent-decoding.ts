@@ -52,6 +52,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { decodeRecord, guardedDecoder, guardedListDecoder } from "@openbot/contracts/ipc-decoding";
 import { isDynamicRecord, isHttpsUrl, isNumber, isOneOf, isString } from "@openbot/contracts/runtime-values";
+import { type ComposerDraftRecord, isComposerDraftRecord } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 
 export const decodeRoutine = guardedDecoder(isRoutine, "routine response");
 export const decodeAgentHostSettingsFromMain = guardedDecoder(isAgentHostSettings, "agent host settings response");
@@ -248,5 +249,27 @@ export function decodeSidebarPinsFromMain(value: unknown): SidebarPinsSnapshot {
 
 export function decodeAgentNotificationLevelsFromMain(value: unknown): AgentNotificationLevelsSnapshot {
   if (!isAgentNotificationLevelsSnapshot(value)) throw new Error("Invalid agent notification levels response.");
+  return value;
+}
+
+export function decodeComposerDraftsFromMain(value: unknown): ComposerDraftRecord[] {
+  if (!Array.isArray(value) || !value.every(isComposerDraftRecord))
+    throw new Error("Invalid composer drafts response.");
+  return value;
+}
+
+export function decodeComposerDraftFromMain(value: unknown): ComposerDraftRecord {
+  if (!isComposerDraftRecord(value)) throw new Error("Invalid composer draft response.");
+  return value;
+}
+
+export function decodeDeletedFromMain(value: unknown): boolean {
+  if (typeof value !== "boolean") throw new Error("Invalid delete response.");
+  return value;
+}
+
+export function decodeCountFromMain(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+    throw new Error("Invalid count response.");
   return value;
 }

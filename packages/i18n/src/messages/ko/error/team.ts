@@ -48,6 +48,8 @@ export const messages = {
   "error.team.authenticationRequired": "인증이 필요해요.",
   "error.team.agentNotFound": "에이전트를 찾을 수 없어요.",
   "error.team.routeNotFound": "경로를 찾을 수 없어요.",
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.requestFailed": "요청에 실패했어요.",
   "error.team.tooManySignInAttempts": "로그인 시도가 너무 많아요. 나중에 다시 시도해 주세요.",
   "error.team.clientUpdateRequired": "이 호스트에 연결하기 전에 이 OpenBot 클라이언트를 업데이트해 주세요.",
