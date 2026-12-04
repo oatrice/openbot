@@ -24,12 +24,12 @@ pipeline page. `external` means no GitLab job ran. A real pipeline lists the fou
 | `typecheck:node` | typecheck | `bun run typecheck:node` | `tsconfig.node.json` compiles |
 | `test:related` | test | `bun run test:related -- <changed source files>` | the test files that import a changed source file pass |
 
+The default CI image is `openbot-ci:node24-bun1.4.2`, built on the Mac runner; it contains Bun 1.4.2.
 The lint job installs Biome 2.5.13 with npm and runs Biome directly; it does not run `bun install`.
-`typecheck:*` and `test:related` install Bun and dependencies with
-`bun install --frozen-lockfile --ignore-scripts`, the same install mode the GitHub typecheck and test
-jobs use. `test:related` diffs a merge request against its target branch,
-a push against the previous commit, and skips with a message when no source file changed. Markdown
-under `docs/` and `plans/` alone selects no test.
+`typecheck:*` and `test:related` run `bun install --frozen-lockfile --ignore-scripts` for dependencies,
+the same install mode the GitHub typecheck and test jobs use. `test:related` diffs a merge request
+against its target branch, a push against the previous commit, and skips with a message when no source
+file changed. Markdown under `docs/` and `plans/` alone selects no test.
 
 It deliberately does not run the full suite, builds, E2E, deploy, or anything that needs a secret.
 It does not change deploy configuration or production secrets.
@@ -69,9 +69,9 @@ one failing test proved this (see the red proof above).
 
 ## Troubleshooting
 
-**A job fails pulling the CI image.** Check that the image digest still exists in the project
-container registry and that the runner can authenticate to `registry.gitlab.com`. Re-run the job;
-if the digest is gone, restore the previous digest instead of using a floating tag.
+**A job fails pulling `openbot-ci:node24-bun1.4.2`.** The image currently exists only on the local
+Mac runner. Build it there before running jobs, or push it to the project container registry and pin
+the digest in `.gitlab-ci.yml`. A floating local tag is not portable to another runner.
 
 **A lint job fails at `npm install --global --silent @biomejs/biome@2.5.13`.** The npm registry is
 unreachable or slow. Re-run the job; if it repeats, use a runner image with Biome preinstalled and
