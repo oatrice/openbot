@@ -204,6 +204,8 @@ import { trackWorkspaceActions } from "@/features/analytics/workspace-actions";
 import { fetchMobileAccount } from "@/features/auth/api/account-fetch";
 import { useMobileSession } from "@/features/auth/context/mobile-session-context";
 import { decodeMobileBrowserTabs, mobileHttpSignIns } from "@/features/browser/model/browser-tabs";
+import { useCarPlayConnected } from "@/features/car-play/car-play-native";
+import { CarPlaySync } from "@/features/car-play/car-play-sync";
 import { MobileChannelStore } from "@/features/channels/model/channel-store";
 import { deleteServerDrafts } from "@/features/chat/model/composer-drafts";
 import {
@@ -224,6 +226,7 @@ import { QuickActionsSync } from "@/features/quick-actions/quick-actions-sync";
 import { forgetAgentBackdrops, retainAgentBackdrops } from "@/features/settings/model/chat-backdrop";
 import { setSyncedNotificationLevels } from "@/features/settings/model/notification-levels";
 import { ShareExtensionSync } from "@/features/share/share-extension-sync";
+import { useShortcutVoiceServerId } from "@/features/shortcuts/model/shortcut-voice-request";
 import { ShortcutsSync } from "@/features/shortcuts/shortcuts-sync";
 import { supportLog } from "@/features/support/model/support-log";
 import { forgetPhoneFeedback, shownPhoneFeedback } from "@/features/support/model/support-log-capture";
@@ -235,6 +238,7 @@ import {
 } from "@/features/voice/model/voice-call";
 import { useWatchAwake } from "@/features/watch/model/watch-awake";
 import { WatchSync } from "@/features/watch/watch-sync";
+import { flushWidgets, WidgetSync } from "@/features/widgets/widget-sync";
 import { nativeTeamTransportAvailable } from "@/features/workspace/components/native-team-transport";
 import { OwnerTransferPrompts } from "@/features/workspace/components/owner-transfer-prompts";
 import type { RemoteTeamTransportRef } from "@/features/workspace/components/remote-team-transport";
@@ -328,6 +332,7 @@ import {
   showsOnline,
 } from "@/features/workspace/model/server-status";
 import { moveSidebarChat } from "@/features/workspace/model/sidebar-layout";
+import { forgetSignalHomes, retainSignalHomes } from "@/features/workspace/model/signal-homes";
 import {
   taskThreadCheck,
   taskThreadMessages,
@@ -530,9 +535,11 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
   const directoryGeneration = useRef(0);
   const foreground = useAppForeground();
   const watchAwake = useWatchAwake();
+  const carPlayConnected = useCarPlayConnected();
   const voiceCallServerId = useVoiceCall((state) =>
     voiceCallRunsInBackground && state.live?.open ? (state.request?.target.serverId ?? null) : null,
   );
+  const shortcutVoiceServerId = useShortcutVoiceServerId();
   const voiceCallHandoverServerId = useVoiceCall((state) =>
     voiceCallRunsInBackground && state.live?.open && state.request?.mode === "phone"
       ? state.request.target.serverId
@@ -550,9 +557,12 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
     foreground,
     serverIds: () => serversRef.current.map((server) => server.id),
     loaded: () => allSettled(serverLoads.current),
-    saved: () => allSettled(cacheWrites.current),
+    saved: () => {
+      flushWidgets();
+      return allSettled(cacheWrites.current);
+    },
   });
-  const live = foreground || backgroundRefreshing || watchAwake || voiceCallServerId !== null;
+  const live = foreground || backgroundRefreshing || watchAwake || carPlayConnected || voiceCallServerId !== null;
   const firstConnectionTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const [sidebarByServer, setSidebarByServer] = useState<
     Record<string, { layout: SidebarLayoutSnapshot | null; error: string | null }>
@@ -754,6 +764,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       forgetDrawerSnapshots(serverIds);
       forgetAgentBackdrops(serverIds);
       forgetLocationAlwaysAllowed(serverIds);
+      forgetSignalHomes(serverIds);
       setSidebarByServer((current) => withoutKeys(current, serverIds));
       setHostHidden((current) => withoutKeys(current, serverIds));
       hostColors.current = withoutKeys(hostColors.current, serverIds);
@@ -791,6 +802,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         retainPushNotificationInboxServers([...available]);
         retainAgentBackdrops([...available]);
         retainLocationAlwaysAllowed([...available]);
+        retainSignalHomes([...available]);
         for (const host of hosts) removedServers.current.delete(host.hostId);
         keepHosts(listed);
       }
@@ -1559,7 +1571,10 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       const compatibilityRead = readTeamHostCompatibility(
         () => client.request("GET", TEAM_API_ROUTES.compatibility, (value) => value),
         TEAM_WEB_CLIENT_PROTOCOL,
-      );
+      ).then((compatibility) => {
+        context.phase("compatibility");
+        return compatibility;
+      });
       if (context.check && kept) {
         const { support } = await compatibilityRead;
         if (!context.isCurrent()) return;
@@ -3099,6 +3114,8 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
     return trackWorkspaceActions(workspace, () => ({
       agents: agentsRef.current,
       pinnedAgentIds: currentPinnedAgentIds(),
+      servers: serversRef.current,
+      activeServerId: activeServerIdRef.current,
     }));
   }, [
     linkLocalServers,
@@ -3213,6 +3230,15 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
           const server = servers.find((candidate) => candidate.id === serverId);
           return Boolean(
             server && online(server) && hasCapability(capabilities, serverId, REMOTE_CHAT_CONTENT_CAPABILITY),
+          );
+        },
+        predatesRemoteChatContent: (serverId) => {
+          const server = servers.find((candidate) => candidate.id === serverId);
+          return Boolean(
+            server &&
+              online(server) &&
+              capabilities.has(serverId) &&
+              !hasCapability(capabilities, serverId, REMOTE_CHAT_CONTENT_CAPABILITY),
           );
         },
         canManageServerPersonality: (serverId) => administers(serverId, HOST_PERSONALITY_CAPABILITY),
@@ -3409,6 +3435,18 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
             capabilities={serverCapabilities.current}
             teamApi={teamApi}
           />
+          <CarPlaySync
+            servers={orderedServers}
+            serversReady={serverDirectoryState === "ready"}
+            agents={directoryAgents}
+            preferences={visiblePreferences}
+          />
+          <WidgetSync
+            servers={orderedServers}
+            serversReady={serverDirectoryState === "ready"}
+            agents={directoryAgents}
+            preferences={visiblePreferences}
+          />
           <NotificationAvatarSync
             servers={servers}
             serversReady={serverDirectoryState === "ready"}
@@ -3423,7 +3461,9 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
                 (foreground && (!othersHeld || server.id === activeServerId)) ||
                 backgroundRefreshing ||
                 watchAwake ||
-                server.id === voiceCallServerId
+                carPlayConnected ||
+                server.id === voiceCallServerId ||
+                server.id === shortcutVoiceServerId
               }
               handover={!foreground && nativeTeamTransportAvailable && server.id === voiceCallHandoverServerId}
               background={!foreground}

@@ -22,5 +22,7 @@ export const messages = {
   "attachment.error.fileNotFound": "在該路徑下找不到「{name}」，它可能已被移動或刪除。",
   "attachment.error.fileOutsideWorkspace":
     "「{name}」不在該智慧體的資料夾內。請在智慧體設定 → 資料夾中新增其所在資料夾，然後重試。",
+  "attachment.error.linkBesideOriginal":
+    "此連結是相對於原始檔案的路徑，而附件不會保留原始檔案所在的資料夾。請讓智慧體一併傳送連結的檔案，或從智慧體的資料夾中開啟原始檔案。",
   "attachment.error.previewFile": "無法預覽「{name}」，請重試。",
 } as const satisfies PartialTranslation<typeof source>;

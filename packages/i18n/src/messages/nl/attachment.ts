@@ -21,5 +21,7 @@ export const messages = {
   "attachment.error.fileNotFound": "“{name}” is niet gevonden op dit pad. Het is misschien verplaatst of verwijderd.",
   "attachment.error.fileOutsideWorkspace":
     "“{name}” staat buiten de mappen van deze agent. Voeg de map toe via Agentinstellingen → Mappen en probeer het opnieuw.",
+  "attachment.error.linkBesideOriginal":
+    "Deze link is relatief ten opzichte van het originele bestand, en een bijlage bewaart die map niet. Vraag de agent om ook het gelinkte bestand te sturen, of open het originele bestand vanuit de map van de agent.",
   "attachment.error.previewFile": "Kan geen voorvertoning van “{name}” tonen. Probeer het opnieuw.",
 } as const satisfies PartialTranslation<typeof source>;
