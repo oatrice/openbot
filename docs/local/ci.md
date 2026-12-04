@@ -19,13 +19,15 @@ pipeline page. `external` means no GitLab job ran. A real pipeline lists the fou
 
 | Job | Stage | Command | What it proves |
 | --- | --- | --- | --- |
-| `lint` | lint | `bun run lint` | Biome accepts the tree |
+| `lint` | lint | `biome check --max-diagnostics=none .` | Biome accepts the tree |
 | `typecheck:renderer` | typecheck | `bun run typecheck:renderer` | `tsconfig.web.json` compiles |
 | `typecheck:node` | typecheck | `bun run typecheck:node` | `tsconfig.node.json` compiles |
 | `test:related` | test | `bun run test:related -- <changed source files>` | the test files that import a changed source file pass |
 
-The pipeline installs with `bun install --frozen-lockfile --ignore-scripts`, the same install mode the
-GitHub typecheck and test jobs use. `test:related` diffs a merge request against its target branch,
+The pipeline uses a pinned image with Node 24, Bun 1.4.2, and Biome 2.5.13. The lint job runs
+Biome directly and does not install dependencies; `typecheck:*` and `test:related` still install with
+`bun install --frozen-lockfile --ignore-scripts`, the same install mode the GitHub typecheck and test
+jobs use. `test:related` diffs a merge request against its target branch,
 a push against the previous commit, and skips with a message when no source file changed. Markdown
 under `docs/` and `plans/` alone selects no test.
 
@@ -67,8 +69,12 @@ one failing test proved this (see the red proof above).
 
 ## Troubleshooting
 
-**A job fails at `npm install --global bun@1.4.2`.** The image or the npm registry is unreachable.
-Re-run the job; if it repeats, pin a different `node:24-bookworm` digest or use the `oven/bun` image.
+**A job fails pulling the CI image.** Check that the image digest still exists in the project
+container registry and that the runner can authenticate to `registry.gitlab.com`. Re-run the job;
+if the digest is gone, restore the previous digest instead of using a floating tag.
+
+**A lint job fails at `biome`.** Check `biome --version` in the job log; it must be 2.5.13. The lint
+job intentionally skips `bun install`, so the binary comes from the pinned image.
 
 **`test:related` selects nothing on a merge request.** The diff had no source file, or the target
 branch was not fetched. The job fetches `origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME` itself; a

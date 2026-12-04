@@ -34,9 +34,10 @@ variables:
   GIT_DEPTH: "50"
 
 default:
-  # The tag is floating; the digest pins the exact image that was tested. Update
-  # both together and run a pipeline before changing the digest.
-  image: node:24-bookworm@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+  # The image is pinned by digest. It contains Node 24, Bun 1.4.2, Biome 2.5.13,
+  # and git; the tag is only a human-readable alias. Update the tag and digest
+  # together and run a pipeline before changing either.
+  image: registry.gitlab.com/oatricedev/openbot/ci/node24-bun1.4.2-biome2.5.13@sha256:d027f1871242f44f4b96d21e9fc317f33e1837ab7fe0da1bdbc643c643af49da
   interruptible: true
   timeout: 30 minutes
   cache:
@@ -46,14 +47,16 @@ default:
     paths:
       - .bun-cache
   before_script:
-    - npm install --global --silent bun@1.4.2
     - bun --version
     - bun install --frozen-lockfile --ignore-scripts
 
 lint:
   stage: lint
+  before_script:
+    - bun --version
+    - biome --version
   script:
-    - bun run lint
+    - biome check --max-diagnostics=none .
 
 typecheck:renderer:
   stage: typecheck
