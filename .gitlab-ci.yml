@@ -34,9 +34,10 @@ variables:
   GIT_DEPTH: "50"
 
 default:
-  # The image is pinned by digest. The registry tag is only a human-readable
-  # alias; update both only after a pipeline verifies the digest.
-  image: registry.gitlab.com/oatricedev/openbot/ci/node24-bun1.4.2@sha256:d027f1871242f44f4b96d21e9fc317f33e1837ab7fe0da1bdbc643c643af49da
+  # The lint job below uses the pinned registry image. The remaining jobs still
+  # use the local runner image while the full dependency cache is warmed; pinning
+  # them too is a follow-up.
+  image: openbot-ci:node24-bun1.4.2
   interruptible: true
   timeout: 30 minutes
   cache:
@@ -51,6 +52,7 @@ default:
 
 lint:
   stage: lint
+  image: registry.gitlab.com/oatricedev/openbot/ci/node24-bun1.4.2@sha256:d027f1871242f44f4b96d21e9fc317f33e1837ab7fe0da1bdbc643c643af49da
   cache: []
   before_script:
     - biome --version
