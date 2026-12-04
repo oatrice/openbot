@@ -52,6 +52,7 @@ default:
 
 lint:
   stage: lint
+  cache: []
   before_script:
     - npm install --global --silent @biomejs/biome@2.5.13
     - biome --version
