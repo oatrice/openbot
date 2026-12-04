@@ -107,6 +107,7 @@ import {
   Show,
   untrack,
 } from "solid-js";
+import { ConversationLoadStatus } from "../ConversationLoadStatus";
 import { createComposerRowsResize } from "../createComposerRowsResize";
 import { type AgentThreadBranchSource, BranchDivider } from "./BranchDivider";
 import { MAIN_THREAD_ID } from "./thread-types";
@@ -194,6 +195,9 @@ export interface AgentThreadViewProps {
   agent: AgentProfile;
   agents: AgentProfile[];
   messages: readonly AgentMessage[];
+  loading?: boolean | undefined;
+  loadError?: string | null | undefined;
+  onRetryLoad?: (() => void) | undefined;
   skills?: InstalledSkill[] | undefined;
   skillsLoadFailed?: boolean | undefined;
   mcpServers?: ComposerMcpServer[] | undefined;
@@ -881,6 +885,14 @@ export function AgentThreadView(props: AgentThreadViewProps) {
             fades.watch(element);
           }}
         >
+          <Show when={props.loading || props.loadError}>
+            <ConversationLoadStatus
+              loading={props.loading === true}
+              error={props.loadError}
+              onRetry={props.onRetryLoad}
+              class="agent-thread-initial-status"
+            />
+          </Show>
           <Show when={props.olderMessages}>
             {(older) => (
               <div class="conversation-history-status">
