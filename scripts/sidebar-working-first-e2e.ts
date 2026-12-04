@@ -18,7 +18,6 @@ const CODEX_MODEL = "gpt-5.5";
 const STORAGE_KEY = "openbot:sidebar-chat-order";
 const DELTAS = 240;
 const DELTA_MS = 120;
-const POLL_MS = 250;
 
 const t = translateFor("en");
 const logger = createOpenBotLogger(NAME);
@@ -84,17 +83,33 @@ async function rowIndex(page: Page, name: string): Promise<{ section: string | n
 async function waitForIndex(
   page: Page,
   name: string,
-  ready: (value: { section: string | null; index: number }) => boolean,
+  expected: { section: string | null; index: number },
   label: string,
   timeoutMs = WAIT_MS,
 ): Promise<{ section: string | null; index: number }> {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const value = await rowIndex(page, name);
-    if (ready(value)) return value;
-    if (Date.now() > deadline) throw new Error(`Timed out: ${label}. Last: ${JSON.stringify(value)}`);
-    await page.waitForTimeout(POLL_MS);
+  try {
+    await page.waitForFunction(
+      ({ wanted, navLabel, section, index }) => {
+        const list = document.querySelector(`nav[aria-label="${navLabel}"]`);
+        if (!list) return false;
+        for (const candidate of list.querySelectorAll<HTMLElement>(
+          "section.sidebar-chat-group.sidebar-section[data-section-id]",
+        )) {
+          const buttons = [...candidate.querySelectorAll<HTMLButtonElement>("button.agent-row")];
+          const found = buttons.findIndex(
+            (button) => (button.getAttribute("aria-label") ?? "").split(",")[0] === wanted,
+          );
+          if (found >= 0) return candidate.dataset.sectionId === section && found === index;
+        }
+        return false;
+      },
+      { wanted: name, navLabel: t("sidebar.nav.label"), section: expected.section, index: expected.index },
+      { timeout: timeoutMs },
+    );
+  } catch {
+    throw new Error(`Timed out: ${label}.`);
   }
+  return rowIndex(page, name);
 }
 
 async function sectionOrder(page: Page): Promise<string[]> {
@@ -350,7 +365,12 @@ async function runChecks(page: Page, agent: string): Promise<void> {
       await composer.press("Enter");
       await waitForFakeTurn(before, WAIT_MS);
       await waitForWorkingMark(page, agent);
-      const moved = await waitForIndex(page, agent, (value) => value.index === 0, "the agent reaches the top");
+      const moved = await waitForIndex(
+        page,
+        agent,
+        { section: baseline.section, index: 0 },
+        "the agent reaches the top",
+      );
       assert.equal(moved.section, baseline.section, "The agent left its section.");
       return `index ${baseline.index} -> 0`;
     });
@@ -362,13 +382,7 @@ async function runChecks(page: Page, agent: string): Promise<void> {
         null,
         { timeout: WAIT_MS * 4 },
       );
-      const back = await waitForIndex(
-        page,
-        agent,
-        (value) => value.index === baseline.index && value.section === baseline.section,
-        "the agent returns to its layout place",
-        WAIT_MS * 2,
-      );
+      const back = await waitForIndex(page, agent, baseline, "the agent returns to its layout place", WAIT_MS * 2);
       return `back to index ${back.index}`;
     });
 
