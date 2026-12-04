@@ -60,7 +60,7 @@ import { DrawerPinnedWorkflows, useDrawerWorkflows } from "@/features/workflows/
 import { type MobileServer, useMobileWorkspaceSelector } from "@/features/workspace/context/mobile-workspace-context";
 import { moveServerId } from "@/features/workspace/model/server-order";
 import { serverRowState } from "@/features/workspace/model/server-row-state";
-import { serverStatusLabel, showsOnline } from "@/features/workspace/model/server-status";
+import { serverStatusLabel, showsConnecting, showsOnline } from "@/features/workspace/model/server-status";
 import { type MenuAction, type MenuComponentRef, MenuView } from "@/shared/components/menu-view";
 import { ProfileAvatar } from "@/shared/components/profile-avatar";
 import { devFeatureOverride } from "@/shared/lib/dev-feature-overrides";
@@ -343,6 +343,7 @@ export const ServerDrawerContent = memo(function ServerDrawerContent({
     const serverLabel = serverKindLabel(serverItem, t);
     const exit = serverExit(serverItem);
     const visibility = serverVisibility(serverItem);
+    const connecting = showsConnecting(serverItem);
     const accessibilityActions = [
       ...(editing
         ? []
@@ -359,7 +360,7 @@ export const ServerDrawerContent = memo(function ServerDrawerContent({
       <Pressable
         key={serverItem.id}
         accessibilityRole="button"
-        accessibilityState={{ selected }}
+        accessibilityState={{ selected, busy: connecting }}
         accessibilityLabel={`${serverItem.name}, ${serverLabel}, ${serverStatusLabel(serverItem, t)}`}
         accessibilityActions={accessibilityActions}
         onAccessibilityAction={(event) => {
@@ -386,7 +387,7 @@ export const ServerDrawerContent = memo(function ServerDrawerContent({
         <ServerAvatar server={serverItem} size={SERVER_AVATAR_SIZE} />
         <View className="min-w-0 flex-1">
           <Typography.Paragraph
-            className={showsOnline(serverItem) ? "font-medium" : "font-medium text-text-secondary"}
+            className={showsOnline(serverItem) || connecting ? "font-medium" : "font-medium text-text-secondary"}
             numberOfLines={1}
             style={typeScale.rowTitle}
           >
