@@ -61,6 +61,24 @@
   background: var(--openbot-bg-canvas);
 }
 
+.file-preview-loading {
+  display: grid;
+  min-height: 100%;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+  text-align: center;
+}
+
+.file-preview-loading-label {
+  max-width: 320px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .markdown-file-preview {
   min-width: 0;
 }

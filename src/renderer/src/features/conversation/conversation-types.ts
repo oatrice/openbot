@@ -273,26 +273,36 @@ export interface ComposerDraft {
   replyToMessageId: string | null;
 }
 
-type SidebarFilePreviewSource =
+export type SidebarFilePreviewSource =
   | { kind: "shared"; path: string }
   | { kind: "workspace"; agentId: string; path: string; folder?: string | undefined }
   | { kind: "attachment"; attachment: AttachmentSummary };
 
+interface SidebarFilePreviewBase {
+  ownerAgentId: string;
+  threadId?: string | undefined;
+}
+
 export type SidebarFilePreview =
-  | {
-      ownerAgentId: string;
-      threadId?: string | undefined;
+  | (SidebarFilePreviewBase & {
       source: SidebarFilePreviewSource;
       preview: FilePreview;
       directory?: undefined;
-    }
-  | {
-      ownerAgentId: string;
-      threadId?: string | undefined;
+      pending?: undefined;
+    })
+  | (SidebarFilePreviewBase & {
       source: { kind: "workspace-folder"; agentId: string; path: string };
       preview: null;
       directory: WorkspaceDirectory;
-    };
+      pending?: undefined;
+    })
+  | (SidebarFilePreviewBase & {
+      source: SidebarFilePreviewSource;
+      preview: null;
+      directory?: undefined;
+      pending: true;
+      name: string;
+    });
 
 export type RightPanelMode =
   | "none"

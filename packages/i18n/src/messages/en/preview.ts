@@ -24,6 +24,7 @@ export const messages = defineMessages("preview", {
   "preview.path.copy": "Copy path",
   "preview.path.copied": "Path copied",
   "preview.path.copyFailed": "Could not copy the path",
+  "preview.loading": "Loading {name}…",
   "preview.folder.empty": "This folder is empty.",
   "preview.folder.truncated": "Only the first {limit} items are shown.",
   "preview.truncated": "Preview truncated after {limit} characters.",

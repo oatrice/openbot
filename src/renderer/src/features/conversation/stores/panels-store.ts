@@ -28,6 +28,7 @@ import type {
   ConversationTarget,
   RightPanelMode,
   SidebarFilePreview,
+  SidebarFilePreviewSource,
   SidePanelPane,
 } from "../conversation-types";
 import { agentSkillsMode } from "../installed-skills-source";
@@ -588,6 +589,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const target = { agentId: ownerAgentId, serverId };
     const generation = deps.nextFilePreviewGeneration();
     deps.setComposerError(null, target);
+    showPendingSidebarFile(ownerAgentId, threadId, { kind: "shared", path }, fileNameFromPath(path), place);
     void conversationRuntime(deps.props)
       .agent.previewSharedFile({ path })
       .then(
@@ -604,8 +606,10 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
         },
         (error) => {
           if (!scopeActive() || generation !== deps.currentFilePreviewGeneration()) return;
+          const clearPending = () => clearPendingSidebarFile(ownerAgentId, generation);
           const showError = () => {
             if (!scopeActive() || generation !== deps.currentFilePreviewGeneration()) return;
+            clearPending();
             if (fallback) {
               if (conversationOwnerId(deps.props) === ownerAgentId) openFileFromThread(threadId, fallback);
             } else {
@@ -617,7 +621,9 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
             showError();
             return;
           }
-          void conversationRuntime(deps.props).agent.openSharedFile({ path, action: "reveal" }).catch(showError);
+          void conversationRuntime(deps.props)
+            .agent.openSharedFile({ path, action: "reveal" })
+            .then(clearPending, showError);
         },
       );
   }
@@ -644,6 +650,13 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       conversationOwnerId(deps.props) === ownerAgentId;
     const agent = conversationRuntime(deps.props).agent;
     deps.setComposerError(null, target);
+    showPendingSidebarFile(
+      ownerAgentId,
+      threadId,
+      { kind: "workspace", agentId, path, folder },
+      fileNameFromPath(path),
+      place,
+    );
     void agent.previewWorkspaceFile({ agentId, path, ...(lookup.exactPath ? { exactPath: true } : {}) }).then(
       (preview) => {
         if (!current()) {
@@ -663,6 +676,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
           },
           () => {
             if (!scopeActive() || generation !== deps.currentFilePreviewGeneration()) return;
+            clearPendingSidebarFile(ownerAgentId, generation);
             if (!attachment || !canPreviewAttachment(attachment)) {
               if (next && (!lookup.exactPath || linkTargetMissing(error))) {
                 if (current()) openFileFromThread(threadId, next);
@@ -728,6 +742,26 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     );
   }
 
+  function showPendingSidebarFile(
+    ownerAgentId: string,
+    threadId: string | undefined,
+    source: SidebarFilePreviewSource,
+    name: string,
+    place: FileTabPlace,
+  ) {
+    showSidebarFile({ ownerAgentId, threadId, source, preview: null, pending: true, name }, place);
+  }
+
+  /**
+   * Drops a loading placeholder only while it still belongs to the request that started it. A newer
+   * open replaces the placeholder first, so this cannot clear a newer preview.
+   */
+  function clearPendingSidebarFile(ownerAgentId: string, generation: number) {
+    if (!scopeActive() || generation !== deps.currentFilePreviewGeneration()) return;
+    const shown = deps.sidebarFilePreview();
+    if (shown?.ownerAgentId === ownerAgentId && shown.pending) deps.setSidebarFilePreview(null);
+  }
+
   function showSidebarFile(file: SidebarFilePreview, place: FileTabPlace) {
     const { ownerAgentId, source } = file;
     const key = filePreviewKey(source);
@@ -741,7 +775,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const threadId = file.threadId ?? (place === "tab" ? undefined : (existing ?? replaced)?.threadId);
     const tab: SidePanelFile = {
       key,
-      name: file.directory?.name ?? file.preview?.name ?? key,
+      name: file.pending ? file.name : (file.directory?.name ?? file.preview?.name ?? key),
       folder: source.kind === "workspace-folder",
       source,
       unavailable: false,
@@ -777,7 +811,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const tab = sidePanel().files.find((item) => item.key === key);
     if (!ownerAgentId || !tab) return;
     const shown = deps.sidebarFilePreview();
-    if (shown?.ownerAgentId === ownerAgentId && filePreviewKey(shown.source) === key) {
+    if (shown?.ownerAgentId === ownerAgentId && filePreviewKey(shown.source) === key && !shown.pending) {
       deps.invalidateFilePreviewGeneration();
       updateSidePanel(ownerAgentId, (state) => ({ ...state, file: key, selected: null }));
       setActiveRightPanel("file-preview", ownerAgentId);
@@ -1046,6 +1080,11 @@ export function filePreviewKey(source: SidebarFilePreview["source"]): string {
   if (source.kind === "attachment") return `attachment\u0000${source.attachment.id}`;
   if (source.kind === "shared") return `shared\u0000${source.path}`;
   return `${source.kind}\u0000${source.agentId}\u0000${source.path}`;
+}
+
+function fileNameFromPath(path: string): string {
+  const decoded = decodedPath(path);
+  return decoded.replaceAll("\\", "/").split("/").pop() || decoded || path;
 }
 
 function filePreviewError(error: unknown, path: string): string {
