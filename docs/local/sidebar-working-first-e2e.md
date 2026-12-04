@@ -31,14 +31,16 @@ Each failed check writes `.openbot-build/sidebar-working-first-e2e/<id>.png`; th
 before the first check (no dev app, no fake Codex, no `--agent`) writes a report with one blocked
 line. The exit code is 1 when a check fails or blocks, or the renderer reports an error.
 
-The script restores the profile at the end of a run: it removes the stored chat order, unpins the
-agent it pinned, and puts the agent provider, model and effort back.
+The script restores the profile at the end of a run: it puts the stored chat order back (or removes
+it when none was stored), unpins the agent it pinned, and puts the agent provider, model and effort
+back.
 
 ### Seed
 
 1. One dev app runs from this worktree: `bun run dev`.
 2. The dev profile has at least two Codex agents in one section, one of them above the test agent.
-3. A Codex provider is signed in.
+3. A second section holds an agent to pin, so the pinned row cannot change the test section.
+4. A Codex provider is signed in.
 
 Prepare the fake Codex, then start the app with its environment:
 
