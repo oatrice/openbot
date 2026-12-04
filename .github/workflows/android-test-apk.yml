@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - test/android-apk-public
+      - test/android-apk-main
   workflow_dispatch:
 
 permissions:
