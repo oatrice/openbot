@@ -36,7 +36,7 @@ variables:
 default:
   # The tag is floating; the digest pins the exact image that was tested. Update
   # both together and run a pipeline before changing the digest.
-  image: node:24-bookworm@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+  image: openbot-ci:node24-bun1.4.2
   interruptible: true
   timeout: 30 minutes
   cache:
@@ -46,7 +46,6 @@ default:
     paths:
       - .bun-cache
   before_script:
-    - npm install --global --silent bun@1.4.2
     - bun --version
     - bun install --frozen-lockfile --ignore-scripts
 
