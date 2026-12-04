@@ -6,7 +6,10 @@ import {
   remoteRecoveryMessage,
 } from "@openbot/team-client";
 import { serverAccent } from "./server-order";
+import { showsOnline } from "./server-presence";
 import type { MobileServer, MobileServerState } from "./workspace-types";
+
+export { showsConnecting, showsOnline } from "./server-presence";
 
 const LABELS = {
   unknown: "mobile.workspace.status.notConnected",
@@ -15,10 +18,6 @@ const LABELS = {
   offline: "mobile.workspace.status.offline",
   error: "mobile.workspace.status.error",
 } as const satisfies Record<MobileServerState, MobileTextKey>;
-
-export function showsOnline(server: Pick<MobileServer, "state" | "resuming"> | undefined): boolean {
-  return server?.state === "online" || server?.resuming === true;
-}
 
 export function serverStatusLabel(
   server: Pick<MobileServer, "state" | "initialConnectionPending" | "resuming">,

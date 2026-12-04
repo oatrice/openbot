@@ -4,18 +4,23 @@ import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { Typography } from "heroui-native";
 import Monitor from "lucide-react-native/icons/monitor";
-import { useState } from "react";
-import { View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useCSSVariable } from "uniwind";
 import { thumbnailColor } from "@/features/agents/components/bloub-avatar";
 import { useMobileSession, useQueryScope } from "@/features/auth/context/mobile-session-context";
+import {
+  CONNECTING_INDICATOR_DELAY_MS,
+  serverAvatarPresentation,
+  shouldShowConnectingIndicator,
+} from "@/features/servers/model/server-avatar-presentation";
 import { loadServerLogo, SERVER_AVATAR_CORNER_RATIO } from "@/features/servers/model/server-logo";
 import { useServerPlush } from "@/features/servers/model/server-plush";
 import { DISCONNECTED_APPEARANCE } from "@/features/workspace/components/use-connection-appearance";
 import { queryKeys } from "@/features/workspace/model/query-keys";
-import { showsOnline } from "@/features/workspace/model/server-status";
 import type { MobileServer } from "@/features/workspace/model/workspace-types";
+import { useReducedMotion } from "@/shared/lib/motion";
 import { END_X } from "@/shared/lib/text-direction";
 
 const INK = "rgba(0, 0, 0, 0.72)";
@@ -37,6 +42,19 @@ function serverInitials(name: string): string {
     .filter(Boolean);
   const initials = words.length > 1 ? `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}` : (words[0]?.slice(0, 2) ?? "");
   return initials.toUpperCase() || "S";
+}
+
+function useConnectingIndicator(connecting: boolean): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!connecting) {
+      setShown(false);
+      return;
+    }
+    const timer = setTimeout(() => setShown(true), CONNECTING_INDICATOR_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [connecting]);
+  return shouldShowConnectingIndicator(connecting, shown ? CONNECTING_INDICATOR_DELAY_MS : 0);
 }
 
 export function ServerAvatar({
@@ -70,15 +88,11 @@ export function ServerAvatar({
   const warning = String(useCSSVariable("--openbot-warning"));
   const danger = String(useCSSVariable("--openbot-danger"));
   const offline = String(useCSSVariable("--openbot-text-dim"));
-  const online = showsOnline(server);
-  const dot = online
-    ? success
-    : server.state === "error"
-      ? danger
-      : server.state === "connecting" && server.initialConnectionPending
-        ? warning
-        : offline;
-  const muted = showStatus && !online;
+  const reducedMotion = useReducedMotion();
+  const { connecting, dotTone, muted } = serverAvatarPresentation(server, showStatus);
+  const dot =
+    dotTone === "success" ? success : dotTone === "danger" ? danger : dotTone === "warning" ? warning : offline;
+  const showsConnectingIndicator = useConnectingIndicator(connecting);
   const showsLogo = Boolean(logo && !logoFailed);
   const showsPlush = !showsLogo;
   const plush = useServerPlush(
@@ -149,16 +163,38 @@ export function ServerAvatar({
       >
         {tile}
       </MaskedView>
-      <View
-        className="absolute rounded-full"
-        style={{
-          backgroundColor: dot,
-          bottom: -DOT_OVERHANG,
-          height: DOT,
-          right: -DOT_OVERHANG,
-          width: DOT,
-        }}
-      />
+      {showsConnectingIndicator ? (
+        <View
+          className="absolute items-center justify-center"
+          style={{ bottom: -DOT_OVERHANG, height: DOT, right: -DOT_OVERHANG, width: DOT }}
+        >
+          {reducedMotion ? (
+            <View
+              style={{
+                borderColor: warning,
+                borderTopColor: "transparent",
+                borderRadius: DOT / 2,
+                borderWidth: 2,
+                height: DOT,
+                width: DOT,
+              }}
+            />
+          ) : (
+            <ActivityIndicator color={warning} size="small" style={{ transform: [{ scale: 0.7 }] }} />
+          )}
+        </View>
+      ) : (
+        <View
+          className="absolute rounded-full"
+          style={{
+            backgroundColor: dot,
+            bottom: -DOT_OVERHANG,
+            height: DOT,
+            right: -DOT_OVERHANG,
+            width: DOT,
+          }}
+        />
+      )}
     </View>
   );
 }
