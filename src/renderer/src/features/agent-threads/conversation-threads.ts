@@ -36,6 +36,7 @@ export interface ConversationThreadsInput {
   contextStates?: (() => Readonly<Record<string, AgentContextState>>) | undefined;
   onCompactContext?: ((taskId: string) => Promise<void>) | undefined;
   onOpenMainMessage?: ((messageId: string) => Promise<boolean>) | undefined;
+  onCopyThreadLink?: ((threadId: string) => void) | undefined;
 }
 
 export function conversationThreads(input: ConversationThreadsInput): ConversationThreads {
@@ -134,6 +135,7 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
       onShowOlderArchived: () => tasks.loadArchivedPage(agentId),
       onRename: editable ? (id, title) => void tabs.rename(agentId, id, title) : undefined,
       onDelete: editable ? (id) => void tabs.remove(agentId, id) : undefined,
+      onCopyLink: input.onCopyThreadLink,
     },
     side: {
       tabs: threadLists({ ...listInput, open: tabs.sideIds(agentId), draft: false }).tabs,

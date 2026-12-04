@@ -24,6 +24,7 @@ import {
   followBrowserWindowEvents,
 } from "./features/conversation/conversation-controller";
 import { ConversationControllerProvider } from "./features/conversation/conversation-controller-context";
+import { DeepLinkBridge } from "./features/conversation/deep-link-navigation";
 import { DirectMessagesProvider } from "./features/conversation/direct-messages-context";
 import { CreditModelsProvider, createCreditModels } from "./features/credits/credits-context";
 import { CustomAgentsProvider } from "./features/custom-agents/custom-agents-context";
@@ -171,7 +172,9 @@ function ScopedProviders(props: ParentProps<ScopedConversationProps>): JSX.Eleme
                                 <AgentActionsProvider>
                                   <ServerScopeProvider>
                                     <AgentEventBridge />
+                                    <DeepLinkBridge />
                                     <Show when={!platform.secondaryWindow}>
+
                                       <DynamicIslandBridge />
                                       <ServerBrowserWindowBridge />
                                     </Show>

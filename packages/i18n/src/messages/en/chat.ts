@@ -408,6 +408,7 @@ export const messages = defineMessages("chat", {
   "chat.actions.more": "More actions",
   "chat.menu.reply": "Reply",
   "chat.menu.copy": "Copy message",
+  "chat.menu.copyLink": "Copy link",
   "chat.menu.react": "React",
   "chat.menu.branch": "Branch from here",
   "chat.menu.markUnread": "Mark unread",

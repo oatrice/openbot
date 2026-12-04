@@ -25,6 +25,7 @@ import {
   decodeBillingState,
   decodeCentralAuthState,
   decodeChatWindowTargets,
+  decodeConversationDeepLink,
   decodeCustomAgentResult,
   decodeCustomAgents,
   decodeCustomAgentUsage,
@@ -674,6 +675,48 @@ describe("pending Marketplace listing", () => {
     ["an id that is not text", { kind: "agent", id: 42 }],
   ])("refuses %s", (_name, value) => {
     expect(decodePendingMarketplaceListing(value)).toBeNull();
+  });
+});
+
+describe("conversation deep link", () => {
+  const SERVER_ID = "srv-1";
+  const THREAD_KEY = "task-7f3d";
+  const CHANNEL_ID = "channel-9";
+  const MESSAGE_ID = "0f8a1f9e-7c1b-4b74-9a51-2b8f1f0f9a11";
+
+  it.each([
+    ["a chat", { kind: "chat", agentId: AGENT_ID, serverId: SERVER_ID, threadKey: THREAD_KEY }],
+    ["a thread", { kind: "thread", threadKey: THREAD_KEY, agentId: AGENT_ID, serverId: SERVER_ID }],
+    ["a channel", { kind: "channel", channelId: CHANNEL_ID, serverId: SERVER_ID }],
+    ["an agent", { kind: "agent", agentId: AGENT_ID, serverId: SERVER_ID }],
+    [
+      "a message",
+      { kind: "message", messageId: MESSAGE_ID, agentId: AGENT_ID, serverId: SERVER_ID, threadKey: THREAD_KEY },
+    ],
+  ])("keeps %s", (_name, value) => {
+    expect(decodeConversationDeepLink(value)).toEqual(value);
+  });
+
+  it("drops context main did not name", () => {
+    expect(decodeConversationDeepLink({ kind: "agent", agentId: AGENT_ID, install: true })).toEqual({
+      kind: "agent",
+      agentId: AGENT_ID,
+    });
+  });
+
+  it.each([
+    ["no link", null],
+    ["a bare string", "openbot://agent/a"],
+    ["an unknown kind", { kind: "plugin", slug: "read-the-docs" }],
+    ["a chat without an agent", { kind: "chat" }],
+    ["a thread without a key", { kind: "thread", agentId: AGENT_ID }],
+    ["a channel without an id", { kind: "channel", serverId: SERVER_ID }],
+    ["a message without an id", { kind: "message", agentId: AGENT_ID }],
+    ["an id with a path", { kind: "agent", agentId: "../account" }],
+    ["an empty id", { kind: "agent", agentId: "" }],
+    ["an id that is not text", { kind: "agent", agentId: 42 }],
+  ])("refuses %s", (_name, value) => {
+    expect(decodeConversationDeepLink(value)).toBeNull();
   });
 });
 

@@ -420,6 +420,7 @@ export const messages = {
   "chat.actions.more": "Meer acties",
   "chat.menu.reply": "Antwoorden",
   "chat.menu.copy": "Bericht kopiëren",
+  "chat.menu.copyLink": "Link kopiëren",
   "chat.menu.react": "Reageren",
   "chat.menu.branch": "Hier aftakken",
   "chat.menu.markUnread": "Markeer als ongelezen",

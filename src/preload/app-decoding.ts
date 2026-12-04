@@ -6,6 +6,12 @@ import {
   parseBillingState,
 } from "@openbot/contracts/billing";
 import { type BillingDetails, parseBillingDetails } from "@openbot/contracts/billing-details";
+import {
+  type ConversationDeepLink,
+  conversationDeepLinkUrl,
+  isConversationDeepLinkKind,
+  parseConversationLink,
+} from "@openbot/contracts/conversation-links";
 import { type CreditMediaCatalog, parseCreditMediaCatalog } from "@openbot/contracts/credit-media";
 import {
   type CreditActivity,
@@ -729,6 +735,45 @@ export function decodePendingListing(value: unknown): string | null {
 
 export function decodePendingAgentTemplate(value: unknown): string | null {
   return typeof value === "string" && isAgentTemplateId(value) ? value : null;
+}
+
+export function decodeConversationDeepLink(value: unknown): ConversationDeepLink | null {
+  if (!isDynamicRecord(value) || !isString(value.kind) || !isConversationDeepLinkKind(value.kind)) return null;
+  const text = (candidate: unknown) => (isString(candidate) && candidate ? candidate : undefined);
+  const agentId = text(value.agentId);
+  const serverId = text(value.serverId);
+  const threadKey = text(value.threadKey);
+  switch (value.kind) {
+    case "chat":
+      return agentId ? validatedConversationDeepLink({ kind: "chat", agentId, serverId, threadKey }) : null;
+    case "thread":
+      return threadKey ? validatedConversationDeepLink({ kind: "thread", threadKey, agentId, serverId }) : null;
+    case "channel":
+      return text(value.channelId)
+        ? validatedConversationDeepLink({ kind: "channel", channelId: `${value.channelId}`, serverId })
+        : null;
+    case "agent":
+      return agentId ? validatedConversationDeepLink({ kind: "agent", agentId, serverId }) : null;
+    case "message":
+      return text(value.messageId)
+        ? validatedConversationDeepLink({
+            kind: "message",
+            messageId: `${value.messageId}`,
+            agentId,
+            serverId,
+            threadKey,
+          })
+        : null;
+  }
+  return null;
+}
+
+function validatedConversationDeepLink(link: ConversationDeepLink): ConversationDeepLink | null {
+  try {
+    return parseConversationLink(conversationDeepLinkUrl(link));
+  } catch {
+    return null;
+  }
 }
 
 export function decodePendingMarketplaceListing(value: unknown): MarketplaceListingLink | null {

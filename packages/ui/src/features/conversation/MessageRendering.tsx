@@ -46,6 +46,7 @@ import {
   BranchIcon,
   CheckIcon,
   CopyIcon,
+  LinkIcon,
   MoreIcon,
   PlusIcon,
   ReactionIcon,
@@ -1194,6 +1195,7 @@ export interface MessageMenuItemsProps {
   onReact: (emoji: MessageReaction | null) => void;
   onReply?: (() => void) | undefined;
   onCopy: () => void;
+  onCopyLink?: (() => void) | undefined;
   readAloud?: { reading: boolean; onToggle: () => void } | undefined;
   onMarkUnread?: (() => void) | undefined;
   onBranch?: (() => void) | undefined;
@@ -1222,6 +1224,14 @@ export function MessageMenuItems(props: MessageMenuItemsProps) {
         <CopyIcon />
         <span>{t("chat.menu.copy")}</span>
       </ContextMenu.Item>
+      <Show when={props.onCopyLink}>
+        {(onCopyLink) => (
+          <ContextMenu.Item onSelect={onCopyLink()}>
+            <LinkIcon />
+            <span>{t("chat.menu.copyLink")}</span>
+          </ContextMenu.Item>
+        )}
+      </Show>
       <Show when={props.reactions !== false}>
         <ContextMenu.Sub>
           <ContextMenu.SubTrigger>

@@ -569,6 +569,7 @@ export const messages = {
   "chat.actions.more": "إجراءات أخرى",
   "chat.menu.reply": "رد",
   "chat.menu.copy": "نسخ الرسالة",
+  "chat.menu.copyLink": "نسخ الرابط",
   "chat.menu.react": "تفاعل",
   "chat.menu.branch": "التفرع من هنا",
   "chat.menu.markUnread": "تعليم كغير مقروءة",

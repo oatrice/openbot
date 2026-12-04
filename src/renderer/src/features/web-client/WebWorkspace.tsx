@@ -311,6 +311,7 @@ import { Conversation, createConversationController } from "../conversation/Conv
 import { clearStoredQueueEdit } from "../conversation/composer-draft";
 import { ConversationControllerProvider } from "../conversation/conversation-controller-context";
 import { composerDraftKey } from "../conversation/conversation-keys";
+import { copyThreadDeepLink } from "../conversation/conversation-link-actions";
 import type {
   AgentSettingsRequest,
   ConversationThreads,
@@ -2907,6 +2908,9 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       contextStates: () => workspace.state.threadContextStates,
       onCompactContext: compactSelectedTaskContext(),
       onOpenMainMessage: (messageId) => openSelectedMessage(agent.id, messageId),
+      onCopyThreadLink: (threadId) => {
+        void copyThreadDeepLink({ agentId: agent.id, serverId: server()?.id, threadId });
+      },
     });
   });
   const openThreadId = () => threads()?.open?.threadId;

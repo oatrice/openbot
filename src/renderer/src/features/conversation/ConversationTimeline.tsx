@@ -174,6 +174,8 @@ export function ConversationTimeline() {
     editingDeliveryId,
     editPendingSend,
     copyMessage,
+    copyMessageLink,
+    messageLink,
     copiedMessageId,
     messageText,
     expandedEmojiMessageId,
@@ -1571,6 +1573,10 @@ export function ConversationTimeline() {
                     const currentMessage = message();
                     if (currentMessage) void copyMessage(currentMessage);
                   },
+                  onCopyLink: () => {
+                    const currentMessage = message();
+                    if (currentMessage) void copyMessageLink(currentMessage);
+                  },
                 };
                 const stepsInRow = () =>
                   author().kind === "agent" && !message()?.questionPrompt && (Boolean(channel) || !showAgentSteps());
@@ -1599,6 +1605,7 @@ export function ConversationTimeline() {
                   message: message() ?? initialMessage,
                   reactions: !channel,
                   ...messageActions,
+                  onCopyLink: messageLink(message() ?? initialMessage) ? messageActions.onCopyLink : undefined,
                   readAloud: messageReadAloud(),
                   onMarkUnread: markUnreadAction(message() ?? initialMessage),
                   sendToChannel: sendToChannelAction(message() ?? initialMessage),

@@ -14,6 +14,7 @@ import {
 } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
+import Link2 from "lucide-solid/icons/link-2";
 import { createSignal, For, flush, onSettled, Show } from "solid-js";
 import { modelPickerFit } from "../model-picker-fit";
 import { ThreadStatusText, ThreadTabIcon, threadAttention } from "./ThreadStatusMark";
@@ -560,6 +561,14 @@ export function ThreadTabs(props: ThreadHeaderProps) {
                 <span>{t("conversation.threads.markUnread")}</span>
               </ContextMenu.Item>
               <ContextMenu.Separator />
+            </Show>
+            <Show when={props.onCopyLink}>
+              {(onCopyLink) => (
+                <ContextMenu.Item onSelect={() => onCopyLink()(targetId())}>
+                  <Link2 class="agent-context-icon size-4" aria-hidden="true" />
+                  <span>{t("chat.menu.copyLink")}</span>
+                </ContextMenu.Item>
+              )}
             </Show>
             <ContextMenu.Item onSelect={() => props.onClose(targetId())}>
               <X class="agent-context-icon size-4" aria-hidden="true" />

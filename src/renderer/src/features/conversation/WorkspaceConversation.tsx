@@ -69,6 +69,7 @@ import { Conversation } from "./Conversation";
 import { useConversation } from "./conversation-context";
 import { useConversationController } from "./conversation-controller-context";
 import { messagePromptRequestKey, promptRequestKey } from "./conversation-keys";
+import { copyThreadDeepLink } from "./conversation-link-actions";
 import type { ConversationThreads } from "./conversation-types";
 import { useDesktopMediaApproval } from "./desktop-media-approval";
 import {
@@ -428,6 +429,9 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
       contextStates: threadContextStates,
       onCompactContext: compactTaskContext(),
       onOpenMainMessage: (messageId) => openAgentMessage(agent.id, messageId),
+      onCopyThreadLink: (threadId) => {
+        void copyThreadDeepLink({ agentId: agent.id, serverId: activeServer()?.id, threadId });
+      },
     });
   });
   const openThreadId = () => threads()?.open?.threadId;

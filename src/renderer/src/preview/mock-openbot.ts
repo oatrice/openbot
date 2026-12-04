@@ -1446,6 +1446,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     openEmailWindow: async () => undefined,
     getChatWindows: async () => [],
     onChatWindows: () => () => undefined,
+    onDeepLinkOpened: () => () => undefined,
+    takePendingDeepLink: async () => null,
     onQuitShortcutHint: () => () => undefined,
     browserDock: {
       publishPresentation: async () => undefined,

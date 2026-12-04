@@ -12,6 +12,7 @@ import type {
   BillingStorageRequest,
 } from "./billing";
 import type { BillingDetails, BillingDetailsRequest } from "./billing-details";
+import type { ConversationDeepLink } from "./conversation-links";
 import type { CreditMediaCatalog } from "./credit-media";
 import type {
   CreditActivity,
@@ -919,6 +920,8 @@ export const IPC_ENDPOINTS = {
     listExternalLinkBrowsers: request<undefined, ExternalLinkBrowsers>()("app:list-external-link-browsers"),
     chooseExternalLinkApp: request<undefined, ExternalLinkBrowser | null>()("app:choose-external-link-app"),
     externalLinkFallback: event<ExternalLinkFallback>()("app:external-link-fallback"),
+    deepLinkOpened: event<ConversationDeepLink>()("app:deep-link-opened"),
+    takePendingDeepLink: request<undefined, ConversationDeepLink | null>()("app:take-pending-deep-link"),
     openChatWindow: request<ChatWindowTarget, void>()("app:open-chat-window"),
     getChatWindows: request<undefined, ChatWindowTarget[]>()("app:get-chat-windows"),
     chatWindows: event<ChatWindowTarget[]>()("app:chat-windows"),
