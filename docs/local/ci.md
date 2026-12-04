@@ -19,15 +19,17 @@ pipeline page. `external` means no GitLab job ran. A real pipeline lists the fou
 
 | Job | Stage | Command | What it proves |
 | --- | --- | --- | --- |
-| `lint` | lint | `bun run lint` | Biome accepts the tree |
+| `lint` | lint | `biome check --max-diagnostics=none .` | Biome accepts the tree |
 | `typecheck:renderer` | typecheck | `bun run typecheck:renderer` | `tsconfig.web.json` compiles |
 | `typecheck:node` | typecheck | `bun run typecheck:node` | `tsconfig.node.json` compiles |
 | `test:related` | test | `bun run test:related -- <changed source files>` | the test files that import a changed source file pass |
 
-The pipeline installs with `bun install --frozen-lockfile --ignore-scripts`, the same install mode the
-GitHub typecheck and test jobs use. `test:related` diffs a merge request against its target branch,
-a push against the previous commit, and skips with a message when no source file changed. Markdown
-under `docs/` and `plans/` alone selects no test.
+The default CI image is `openbot-ci:node24-bun1.4.2`, built on the Mac runner; it contains Bun 1.4.2.
+The lint job installs Biome 2.5.13 with npm and runs Biome directly; it does not run `bun install`.
+`typecheck:*` and `test:related` run `bun install --frozen-lockfile --ignore-scripts` for dependencies,
+the same install mode the GitHub typecheck and test jobs use. `test:related` diffs a merge request
+against its target branch, a push against the previous commit, and skips with a message when no source
+file changed. Markdown under `docs/` and `plans/` alone selects no test.
 
 It deliberately does not run the full suite, builds, E2E, deploy, or anything that needs a secret.
 It does not change deploy configuration or production secrets.
@@ -67,8 +69,13 @@ one failing test proved this (see the red proof above).
 
 ## Troubleshooting
 
-**A job fails at `npm install --global bun@1.4.2`.** The image or the npm registry is unreachable.
-Re-run the job; if it repeats, pin a different `node:24-bookworm` digest or use the `oven/bun` image.
+**A job fails pulling `openbot-ci:node24-bun1.4.2`.** The image currently exists only on the local
+Mac runner. Build it there before running jobs, or push it to the project container registry and pin
+the digest in `.gitlab-ci.yml`. A floating local tag is not portable to another runner.
+
+**A lint job fails at `npm install --global --silent @biomejs/biome@2.5.13`.** The npm registry is
+unreachable or slow. Re-run the job; if it repeats, use a runner image with Biome preinstalled and
+change the lint job image explicitly.
 
 **`test:related` selects nothing on a merge request.** The diff had no source file, or the target
 branch was not fetched. The job fetches `origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME` itself; a
