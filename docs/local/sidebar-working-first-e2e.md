@@ -27,7 +27,12 @@ pins an agent, and sends one long turn to a Codex agent that runs on a fake Code
 | w7 | `working-first` survives a reload |
 
 Each failed check writes `.openbot-build/sidebar-working-first-e2e/<id>.png`; the run writes
-`report.json` there. The exit code is 1 when a check fails or the renderer reports an error.
+`report.json` there. A check that needs a seed reports `blocked` with the seed step, and a failure
+before the first check (no dev app, no fake Codex, no `--agent`) writes a report with one blocked
+line. The exit code is 1 when a check fails or blocks, or the renderer reports an error.
+
+The script restores the profile at the end of a run: it removes the stored chat order, unpins the
+agent it pinned, and puts the agent provider, model and effort back.
 
 ### Seed
 
@@ -77,6 +82,19 @@ Record the phone model, OS version, app build and a screenshot or a short clip f
 
 A step that cannot be run has `provisional` next to it in the MR, with the reason.
 
+## Reset a profile after a failed run
+
+The script cleans up on its own. After a hard stop, reset by hand:
+
+1. Remove the `openbot:sidebar-chat-order` key in the dev profile storage, or set **Sort chats**
+   back to **Unread group**.
+2. Unpin the agent the run pinned.
+3. Set the agent provider, model and reasoning effort back in Agent settings.
+4. Reload the window.
+
+The fake Codex files stay in `.openbot-build/sidebar-working-first-e2e/fake-codex/`, which git
+ignores.
+
 ## Flaky-test policy
 
 1. The script retries nothing. A failed check fails the run and keeps its screenshot and report.
@@ -84,6 +102,7 @@ A step that cannot be run has `provisional` next to it in the MR, with the reaso
    Write it in the issue with the two report paths; do not hide it with a retry.
 3. Fix or quarantine a flaky check within the same sprint. A quarantined check stays in the report
    as `blocked` with the reason, never as `passed`.
-4. All waits use a state condition (`waitForFunction`, `waitFor`), not a fixed sleep. The default
-   timeout is 180 s; a turn gets four times that.
+4. UI waits use a state condition (`waitForFunction`, `waitFor`), not a fixed sleep. The one poll is
+   the fake-Codex log check, with a bounded deadline. The default timeout is 180 s; a turn gets four
+   times that.
 5. A missing display, provider or seed reports `blocked` with the exact seed step, not `failed`.
