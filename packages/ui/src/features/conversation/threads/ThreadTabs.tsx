@@ -5,6 +5,7 @@ import {
   CircleX,
   ContextMenu,
   Input,
+  Link2,
   Mail,
   PanelRight,
   PencilLine,
@@ -14,7 +15,6 @@ import {
 } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
-import Link2 from "lucide-solid/icons/link-2";
 import { createSignal, For, flush, onSettled, Show } from "solid-js";
 import { modelPickerFit } from "../model-picker-fit";
 import { ThreadStatusText, ThreadTabIcon, threadAttention } from "./ThreadStatusMark";

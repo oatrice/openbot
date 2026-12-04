@@ -7,7 +7,6 @@ import {
   chatMathStart,
   inlineChatMath,
 } from "@openbot/contracts/chat-math";
-import { chatPreviewKind } from "@openbot/contracts/chat-preview";
 import { parseConversationLink } from "@openbot/contracts/conversation-links";
 
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
