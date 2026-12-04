@@ -25,6 +25,7 @@ export const messages = {
   "preview.path.copy": "คัดลอกพาธ",
   "preview.path.copied": "คัดลอกพาธแล้ว",
   "preview.path.copyFailed": "คัดลอกพาธไม่สำเร็จ",
+  "preview.loading": "กำลังโหลด {name}…",
   "preview.folder.empty": "โฟลเดอร์นี้ว่างเปล่า",
   "preview.folder.truncated": "แสดงเฉพาะ {limit} รายการแรก",
   "preview.truncated": "ตัดตัวอย่างหลังจาก {limit} ตัวอักษร",

@@ -19,6 +19,7 @@ import {
   LabelTooltip,
   LabelTooltipTrigger,
   Search,
+  Spinner,
   WrapText,
   X,
 } from "@openbot/ui";
@@ -68,6 +69,7 @@ interface FilePreviewPanelProps {
   readWrapLines: () => boolean;
   onWrapLinesChange: (wrap: boolean) => void;
   preview: FilePreview | null;
+  pendingName?: string | undefined;
   fileKey?: string | undefined;
   directory?: WorkspaceDirectory | null;
   agents: AgentProfile[];
@@ -123,7 +125,7 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
   };
   const showsSourceText = () =>
     (previewKind() === "text" && (rawSource() || !hasPage())) || (previewKind() === "markdown" && rawSource());
-  const title = () => props.directory?.name ?? props.preview?.name ?? "";
+  const title = () => props.directory?.name ?? props.preview?.name ?? props.pendingName ?? "";
   const headerPath = () => props.directory?.path ?? props.sourcePath ?? undefined;
   const headerTitle = () => (
     <>
@@ -525,7 +527,20 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
           <p class="file-preview-search-note">{t("preview.search.loadedOnly")}</p>
         </Show>
       </Show>
-      <div class={["file-preview-content", contentFades()]} ref={bindContent} onScroll={fades.measure}>
+      <div
+        class={["file-preview-content", contentFades()]}
+        ref={bindContent}
+        aria-busy={props.pendingName ? "true" : undefined}
+        onScroll={fades.measure}
+      >
+        <Show when={props.pendingName}>
+          {(name) => (
+            <div class="file-preview-loading" role="status" aria-busy="true">
+              <Spinner size="md" />
+              <p class="file-preview-loading-label">{t("preview.loading", { name: name() })}</p>
+            </div>
+          )}
+        </Show>
         <Show when={props.directory}>
           {(directory) => (
             <Show

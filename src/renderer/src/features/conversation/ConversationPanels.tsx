@@ -1105,6 +1105,10 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
             const source = file().source;
             return source.kind === "attachment" ? source.attachment : null;
           };
+          const pendingName = () => {
+            const shown = file();
+            return shown.pending ? shown.name : undefined;
+          };
           return (
             <Loading>
               <FilePreviewPanel
@@ -1112,6 +1116,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
                 macWindowControls={props.platform === "darwin"}
                 remoteContent={remoteChatContent.enabled(props.server?.id ?? LOCAL_SERVER_ID)}
                 preview={file().preview}
+                pendingName={pendingName()}
                 directory={file().directory ?? null}
                 agents={props.agents}
                 maxWidth={sidePanelMaxWidth}
