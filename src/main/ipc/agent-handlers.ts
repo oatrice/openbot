@@ -150,6 +150,10 @@ import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
 import { CHAT_COLORS_CAPABILITY } from "@openbot/contracts/team-protocol/chat-colors-v1";
 import { CHAT_HISTORY_CAPABILITY, CHAT_HISTORY_ROUTES } from "@openbot/contracts/team-protocol/chat-history-v1";
 import {
+  parseDeleteComposerDraftInput,
+  parseSetComposerDraftInput,
+} from "@openbot/contracts/team-protocol/composer-drafts-v1";
+import {
   CONTEXT_COMPACT_CAPABILITY,
   CONTEXT_COMPACT_ROUTES,
 } from "@openbot/contracts/team-protocol/context-compact-v1";
@@ -675,6 +679,43 @@ export function agentIpcHandlers({
       setAgentNotificationLevel: scopedHandler(parseSetAgentNotificationLevelInput, {
         local: (input) => runCauseEffect(remoteServers.setAgentNotificationLevel(LOCAL_SERVER_ID, input)),
         remote: (input, serverId) => runCauseEffect(remoteServers.setAgentNotificationLevel(serverId, input)),
+      }),
+      listComposerDrafts: scopedQueryHandler({
+        local: () => {
+          const store = host.composerDraftStore();
+          const owner = host.ownerMemberId();
+          return store && owner ? [...store.records(owner)] : [];
+        },
+        remote: (serverId) => runCauseEffect(remoteServers.composerDrafts(serverId)),
+      }),
+      setComposerDraft: scopedHandler(parseSetComposerDraftInput, {
+        local: ({ draft }) => {
+          const store = host.composerDraftStore();
+          const owner = host.ownerMemberId();
+          if (!store || !owner) throw new Error("Composer drafts are unavailable.");
+          return runCauseEffect(store.upsert(owner, draft));
+        },
+        remote: ({ draft }, serverId) => runCauseEffect(remoteServers.setComposerDraft(serverId, draft)),
+      }),
+      deleteComposerDraft: scopedHandler(parseDeleteComposerDraftInput, {
+        local: (input) => {
+          const store = host.composerDraftStore();
+          const owner = host.ownerMemberId();
+          if (!store || !owner) throw new Error("Composer drafts are unavailable.");
+          const selector = input.id ? { id: input.id } : input.target ? { target: input.target } : null;
+          if (!selector) throw new Error("Composer draft delete needs an id or a target.");
+          return runCauseEffect(store.remove(owner, selector));
+        },
+        remote: (input, serverId) => runCauseEffect(remoteServers.deleteComposerDraft(serverId, input)),
+      }),
+      deleteAllComposerDrafts: scopedQueryHandler({
+        local: () => {
+          const store = host.composerDraftStore();
+          const owner = host.ownerMemberId();
+          if (!store || !owner) throw new Error("Composer drafts are unavailable.");
+          return runCauseEffect(store.removeAll(owner));
+        },
+        remote: (serverId) => runCauseEffect(remoteServers.deleteAllComposerDrafts(serverId)),
       }),
       listAgents: scopedQueryHandler({
         local: () => service.listAgents(),

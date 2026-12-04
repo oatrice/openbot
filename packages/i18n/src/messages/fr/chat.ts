@@ -423,6 +423,7 @@ export const messages = {
   "chat.actions.more": "Plus d’actions",
   "chat.menu.reply": "Répondre",
   "chat.menu.copy": "Copier le message",
+  "chat.menu.copyLink": "Copier le lien",
   "chat.menu.react": "Réagir",
   "chat.menu.branch": "Dériver d’ici",
   "chat.menu.markUnread": "Marquer comme non lu",

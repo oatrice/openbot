@@ -221,6 +221,7 @@ import type {
   WebhookSecret,
 } from "@openbot/contracts/ipc-events";
 import type { AgentUsageLimits } from "@openbot/contracts/team-protocol/agent-usage-limit-v1";
+import type { ComposerDraftRecord, ComposerDraftTarget } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import type { ServerAppearance } from "@openbot/contracts/team-protocol/host-appearance-v1";
 import type { LiveVoiceSessionResponse, LiveVoiceStartRequest } from "@openbot/contracts/team-protocol/live-voice-v1";
 import type { QueueEditRequest } from "@openbot/contracts/team-protocol/queue-edit-v1";
@@ -426,6 +427,13 @@ export interface MobileWorkspaceContextValue {
     input: SetAgentNotificationLevelInput,
     serverId: string,
   ) => Promise<AgentNotificationLevelsSnapshot>;
+  canSyncComposerDrafts: (serverId: string) => boolean;
+  setComposerDraft: (draft: ComposerDraftRecord, serverId: string) => Promise<ComposerDraftRecord>;
+  deleteComposerDraft: (
+    selector: { id: string } | { target: ComposerDraftTarget },
+    serverId: string,
+  ) => Promise<boolean>;
+  deleteAllComposerDrafts: (serverId: string) => Promise<number>;
   setOwnServerNotificationLevel: (
     level: ServerNotificationLevel | null,
     serverId: string,

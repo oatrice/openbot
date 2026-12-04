@@ -50,6 +50,8 @@ export const messages = {
   "error.team.authenticationRequired": "Se requiere autenticación.",
   "error.team.agentNotFound": "No se encontró el agente.",
   "error.team.routeNotFound": "No se encontró la ruta.",
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.requestFailed": "La solicitud falló.",
   "error.team.tooManySignInAttempts": "Demasiados intentos de inicio de sesión. Inténtalo más tarde.",
   "error.team.clientUpdateRequired": "Actualiza este cliente de OpenBot antes de conectarte a este host.",

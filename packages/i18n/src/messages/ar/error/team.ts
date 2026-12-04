@@ -49,6 +49,8 @@ export const messages = {
   "error.team.authenticationRequired": "تلزم المصادقة.",
   "error.team.agentNotFound": "لم يُعثر على الوكيل.",
   "error.team.routeNotFound": "لم يُعثر على المسار.",
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.requestFailed": "فشل الطلب.",
   "error.team.tooManySignInAttempts": "محاولات تسجيل دخول كثيرة جدًا. أعد المحاولة لاحقًا.",
   "error.team.clientUpdateRequired": "حدّث عميل OpenBot هذا قبل الاتصال بهذا المضيف.",

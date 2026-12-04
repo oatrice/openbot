@@ -50,6 +50,8 @@ export const messages = {
   "error.team.authenticationRequired": "Verificatie is verplicht.",
   "error.team.agentNotFound": "Agent niet gevonden.",
   "error.team.routeNotFound": "Route niet gevonden.",
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.requestFailed": "Verzoek mislukt.",
   "error.team.tooManySignInAttempts": "Te veel inlogpogingen. Probeer het later opnieuw.",
   "error.team.clientUpdateRequired": "Werk deze OpenBot-client bij voordat je verbinding maakt met deze host.",

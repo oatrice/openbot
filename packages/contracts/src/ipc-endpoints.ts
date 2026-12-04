@@ -12,6 +12,7 @@ import type {
   BillingStorageRequest,
 } from "./billing";
 import type { BillingDetails, BillingDetailsRequest } from "./billing-details";
+import type { ConversationDeepLink } from "./conversation-links";
 import type { CreditMediaCatalog } from "./credit-media";
 import type {
   CreditActivity,
@@ -787,6 +788,11 @@ import type { PluginCatalog } from "./plugin-catalog";
 import type { ReferralPageRequest, ReferralState } from "./referral";
 import type { AgentActiveQueues } from "./team-protocol/agent-active-queues-v1";
 import type { ChannelCompactAvailability } from "./team-protocol/channel-compact-availability-v1";
+import type {
+  ComposerDraftRecord,
+  DeleteComposerDraftInput,
+  SetComposerDraftInput,
+} from "./team-protocol/composer-drafts-v1";
 import type { WorkflowSpotInput } from "./team-protocol/workflow-presence-v1";
 
 declare const payloadType: unique symbol;
@@ -919,6 +925,8 @@ export const IPC_ENDPOINTS = {
     listExternalLinkBrowsers: request<undefined, ExternalLinkBrowsers>()("app:list-external-link-browsers"),
     chooseExternalLinkApp: request<undefined, ExternalLinkBrowser | null>()("app:choose-external-link-app"),
     externalLinkFallback: event<ExternalLinkFallback>()("app:external-link-fallback"),
+    deepLinkOpened: event<ConversationDeepLink>()("app:deep-link-opened"),
+    takePendingDeepLink: request<undefined, ConversationDeepLink | null>()("app:take-pending-deep-link"),
     openChatWindow: request<ChatWindowTarget, void>()("app:open-chat-window"),
     getChatWindows: request<undefined, ChatWindowTarget[]>()("app:get-chat-windows"),
     chatWindows: event<ChatWindowTarget[]>()("app:chat-windows"),
@@ -1697,6 +1705,10 @@ export const IPC_ENDPOINTS = {
     setAgentNotificationLevel: scopedRequest<SetAgentNotificationLevelInput, AgentNotificationLevelsSnapshot>()(
       "agent:notification-levels:set",
     ),
+    listComposerDrafts: scopedQuery<ComposerDraftRecord[]>()("agent:composer-drafts:list"),
+    setComposerDraft: scopedRequest<SetComposerDraftInput, ComposerDraftRecord>()("agent:composer-drafts:set"),
+    deleteComposerDraft: scopedRequest<DeleteComposerDraftInput, boolean>()("agent:composer-drafts:delete"),
+    deleteAllComposerDrafts: scopedQuery<number>()("agent:composer-drafts:delete-all"),
     generateProfile: scopedRequest<GenerateAgentProfileInput, AgentProfileDraft>()("agent:generate-profile"),
     saveProfile: scopedRequest<SaveAgentProfileInput, SaveAgentProfileResult>()("agent:save-profile"),
     askSideQuestion: scopedRequest<AskSideQuestionInput, string>()("agent:ask-side-question"),

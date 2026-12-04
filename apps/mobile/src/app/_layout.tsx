@@ -25,6 +25,8 @@ import { MobileSessionProvider, useMobileSession } from "@/features/auth/context
 import { backgroundRefreshNative } from "@/features/background-refresh/background-refresh-native";
 import { installCarPlay, onCarPlayConnected, resetCarPlay } from "@/features/car-play/car-play-native";
 import { signedOutCarSnapshot } from "@/features/car-play/model/car-snapshot";
+import { useComposerDraftPersistence } from "@/features/chat/model/composer-draft-persistence";
+
 import { loadOnboardingProgress } from "@/features/onboarding/model/onboarding-progress";
 import { resetNotificationAvatars } from "@/features/push-notifications/notification-avatars";
 import { installNotificationHandler } from "@/features/push-notifications/use-notification-taps";
@@ -104,6 +106,7 @@ const SLOW_LAUNCH_MS = 700;
 function RootNavigator() {
   const { t } = useText();
   const { loading, session } = useMobileSession();
+  useComposerDraftPersistence();
   const pathname = usePathname();
   const segments = useSegments();
   const screen = segments.filter((segment) => !segment.startsWith("(")).join("/") || "start";

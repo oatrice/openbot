@@ -9,10 +9,17 @@ import {
   limitedQuoteText,
   serializeChatTagReference,
 } from "@openbot/contracts/chat-tag-references";
+import {
+  type ConversationDeepLink,
+  conversationDeepLinkUrl,
+  isConversationDeepLinkId,
+} from "@openbot/contracts/conversation-links";
 import type { ConversationReaction, InstalledSkill, MessageReaction } from "@openbot/contracts/ipc";
 import type { AgentMessage } from "@openbot/ui/data";
+import { DRAFT_THREAD_ID, MAIN_THREAD_ID } from "@openbot/ui/features/conversation/threads/thread-types";
 import { currentText } from "@openbot/ui/text";
 import { createEffect, createStore } from "solid-js";
+import { actionToast } from "../../../action-toast";
 import { desktopAnalytics } from "../../../analytics";
 import { writeClipboardText } from "../../../clipboard";
 import { copiedFileRead, copyMessageWithAttachments } from "../composer-clipboard";
@@ -212,6 +219,53 @@ export function createMessageActions(deps: MessageActionsDeps) {
     }
   }
 
+  function messageDeepLink(message: AgentMessage): ConversationDeepLink | null {
+    const agentId = conversationOwnerId(deps.props);
+    const serverId = deps.props.server?.id;
+    if (!agentId || !isConversationDeepLinkId(message.id)) return null;
+    const activeThreadId = deps.props.threads?.header.activeId;
+    const threadKey =
+      activeThreadId && activeThreadId !== MAIN_THREAD_ID && activeThreadId !== DRAFT_THREAD_ID
+        ? activeThreadId
+        : undefined;
+    const link: ConversationDeepLink = {
+      kind: "message",
+      messageId: message.id,
+      agentId,
+      ...(serverId === undefined ? {} : { serverId }),
+      ...(threadKey === undefined ? {} : { threadKey }),
+    };
+    try {
+      conversationDeepLinkUrl(link);
+      return link;
+    } catch {
+      return null;
+    }
+  }
+
+  function messageLink(message: AgentMessage): string | null {
+    const link = messageDeepLink(message);
+    if (!link) return null;
+    try {
+      return conversationDeepLinkUrl(link);
+    } catch {
+      return null;
+    }
+  }
+
+  async function copyMessageLink(message: AgentMessage): Promise<void> {
+    const url = messageLink(message);
+    if (!url) return;
+    try {
+      await writeClipboardText(url);
+      actionToast.success(t("common.copied"));
+    } catch (error) {
+      const agentId = conversationOwnerId(deps.props);
+      const target = agentId ? { agentId, serverId: deps.props.server?.id ?? "local" } : undefined;
+      deps.setComposerError(errorMessage(error, t("app.clipboard.copyFailed")), target);
+    }
+  }
+
   function removeAttachment(id: string) {
     const target = deps.currentTarget();
     if (
@@ -242,6 +296,8 @@ export function createMessageActions(deps: MessageActionsDeps) {
     reactToMessage,
     withPendingReaction,
     copyMessage,
+    copyMessageLink,
+    messageLink,
     messageText,
     removeAttachment,
     draftAttachmentIds,

@@ -261,6 +261,7 @@ export interface AgentThreadViewProps {
   showFullMessage?: ((message: AgentMessage) => boolean) | undefined;
   sendShortcut?: SendShortcut | undefined;
   onCopyMessage?: ((message: AgentMessage) => void) | undefined;
+  copyLinkAction?: ((message: AgentMessage) => (() => void) | null) | undefined;
   copiedMessageId?: string | null | undefined;
   compactMessageActions?: boolean | undefined;
   bubbleStyle?: ChatBubbleStyle | undefined;
@@ -653,6 +654,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       onReact: () => undefined,
       onReply: replyAction(message),
       onCopy: () => onCopy(message),
+      onCopyLink: props.copyLinkAction?.(message) ?? undefined,
       onBranch: branchAction(message),
       branchDisabled: branchBusy(),
       pin: pinAction(message),

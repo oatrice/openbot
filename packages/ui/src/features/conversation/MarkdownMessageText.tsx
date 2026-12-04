@@ -7,6 +7,8 @@ import {
   chatMathStart,
   inlineChatMath,
 } from "@openbot/contracts/chat-math";
+import { parseConversationLink } from "@openbot/contracts/conversation-links";
+
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { markdownImageName } from "@openbot/contracts/markdown-preview-text";
 import { Button, Checkbox, Image as ImageIcon } from "@openbot/ui";
@@ -70,6 +72,7 @@ interface MarkdownTokenByType {
   escape: Tokens.Escape;
   blockMath: MathToken;
   inlineMath: MathToken;
+  conversationLink: ConversationLinkToken;
   attachmentTag: AttachmentTagToken;
 }
 
@@ -77,6 +80,12 @@ interface AttachmentTagToken extends Tokens.Generic {
   type: "attachmentTag";
   text: string;
   attachmentId: string;
+}
+
+interface ConversationLinkToken extends Tokens.Generic {
+  type: "conversationLink";
+  text: string;
+  href: string;
 }
 
 interface MathToken extends Tokens.Generic {
@@ -111,6 +120,17 @@ const markdown = new Marked({
       tokenizer(source): MathToken | undefined {
         const math = inlineChatMath(source);
         if (math) return { type: "inlineMath", raw: math.raw, text: math.tex, display: math.display };
+      },
+    },
+    {
+      name: "conversationLink",
+      level: "inline",
+      start: (source) => source.indexOf("openbot://"),
+      tokenizer(source): ConversationLinkToken | undefined {
+        const match = /^openbot:\/\/(?:chat|thread|channel|agent|message)\/[^\s<>()\]]+/u.exec(source);
+        const raw = match?.[0]?.replace(/[.,;:!?]+$/u, "") ?? "";
+        if (!raw || !parseConversationLink(raw)) return undefined;
+        return { type: "conversationLink", raw, text: raw, href: raw };
       },
     },
     {
@@ -728,12 +748,20 @@ function MarkdownInline(props: {
           case "inlineMath":
             if (!tokenIs(token, "inlineMath")) return token.raw;
             return <MathFormula tex={token.text} raw={token.raw} display={token.display} />;
+          case "conversationLink":
+            if (!tokenIs(token, "conversationLink")) return token.raw;
+            return (
+              <MessageLink url={token.href} title={token.href} favicon={false} onOpenLink={props.content.onOpenLink}>
+                {token.text}
+              </MessageLink>
+            );
           case "link": {
             if (!tokenIs(token, "link")) return token.raw;
             if (item.semanticTag) {
               return <RichText body={item.semanticTag} content={props.content} streamingTailAfter={after()} />;
             }
-            const url = safeBrowserUrl(token.href);
+            const conversationUrl = parseConversationLink(token.href) ? token.href : null;
+            const url = conversationUrl ?? safeBrowserUrl(token.href);
             const written = writtenLinkTarget(token);
             const linked = withoutLinkFragment(written);
             const linkedAsWritten = linked === written ? undefined : written;
@@ -745,7 +773,11 @@ function MarkdownInline(props: {
                 url={url}
                 title={token.title || linkTitle(token.text, url)}
                 isolate={linkTitle(token.text, token.href) === undefined}
-                favicon={props.content.linkFavicons !== false && props.content.remoteContent === true}
+                favicon={
+                  conversationUrl === null &&
+                  props.content.linkFavicons !== false &&
+                  props.content.remoteContent === true
+                }
                 onOpenLink={props.content.onOpenLink}
                 onOpenLinkExternally={props.content.onOpenLinkExternally}
               >

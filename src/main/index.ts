@@ -1,5 +1,7 @@
 import { uptime } from "node:os";
 import { join, resolve } from "node:path";
+import type { ConversationDeepLink } from "@openbot/contracts/conversation-links";
+import { isConversationDeepLinkKind } from "@openbot/contracts/conversation-links";
 import { parseInviteUrl, selfHostedApiOrigin } from "@openbot/contracts/invite-links";
 import {
   type AgentEvent,
@@ -514,6 +516,8 @@ type RendererDeepLink = Exclude<
 
 let pendingDeepLink: RendererDeepLink | null = takeRendererDeepLink(findDeepLink(process.argv, inviteLinkOptions));
 let deepLinkReceiverReady = false;
+let deliveredConversationLink: { link: ConversationDeepLink; at: number } | null = null;
+const DELIVERED_CONVERSATION_LINK_WINDOW_MS = 5_000;
 
 const MAIN_WINDOW_STATE_FILE = "openbot-main-window-state-v1.json";
 const WM_ENDSESSION = 0x0016;
@@ -914,6 +918,7 @@ function registerIpcHandlers({
       openChatWindow: windows.openChatWindow,
       openEmailWindow: windows.openEmailWindow,
       chatWindowTargets: windows.chatWindowTargets,
+      takePendingConversationLink,
       trace,
       resources: resourceMonitor,
       startup,
@@ -1417,7 +1422,35 @@ function sendDeepLink(window: BrowserWindow, link: RendererDeepLink): boolean {
       return sendToRenderer(window, IPC_ENDPOINTS.agentTemplates.openLink, link.id);
     case "marketplace":
       return sendToRenderer(window, IPC_ENDPOINTS.marketplace.openListing, link.link);
+    case "chat":
+    case "thread":
+    case "channel":
+    case "agent":
+    case "message": {
+      const sent = sendToRenderer(window, IPC_ENDPOINTS.app.deepLinkOpened, link);
+      if (sent) deliveredConversationLink = { link, at: Date.now() };
+      return sent;
+    }
   }
+}
+
+function isConversationDeepLink(link: RendererDeepLink): link is ConversationDeepLink {
+  return isConversationDeepLinkKind(link.kind);
+}
+
+function takePendingConversationLink(): ConversationDeepLink | null {
+  deepLinkReceiverReady = true;
+  const pending = pendingDeepLink;
+  if (pending && isConversationDeepLink(pending)) {
+    pendingDeepLink = null;
+    return pending;
+  }
+  // A renderer that mounts after the event was sent would miss it, so a link
+  // delivered moments ago is handed over once instead.
+  const delivered = deliveredConversationLink;
+  deliveredConversationLink = null;
+  if (!delivered || Date.now() - delivered.at > DELIVERED_CONVERSATION_LINK_WINDOW_MS) return null;
+  return delivered.link;
 }
 
 function takePendingDeepLink<Kind extends RendererDeepLink["kind"]>(

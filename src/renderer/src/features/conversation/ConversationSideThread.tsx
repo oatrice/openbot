@@ -58,6 +58,8 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
     besideFocusRequest,
     movePanelThreadToChat,
     copyMessage,
+    copyMessageLink,
+    messageLink,
     copiedMessageId,
     branchThread,
     messagePins,
@@ -325,6 +327,10 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             backgroundWorkSince={threadBackgroundWorkSince(current().thread.task?.id)}
             stepsOpenByDefault={showAgentSteps()}
             onCopyMessage={(message) => void copyMessage(message)}
+            copyLinkAction={(message) => {
+              const link = messageLink(message);
+              return link ? () => void copyMessageLink(message) : null;
+            }}
             copiedMessageId={copiedMessageId()}
             compactMessageActions={compactMessageActions()}
             bubbleStyle={bubbleStyle()}

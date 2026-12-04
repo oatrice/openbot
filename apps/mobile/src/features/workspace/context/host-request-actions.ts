@@ -127,6 +127,7 @@ import { BROWSING_MEMORY_CAPABILITY } from "@openbot/contracts/team-protocol/bro
 import { CHANNEL_FOLDERS_CAPABILITY } from "@openbot/contracts/team-protocol/channel-folders-v1";
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
 import { CHAT_HISTORY_CAPABILITY, CHAT_HISTORY_ROUTES } from "@openbot/contracts/team-protocol/chat-history-v1";
+import { COMPOSER_DRAFTS_CAPABILITY } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import { CONNECTORS_CAPABILITY } from "@openbot/contracts/team-protocol/connectors-v1";
 import {
   CONTEXT_COMPACT_CAPABILITY,
@@ -262,6 +263,8 @@ import {
   completeSignInRelay,
   connectPasswordManager,
   createHostBrowserProfile,
+  deleteAllComposerDrafts,
+  deleteComposerDraft,
   deleteEventRoutine,
   deleteHostBrowserProfile,
   deleteHostBrowserProxy,
@@ -341,6 +344,7 @@ import {
   setAgentProviderAccount,
   setAgentSessionSetting,
   setAgentSkillEnabled,
+  setComposerDraft,
   setHostAgentAccess,
   setHostAgentLimit,
   setHostAgentMemoryLimit,
@@ -599,6 +603,10 @@ type HostRequestActions = Pick<
   | "loadAgentNotificationLevels"
   | "setAgentNotificationLevel"
   | "setOwnServerNotificationLevel"
+  | "canSyncComposerDrafts"
+  | "setComposerDraft"
+  | "deleteComposerDraft"
+  | "deleteAllComposerDrafts"
   | "githubConnector"
   | "loadGitHubRepositories"
   | "loadOnePasswordConnector"
@@ -923,6 +931,10 @@ export function createHostRequestActions({
     capabilityApi(serverId, SERVER_AUDIT_CAPABILITY, "mobile.server.audit.unsupported");
   const notificationLevelsApi = (serverId: string) =>
     capabilityApi(serverId, AGENT_NOTIFICATION_LEVELS_CAPABILITY, "mobile.agent.notificationLevel.unsupported");
+  const composerDraftsApi = (serverId: string) =>
+    capabilityApi(serverId, COMPOSER_DRAFTS_CAPABILITY, "mobile.agent.notificationLevel.unsupported");
+  const composerDraftsSupported = (serverId: string) =>
+    hasCapability(capabilities, serverId, COMPOSER_DRAFTS_CAPABILITY);
   const connectorsAdmin = (serverId: string) =>
     capabilityApi(serverId, CONNECTORS_CAPABILITY, "mobile.server.connectors.unsupported");
   const onePasswordAdmin = (serverId: string) =>
@@ -1023,6 +1035,11 @@ export function createHostRequestActions({
       runTeamRequest(setAgentNotificationLevel(notificationLevelsApi(serverId), input)),
     setOwnServerNotificationLevel: async (level, serverId) =>
       runTeamRequest(setOwnServerNotificationLevel(notificationLevelsApi(serverId), level)),
+    canSyncComposerDrafts: (serverId) => composerDraftsSupported(serverId),
+    setComposerDraft: async (draft, serverId) => runTeamRequest(setComposerDraft(composerDraftsApi(serverId), draft)),
+    deleteComposerDraft: async (selector, serverId) =>
+      runTeamRequest(deleteComposerDraft(composerDraftsApi(serverId), selector)),
+    deleteAllComposerDrafts: async (serverId) => runTeamRequest(deleteAllComposerDrafts(composerDraftsApi(serverId))),
     githubConnector: async (route, serverId) =>
       runTeamRequest(githubConnectorRequest(connectorsAdmin(serverId), route)),
     loadGitHubRepositories: async (serverId) => runTeamRequest(githubConnectorRepositories(connectorsAdmin(serverId))),

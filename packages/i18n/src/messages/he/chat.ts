@@ -424,6 +424,7 @@ export const messages = {
   "chat.actions.more": "פעולות נוספות",
   "chat.menu.reply": "מענה",
   "chat.menu.copy": "העתקת ההודעה",
+  "chat.menu.copyLink": "העתקת הקישור",
   "chat.menu.react": "תגובה",
   "chat.menu.branch": "הסתעפות מכאן",
   "chat.menu.markUnread": "סימון כלא נקרא",

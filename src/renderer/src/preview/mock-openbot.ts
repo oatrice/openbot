@@ -1446,6 +1446,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     openEmailWindow: async () => undefined,
     getChatWindows: async () => [],
     onChatWindows: () => () => undefined,
+    onDeepLinkOpened: () => () => undefined,
+    takePendingDeepLink: async () => null,
     onQuitShortcutHint: () => () => undefined,
     browserDock: {
       publishPresentation: async () => undefined,
@@ -2221,6 +2223,10 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       },
     },
     agent: {
+      listComposerDrafts: async () => [],
+      setComposerDraft: async ({ draft }) => clone(draft),
+      deleteComposerDraft: async () => true,
+      deleteAllComposerDrafts: async () => 0,
       getStatus: async (serverId) =>
         clone(serverId === storyForeignServerId ? withStoryForeignProvider(agentStatus) : agentStatus),
       getRuntimeSnapshot: async () => clone(runtimeSnapshot),

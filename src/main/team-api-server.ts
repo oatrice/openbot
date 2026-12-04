@@ -106,6 +106,7 @@ import {
   type TeamClientUseKind,
 } from "@openbot/contracts/team-protocol/client-kind-v1";
 import { CODEX_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/codex-api-key-v1";
+import { COMPOSER_DRAFTS_CAPABILITY } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
 import {
   AGENT_ADMIN_CAPABILITY,
@@ -354,6 +355,7 @@ import { STORAGE_WORKFLOW_FILES_CAPABILITY } from "@openbot/contracts/team-proto
 import {
   AGENTS_SYNC_COLLECTION,
   CHANNELS_SYNC_COLLECTION,
+  COMPOSER_DRAFTS_SYNC_COLLECTION,
   CONVERSATION_READS_SYNC_COLLECTION,
   CRM_CUSTOMERS_SYNC_COLLECTION,
   NOTIFICATION_LEVELS_SYNC_COLLECTION,
@@ -528,6 +530,7 @@ import { routeChannelCompactAvailability, routeChatHistory } from "./team-api/ro
 import { routeClaudeCompactWindow } from "./team-api/route-claude-compact-window";
 import { routeClaudeUserSetup } from "./team-api/route-claude-user-setup";
 import { routeClientBrowser } from "./team-api/route-client-browser";
+import { routeComposerDrafts } from "./team-api/route-composer-drafts";
 import { routeComputerActivity } from "./team-api/route-computer-activity";
 import { routeConnectors } from "./team-api/route-connectors";
 import { routeContextCompact } from "./team-api/route-context-compact";
@@ -733,6 +736,7 @@ export class TeamApiServer {
         sidebarLayout: () => this.#options.sidebarLayout,
         workflows: () => this.#options.workflows,
         crm: () => this.#options.crm,
+        composerDrafts: () => this.#options.composerDrafts,
         response: (viewer, method, path, value) =>
           JSON.parse(
             this.#encodeBody(
@@ -800,6 +804,7 @@ export class TeamApiServer {
   #stopClientBrowserListener: (() => void) | null = null;
   readonly #liveVoiceSessions = new TeamLiveVoiceSessions();
   #stopNotificationLevelsListener: (() => void) | null = null;
+  #stopComposerDraftsListener: (() => void) | null = null;
   #stopSidebarPinsListener: (() => void) | null = null;
   #localTypingAgentId: string | null = null;
   readonly #workflowPresence: WorkflowPresenceRelay<EventClientState | "local">;
@@ -948,6 +953,8 @@ export class TeamApiServer {
       this.#options.agentNotificationLevels?.subscribe((memberId) => this.#sendNotificationLevels(memberId)) ?? null;
     this.#stopSidebarPinsListener =
       this.#options.sidebarPins?.subscribe((memberId) => this.#sendSidebarPins(memberId)) ?? null;
+    this.#stopComposerDraftsListener =
+      this.#options.composerDrafts?.subscribe((id) => this.#sendComposerDrafts(id)) ?? null;
     this.#heartbeat = setInterval(() => {
       for (const [client, connection] of this.#eventClients) {
         if (!this.#options.store.authenticate(connection.token)) {
@@ -977,6 +984,8 @@ export class TeamApiServer {
     this.#stopClientBrowserListener = null;
     this.#stopNotificationLevelsListener?.();
     this.#stopNotificationLevelsListener = null;
+    this.#stopComposerDraftsListener?.();
+    this.#stopComposerDraftsListener = null;
     this.#stopSidebarPinsListener?.();
     this.#stopSidebarPinsListener = null;
     yield* Scope.close(this.#legacyConversationScope, Exit.void);
@@ -1199,6 +1208,11 @@ export class TeamApiServer {
       }
     }
     return sent;
+  }
+
+  #sendComposerDrafts(id: string): void {
+    this.#sync.changed(COMPOSER_DRAFTS_SYNC_COLLECTION.name, [id]);
+    this.#sync.flush();
   }
 
   #sendNotificationLevels(memberId: string): void {
@@ -1595,6 +1609,7 @@ export class TeamApiServer {
         )) === "handled"
       )
         return;
+      if ((await routeComposerDrafts(context, this.#options.composerDrafts)) === "handled") return;
       if ((await routeSidebarPins(context, this.#options.sidebarPins, hidden)) === "handled") return;
       if ((await routeAgentTasks(context, this.#options.agentTasks, hidden)) === "handled") return;
       if ((await routeAgentQueueTask(context, this.#options.agentTasks, hidden)) === "handled") return;
@@ -3370,6 +3385,7 @@ export class TeamApiServer {
     const expanded = protocol !== null && protocol >= 7;
     return teamCapabilitiesVisibleToProtocol(TEAM_CURRENT_CAPABILITIES, protocol ?? TEAM_PROTOCOL_V1).filter(
       (capability) => {
+        if (capability === COMPOSER_DRAFTS_CAPABILITY && process.env.OPENBOT_COMPOSER_DRAFT_SYNC === "0") return false;
         if (!expanded && !legacyTeamCapabilities([capability]).length) return false;
         if (
           capability === "channel-chats-v1" ||

@@ -72,6 +72,8 @@ export function ConversationThread() {
     setThreadSearchQuery,
     setThreadScrollElement,
     copyMessage,
+    copyMessageLink,
+    messageLink,
     copiedMessageId,
     branchThread,
     changeMarkerActions,
@@ -342,6 +344,10 @@ export function ConversationThread() {
             stepsOpenByDefault={showAgentSteps()}
             sendShortcut={deviceSendShortcut(props.platform)}
             onCopyMessage={(message) => void copyMessage(message)}
+            copyLinkAction={(message) => {
+              const link = messageLink(message);
+              return link ? () => void copyMessageLink(message) : null;
+            }}
             copiedMessageId={copiedMessageId()}
             compactMessageActions={compactMessageActions()}
             bubbleStyle={bubbleStyle()}

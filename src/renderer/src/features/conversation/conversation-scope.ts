@@ -55,6 +55,7 @@ import type { ChatSearchMatch } from "./chat-search";
 import { appendDraftText, EMPTY_DRAFT } from "./composer-draft";
 import { useConversationController } from "./conversation-controller-context";
 import { agentConversationKey, composerDraftKey, promptRequestKey } from "./conversation-keys";
+import { conversationLinkFromUrl, requestConversationLink } from "./conversation-link-actions";
 import { conversationPort } from "./conversation-port";
 import { conversationRuntime } from "./conversation-runtime";
 import type {
@@ -1485,6 +1486,8 @@ export function createConversationViewScope(props: ConversationProps) {
     reactToMessage,
     withPendingReaction,
     copyMessage,
+    copyMessageLink,
+    messageLink,
     messageText,
     removeAttachment,
   } = messageActions;
@@ -2600,6 +2603,11 @@ export function createConversationViewScope(props: ConversationProps) {
   }
 
   async function openExternalMessageUrl(url: string, options: { ownBrowser?: boolean } = {}) {
+    const conversationLink = conversationLinkFromUrl(url);
+    if (conversationLink) {
+      requestConversationLink(conversationLink);
+      return;
+    }
     const target = currentTarget();
     const inApp = !options.ownBrowser && props.openLinksInBrowser === true;
     try {
@@ -2983,6 +2991,8 @@ export function createConversationViewScope(props: ConversationProps) {
     copiedMessageId,
     quotedMessageId,
     copyMessage,
+    copyMessageLink,
+    messageLink,
     messageText,
     pasteFiles,
     releaseCutAttachments,

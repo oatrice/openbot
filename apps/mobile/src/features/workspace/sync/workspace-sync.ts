@@ -10,8 +10,13 @@ import type {
 } from "@openbot/contracts/ipc";
 import { AGENT_HIDDEN_CAPABILITY } from "@openbot/contracts/team-protocol/agent-hidden-v1";
 import { AGENT_NOTIFICATION_LEVELS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
+import {
+  COMPOSER_DRAFTS_CAPABILITY,
+  type ComposerDraftRecord,
+} from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import { SIDEBAR_PINS_CAPABILITY } from "@openbot/contracts/team-protocol/sidebar-pins-v1";
 import {
+  COMPOSER_DRAFTS_SYNC_COLLECTION,
   HIDDEN_AGENTS_SYNC_COLLECTION,
   NOTIFICATION_LEVELS_SYNC_COLLECTION,
   QUEUE_SYNC_COLLECTION,
@@ -39,6 +44,7 @@ export interface WorkspaceSyncHandlers {
   sidebarLayout(serverId: string, snapshot: SidebarLayoutSnapshot): void;
   notificationLevels(serverId: string, snapshot: AgentNotificationLevelsSnapshot): void;
   conversationReads(serverId: string): void;
+  composerDrafts(serverId: string, drafts: readonly ComposerDraftRecord[]): void;
   routines(serverId: string, agentId: string, routines: readonly Routine[]): void;
   workflows(serverId: string, workflows: readonly WorkflowSummary[]): void;
   queue(serverId: string, agentId: string, snapshot: QueueSnapshot): void;
@@ -106,6 +112,10 @@ export function createWorkspaceSyncCollections(sync: MobileServerSync, handlers:
     conversationReads: new SharedSyncCollection(sync, MOBILE_CONVERSATION_READS_SYNC_COLLECTION, {
       changed: (serverId) => handlers()?.conversationReads(serverId),
     }),
+    composerDrafts: new SharedSyncCollection(sync, COMPOSER_DRAFTS_SYNC_COLLECTION, {
+      requires: [COMPOSER_DRAFTS_CAPABILITY],
+      changed: (serverId, _param, handle) => handlers()?.composerDrafts(serverId, handle.values()),
+    }),
     routines: new SharedSyncCollection(sync, ROUTINES_SYNC_COLLECTION, {
       changed: (serverId, agentId, handle) => {
         if (agentId) handlers()?.routines(serverId, agentId, routinesOf(handle, agentId));
@@ -135,6 +145,7 @@ export function retainServerCollections(collections: WorkspaceSyncCollections, s
     collections.sidebarLayout.retain(serverId),
     collections.notificationLevels.retain(serverId),
     collections.conversationReads.retain(serverId),
+    collections.composerDrafts.retain(serverId),
     collections.workflows.retain(serverId),
   ];
   return () => {
