@@ -24,8 +24,8 @@ pipeline page. `external` means no GitLab job ran. A real pipeline lists the fou
 | `typecheck:node` | typecheck | `bun run typecheck:node` | `tsconfig.node.json` compiles |
 | `test:related` | test | `bun run test:related -- <changed source files>` | the test files that import a changed source file pass |
 
-The pipeline uses a pinned image with Node 24, Bun 1.4.2, and Biome 2.5.13. The lint job runs
-Biome directly and does not install dependencies; `typecheck:*` and `test:related` still install with
+The lint job installs Biome 2.5.13 with npm and runs Biome directly; it does not run `bun install`.
+`typecheck:*` and `test:related` install Bun and dependencies with
 `bun install --frozen-lockfile --ignore-scripts`, the same install mode the GitHub typecheck and test
 jobs use. `test:related` diffs a merge request against its target branch,
 a push against the previous commit, and skips with a message when no source file changed. Markdown
@@ -73,8 +73,9 @@ one failing test proved this (see the red proof above).
 container registry and that the runner can authenticate to `registry.gitlab.com`. Re-run the job;
 if the digest is gone, restore the previous digest instead of using a floating tag.
 
-**A lint job fails at `biome`.** Check `biome --version` in the job log; it must be 2.5.13. The lint
-job intentionally skips `bun install`, so the binary comes from the pinned image.
+**A lint job fails at `npm install --global --silent @biomejs/biome@2.5.13`.** The npm registry is
+unreachable or slow. Re-run the job; if it repeats, use a runner image with Biome preinstalled and
+change the lint job image explicitly.
 
 **`test:related` selects nothing on a merge request.** The diff had no source file, or the target
 branch was not fetched. The job fetches `origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME` itself; a
