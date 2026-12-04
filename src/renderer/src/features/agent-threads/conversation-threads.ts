@@ -78,6 +78,8 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
     return {
       task,
       conversation: tasks.conversation(task.id),
+      loadStatus: tasks.loadState(task.id),
+      onRetryLoad: () => tasks.retryRead(agentId, task.id),
       olderMessages: olderMessages(task.id),
       newerMessages: newerMessages(task.id),
       focusMessage: focus?.taskId === task.id ? focus : undefined,
@@ -150,6 +152,8 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
     limit: snapshot?.limit ?? 1,
     running: list.filter(isAgentTaskActive).length,
     conversation: open ? tasks.conversation(open.id) : undefined,
+    loadStatus: (taskId) => tasks.loadState(taskId),
+    onRetryLoad: (taskId) => tasks.retryRead(agentId, taskId),
     olderMessages: open ? olderMessages(open.id) : undefined,
     newerMessages: open ? newerMessages(open.id) : undefined,
     approval,

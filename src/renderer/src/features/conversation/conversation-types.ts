@@ -150,6 +150,9 @@ export interface ConversationProps {
   unreadCount: number;
   firstUnreadMessageId: string | null;
   loaded: boolean;
+  loading?: boolean | undefined;
+  loadError?: string | null | undefined;
+  onRetryLoad?: (() => void) | undefined;
   hasOlder?: boolean | undefined;
   unloadedHistory?: UnloadedHistory | undefined;
   discontinuous?: boolean | undefined;
@@ -313,6 +316,11 @@ export interface ConversationMessagePins {
   subscribe: (agentId: string, changed: () => void) => () => void;
 }
 
+export interface ConversationThreadLoad {
+  loading: boolean;
+  error: string | null;
+}
+
 export interface ConversationThreads {
   header: ThreadHeaderProps;
   side: SideThreads;
@@ -321,6 +329,8 @@ export interface ConversationThreads {
   limit: number;
   running: number;
   conversation: ConversationSnapshot | undefined;
+  loadStatus: (taskId: string) => ConversationThreadLoad | undefined;
+  onRetryLoad: (taskId: string) => void;
   olderMessages: AgentThreadOlderMessages | undefined;
   newerMessages: AgentThreadOlderMessages | undefined;
   approval: AgentApproval | undefined;
@@ -369,6 +379,8 @@ interface SideThreads {
 export interface SideThread {
   task: AgentTask;
   conversation: ConversationSnapshot | undefined;
+  loadStatus: ConversationThreadLoad | undefined;
+  onRetryLoad: () => void;
   olderMessages: AgentThreadOlderMessages | undefined;
   newerMessages: AgentThreadOlderMessages | undefined;
   focusMessage: { messageId: string; nonce: number } | undefined;

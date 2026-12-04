@@ -88,6 +88,29 @@
   font-size: var(--openbot-text-sm);
 }
 
+.conversation-load-status {
+  display: flex;
+  min-height: 100%;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: var(--openbot-space-6) var(--openbot-space-4);
+  color: var(--openbot-text-muted);
+  font-size: var(--openbot-text-sm);
+  text-align: center;
+}
+
+.conversation-load-status span {
+  max-width: 48ch;
+}
+
+.agent-thread-initial-status {
+  min-height: 320px;
+  flex: none;
+}
+
 .scroll-to-latest {
   position: sticky;
   z-index: 3;

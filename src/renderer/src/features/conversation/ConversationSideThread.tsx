@@ -254,6 +254,9 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             agent={current().agent}
             agents={view.agents}
             messages={shownMessages()}
+            loading={current().thread.loadStatus?.loading === true}
+            loadError={current().thread.loadStatus?.error ?? null}
+            onRetryLoad={current().thread.onRetryLoad}
             skills={installedSkills()}
             skillsLoadFailed={installedSkillsLoadFailed()}
             mcpServers={mcpServers()}

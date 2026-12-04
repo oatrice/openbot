@@ -174,6 +174,14 @@ export function ConversationThread() {
     const request = threadFocusRequest();
     return request > shownAt ? request : undefined;
   };
+  const openLoad = () => {
+    const taskId = props.threads?.open?.id;
+    return taskId ? props.threads?.loadStatus(taskId) : undefined;
+  };
+  const retryOpenLoad = () => {
+    const taskId = props.threads?.open?.id;
+    if (taskId) props.threads?.onRetryLoad(taskId);
+  };
   const branch = (threads: ConversationThreads) => {
     const taskId = threads.open?.id;
     if (!threads.onBranch || !taskId) return undefined;
@@ -268,6 +276,9 @@ export function ConversationThread() {
             agent={current().agent}
             agents={props.agents}
             messages={shownMessages()}
+            loading={openLoad()?.loading === true}
+            loadError={openLoad()?.error ?? null}
+            onRetryLoad={retryOpenLoad}
             skills={installedSkills()}
             skillsLoadFailed={installedSkillsLoadFailed()}
             mcpServers={mcpServers()}

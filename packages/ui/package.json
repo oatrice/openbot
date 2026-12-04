@@ -147,6 +147,7 @@
     "./features/conversation/AttachmentCards": "./src/features/conversation/AttachmentCards.tsx",
     "./features/conversation/AttachmentReference": "./src/features/conversation/AttachmentReference.tsx",
     "./features/conversation/BackupModels": "./src/features/conversation/BackupModels.tsx",
+    "./features/conversation/ConversationLoadStatus": "./src/features/conversation/ConversationLoadStatus.tsx",
     "./features/conversation/ChatActionCard": "./src/features/conversation/ChatActionCard.tsx",
     "./features/conversation/FileChangesCard": "./src/features/conversation/FileChangesCard.tsx",
     "./features/conversation/MarketplaceSuggestionCard": "./src/features/conversation/MarketplaceSuggestionCard.tsx",

@@ -33,9 +33,15 @@ export function isAgentTaskEvent(event: { type: string }): event is AgentTaskEve
 interface AgentTasksState {
   snapshots: Record<string, AgentTasksSnapshot>;
   conversations: Record<string, ConversationSnapshot>;
+  taskReads: Record<string, TaskReadState>;
   unread: Record<string, Record<string, number>>;
   history: Record<string, TaskHistory>;
   archived: Record<string, ArchivedPages>;
+}
+
+interface TaskReadState {
+  loading: boolean;
+  error: string | null;
 }
 
 interface ArchivedPages {
@@ -113,6 +119,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
   const [state, setState] = createStore<AgentTasksState>({
     snapshots: {},
     conversations: {},
+    taskReads: {},
     unread: {},
     history: {},
     archived: {},
@@ -128,6 +135,18 @@ export function createAgentTasks(options: AgentTasksOptions) {
   let shown: ReadonlySet<string> = new Set();
   const hidden = new Set<string>();
   const newestMessages = new Map<string, string>();
+
+  function setTaskReadState(taskId: string, loading: boolean, error: string | null): void {
+    setState((current) => {
+      current.taskReads[taskId] = { loading, error };
+    });
+  }
+
+  function clearTaskReadState(taskId: string): void {
+    setState((current) => {
+      delete current.taskReads[taskId];
+    });
+  }
 
   function rememberNewest(taskId: string, snapshot: ConversationSnapshot): string | undefined {
     const before = newestMessages.get(taskId);
@@ -159,6 +178,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
       for (const taskId of dropped) {
         delete current.conversations[taskId];
         delete current.history[taskId];
+        delete current.taskReads[taskId];
       }
     });
   }
@@ -215,6 +235,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
         if (conversation.agentId === snapshot.agentId && !ids.has(taskId)) {
           delete current.conversations[taskId];
           delete current.history[taskId];
+          delete current.taskReads[taskId];
           hidden.delete(taskId);
         }
       }
@@ -347,6 +368,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
       if (history) history.hasOlder = true;
       else current.history[taskId] = { hasOlder: true, hasNewer: false, loading: false, paged: false };
     });
+    if (state.taskReads[taskId]) clearTaskReadState(taskId);
     keepHiddenConversation(taskId);
     if (changedOutside) void readPartAgain(snapshot.agentId, taskId);
   }
@@ -590,6 +612,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
     heldUnread.delete(taskId);
     const request = (readRequests.get(taskId) ?? 0) + 1;
     readRequests.set(taskId, request);
+    setTaskReadState(taskId, true, null);
     void port()
       .readTask({ agentId, taskId })
       .then((snapshot) => {
@@ -599,13 +622,24 @@ export function createAgentTasks(options: AgentTasksOptions) {
           return;
         }
         applyConversation(taskId, snapshot);
+        clearTaskReadState(taskId);
         readHistory(agentId, taskId, snapshot);
       })
       .catch((error) => {
         if (!scopeIsCurrent() || readRequests.get(taskId) !== request) return;
+        setTaskReadState(taskId, false, currentText().t("conversation.threads.error.read"));
         const { t, errorMessage } = currentText();
         actionToast.error(errorMessage(error, t("conversation.threads.error.read")));
       });
+  }
+
+  function retryRead(agentId: string, taskId: string): void {
+    openTask(agentId, taskId);
+  }
+
+  function loadState(taskId: string): TaskReadState | undefined {
+    if (state.conversations[taskId]) return undefined;
+    return state.taskReads[taskId];
   }
 
   function rememberTask(task: AgentTask): void {
@@ -774,6 +808,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
     setState((current) => {
       delete current.conversations[taskId];
       delete current.history[taskId];
+      delete current.taskReads[taskId];
     });
     updateArchivedPage(agentId, taskId, (tasks) => tasks.filter((task) => task.id !== taskId));
     hidden.delete(taskId);
@@ -980,6 +1015,8 @@ export function createAgentTasks(options: AgentTasksOptions) {
     },
     loadArchivedPage,
     conversation: (taskId: string): ConversationSnapshot | undefined => state.conversations[taskId],
+    loadState,
+    retryRead,
     olderMessages: (taskId: string): { loading: boolean } | undefined => {
       const history = state.history[taskId];
       return history?.hasOlder ? { loading: history.loading } : undefined;
