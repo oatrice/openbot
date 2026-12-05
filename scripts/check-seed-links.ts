@@ -19,7 +19,7 @@ export interface DemoLinkResult {
 export function extractDemoLinks(source: string): string[] {
   const found = new Set<string>();
   for (const match of source.matchAll(URL_PATTERN)) {
-    const raw = match[0];
+    const raw = match[0].replace(/[.,;:!?]+$/, "");
     let parsed: URL;
     try {
       parsed = new URL(raw);

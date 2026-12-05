@@ -857,7 +857,7 @@ async function seedConversations(
             `| Evidence | ${mention("research")} | In review |`,
             `| Release | ${mention("launch")} | Ready |`,
             "",
-            "Next: review the [OpenBot documentation](https://github.com/nightly-labs/openbot#readme), then run:",
+            "Next: review the [OpenBot README](https://github.com/nightly-labs/openbot#readme), then run:",
             "",
             "```bash",
             "bun run check",
