@@ -30,14 +30,19 @@ const message: AgentMessage = {
   createdAt: "2020-01-01T10:00:00.000Z",
 };
 
-function renderRow(props: { actionTime?: boolean } = {}) {
+function renderRow(
+  props: { actionTime?: boolean; showAuthor?: boolean; showTime?: boolean; timeVisible?: boolean } = {},
+) {
   return render(() => (
     <ChatMessageRow
       message={message}
       author={{ kind: "agent", name: agent.name, agent }}
       agents={[agent]}
       actionRow
+      showAuthor={props.showAuthor}
+      showTime={props.showTime}
       actionTime={props.actionTime ?? true}
+      timeVisible={props.timeVisible}
       onSelectAgent={vi.fn()}
       onOpenLink={vi.fn()}
       onPreview={vi.fn()}
@@ -57,5 +62,17 @@ describe("ChatMessageRow timestamp", () => {
     renderRow({ actionTime: false });
 
     expect(screen.queryByText("10:00")).toBeNull();
+  });
+
+  it("renders one time on an author row with the static time", () => {
+    renderRow({ showAuthor: true, timeVisible: true });
+
+    expect(screen.getAllByText("10:00")).toHaveLength(1);
+  });
+
+  it("does not add an action-row time when the header time is shown", () => {
+    renderRow({ showAuthor: true, showTime: true, timeVisible: true });
+
+    expect(screen.getAllByText("10:00")).toHaveLength(1);
   });
 });

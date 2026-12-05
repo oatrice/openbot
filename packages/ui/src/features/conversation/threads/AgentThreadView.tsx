@@ -268,7 +268,6 @@ export interface AgentThreadViewProps {
   copyLinkAction?: ((message: AgentMessage) => (() => void) | null) | undefined;
   copiedMessageId?: string | null | undefined;
   compactMessageActions?: boolean | undefined;
-  /** Shows a day divider and the time on every row. Defaults to shown. */
   chatTimestamps?: boolean | undefined;
   bubbleStyle?: ChatBubbleStyle | undefined;
   responseStyle?: ResponseStyle | undefined;
@@ -626,9 +625,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
             }}
             author={author(current())}
             showAuthor
-            showTime={timestamps()}
-            timeVisible={timestamps()}
-            actionTime={false}
             agents={props.agents}
             skills={props.skills}
             onSelectAgent={(agentId) =>

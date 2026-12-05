@@ -272,7 +272,12 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
   const actionRow = (): JSX.Element => (
     <div class="message-action-row">
       {props.actions}
-      <Show when={props.actionTime !== false && (!props.showAuthor || own() || props.timeVisible === true)}>
+      <Show
+        when={
+          props.actionTime !== false &&
+          (!props.showAuthor || own() || (props.timeVisible === true && props.showTime !== true))
+        }
+      >
         <time
           class={["message-time", { "message-time-visible": props.timeVisible === true }]}
           datetime={props.message.createdAt}

@@ -45,6 +45,7 @@ import { actionToast } from "../../action-toast";
 import { useShowAgentSteps } from "../../agent-steps-preference";
 import { toAgentMessages } from "../../app-message-projection";
 import { useChatBubbleStyle } from "../../chat-bubble-style-preference";
+import { useChatTimestamps } from "../../chat-timestamps-preference";
 import { readPanelWidth, savePanelWidth } from "../../components/panel-width-storage";
 import { usePlatform } from "../../platform";
 import { readAgentSelection, writeAgentSelection } from "../agents/agent-selection";
@@ -171,6 +172,7 @@ export function TasksView(props: TasksViewProps) {
   const { appFocused, appInfo } = usePlatform();
   const showAgentSteps = useShowAgentSteps();
   const bubbleStyle = useChatBubbleStyle();
+  const chatTimestamps = useChatTimestamps();
   let pending: PendingStart | null = null;
   let generation = 0;
   const listRequests = new Map<string, number>();
@@ -801,6 +803,7 @@ export function TasksView(props: TasksViewProps) {
               limit={state.snapshots[task()?.agentId ?? ""]?.limit ?? 1}
               agent={agent()}
               bubbleStyle={bubbleStyle()}
+              chatTimestamps={chatTimestamps()}
               responseStyle={props.responseStyle}
               agents={props.agents}
               messages={shownMessages()}

@@ -540,9 +540,6 @@ export function ConversationTimeline() {
               }}
               author={exchangeAuthor(current())}
               showAuthor
-              showTime={chatTimestamps()}
-              timeVisible={chatTimestamps()}
-              actionTime={false}
               agents={props.agents}
               referencedMessage={quoted()}
               referencedAuthorName={quotedAuthorName()}
@@ -570,9 +567,6 @@ export function ConversationTimeline() {
               message={answer}
               author={ownAgentAuthor()}
               showAuthor
-              showTime={chatTimestamps()}
-              timeVisible={chatTimestamps()}
-              actionTime={false}
               agents={props.agents}
               onSelectAgent={props.onSelectAgent}
               onOpenLink={(url) => void openExternalMessageUrl(url)}
@@ -1683,7 +1677,7 @@ export function ConversationTimeline() {
                             }
                             showTime={false}
                             actionRow={!turnStep()}
-                            actionTime={chatTimestamps()}
+                            actionTime={Boolean(channel) || chatTimestamps()}
                             timeVisible={chatTimestamps()}
                             pinned={pinAction(message() ?? initialMessage)?.pinned}
                             steps={stepsInRow() ? stepsDisclosure() : undefined}
