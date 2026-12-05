@@ -1675,7 +1675,7 @@ export function ConversationTimeline() {
                                 ? !continuesRun()
                                 : undefined
                             }
-                            showTime={false}
+                            showTime={channel && !chatTimestamps() ? !continuesRun() : false}
                             actionRow={!turnStep()}
                             actionTime={Boolean(channel) || chatTimestamps()}
                             timeVisible={chatTimestamps()}
