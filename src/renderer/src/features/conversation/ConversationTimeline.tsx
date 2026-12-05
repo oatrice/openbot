@@ -1844,6 +1844,13 @@ export function ConversationTimeline() {
                                       onSubmit={async () => false}
                                       onOpenLink={(url) => void openExternalMessageUrl(url)}
                                     />
+                                    <Show when={chatTimestamps()}>
+                                      <div class="message-action-row">
+                                        <time class="message-time message-time-visible" datetime={message()?.createdAt}>
+                                          {message()?.time}
+                                        </time>
+                                      </div>
+                                    </Show>
                                   </article>
                                 )}
                               </Show>
@@ -1857,6 +1864,13 @@ export function ConversationTimeline() {
                                   onSelectAgent={props.onSelectAgent}
                                   onOpenLink={(url) => void openExternalMessageUrl(url)}
                                 />
+                                <Show when={chatTimestamps()}>
+                                  <div class="message-action-row">
+                                    <time class="message-time message-time-visible" datetime={message()?.createdAt}>
+                                      {message()?.time}
+                                    </time>
+                                  </div>
+                                </Show>
                               </article>
                             )}
                           </Show>
