@@ -124,6 +124,13 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
               label={i18n.t("settings.compactMessageActions.title")}
               description={i18n.t("settings.compactMessageActions.description")}
             />
+            <SwitchField
+              data-settings-row="settings.chatTimestamps.title"
+              checked={props.value.chatTimestamps}
+              onChange={(checked) => props.onUpdateSetting("chatTimestamps", checked)}
+              label={i18n.t("settings.chatTimestamps.title")}
+              description={i18n.t("settings.chatTimestamps.description")}
+            />
             <Item data-settings-row="settings.externalLinks.title" class="settings-modal-row">
               <ItemContent>
                 <ItemTitle>{i18n.t("settings.externalLinks.title")}</ItemTitle>

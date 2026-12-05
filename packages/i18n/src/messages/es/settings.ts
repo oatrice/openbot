@@ -140,6 +140,9 @@ export const messages = {
   "settings.compactMessageActions.title": "Acciones de mensaje compactas",
   "settings.compactMessageActions.description":
     "Muestra Reaccionar, Responder y Más junto a un mensaje, y la hora entre los mensajes. Si está desactivado, todas las acciones y la hora se muestran debajo de cada mensaje.",
+  "settings.chatTimestamps.title": "Marcas de tiempo de los mensajes",
+  "settings.chatTimestamps.description":
+    "Muestra un separador de fecha y la hora en cada mensaje. Activado de forma predeterminada; desactívalo para una vista más limpia.",
   "settings.busyMessage.title": "Orientar a los agentes mientras trabajan",
   "settings.busyMessage.description":
     "Los mensajes nuevos se incorporan al trabajo actual del agente, no a la cola. Con los agentes que no lo admiten, esperan en la cola.",

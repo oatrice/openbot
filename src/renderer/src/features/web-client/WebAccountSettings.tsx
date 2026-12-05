@@ -42,6 +42,7 @@ import { createEffect, createSignal, onCleanup, Show } from "solid-js";
 import { readActionSoundChoice, setActionSoundChoice } from "../../action-sounds";
 import { setShowAgentSteps, useShowAgentSteps } from "../../agent-steps-preference";
 import { setChatBubbleStyle, useChatBubbleStyle } from "../../chat-bubble-style-preference";
+import { setChatTimestamps, useChatTimestamps } from "../../chat-timestamps-preference";
 import { setCompactMessageActions, useCompactMessageActions } from "../../compact-message-actions-preference";
 import { playSoundChoice, readTaskSound, setTaskSound } from "../../completion-sound";
 import { webReportsEnabled } from "../../error-reports";
@@ -120,6 +121,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
   const layout = useLayout();
   const showAgentSteps = useShowAgentSteps();
   const compactMessageActions = useCompactMessageActions();
+  const chatTimestamps = useChatTimestamps();
   const bubbleStyle = useChatBubbleStyle();
   const chatBackground = useWebChatBackground();
   const webLiveVoice = useWebLiveVoice();
@@ -285,6 +287,12 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
                 onChange={(checked) => setCompactMessageActions(checked)}
                 label={t("settings.compactMessageActions.title")}
                 description={t("settings.compactMessageActions.description")}
+              />
+              <SwitchField
+                checked={chatTimestamps()}
+                onChange={(checked) => setChatTimestamps(checked)}
+                label={t("settings.chatTimestamps.title")}
+                description={t("settings.chatTimestamps.description")}
               />
               <Item class="settings-modal-row">
                 <ItemContent>

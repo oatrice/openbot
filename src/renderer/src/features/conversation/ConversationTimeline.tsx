@@ -61,6 +61,7 @@ import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show, 
 import { useShowAgentSteps } from "../../agent-steps-preference";
 import { planItems, planTitle, replacedPlanIds } from "../../app-message-projection";
 import { useChatBubbleStyle } from "../../chat-bubble-style-preference";
+import { useChatTimestamps } from "../../chat-timestamps-preference";
 import { useCompactMessageActions } from "../../compact-message-actions-preference";
 import { useRemoteChatContent } from "../servers/remote-chat-content";
 import {
@@ -539,7 +540,9 @@ export function ConversationTimeline() {
               }}
               author={exchangeAuthor(current())}
               showAuthor
-              showTime
+              showTime={chatTimestamps()}
+              timeVisible={chatTimestamps()}
+              actionTime={false}
               agents={props.agents}
               referencedMessage={quoted()}
               referencedAuthorName={quotedAuthorName()}
@@ -567,7 +570,9 @@ export function ConversationTimeline() {
               message={answer}
               author={ownAgentAuthor()}
               showAuthor
-              showTime
+              showTime={chatTimestamps()}
+              timeVisible={chatTimestamps()}
+              actionTime={false}
               agents={props.agents}
               onSelectAgent={props.onSelectAgent}
               onOpenLink={(url) => void openExternalMessageUrl(url)}
@@ -764,6 +769,7 @@ export function ConversationTimeline() {
   });
   const showAgentSteps = useShowAgentSteps();
   const compactActions = useCompactMessageActions();
+  const chatTimestamps = useChatTimestamps();
   const rowDayMarker = (current: AgentMessage, previous: AgentMessage | undefined) => {
     if (current.createdAt)
       return dayMarkerLabel(previous?.createdAt, current.createdAt, {
@@ -1116,7 +1122,7 @@ export function ConversationTimeline() {
                       <Show when={message()?.id === compactionBefore()}>
                         <CompactionMarker />
                       </Show>
-                      <Show when={dayMarker()}>
+                      <Show when={chatTimestamps() && dayMarker()}>
                         {(label) => (
                           <div class="time-marker">
                             <span>{label()}</span>
@@ -1330,7 +1336,7 @@ export function ConversationTimeline() {
                       <Show when={message()?.id === compactionBefore()}>
                         <CompactionMarker />
                       </Show>
-                      <Show when={dayMarker()}>
+                      <Show when={chatTimestamps() && dayMarker()}>
                         {(label) => (
                           <div class="time-marker">
                             <span>{label()}</span>
@@ -1381,7 +1387,7 @@ export function ConversationTimeline() {
                       <Show when={message()?.id === compactionBefore()}>
                         <CompactionMarker />
                       </Show>
-                      <Show when={dayMarker()}>
+                      <Show when={chatTimestamps() && dayMarker()}>
                         {(label) => (
                           <div class="time-marker">
                             <span>{label()}</span>
@@ -1432,7 +1438,7 @@ export function ConversationTimeline() {
                       <Show when={message()?.id === compactionBefore()}>
                         <CompactionMarker />
                       </Show>
-                      <Show when={dayMarker()}>
+                      <Show when={chatTimestamps() && dayMarker()}>
                         {(label) => (
                           <div class="time-marker">
                             <span>{label()}</span>
@@ -1514,7 +1520,7 @@ export function ConversationTimeline() {
                       <Show when={message()?.id === compactionBefore()}>
                         <CompactionMarker />
                       </Show>
-                      <Show when={dayMarker()}>
+                      <Show when={chatTimestamps() && dayMarker()}>
                         {(label) => (
                           <div class="time-marker">
                             <span>{label()}</span>
@@ -1623,7 +1629,6 @@ export function ConversationTimeline() {
                 const rowCopied = () => !compactActions() && copiedMessageId() === message()?.id;
                 const rowReadAloud = () => (compactActions() ? undefined : messageReadAloud());
                 const rowBranch = () => (compactActions() ? undefined : branchAction(message() ?? initialMessage));
-                const rowActionTime = () => Boolean(channel) || !compactActions();
                 return (
                   <div
                     data-index={virtualRow.index}
@@ -1640,7 +1645,7 @@ export function ConversationTimeline() {
                     <Show when={message()?.id === compactionBefore()}>
                       <CompactionMarker />
                     </Show>
-                    <Show when={dayMarker()}>
+                    <Show when={chatTimestamps() && dayMarker()}>
                       {(label) => (
                         <div class="time-marker">
                           <span>{label()}</span>
@@ -1676,9 +1681,10 @@ export function ConversationTimeline() {
                                 ? !continuesRun()
                                 : undefined
                             }
-                            showTime={!continuesRun()}
+                            showTime={false}
                             actionRow={!turnStep()}
-                            actionTime={rowActionTime()}
+                            actionTime={chatTimestamps()}
+                            timeVisible={chatTimestamps()}
                             pinned={pinAction(message() ?? initialMessage)?.pinned}
                             steps={stepsInRow() ? stepsDisclosure() : undefined}
                             actionsBeside={actionsBeside()}

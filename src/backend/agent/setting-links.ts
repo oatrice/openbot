@@ -42,6 +42,12 @@ const SETTING_LINKS: Record<SettingLinkId, SettingLinkEntry> = {
     about: "Show the copy, retry and other buttons of a message only on hover.",
     words: "buttons hover copy retry toolbar",
   },
+  "general.chat-timestamps": {
+    title: "Message timestamps",
+    place: `${APP} > General`,
+    about: "Show the date divider and the time on every message. It is on by default.",
+    words: "date time clock divider history when sent",
+  },
   "general.external-links": {
     title: "Open external links in",
     place: `${APP} > General`,

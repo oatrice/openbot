@@ -38,6 +38,7 @@ export interface ChatMessageRowProps {
   author: ChatMessageAuthor;
   showAuthor?: boolean | undefined;
   showTime?: boolean | undefined;
+  timeVisible?: boolean | undefined;
   showFull?: boolean | undefined;
   open?: boolean | undefined;
   animate?: boolean;
@@ -271,8 +272,11 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
   const actionRow = (): JSX.Element => (
     <div class="message-action-row">
       {props.actions}
-      <Show when={props.actionTime !== false && (!props.showAuthor || own())}>
-        <time class="message-time" datetime={props.message.createdAt}>
+      <Show when={props.actionTime !== false && (!props.showAuthor || own() || props.timeVisible === true)}>
+        <time
+          class={["message-time", { "message-time-visible": props.timeVisible === true }]}
+          datetime={props.message.createdAt}
+        >
           {props.message.time}
         </time>
       </Show>
@@ -319,7 +323,10 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
               )}
             </Show>
             <Show when={props.showTime}>
-              <time class="message-time" datetime={props.message.createdAt}>
+              <time
+                class={["message-time", { "message-time-visible": props.timeVisible === true }]}
+                datetime={props.message.createdAt}
+              >
                 {props.message.time}
               </time>
             </Show>

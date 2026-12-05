@@ -268,6 +268,8 @@ export interface AgentThreadViewProps {
   copyLinkAction?: ((message: AgentMessage) => (() => void) | null) | undefined;
   copiedMessageId?: string | null | undefined;
   compactMessageActions?: boolean | undefined;
+  /** Shows a day divider and the time on every row. Defaults to shown. */
+  chatTimestamps?: boolean | undefined;
   bubbleStyle?: ChatBubbleStyle | undefined;
   responseStyle?: ResponseStyle | undefined;
   onBranch?: ((messageId: string) => void) | undefined;
@@ -302,6 +304,7 @@ export interface AgentThreadSelectionActions {
 
 export function AgentThreadView(props: AgentThreadViewProps) {
   const { t, format, errorMessage } = useText();
+  const timestamps = () => props.chatTimestamps !== false;
   const flagEnabled = props.scrollNavigation ?? readScrollNavigationFlag();
   const [lastScroll, setLastScroll] = createSignal(0);
   const [atLatest, setAtLatest] = createSignal(true);
@@ -623,7 +626,9 @@ export function AgentThreadView(props: AgentThreadViewProps) {
             }}
             author={author(current())}
             showAuthor
-            showTime
+            showTime={timestamps()}
+            timeVisible={timestamps()}
+            actionTime={false}
             agents={props.agents}
             skills={props.skills}
             onSelectAgent={(agentId) =>
@@ -970,7 +975,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                   data-grouped={!card() && continuesRunIds().has(message().id) ? "sender" : undefined}
                   data-next-grouped={nextOpensRun()}
                 >
-                  <Show when={timeMarkers().get(message().id)}>
+                  <Show when={timestamps() && timeMarkers().get(message().id)}>
                     {(label) => (
                       <div class="time-marker">
                         <span>{label()}</span>
@@ -1065,7 +1070,8 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                           actions={messageActions(message())}
                           pinned={pinAction(message())?.pinned}
                           steps={stepsInRow() ? stepsDisclosure() : undefined}
-                          actionTime={props.compactMessageActions === false}
+                          actionTime={timestamps()}
+                          timeVisible={timestamps()}
                           actionsBeside={stepsInRow() || author(message()).kind === "you"}
                           menu={messageMenu(message())}
                           textAtOnce={plainActivity()}

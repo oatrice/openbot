@@ -184,6 +184,10 @@
   transition: opacity var(--openbot-duration-hover) ease;
 }
 
+.message-time.message-time-visible {
+  opacity: 1;
+}
+
 .message-author-name > .message-time {
   padding-inline: 0;
 }

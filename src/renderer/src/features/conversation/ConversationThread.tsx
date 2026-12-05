@@ -14,6 +14,7 @@ import { useShowAgentSteps } from "../../agent-steps-preference";
 import { toAgentMessages } from "../../app-message-projection";
 import { threadAwaitingReplies } from "../../awaiting-replies";
 import { useChatBubbleStyle } from "../../chat-bubble-style-preference";
+import { useChatTimestamps } from "../../chat-timestamps-preference";
 import { useCompactMessageActions } from "../../compact-message-actions-preference";
 import { usePlatform } from "../../platform";
 import { deviceQuoteShortcut, deviceSendShortcut } from "../../send-shortcut-preference";
@@ -128,6 +129,7 @@ export function ConversationThread() {
   });
   const showAgentSteps = useShowAgentSteps();
   const compactMessageActions = useCompactMessageActions();
+  const chatTimestamps = useChatTimestamps();
   const bubbleStyle = useChatBubbleStyle();
   const { appFocused } = usePlatform();
   createEffect(
@@ -361,6 +363,7 @@ export function ConversationThread() {
             }}
             copiedMessageId={copiedMessageId()}
             compactMessageActions={compactMessageActions()}
+            chatTimestamps={chatTimestamps()}
             bubbleStyle={bubbleStyle()}
             responseStyle={props.responseStyle}
             onBranch={branch(current().threads)}
