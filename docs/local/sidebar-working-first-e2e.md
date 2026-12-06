@@ -58,8 +58,8 @@ chat order. Run it on a seeded development profile only.
 
 | Platform | How it runs | State |
 | --- | --- | --- |
-| macOS desktop (Electron) | seeded dev app + script | not run yet on this host |
-| Linux desktop (Electron, Xvfb) | seeded dev app + `xvfb-run` | not run yet on this host |
+| macOS desktop (Electron) | seeded dev app + script | not run yet |
+| Linux desktop (Electron, Xvfb) | seeded dev app + `xvfb-run` | blocked on the GCE host, 2026-12-06: see below |
 | Windows desktop (Electron) | seeded dev app + script | not run yet |
 | Web client (`apps/.../web`) | same store, no sidebar device script | provisional |
 | iPhone | manual checklist | provisional, no phone on this host |
@@ -67,6 +67,25 @@ chat order. Run it on a seeded development profile only.
 
 The store integration test and the unit test run on every operating system in CI and cover the order
 rules. The device script covers the real renderer, menu and drag-free layout.
+
+### Host attempt 2026-12-06 (GCE, Xvfb)
+
+The dev app did not start on this host, so the 7 device checks did not run. The script kept its
+pre-flight guard and wrote `.openbot-build/sidebar-working-first-e2e/report.json` with one blocked
+line: `Start one dev app for this worktree with bun run dev.`
+
+Two host errors blocked it:
+
+1. The default Bun 1.4.5 is refused: `Unsupported Bun 1.4.5. OpenBot development requires stable Bun
+   1.4.2.`
+2. With Bun 1.4.2 installed under `/tmp/opencode/bun142`, the Auth API dev server failed before it
+   became ready: `Cannot find package 'vite-module-runner:import-meta-resolve' imported from
+   node_modules/.vite-temp/vite.config.ts...` and `The development Auth API stopped before it became
+   ready.`
+
+What is still needed for a pass: a host with the exact Bun 1.4.2 install whose dev stack starts, a
+dev profile signed in to Codex, and at least two Codex agents in one section (one above the test
+agent) plus a second section with an agent to pin.
 
 ## Mobile checklist
 
@@ -83,6 +102,13 @@ Record the phone model, OS version, app build and a screenshot or a short clip f
 8. Set the stored value to an unknown string (debug build), reopen: the order is **Unread group**.
 
 A step that cannot be run has `provisional` next to it in the MR, with the reason.
+
+### Owner gap (2026-12-06)
+
+No phone is available on the GCE host and no device run has been recorded, so all 8 steps are
+unverified. The owner must run them on a real iPhone and Android build, then attach a screenshot or a
+short clip per step (or one clip that covers steps 3-7). Until then the mobile acceptance item stays
+open; this document does not claim a mobile pass.
 
 ## Reset a profile after a failed run
 
