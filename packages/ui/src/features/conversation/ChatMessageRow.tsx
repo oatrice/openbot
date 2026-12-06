@@ -18,6 +18,7 @@ import { useText } from "../../text";
 import { AgentAvatar } from "../agents/AgentAvatar";
 import type { AttachmentDownloads, AttachmentMediaSource } from "./AttachmentCards";
 import { chatBubbleColor, useBackdropBubbles } from "./BackdropBubbles";
+import { formatChatClockTime } from "./chat-timestamp";
 import { FileChangesCard } from "./FileChangesCard";
 import type { ImageCopies } from "./ImageLightbox";
 import type { MessageImageFile } from "./MarkdownMessageText";
@@ -38,6 +39,7 @@ export interface ChatMessageRowProps {
   author: ChatMessageAuthor;
   showAuthor?: boolean | undefined;
   showTime?: boolean | undefined;
+  timeVisible?: boolean | undefined;
   showFull?: boolean | undefined;
   open?: boolean | undefined;
   animate?: boolean;
@@ -81,7 +83,13 @@ export interface ChatMessageRowProps {
 }
 
 export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
-  const { t } = useText();
+  const { t, format } = useText();
+  const timeLabel = () => {
+    const createdAt = props.message.createdAt;
+    if (!createdAt) return props.message.time;
+    const time = formatChatClockTime(new Date(createdAt), format);
+    return time || props.message.time;
+  };
   const own = () => props.author.kind === "you";
   const member = () => props.author.kind === "member";
   const person = () => own() || member();
@@ -259,6 +267,11 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
     </Bubble>
   );
   const beside = () => props.actionsBeside === true && !member();
+  const captionTimeVisible = () =>
+    props.timeVisible === true &&
+    props.actionTime !== false &&
+    props.actionRow !== false &&
+    !(props.showAuthor === true && props.showTime === true);
   const pinnedMark = (): JSX.Element => (
     <Show when={props.pinned}>
       <span class="message-pinned">
@@ -271,9 +284,18 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
   const actionRow = (): JSX.Element => (
     <div class="message-action-row">
       {props.actions}
-      <Show when={props.actionTime !== false && (!props.showAuthor || own())}>
-        <time class="message-time" datetime={props.message.createdAt}>
-          {props.message.time}
+      <Show
+        when={
+          props.actionTime !== false &&
+          !captionTimeVisible() &&
+          (!props.showAuthor || own() || (props.timeVisible === true && props.showTime !== true))
+        }
+      >
+        <time
+          class={["message-time", { "message-time-visible": props.timeVisible === true }]}
+          datetime={props.message.createdAt}
+        >
+          {timeLabel()}
         </time>
       </Show>
       <Show when={!markBelowBubble()}>{pinnedMark()}</Show>
@@ -319,8 +341,11 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
               )}
             </Show>
             <Show when={props.showTime}>
-              <time class="message-time" datetime={props.message.createdAt}>
-                {props.message.time}
+              <time
+                class={["message-time", { "message-time-visible": props.timeVisible === true }]}
+                datetime={props.message.createdAt}
+              >
+                {timeLabel()}
               </time>
             </Show>
           </MessageHeader>
@@ -337,6 +362,15 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
           </Show>
           <Show when={props.actionRow !== false && beside()}>{actionRow()}</Show>
         </div>
+        <Show when={captionTimeVisible()}>
+          <time
+            class="message-time message-time-visible message-time-caption"
+            data-message-time="caption"
+            datetime={props.message.createdAt}
+          >
+            {timeLabel()}
+          </time>
+        </Show>
         <Show when={markBelowBubble()}>{pinnedMark()}</Show>
         <Show when={props.actionRow !== false && !beside()}>{actionRow()}</Show>
         <Show when={!person() && props.message.fileChanges}>

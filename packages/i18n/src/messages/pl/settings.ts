@@ -138,6 +138,9 @@ export const messages = {
   "settings.compactMessageActions.title": "Kompaktowe akcje wiadomości",
   "settings.compactMessageActions.description":
     "Pokazuje Reaguj, Odpowiedz i Więcej obok wiadomości, a godzinę między wiadomościami. Gdy jest wyłączone, wszystkie akcje i godzina są pod każdą wiadomością.",
+  "settings.chatTimestamps.title": "Znaczniki czasu wiadomości",
+  "settings.chatTimestamps.description":
+    "Pokazuj separator daty i godzinę przy każdej wiadomości. Domyślnie włączone; wyłącz, aby uzyskać czystszy wygląd.",
   "settings.busyMessage.title": "Kieruj agentami podczas pracy",
   "settings.busyMessage.description":
     "Nowe wiadomości dołączają do bieżącej pracy agenta, a nie do kolejki. W przypadku agentów, które tego nie obsługują, czekają w kolejce.",

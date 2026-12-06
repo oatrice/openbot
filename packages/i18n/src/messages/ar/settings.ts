@@ -134,6 +134,8 @@ export const messages = {
   "settings.compactMessageActions.title": "إجراءات رسائل مختصرة",
   "settings.compactMessageActions.description":
     "يعرض التفاعل والرد والمزيد بجانب الرسالة، والوقت بين الرسائل. عند إيقافه تظهر كل الإجراءات والوقت تحت كل رسالة.",
+  "settings.chatTimestamps.title": "طوابع وقت الرسائل",
+  "settings.chatTimestamps.description": "اعرض فاصل التاريخ والوقت على كل رسالة. مفعّل افتراضيًا؛ أوقفه لمظهر أنظف.",
   "settings.busyMessage.title": "توجيه الوكلاء أثناء عملهم",
   "settings.busyMessage.description":
     "تنضم الرسائل الجديدة إلى العمل الحالي للوكيل، لا إلى قائمة الانتظار. مع الوكلاء الذين لا يدعمون ذلك، تنتظر الرسائل في قائمة الانتظار.",

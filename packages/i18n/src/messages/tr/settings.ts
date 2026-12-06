@@ -138,6 +138,9 @@ export const messages = {
   "settings.compactMessageActions.title": "Kompakt mesaj işlemleri",
   "settings.compactMessageActions.description":
     "Bir mesajın yanında Tepki ver, Yanıtla ve Daha fazla seçeneklerini, mesajların arasında da saati gösterir. Kapalıyken tüm işlemler ve saat her mesajın altında görünür.",
+  "settings.chatTimestamps.title": "Mesaj zaman damgaları",
+  "settings.chatTimestamps.description":
+    "Her mesajda tarih ayırıcısını ve saati göster. Varsayılan olarak açık; daha temiz bir görünüm için kapat.",
   "settings.busyMessage.title": "Ajanları çalışırken yönlendir",
   "settings.busyMessage.description":
     "Yeni mesajlar kuyruğa değil, ajanın mevcut işine eklenir. Bunu desteklemeyen ajanlarda kuyrukta bekler.",

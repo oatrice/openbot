@@ -18,6 +18,7 @@ import { isActionSoundEnabled, readActionSoundTheme, setActionSoundChoice } from
 import { actionToast } from "../../action-toast";
 import { readShowAgentSteps, setShowAgentSteps, useShowAgentSteps } from "../../agent-steps-preference";
 import { desktopAnalytics } from "../../analytics";
+import { readChatTimestamps, setChatTimestamps, useChatTimestamps } from "../../chat-timestamps-preference";
 import {
   readCompactMessageActions,
   setCompactMessageActions,
@@ -142,6 +143,7 @@ const Settings = createSimpleContext({
         restoreLastWorkspace: readRestoreLastWorkspace(),
         showAgentSteps: readShowAgentSteps(),
         compactMessageActions: readCompactMessageActions(),
+        chatTimestamps: readChatTimestamps(),
         soundFeedback: isActionSoundEnabled(),
         soundTheme: readActionSoundTheme(),
       },
@@ -169,6 +171,15 @@ const Settings = createSimpleContext({
       (compact) => {
         setGeneralSettings((current) =>
           current.compactMessageActions === compact ? current : { ...current, compactMessageActions: compact },
+        );
+      },
+    );
+    const chatTimestamps = useChatTimestamps();
+    createEffect(
+      () => chatTimestamps(),
+      (shown) => {
+        setGeneralSettings((current) =>
+          current.chatTimestamps === shown ? current : { ...current, chatTimestamps: shown },
         );
       },
     );
@@ -260,6 +271,9 @@ const Settings = createSimpleContext({
       }
       if (previous.compactMessageActions !== value.compactMessageActions) {
         setCompactMessageActions(value.compactMessageActions);
+      }
+      if (previous.chatTimestamps !== value.chatTimestamps) {
+        setChatTimestamps(value.chatTimestamps);
       }
       if (previous.soundFeedback !== value.soundFeedback || previous.soundTheme !== value.soundTheme) {
         setActionSoundChoice(value.soundFeedback ? value.soundTheme : "off");

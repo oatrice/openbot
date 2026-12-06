@@ -134,6 +134,9 @@ export const messages = {
   "settings.compactMessageActions.title": "פעולות הודעה קומפקטיות",
   "settings.compactMessageActions.description":
     "הצגת תגובה, מענה ועוד לצד הודעה, ואת השעה בין הודעות. כשההגדרה כבויה, כל הפעולות והשעה מוצגות מתחת לכל הודעה.",
+  "settings.chatTimestamps.title": "חותמות זמן של הודעות",
+  "settings.chatTimestamps.description":
+    "הצג מפריד תאריך ואת השעה בכל הודעה. מופעל כברירת מחדל; כבה אותו למראה נקי יותר.",
   "settings.busyMessage.title": "הכוונת סוכנים בזמן שהם עובדים",
   "settings.busyMessage.description":
     "הודעות חדשות מצטרפות לעבודה הנוכחית של הסוכן ולא לתור. בסוכנים שלא תומכים בזה, ההודעות ממתינות בתור.",

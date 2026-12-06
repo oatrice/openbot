@@ -32,7 +32,8 @@ import { ChatSearch } from "@openbot/ui/features/conversation/ChatSearch";
 import { ContextCompactionMarker, type ContextCompactionView } from "@openbot/ui/features/conversation/ContextUsage";
 import { ConversationLoadStatus } from "@openbot/ui/features/conversation/ConversationLoadStatus";
 import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
-import { CHAT_TIME_GAP_MS, continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
+import { continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
+import { formatChatClockTime } from "@openbot/ui/features/conversation/chat-timestamp";
 import { type MessageImageFile, markdownPlainText } from "@openbot/ui/features/conversation/MarkdownMessageText";
 import { ReplyReturnButton, ScrollToLatestButton } from "@openbot/ui/features/conversation/MessageNavigation";
 import {
@@ -57,10 +58,12 @@ import { VoicePlayer } from "@openbot/ui/features/conversation/VoicePlayer";
 import { teamMemberName } from "@openbot/ui/features/team/TeamPersonAvatar";
 import { NearPaymentRecordCard } from "@openbot/ui/features/vault/NearPaymentRecordCard";
 import { useText } from "@openbot/ui/text";
-import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show, untrack } from "solid-js";
+import { Portal } from "@solidjs/web";
+import { createEffect, createMemo, createSignal, For, Loading, onCleanup, onSettled, Show, untrack } from "solid-js";
 import { useShowAgentSteps } from "../../agent-steps-preference";
 import { planItems, planTitle, replacedPlanIds } from "../../app-message-projection";
 import { useChatBubbleStyle } from "../../chat-bubble-style-preference";
+import { useChatTimestamps } from "../../chat-timestamps-preference";
 import { useCompactMessageActions } from "../../compact-message-actions-preference";
 import { useRemoteChatContent } from "../servers/remote-chat-content";
 import {
@@ -539,7 +542,6 @@ export function ConversationTimeline() {
               }}
               author={exchangeAuthor(current())}
               showAuthor
-              showTime
               agents={props.agents}
               referencedMessage={quoted()}
               referencedAuthorName={quotedAuthorName()}
@@ -567,7 +569,6 @@ export function ConversationTimeline() {
               message={answer}
               author={ownAgentAuthor()}
               showAuthor
-              showTime
               agents={props.agents}
               onSelectAgent={props.onSelectAgent}
               onOpenLink={(url) => void openExternalMessageUrl(url)}
@@ -764,13 +765,14 @@ export function ConversationTimeline() {
   });
   const showAgentSteps = useShowAgentSteps();
   const compactActions = useCompactMessageActions();
+  const chatTimestamps = useChatTimestamps();
+  const clockTime = (message: AgentMessage | undefined): string => {
+    if (!message) return "";
+    if (!message.createdAt) return message.time;
+    return formatChatClockTime(new Date(message.createdAt), format) || message.time;
+  };
   const rowDayMarker = (current: AgentMessage, previous: AgentMessage | undefined) => {
-    if (current.createdAt)
-      return dayMarkerLabel(previous?.createdAt, current.createdAt, {
-        t,
-        format,
-        ...(channel || !compactActions() ? {} : { gapMs: CHAT_TIME_GAP_MS }),
-      });
+    if (current.createdAt) return dayMarkerLabel(previous?.createdAt, current.createdAt, { t, format });
     return previous === undefined ? (current.time ?? t("chat.day.now")) : null;
   };
   const rowContinuesRun = (current: AgentMessage, previous: AgentMessage | undefined, startsDay: boolean) => {
@@ -780,6 +782,53 @@ export function ConversationTimeline() {
       startsDay,
     });
   };
+  const daySections = createMemo(() => {
+    const sections: { index: number; label: string }[] = [];
+    let previous: AgentMessage | undefined;
+    timelineMessages().forEach((message, index) => {
+      const label = rowDayMarker(message, previous);
+      if (label !== null) sections.push({ index, label });
+      previous = message;
+    });
+    return sections;
+  });
+  const [stickyDay, setStickyDay] = createSignal<string | null>(null);
+  const [stickyFrame, setStickyFrame] = createSignal<{ left: number; top: number; width: number } | null>(null);
+  const updateStickyDay = () => {
+    const scroller = timelineScrollElement;
+    if (!scroller) return;
+    const top = scroller.getBoundingClientRect().top;
+    let firstIndex: number | undefined;
+    for (const row of scroller.querySelectorAll<HTMLElement>(".virtual-chat-row[data-index]")) {
+      if (row.getBoundingClientRect().bottom <= top + 4) continue;
+      const index = Number(row.dataset.index);
+      if (Number.isInteger(index)) firstIndex = index;
+      break;
+    }
+    if (firstIndex === undefined) {
+      setStickyDay(null);
+      setStickyFrame(null);
+      return;
+    }
+    let current: { index: number; label: string } | undefined;
+    for (const section of daySections()) {
+      if (section.index > firstIndex) break;
+      current = section;
+    }
+    const label = current !== undefined && firstIndex > current.index ? current.label : null;
+    setStickyDay(label);
+    if (label === null) {
+      setStickyFrame(null);
+      return;
+    }
+    const rect = scroller.getBoundingClientRect();
+    setStickyFrame({ left: rect.left, top: rect.top, width: rect.width });
+  };
+  onCleanup(() => setStickyFrame(null));
+  createEffect(
+    () => ({ messages: timelineMessages(), rows: virtualMessageRows() }),
+    () => queueMicrotask(updateStickyDay),
+  );
   const nextRowGroupedEntry = (current: AgentMessage, next: AgentMessage): "agent" | "user" | undefined => {
     if (next.actionMarker || next.questionPrompt || next.id === compactionBefore()) return undefined;
     if (
@@ -900,6 +949,27 @@ export function ConversationTimeline() {
         onReveal={() => void revealSubagents()}
       />
 
+      <Show when={stickyDay()}>
+        {(label) => (
+          <Show when={stickyFrame()}>
+            {(frame) => (
+              <Portal>
+                <div
+                  class="chat-sticky-day"
+                  aria-hidden="true"
+                  style={{
+                    left: `${frame().left}px`,
+                    top: `${frame().top}px`,
+                    width: `${frame().width}px`,
+                  }}
+                >
+                  <span>{label()}</span>
+                </div>
+              </Portal>
+            )}
+          </Show>
+        )}
+      </Show>
       <div
         class={["conversation-scroll", scrollFades.classes(), { "conversation-covered": sideThreadOpen() }]}
         inert={sideThreadOpen()}
@@ -915,6 +985,7 @@ export function ConversationTimeline() {
           updateUnreadDividerVisibility();
           replyJump.updateReturnVisibility();
           subagentDock.update();
+          updateStickyDay();
         }}
       >
         <ChatScrollRail {...rail.props} />
@@ -1116,7 +1187,7 @@ export function ConversationTimeline() {
                       <Show when={message()?.id === compactionBefore()}>
                         <CompactionMarker />
                       </Show>
-                      <Show when={dayMarker()}>
+                      <Show when={chatTimestamps() && dayMarker()}>
                         {(label) => (
                           <div class="time-marker">
                             <span>{label()}</span>
@@ -1330,7 +1401,7 @@ export function ConversationTimeline() {
                       <Show when={message()?.id === compactionBefore()}>
                         <CompactionMarker />
                       </Show>
-                      <Show when={dayMarker()}>
+                      <Show when={chatTimestamps() && dayMarker()}>
                         {(label) => (
                           <div class="time-marker">
                             <span>{label()}</span>
@@ -1381,7 +1452,7 @@ export function ConversationTimeline() {
                       <Show when={message()?.id === compactionBefore()}>
                         <CompactionMarker />
                       </Show>
-                      <Show when={dayMarker()}>
+                      <Show when={chatTimestamps() && dayMarker()}>
                         {(label) => (
                           <div class="time-marker">
                             <span>{label()}</span>
@@ -1432,7 +1503,7 @@ export function ConversationTimeline() {
                       <Show when={message()?.id === compactionBefore()}>
                         <CompactionMarker />
                       </Show>
-                      <Show when={dayMarker()}>
+                      <Show when={chatTimestamps() && dayMarker()}>
                         {(label) => (
                           <div class="time-marker">
                             <span>{label()}</span>
@@ -1514,7 +1585,7 @@ export function ConversationTimeline() {
                       <Show when={message()?.id === compactionBefore()}>
                         <CompactionMarker />
                       </Show>
-                      <Show when={dayMarker()}>
+                      <Show when={chatTimestamps() && dayMarker()}>
                         {(label) => (
                           <div class="time-marker">
                             <span>{label()}</span>
@@ -1623,7 +1694,6 @@ export function ConversationTimeline() {
                 const rowCopied = () => !compactActions() && copiedMessageId() === message()?.id;
                 const rowReadAloud = () => (compactActions() ? undefined : messageReadAloud());
                 const rowBranch = () => (compactActions() ? undefined : branchAction(message() ?? initialMessage));
-                const rowActionTime = () => Boolean(channel) || !compactActions();
                 return (
                   <div
                     data-index={virtualRow.index}
@@ -1640,7 +1710,7 @@ export function ConversationTimeline() {
                     <Show when={message()?.id === compactionBefore()}>
                       <CompactionMarker />
                     </Show>
-                    <Show when={dayMarker()}>
+                    <Show when={chatTimestamps() && dayMarker()}>
                       {(label) => (
                         <div class="time-marker">
                           <span>{label()}</span>
@@ -1676,9 +1746,10 @@ export function ConversationTimeline() {
                                 ? !continuesRun()
                                 : undefined
                             }
-                            showTime={!continuesRun()}
+                            showTime={channel && !chatTimestamps() ? !continuesRun() : false}
                             actionRow={!turnStep()}
-                            actionTime={rowActionTime()}
+                            actionTime={Boolean(channel) || chatTimestamps()}
+                            timeVisible={chatTimestamps()}
                             pinned={pinAction(message() ?? initialMessage)?.pinned}
                             steps={stepsInRow() ? stepsDisclosure() : undefined}
                             actionsBeside={actionsBeside()}
@@ -1838,6 +1909,13 @@ export function ConversationTimeline() {
                                       onSubmit={async () => false}
                                       onOpenLink={(url) => void openExternalMessageUrl(url)}
                                     />
+                                    <Show when={chatTimestamps()}>
+                                      <div class="message-action-row">
+                                        <time class="message-time message-time-visible" datetime={message()?.createdAt}>
+                                          {clockTime(message())}
+                                        </time>
+                                      </div>
+                                    </Show>
                                   </article>
                                 )}
                               </Show>
@@ -1851,6 +1929,13 @@ export function ConversationTimeline() {
                                   onSelectAgent={props.onSelectAgent}
                                   onOpenLink={(url) => void openExternalMessageUrl(url)}
                                 />
+                                <Show when={chatTimestamps()}>
+                                  <div class="message-action-row">
+                                    <time class="message-time message-time-visible" datetime={message()?.createdAt}>
+                                      {clockTime(message())}
+                                    </time>
+                                  </div>
+                                </Show>
                               </article>
                             )}
                           </Show>

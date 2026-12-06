@@ -134,6 +134,9 @@ export const messages = defineMessages("settings", {
   "settings.compactMessageActions.title": "Compact message actions",
   "settings.compactMessageActions.description":
     "Show React, Reply and More beside a message, and the time between messages. When this is off, every action and the time show under each message.",
+  "settings.chatTimestamps.title": "Message timestamps",
+  "settings.chatTimestamps.description":
+    "Show a date divider and the time on every message. On by default; turn it off for a cleaner look.",
   "settings.busyMessage.title": "Steer agents while they work",
   "settings.busyMessage.description":
     "New messages join the agent’s current work, not the queue. Agents that cannot do this keep new messages in the queue.",
