@@ -38,7 +38,9 @@ default:
   # The local runner image `openbot-ci:node24-bun1.4.2` is not on every runner.
   image: registry.gitlab.com/oatricedev/openbot/ci/node24-bun1.4.2@sha256:d027f1871242f44f4b96d21e9fc317f33e1837ab7fe0da1bdbc643c643af49da
   interruptible: true
-  timeout: 30 minutes
+  # The first run in the pinned image has no dependency cache. A 30 minute
+  # limit can stop `bun install` before it writes the cache.
+  timeout: 60 minutes
   cache:
     key:
       files:
