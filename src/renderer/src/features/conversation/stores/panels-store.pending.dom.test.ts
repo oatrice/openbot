@@ -1,6 +1,7 @@
 import type { FilePreview } from "@openbot/contracts/ipc";
 import { createRoot, createSignal, createStore } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { actionToast } from "../../../action-toast";
 import type { ConversationProps, RightPanelMode, SidebarFilePreview } from "../conversation-types";
 import { createPanelsStore, type PanelsStoreDeps, type SidePanelsState } from "./panels-store";
 
@@ -139,7 +140,8 @@ describe("loaded file preview pending state", () => {
     expect(sidebarFilePreview()?.preview).toEqual(PREVIEW);
   });
 
-  it("clears the workspace pending state and reports the existing error when the read fails", async () => {
+  it("clears the workspace pending state and shows the error as a top-right toast by default", async () => {
+    const errorToast = vi.spyOn(actionToast, "error").mockImplementation(() => "toast");
     const read = deferred<FilePreview>();
     const listing = deferred<never>();
     const { store, sidebarFilePreview, setComposerError } = setup(
@@ -156,10 +158,15 @@ describe("loaded file preview pending state", () => {
     listing.reject(new Error("ENOENT: no such file"));
 
     await vi.waitFor(() => expect(sidebarFilePreview()).toBeNull());
-    expect(setComposerError).toHaveBeenLastCalledWith(expect.stringContaining("missing.csv"), expect.anything());
+    expect(errorToast).toHaveBeenLastCalledWith(
+      expect.stringContaining("missing.csv"),
+      expect.not.objectContaining({ position: expect.anything() }),
+    );
+    expect(setComposerError).toHaveBeenLastCalledWith(null, expect.anything());
   });
 
-  it("clears the shared pending state and reports the existing error when the read fails", async () => {
+  it("clears the shared pending state and shows the error as a top-right toast by default", async () => {
+    const errorToast = vi.spyOn(actionToast, "error").mockImplementation(() => "toast");
     const read = deferred<FilePreview>();
     const { store, sidebarFilePreview, setComposerError } = setup(
       fakeAgent({ previewSharedFile: vi.fn(() => read.promise) }),
@@ -171,6 +178,10 @@ describe("loaded file preview pending state", () => {
     read.reject(new Error("ENOENT: no such file"));
 
     await vi.waitFor(() => expect(sidebarFilePreview()).toBeNull());
-    expect(setComposerError).toHaveBeenLastCalledWith(expect.stringContaining("missing.csv"), expect.anything());
+    expect(errorToast).toHaveBeenLastCalledWith(
+      expect.stringContaining("missing.csv"),
+      expect.not.objectContaining({ position: expect.anything() }),
+    );
+    expect(setComposerError).toHaveBeenLastCalledWith(null, expect.anything());
   });
 });

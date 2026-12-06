@@ -297,6 +297,7 @@ export const messages = {
   "chat.file.openShared": "เปิดไฟล์ที่แชร์ {name}",
   "chat.file.openWorkspace": "เปิดไฟล์ในเวิร์กสเปซ {name}",
   "chat.file.openWorkspaceFolder": "เปิดโฟลเดอร์ในเวิร์กสเปซ {name}",
+  "chat.file.openLibrary": "เปิดไฟล์ใน Library {name}",
   "chat.file.openAttached": "เปิดไฟล์แนบ {name}",
   "chat.reference.kind.agent": "เอเจนต์",
   "chat.reference.kind.mcp": "เซิร์ฟเวอร์ MCP",

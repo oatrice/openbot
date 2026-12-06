@@ -32,6 +32,8 @@ export interface RichMessageTextProps {
   onOpenLinkExternally?: ((url: string) => void) | undefined;
   onOpenAttachment?: ((attachment: AttachmentSummary) => void) | undefined;
   onOpenSharedFile?: ((path: string, asWritten?: string) => void) | undefined;
+  onOpenAttachmentFile?: ((path: string) => void) | undefined;
+  onOpenLibraryFile?: ((path: string) => void) | undefined;
   onOpenWorkspaceFile?: ((path: string, asWritten?: string) => void) | undefined;
   onOpenQuote?: ((messageId: string, text: string) => void) | undefined;
   onOpenTag?: ((kind: "tab" | "thread", id: string) => void) | undefined;

@@ -290,6 +290,8 @@ export function MarkdownMessageText(props: MarkdownMessageTextProps) {
       onOpenLinkExternally: props.onOpenLinkExternally,
       onOpenAttachment: props.onOpenAttachment,
       onOpenSharedFile: props.onOpenSharedFile,
+      onOpenAttachmentFile: props.onOpenAttachmentFile,
+      onOpenLibraryFile: props.onOpenLibraryFile,
       onOpenWorkspaceFile: props.onOpenWorkspaceFile,
       onOpenQuote: props.onOpenQuote,
       onOpenTag: props.onOpenTag,
@@ -331,6 +333,8 @@ export function MarkdownInlineText(
     onOpenLinkExternally: props.onOpenLinkExternally,
     onOpenAttachment: props.onOpenAttachment,
     onOpenSharedFile: props.onOpenSharedFile,
+    onOpenAttachmentFile: props.onOpenAttachmentFile,
+    onOpenLibraryFile: props.onOpenLibraryFile,
     onOpenWorkspaceFile: props.onOpenWorkspaceFile,
     onOpenQuote: props.onOpenQuote,
     onOpenTag: props.onOpenTag,
@@ -767,6 +771,8 @@ function MarkdownInline(props: {
             const linkedAsWritten = linked === written ? undefined : written;
             const { shared: sharedPath, workspace: workspacePath } = linkFileTargets(linked);
             const openShared = props.content.onOpenSharedFile;
+            const openAttachment = props.content.onOpenAttachmentFile;
+            const openLibrary = props.content.onOpenLibraryFile;
             const openWorkspace = props.content.onOpenWorkspaceFile;
             return url ? (
               <MessageLink
@@ -797,6 +803,20 @@ function MarkdownInline(props: {
                 label={markdownInlinePlainText(token.tokens) || token.text}
                 kind="shared"
                 onOpen={(path) => openShared(path, linkedAsWritten)}
+              />
+            ) : workspacePath && openAttachment ? (
+              <LocalFileLink
+                path={workspacePath}
+                label={markdownInlinePlainText(token.tokens) || token.text}
+                kind="attachment"
+                onOpen={openAttachment}
+              />
+            ) : workspacePath && openLibrary ? (
+              <LocalFileLink
+                path={workspacePath}
+                label={markdownInlinePlainText(token.tokens) || token.text}
+                kind="library"
+                onOpen={openLibrary}
               />
             ) : workspacePath && openWorkspace ? (
               <LocalFileLink
@@ -1214,7 +1234,7 @@ function markdownInlinePlainText(tokens: Token[]): string {
 function LocalFileLink(props: {
   path: string;
   label: string;
-  kind: "shared" | "workspace";
+  kind: "shared" | "workspace" | "library" | "attachment";
   onOpen: (path: string) => void;
 }) {
   const { t } = useText();
@@ -1222,6 +1242,8 @@ function LocalFileLink(props: {
   const name = fileReferenceName(folder ? props.path.replace(/[/\\]+$/u, "") : props.path);
   const label = () => {
     if (props.kind === "shared") return t("chat.file.openShared", { name });
+    if (props.kind === "library") return t("chat.file.openLibrary", { name });
+    if (props.kind === "attachment") return t("chat.file.openAttached", { name });
     return folder ? t("chat.file.openWorkspaceFolder", { name }) : t("chat.file.openWorkspace", { name });
   };
   return (
