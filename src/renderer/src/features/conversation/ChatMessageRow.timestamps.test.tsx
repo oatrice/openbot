@@ -31,14 +31,22 @@ const message: AgentMessage = {
 };
 
 function renderRow(
-  props: { actionTime?: boolean; showAuthor?: boolean; showTime?: boolean; timeVisible?: boolean } = {},
+  props: {
+    actionTime?: boolean;
+    showAuthor?: boolean;
+    showTime?: boolean;
+    timeVisible?: boolean;
+    kind?: "agent" | "you";
+    actionsBeside?: boolean;
+  } = {},
 ) {
   return render(() => (
     <ChatMessageRow
       message={message}
-      author={{ kind: "agent", name: agent.name, agent }}
+      author={props.kind === "you" ? { kind: "you", name: "You" } : { kind: "agent", name: agent.name, agent }}
       agents={[agent]}
       actionRow
+      actionsBeside={props.actionsBeside}
       showAuthor={props.showAuthor}
       showTime={props.showTime}
       actionTime={props.actionTime ?? true}
@@ -74,6 +82,27 @@ describe("ChatMessageRow timestamp", () => {
   it("does not add an action-row time when the header time is shown", () => {
     renderRow({ showAuthor: true, showTime: true, timeVisible: true });
 
+    expect(screen.getAllByText(/10:00/)).toHaveLength(1);
+  });
+
+  it("puts the agent time in a caption directly under the message shell", () => {
+    const { container } = renderRow({ timeVisible: true, kind: "agent", actionsBeside: true });
+
+    const caption = container.querySelector('[data-message-time="caption"]');
+    const shell = container.querySelector(".message-shell");
+
+    expect(caption).toBeTruthy();
+    expect(caption?.closest(".message-action-row")).toBeNull();
+    expect(shell?.nextElementSibling).toBe(caption);
+  });
+
+  it("puts the user time in the same caption, not beside the bubble", () => {
+    const { container } = renderRow({ timeVisible: true, kind: "you", actionsBeside: true });
+
+    const caption = container.querySelector('[data-message-time="caption"]');
+
+    expect(caption).toBeTruthy();
+    expect(caption?.closest(".message-action-row")).toBeNull();
     expect(screen.getAllByText(/10:00/)).toHaveLength(1);
   });
 });

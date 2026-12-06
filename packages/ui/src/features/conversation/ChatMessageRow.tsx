@@ -267,6 +267,11 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
     </Bubble>
   );
   const beside = () => props.actionsBeside === true && !member();
+  const captionTimeVisible = () =>
+    props.timeVisible === true &&
+    props.actionTime !== false &&
+    props.actionRow !== false &&
+    !(props.showAuthor === true && props.showTime === true);
   const pinnedMark = (): JSX.Element => (
     <Show when={props.pinned}>
       <span class="message-pinned">
@@ -282,6 +287,7 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
       <Show
         when={
           props.actionTime !== false &&
+          !captionTimeVisible() &&
           (!props.showAuthor || own() || (props.timeVisible === true && props.showTime !== true))
         }
       >
@@ -356,6 +362,15 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
           </Show>
           <Show when={props.actionRow !== false && beside()}>{actionRow()}</Show>
         </div>
+        <Show when={captionTimeVisible()}>
+          <time
+            class="message-time message-time-visible message-time-caption"
+            data-message-time="caption"
+            datetime={props.message.createdAt}
+          >
+            {timeLabel()}
+          </time>
+        </Show>
         <Show when={markBelowBubble()}>{pinnedMark()}</Show>
         <Show when={props.actionRow !== false && !beside()}>{actionRow()}</Show>
         <Show when={!person() && props.message.fileChanges}>
