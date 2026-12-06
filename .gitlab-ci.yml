@@ -29,7 +29,10 @@ stages:
 variables:
   # Bun downloads every package into the project so the cache below can keep it
   # between jobs. The lockfile is the cache key.
-  BUN_INSTALL_CACHE_DIR: "$CI_PROJECT_DIR/.bun-cache"
+  # The project volume made bun install hang after 24 packages. Keep the
+  # download cache on the container disk; the image is pinned, so a cold
+  # install is short.
+  BUN_INSTALL_CACHE_DIR: "/tmp/bun-cache"
   # The test job diffs against the target branch, so the clone must contain it.
   GIT_DEPTH: "50"
 
