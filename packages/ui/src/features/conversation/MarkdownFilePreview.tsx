@@ -16,7 +16,9 @@ export interface MarkdownFilePreviewProps {
   selectionQuoteId?: string | undefined;
   onSelectAgent: (agentId: string) => void;
   onOpenLink: (url: string) => void;
-  onOpenSharedFile: (path: string) => void;
+  onOpenSharedFile?: ((path: string) => void) | undefined;
+  onOpenAttachmentFile?: ((path: string) => void) | undefined;
+  onOpenLibraryFile?: ((path: string) => void) | undefined;
   onOpenWorkspaceFile?: ((path: string) => void) | undefined;
   remoteContent?: boolean | undefined;
 }
@@ -48,6 +50,8 @@ export function MarkdownFilePreview(props: MarkdownFilePreviewProps) {
             onSelectAgent={props.onSelectAgent}
             onOpenLink={props.onOpenLink}
             onOpenSharedFile={props.onOpenSharedFile}
+            onOpenAttachmentFile={props.onOpenAttachmentFile}
+            onOpenLibraryFile={props.onOpenLibraryFile}
             onOpenWorkspaceFile={props.onOpenWorkspaceFile}
             remoteContent={props.remoteContent}
           />

@@ -20,6 +20,8 @@ export const messages = defineMessages("attachment", {
   "attachment.error.fileNotFound": "“{name}” was not found at this path. It may have been moved or deleted.",
   "attachment.error.fileOutsideWorkspace":
     "“{name}” is outside this agent’s folders. Add its folder in Agent Settings → Folders, then try again.",
+  "attachment.error.linkAmbiguous":
+    "More than one attachment in this chat is named “{name}”. Open the one you need from the chat.",
   "attachment.error.linkBesideOriginal":
     "This link is relative to the original file, and an attachment does not keep its folder. Ask the agent to send the linked file too, or open the original file from the agent's folder.",
   "attachment.error.previewFile": "Could not preview “{name}”. Try again.",

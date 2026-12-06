@@ -227,6 +227,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
     openSidebarFileExternally,
     openWorkspaceFolder,
     openWorkspaceFolderEntry,
+    openAttachmentLink,
     openPreviewPageFile,
     previewQuoteId,
     previewFileKey,
@@ -1123,6 +1124,7 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
                 onWidthChange={setSidePanelWidth}
                 onOpenLink={(url) => void openExternalMessageUrl(url)}
                 onOpenSharedFile={(path) => openSharedFile(path, "here")}
+                onOpenAttachmentFile={file().source.kind === "attachment" ? openAttachmentLink : undefined}
                 onOpenWorkspaceFile={previewWorkspaceAgentId() ? openWorkspaceFolderEntry : undefined}
                 onOpenWorkspaceFolder={openWorkspaceFolder}
                 onRevealEntry={props.runtime ? undefined : revealWorkspaceEntry}

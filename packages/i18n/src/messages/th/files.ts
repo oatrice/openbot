@@ -135,6 +135,13 @@ export const messages = {
   "files.storage.updateServer": "อัปเดต OpenBot บนเซิร์ฟเวอร์นี้เพื่อดูพื้นที่จัดเก็บ",
   "files.storage.openFailed": "เปิด “{name}” ไม่สำเร็จ",
   "files.storage.tryAgain": "ลองอีกครั้ง",
+  "files.library.linkMissing": "ไม่มีไฟล์ใน Library ชื่อ “{name}”",
+  "files.library.linkAmbiguous": {
+    other: "มีไฟล์ใน Library ชื่อ “{name}” {count} ไฟล์ เปิดไฟล์ที่ต้องการจากรายการ",
+  },
+  "files.library.linkOutside": "“{name}” อยู่นอก Library เปิดได้จากไฟล์ของเอเจนต์",
+  "files.library.linkFoldersUnavailable": "โฟลเดอร์ใน Library ยังโหลดไม่เสร็จ ลองอีกครั้ง",
+  "files.library.linkIncomplete": "รายการใน Library ไม่ครบ เปิด “{name}” จากรายการ",
   "files.machine.title": "เครื่อง",
   "files.machine.updates": "อัปเดตทุกนาที",
   "files.machine.disk": "ดิสก์",

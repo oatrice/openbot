@@ -76,7 +76,9 @@ interface FilePreviewPanelProps {
   maxWidth: () => number;
   onWidthChange: (width: number) => void;
   onOpenLink: (url: string) => void;
-  onOpenSharedFile: (path: string) => void;
+  onOpenSharedFile?: ((path: string) => void) | undefined;
+  onOpenAttachmentFile?: ((path: string) => void) | undefined;
+  onOpenLibraryFile?: ((path: string) => void) | undefined;
   onOpenWorkspaceFile?: ((path: string) => void) | undefined;
   onOpenWorkspaceFolder?: (path: string) => void;
   onRevealEntry?: ((path: string) => void) | undefined;
@@ -606,6 +608,8 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
             onSelectAgent={() => undefined}
             onOpenLink={props.onOpenLink}
             onOpenSharedFile={props.onOpenSharedFile}
+            onOpenAttachmentFile={props.onOpenAttachmentFile}
+            onOpenLibraryFile={props.onOpenLibraryFile}
             onOpenWorkspaceFile={props.onOpenWorkspaceFile}
             remoteContent={props.remoteContent}
           />
