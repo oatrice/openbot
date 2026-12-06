@@ -55,24 +55,25 @@ describe("ChatMessageRow timestamp", () => {
   it("renders the time when the action row time is on", () => {
     renderRow({ actionTime: true });
 
-    expect(screen.getByText("10:00")).toBeTruthy();
+    expect(screen.getByText(/10:00/)).toBeTruthy();
+    expect(screen.queryByText(/2020/)).toBeNull();
   });
 
   it("renders no time when the action row time is off", () => {
     renderRow({ actionTime: false });
 
-    expect(screen.queryByText("10:00")).toBeNull();
+    expect(screen.queryByText(/10:00/)).toBeNull();
   });
 
   it("renders one time on an author row with the static time", () => {
     renderRow({ showAuthor: true, timeVisible: true });
 
-    expect(screen.getAllByText("10:00")).toHaveLength(1);
+    expect(screen.getAllByText(/10:00/)).toHaveLength(1);
   });
 
   it("does not add an action-row time when the header time is shown", () => {
     renderRow({ showAuthor: true, showTime: true, timeVisible: true });
 
-    expect(screen.getAllByText("10:00")).toHaveLength(1);
+    expect(screen.getAllByText(/10:00/)).toHaveLength(1);
   });
 });

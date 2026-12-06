@@ -45,18 +45,6 @@ describe("dayMarkerLabel", () => {
     expect(dayMarkerLabel(previous.toISOString(), current.toISOString(), options)).toBeNull();
   });
 
-  it("shows only the time for a long gap inside the same day", () => {
-    const previous = new Date(2026, 11, 5, 8, 0);
-    const current = new Date(2026, 11, 5, 10, 0);
-    const label = dayMarkerLabel(previous.toISOString(), current.toISOString(), {
-      ...options,
-      gapMs: 60 * 60 * 1000,
-    });
-
-    expect(label).toBe(format.date(current, { hour: "numeric", minute: "2-digit" }));
-    expect(label).not.toContain("2026");
-  });
-
   it("returns no label for an invalid time", () => {
     expect(dayMarkerLabel(undefined, "not-a-date", options)).toBeNull();
   });

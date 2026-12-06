@@ -6,7 +6,6 @@ export interface DayMarkerOptions {
   locale?: string;
   t?: AppTranslate;
   format?: AppFormat;
-  gapMs?: number;
 }
 
 function startOfDay(value: Date): number {
@@ -15,11 +14,6 @@ function startOfDay(value: Date): number {
 
 function dayDifference(from: Date, to: Date): number {
   return Math.round((startOfDay(to) - startOfDay(from)) / 86_400_000);
-}
-
-function timeOf(value: Date, options: DayMarkerOptions): string {
-  const time = { hour: "numeric", minute: "2-digit" } as const;
-  return options.format ? options.format.date(value, time) : value.toLocaleTimeString(options.locale, time);
 }
 
 function dateOf(value: Date, options: DayMarkerOptions): string {
@@ -37,9 +31,7 @@ export function dayMarkerLabel(
   if (previousIso !== undefined) {
     const previous = new Date(previousIso);
     const sameDay = !Number.isNaN(previous.getTime()) && dayDifference(previous, current) === 0;
-    const longGap = options.gapMs !== undefined && current.getTime() - previous.getTime() >= options.gapMs;
-    if (sameDay && !longGap) return null;
-    if (sameDay && longGap) return timeOf(current, options);
+    if (sameDay) return null;
   }
   const now = options.now ?? new Date();
   const age = dayDifference(current, now);

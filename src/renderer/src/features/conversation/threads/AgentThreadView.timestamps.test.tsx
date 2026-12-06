@@ -58,15 +58,15 @@ describe("AgentThreadView timestamps", () => {
 
     screen.getByText("First day");
     screen.getByText("Second day");
-    screen.getByText("10:00");
-    screen.getByText("11:30");
+    screen.getByText(/10:00/);
+    screen.getByText(/11:30/);
   });
 
   it("hides the dividers and the times when the setting is off", () => {
     renderThread(false, false);
 
     expect(screen.queryByText(/2020/)).toBeNull();
-    expect(screen.queryByText("10:00")).toBeNull();
-    expect(screen.queryByText("11:30")).toBeNull();
+    expect(screen.queryByText(/10:00/)).toBeNull();
+    expect(screen.queryByText(/11:30/)).toBeNull();
   });
 });

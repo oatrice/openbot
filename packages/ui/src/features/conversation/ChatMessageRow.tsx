@@ -18,6 +18,7 @@ import { useText } from "../../text";
 import { AgentAvatar } from "../agents/AgentAvatar";
 import type { AttachmentDownloads, AttachmentMediaSource } from "./AttachmentCards";
 import { chatBubbleColor, useBackdropBubbles } from "./BackdropBubbles";
+import { formatChatClockTime } from "./chat-timestamp";
 import { FileChangesCard } from "./FileChangesCard";
 import type { ImageCopies } from "./ImageLightbox";
 import type { MessageImageFile } from "./MarkdownMessageText";
@@ -82,7 +83,13 @@ export interface ChatMessageRowProps {
 }
 
 export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
-  const { t } = useText();
+  const { t, format } = useText();
+  const timeLabel = () => {
+    const createdAt = props.message.createdAt;
+    if (!createdAt) return props.message.time;
+    const time = formatChatClockTime(new Date(createdAt), format);
+    return time || props.message.time;
+  };
   const own = () => props.author.kind === "you";
   const member = () => props.author.kind === "member";
   const person = () => own() || member();
@@ -282,7 +289,7 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
           class={["message-time", { "message-time-visible": props.timeVisible === true }]}
           datetime={props.message.createdAt}
         >
-          {props.message.time}
+          {timeLabel()}
         </time>
       </Show>
       <Show when={!markBelowBubble()}>{pinnedMark()}</Show>
@@ -332,7 +339,7 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
                 class={["message-time", { "message-time-visible": props.timeVisible === true }]}
                 datetime={props.message.createdAt}
               >
-                {props.message.time}
+                {timeLabel()}
               </time>
             </Show>
           </MessageHeader>

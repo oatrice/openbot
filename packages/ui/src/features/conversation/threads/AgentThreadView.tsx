@@ -60,7 +60,7 @@ import { ComposerStackCard } from "@openbot/ui/features/conversation/ComposerSta
 import { ContextUsageMeter, type ContextUsageView } from "@openbot/ui/features/conversation/ContextUsage";
 import { ApprovalCard } from "@openbot/ui/features/conversation/ConversationPrompts";
 import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
-import { CHAT_TIME_GAP_MS, continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
+import { continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
 import type { ImageCopies } from "@openbot/ui/features/conversation/ImageLightbox";
 import type { MediaApprovalControls } from "@openbot/ui/features/conversation/MediaApprovalCard";
 import {
@@ -735,7 +735,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   });
   const timeMarkers = createMemo(() => {
     const labels = new Map<string, string>();
-    const gap = props.compactMessageActions === false ? {} : { gapMs: CHAT_TIME_GAP_MS };
     let previous: AgentMessage | undefined;
     for (const message of shownRows()) {
       const label =
@@ -743,7 +742,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
           ? previous === undefined
             ? (message.time ?? t("chat.day.now"))
             : null
-          : dayMarkerLabel(previous?.createdAt, message.createdAt, { t, format, ...gap });
+          : dayMarkerLabel(previous?.createdAt, message.createdAt, { t, format });
       if (label !== null) labels.set(message.id, label);
       previous = message;
     }
@@ -766,6 +765,40 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     }
     return ids;
   });
+  const daySections = createMemo(() => {
+    const markers = timeMarkers();
+    return shownRows().flatMap((message, index) => {
+      const label = markers.get(message.id);
+      return label === undefined ? [] : [{ index, label }];
+    });
+  });
+  const [stickyDay, setStickyDay] = createSignal<string | null>(null);
+  const updateStickyDay = () => {
+    const element = scroller;
+    if (!element) return;
+    const top = element.getBoundingClientRect().top;
+    let firstIndex: number | undefined;
+    for (const row of element.querySelectorAll<HTMLElement>(".virtual-chat-row[data-thread-index]")) {
+      if (row.getBoundingClientRect().bottom <= top + 4) continue;
+      const index = Number(row.dataset.threadIndex);
+      if (Number.isInteger(index)) firstIndex = index;
+      break;
+    }
+    if (firstIndex === undefined) {
+      setStickyDay(null);
+      return;
+    }
+    let current: { index: number; label: string } | undefined;
+    for (const section of daySections()) {
+      if (section.index > firstIndex) break;
+      current = section;
+    }
+    setStickyDay(current !== undefined && firstIndex > current.index ? current.label : null);
+  };
+  createEffect(
+    () => ({ rows: shownRows(), markers: timeMarkers() }),
+    () => queueMicrotask(updateStickyDay),
+  );
   const [runOpeners, setRunOpeners] = createStore<Record<string, "agent" | "user">>({});
   const branchDividerId = createMemo(() => {
     const source = props.branchSource;
@@ -866,8 +899,18 @@ export function AgentThreadView(props: AgentThreadViewProps) {
         class={["conversation-scroll agent-thread-scroll", fades.classes()]}
         data-selection-scope=""
         aria-label={t("conversation.threads.view.label", { title: title() })}
-        onScroll={fades.measure}
+        onScroll={() => {
+          fades.measure();
+          updateStickyDay();
+        }}
       >
+        <Show when={stickyDay()}>
+          {(label) => (
+            <div class="chat-sticky-day" aria-hidden="true">
+              <span>{label()}</span>
+            </div>
+          )}
+        </Show>
         <ScrollEndpoints
           enabled={flagEnabled}
           lastScroll={lastScroll()}
@@ -968,6 +1011,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
               return (
                 <div
                   class="virtual-chat-row"
+                  data-thread-index={index()}
                   data-grouped={!card() && continuesRunIds().has(message().id) ? "sender" : undefined}
                   data-next-grouped={nextOpensRun()}
                 >
