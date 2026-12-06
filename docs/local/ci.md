@@ -24,15 +24,13 @@ pipeline page. `external` means no GitLab job ran. A real pipeline lists the fou
 | `typecheck:node` | typecheck | `bun run typecheck:node` | `tsconfig.node.json` compiles |
 | `test:related` | test | `bun run test:related -- <changed source files>` | the test files that import a changed source file pass |
 
-The lint job uses a pinned registry image
+All jobs use the pinned registry image
 (`registry.gitlab.com/oatricedev/openbot/ci/node24-bun1.4.2@sha256:d027f187…`) containing Node 24,
-Bun 1.4.2, Biome 2.5.13, and git. It runs the preinstalled Biome and does not run `bun install`.
-`typecheck:*` and `test:related` still use the local runner image `openbot-ci:node24-bun1.4.2` while
-the full dependency cache is warmed; pinning those jobs too is a follow-up. They run
-`bun install --frozen-lockfile --ignore-scripts` for dependencies, the same install mode the GitHub
-typecheck and test jobs use. `test:related` diffs a merge request against its target branch, a push
-against the previous commit, and skips with a message when no source file changed. Markdown under
-`docs/` and `plans/` alone selects no test.
+Bun 1.4.2, Biome 2.5.13, and git. The lint job runs the preinstalled Biome and does not run
+`bun install`. `typecheck:*` and `test:related` run `bun install --frozen-lockfile --ignore-scripts`
+for dependencies, the same install mode the GitHub typecheck and test jobs use. `test:related` diffs a
+merge request against its target branch, a push against the previous commit, and skips with a message
+when no source file changed. Markdown under `docs/` and `plans/` alone selects no test.
 
 It deliberately does not run the full suite, builds, E2E, deploy, or anything that needs a secret.
 It does not change deploy configuration or production secrets.
@@ -76,8 +74,10 @@ one failing test proved this (see the red proof above).
 runner can authenticate to `registry.gitlab.com`. Re-run the job; if the digest is gone, restore the
 previous digest instead of using a floating tag.
 
-**A typecheck/test job fails pulling `openbot-ci:node24-bun1.4.2`.** The image currently exists only
-on the local Mac runner. Build it there, or pin it after the dependency cache is warm.
+**A typecheck/test job fails pulling `registry.gitlab.com/oatricedev/openbot/ci/…`.** Check that the
+digest still exists and that the runner can authenticate to `registry.gitlab.com`. Re-run the job; if
+the digest is gone, restore the previous digest instead of using a floating tag. The old local image
+`openbot-ci:node24-bun1.4.2` is no longer used.
 
 **A lint job fails at `biome`.** Check `biome --version` in the log; it must be 2.5.13. The lint job
 uses the binary from the pinned image and intentionally skips `bun install`.
