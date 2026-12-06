@@ -20,7 +20,7 @@ export interface AppPort {
   openEmailWindow: OpenBotDesktopApi["openEmailWindow"];
   onDeepLinkOpened: OpenBotDesktopApi["onDeepLinkOpened"];
   takePendingDeepLink: OpenBotDesktopApi["takePendingDeepLink"];
-
+  openDashboardWindow: OpenBotDesktopApi["openDashboardWindow"];
   getChatWindows: OpenBotDesktopApi["getChatWindows"];
   onChatWindows: OpenBotDesktopApi["onChatWindows"];
   onQuitShortcutHint: OpenBotDesktopApi["onQuitShortcutHint"];

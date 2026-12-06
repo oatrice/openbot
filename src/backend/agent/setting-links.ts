@@ -42,6 +42,12 @@ const SETTING_LINKS: Record<SettingLinkId, SettingLinkEntry> = {
     about: "Show the copy, retry and other buttons of a message only on hover.",
     words: "buttons hover copy retry toolbar",
   },
+  "general.chat-timestamps": {
+    title: "Message timestamps",
+    place: `${APP} > General`,
+    about: "Show the date divider and the time on every message. It is on by default.",
+    words: "date time clock divider history when sent",
+  },
   "general.external-links": {
     title: "Open external links in",
     place: `${APP} > General`,
@@ -156,6 +162,13 @@ const SETTING_LINKS: Record<SettingLinkId, SettingLinkEntry> = {
     about: "How fast replies are read aloud.",
     words: "tts rate faster slower",
   },
+  "voice.talk-key": {
+    title: "Push to talk key",
+    place: `${APP} > Voice`,
+    about:
+      "The keys that the user holds to talk in a voice conversation with Push to talk. The user clicks the key button and presses the new keys.",
+    words: "hold keyboard shortcut hotkey hotkeys keybinding ptt",
+  },
   "voice.codex-live": {
     title: "Codex live voice",
     place: `${APP} > Voice`,
@@ -232,10 +245,10 @@ const SETTING_LINKS: Record<SettingLinkId, SettingLinkEntry> = {
     words: "computer use ready not ready permissions screen recording accessibility grant macos privacy driver",
   },
   "updates.track": {
-    title: "Update track",
+    title: "Early access",
     place: `${APP} > Updates`,
-    about: "Stable or beta releases of OpenBot.",
-    words: "beta nightly channel version",
+    about: "Get each OpenBot release while it rolls out, before most computers get it. It may be unstable.",
+    words: "early access staged rollout beta preview channel version unstable",
   },
   "updates.auto-install": {
     title: "Install updates automatically",

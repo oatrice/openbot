@@ -24,6 +24,7 @@ workflow:
 stages:
   - lint
   - typecheck
+  - build
   - test
 
 variables:
@@ -68,6 +69,11 @@ typecheck:node:
   stage: typecheck
   script:
     - bun run typecheck:node
+
+build:
+  stage: build
+  script:
+    - bun run build
 
 test:related:
   stage: test

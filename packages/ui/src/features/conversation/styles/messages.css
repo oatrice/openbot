@@ -16,8 +16,7 @@
 
 .message-entry-with-author,
 .message-author-gutter,
-.chat-visual-with-author,
-.question-prompt-with-author {
+.chat-visual-with-author {
   --message-author-face-size: var(--openbot-space-8);
   --message-author-column: calc(var(--message-author-face-size) + var(--openbot-space-1));
 }
@@ -46,6 +45,15 @@
 .message-entry-with-author .message-file-changes {
   grid-column: 2;
   grid-row: 3;
+}
+
+.message-entry-with-author .message-time-caption {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.message-entry-with-author:has(.message-time-caption) .message-file-changes {
+  grid-row: 5;
 }
 
 .message-author-avatar {
@@ -182,6 +190,20 @@
   white-space: nowrap;
   opacity: 0;
   transition: opacity var(--openbot-duration-hover) ease;
+}
+
+.message-time.message-time-visible {
+  opacity: 1;
+}
+
+.message-time-caption {
+  align-self: flex-start;
+  margin-top: calc(-1 * var(--openbot-space-1));
+}
+
+.message-entry-user .message-time-caption {
+  align-self: flex-end;
+  text-align: end;
 }
 
 .message-author-name > .message-time {
@@ -669,6 +691,7 @@
 }
 
 .agent-activity-entry {
+  position: relative;
   width: 100%;
   display: grid;
   grid-template-rows: 1fr;

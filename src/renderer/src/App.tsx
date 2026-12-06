@@ -14,6 +14,7 @@ export function App(props: AppProps = {}) {
         peopleEnabled={props.peopleEnabled}
         chatWindow={props.chatWindow}
         emailWindow={props.emailWindow}
+        dashboardWindow={props.dashboardWindow}
       >
         <WindowAmbientMotion>
           <AppAccessGate />

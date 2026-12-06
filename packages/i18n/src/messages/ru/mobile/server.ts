@@ -538,7 +538,8 @@ export const messages = {
   "mobile.server.settings.signalHomeNoAnswer": "Нет ответа",
   "mobile.server.settings.signalHomePlaceHelsinki1": "Хельсинки 1",
   "mobile.server.settings.signalHomePlaceHelsinki2": "Хельсинки 2",
-  "mobile.server.settings.signalHomePlaceSanJose": "Сан-Хосе",
+  "mobile.server.settings.signalHomePlaceSanJose1": "Сан-Хосе 1",
+  "mobile.server.settings.signalHomePlaceSanJose2": "Сан-Хосе 2",
   "mobile.server.settings.signalHomePlaceSydney": "Сидней",
   "mobile.server.settings.signalHomePlaceSingapore": "Сингапур",
   "mobile.server.settings.voiceModelDescription":
@@ -1596,6 +1597,9 @@ export const messages = {
   "mobile.server.update.autoInstallTitle": "Устанавливать обновления автоматически",
   "mobile.server.update.autoInstallDescription":
     "{name} перезапустится со скачанным обновлением, когда его агенты простаивают. Участники ненадолго отключатся и подключатся снова автоматически.",
+  "mobile.server.update.earlyAccessTitle": "Ранний доступ",
+  "mobile.server.update.earlyAccessDescription":
+    "{name} получает каждый выпуск во время поэтапного выпуска, раньше большинства серверов.",
   "mobile.server.update.waitingFor": "Ожидание: {reasons}.",
   "mobile.server.update.disabledTitle": "Удалённые обновления отключены",
   "mobile.server.update.disabledDescription":

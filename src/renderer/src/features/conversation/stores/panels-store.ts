@@ -594,6 +594,11 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     attachmentFiles.open(attachment, action);
   }
 
+  function openAttachedCopy(attachment: AttachmentSummary, place: FileTabPlace) {
+    if (canPreviewAttachment(attachment)) void previewAttachment(attachment, place);
+    else attachmentAction(attachment, "open");
+  }
+
   function openSharedFile(path: string, place: FileTabPlace = "tab", fallback?: () => void) {
     const ownerAgentId = conversationOwnerId(deps.props);
     if (!ownerAgentId) return;
@@ -653,7 +658,9 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const ownerAgentId = conversationOwnerId(deps.props);
     if (!agentId || !ownerAgentId) return;
     const threadId = openingThreadId;
-    const next = SHARED_FOLDER_PATH.test(path) ? () => openSharedFile(decodedPath(path), place, fallback) : fallback;
+    const copy = attachment && (() => openAttachedCopy(attachment, place));
+    const after = fallback ?? copy;
+    const next = SHARED_FOLDER_PATH.test(path) ? () => openSharedFile(decodedPath(path), place, after) : after;
     const serverId = deps.props.server?.id ?? "local";
     const target = { agentId: ownerAgentId, serverId };
     const generation = deps.nextFilePreviewGeneration();
@@ -690,19 +697,20 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
           () => {
             if (!scopeActive() || generation !== deps.currentFilePreviewGeneration()) return;
             clearPendingSidebarFile(ownerAgentId, generation);
-            if (!attachment || !canPreviewAttachment(attachment)) {
-              if (next && (!lookup.exactPath || linkTargetMissing(error))) {
-                if (current()) openFileFromThread(threadId, next);
-              } else {
-                showSidebarFileError(
-                  lookup.missingText && linkTargetMissing(error) ? lookup.missingText : filePreviewError(error, path),
-                  error,
-                );
-                fileTabReadFailed(place);
-              }
+            const canOpenNext = !attachment || canPreviewAttachment(attachment);
+            if (canOpenNext && next && (!lookup.exactPath || linkTargetMissing(error))) {
+              if (current()) openFileFromThread(threadId, next);
               return;
             }
-            if (current()) openFileFromThread(threadId, () => void previewAttachment(attachment, place));
+            showSidebarFileError(
+              lookup.missingText && linkTargetMissing(error) ? lookup.missingText : filePreviewError(error, path),
+              error,
+            );
+            deps.setComposerError(
+              lookup.missingText && linkTargetMissing(error) ? lookup.missingText : filePreviewError(error, path),
+              target,
+            );
+            fileTabReadFailed(place);
           },
         ),
     );
@@ -1093,6 +1101,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     hideBrowserPanel,
     openFileFromThread,
     previewAttachment,
+    openAttachedCopy,
     attachmentAction,
     attachmentDownloads,
     imageCopies,

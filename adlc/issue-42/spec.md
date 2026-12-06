@@ -195,7 +195,7 @@ episode_key = SHA-256(
 
 ## 5. Data Schema (seven tables)
 
-Migration `0074` creates **seven empty tables** and small indexes. It does **not** index or alter `orchestration_events`; the event table is 11.9 GB and untouched.
+Migration `0075` creates **seven empty tables** and small indexes. It does **not** index or alter `orchestration_events`; the event table is 11.9 GB and untouched.
 
 ### 5.1 `model_approved_models`
 
@@ -281,7 +281,7 @@ Index `(agent_id, sequence)`.
 
 ## 9. Migration and Test Vehicles
 
-- Migration `0074-model-audit.ts`: seven tables, small indexes, no `orchestration_events` index, no seed. Register it in `src/backend/migrations/registry.ts` and add the schema-history entries to `src/backend/openbot-database-schema-history.json`.
+- Migration `0075-model-audit.ts`: seven tables, small indexes, no `orchestration_events` index, no seed. Register it in `src/backend/migrations/registry.ts` and add the schema-history entries to `src/backend/openbot-database-schema-history.json`.
 - Migration test: `src/backend/model-audit-migration.test.ts` (repo convention `src/backend/*-migration.test.ts`), run with `bun run test:desktop -- src/backend/model-audit-migration.test.ts`.
 - No `MEASURED_LARGE_TABLE_CHANGES` entry is needed because no large table is altered, rebuilt, or indexed. If that changes, run `bun scripts/migration-large-db-e2e.ts --from=73` and record time/disk/memory.
 - E2E: `scripts/model-audit-e2e.ts`, `scripts/model-guard-e2e.ts`; no unit tests for the audit/guard (`AGENTS.md:396-406`).

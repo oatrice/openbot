@@ -477,7 +477,8 @@ export const messages = {
   "mobile.server.settings.signalHomeNoAnswer": "応答なし",
   "mobile.server.settings.signalHomePlaceHelsinki1": "ヘルシンキ 1",
   "mobile.server.settings.signalHomePlaceHelsinki2": "ヘルシンキ 2",
-  "mobile.server.settings.signalHomePlaceSanJose": "サンノゼ",
+  "mobile.server.settings.signalHomePlaceSanJose1": "サンノゼ 1",
+  "mobile.server.settings.signalHomePlaceSanJose2": "サンノゼ 2",
   "mobile.server.settings.signalHomePlaceSydney": "シドニー",
   "mobile.server.settings.signalHomePlaceSingapore": "シンガポール",
   "mobile.server.settings.voiceModelDescription":
@@ -1444,6 +1445,9 @@ export const messages = {
   "mobile.server.update.autoInstallTitle": "アップデートを自動的にインストールする",
   "mobile.server.update.autoInstallDescription":
     "{name} は、エージェントがアイドル状態になると、ダウンロードしたアップデートを適用して再起動します。メンバーの接続は短時間切れ、自動的に再接続されます。",
+  "mobile.server.update.earlyAccessTitle": "早期アクセス",
+  "mobile.server.update.earlyAccessDescription":
+    "{name} は各リリースを段階的な配信中に、ほとんどのサーバーより先に受け取ります。",
   "mobile.server.update.waitingFor": "{reasons} を待っています。",
   "mobile.server.update.disabledTitle": "リモートアップデートはオフです",
   "mobile.server.update.disabledDescription":

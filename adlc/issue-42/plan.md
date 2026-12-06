@@ -30,8 +30,8 @@ Repo rule: E2E only (`AGENTS.md:396-406`); Vitest only for migrations, trust bou
 
 ### Core Green
 
-- [ ] Migration `0074-model-audit.ts`: **seven empty tables** and small indexes; **no** index/rewrite of `orchestration_events`; no seed.
-- [ ] Register 0074 in `src/backend/migrations/registry.ts`; add entries to `src/backend/openbot-database-schema-history.json`; `bun run check:migrations` passes.
+- [ ] Migration `0075-model-audit.ts`: **seven empty tables** and small indexes; **no** index/rewrite of `orchestration_events`; no seed.
+- [ ] Register 0075 in `src/backend/migrations/registry.ts`; add entries to `src/backend/openbot-database-schema-history.json`; `bun run check:migrations` passes.
 - [ ] `model_change_log` write in `agent-store` on provider/model/effort change, including auto-switch paths; best-effort; `source` from optional `changeSource` (`tool`/`auto`/`owner`/`unknown`); never block the update; test a forced log-insert failure.
 - [ ] `AgentStore.updateAgent` optional `changeSource`; set it in both tool paths, both auto-switch paths, and the owner UI path; default `unknown`.
 - [ ] `model-audit.ts`: state-first sweep, classifier, two finding kinds, episode identity/occurrence, reason transitions, baseline summary, `changed_at`/`actor_kind`.
@@ -154,7 +154,7 @@ Recorded 2026-12-06; implementation has not started.
 
 ## Implementation log — audit slice (2026-12-06)
 
-- Migration `0074-model-audit.ts` creates the seven tables, five small indexes, and no
+- Migration `0075-model-audit.ts` creates the seven tables, five small indexes, and no
   `orchestration_events` change. Registered in `registry.ts`; `openbot-database-schema-history.json`
   gains the `74` declarations.
 - `src/backend/model-audit.ts` adds the state-first classifier, episode identity/occurrence,

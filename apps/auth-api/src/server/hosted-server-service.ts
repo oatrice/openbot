@@ -70,6 +70,7 @@ import {
 import { createHostedPoolAlert, type HostedPoolAlert } from "./hosted-pool-alert";
 import { primaryD1, replicaD1 } from "./observed-d1";
 import type { RemoteFailure } from "./remote-control-plane";
+import { sessionDirectoryEntry } from "./session-directory";
 import { PERSISTENT_SESSION_EXPIRES_AT } from "./session-policy";
 import type { SessionTruth } from "./session-truth";
 import { priceHasCurrency } from "./stripe-client";
@@ -244,6 +245,7 @@ export interface HostedServerServiceOptions {
   developerKey?: string | null;
   schedule?: (work: Effect.Effect<void>) => void;
   sessionTruth?: SessionTruth | null;
+  flushSessionRevocations?: () => Effect.Effect<void>;
 }
 
 export interface CheckoutReturn {
@@ -284,6 +286,7 @@ class HostedServerDependencies extends Context.Service<
     analytics: AccountAnalytics;
     schedule: (work: Effect.Effect<void>) => void;
     sessionTruth: SessionTruth | null;
+    flushSessionRevocations: () => Effect.Effect<void>;
   }
 >()("auth-api/HostedServerService/Dependencies") {}
 
@@ -341,6 +344,7 @@ export class HostedServerService {
       analytics: this.#analytics,
       schedule: options.schedule ?? ((work) => void Effect.runFork(work)),
       sessionTruth: options.sessionTruth ?? null,
+      flushSessionRevocations: options.flushSessionRevocations ?? (() => Effect.void),
     });
   }
 
@@ -1166,10 +1170,12 @@ export class HostedServerService {
                   .bind(row.operator_host, row.server_id, sessionId, row.operator_host),
               ]
             : []),
+          sessionDirectoryEntry(dependencies.database, "auth", sessionTokenHash),
         ]),
       );
       if (redeemed?.meta.changes !== 1) return yield* invalidClaim();
-      dependencies.sessionTruth?.changed([row.owner_user_id]);
+      if (dependencies.sessionTruth) yield* dependencies.sessionTruth.changedNow([row.owner_user_id], now);
+      if (row.auth_session_id) yield* dependencies.flushSessionRevocations();
       if (poolStart) yield* this.#recordReady(poolStart, now);
       const user = yield* hostedCall(() =>
         dependencies.database
@@ -3048,7 +3054,8 @@ export class HostedServerService {
           .bind(now, row.auth_session_id),
       ]),
     );
-    dependencies.sessionTruth?.changed([row.owner_user_id]);
+    if (dependencies.sessionTruth) yield* dependencies.sessionTruth.changedNow([row.owner_user_id], now);
+    yield* dependencies.flushSessionRevocations();
   });
 
   readonly #findLostSandbox = Effect.fn("HostedServerService.findLostSandbox")(function* (

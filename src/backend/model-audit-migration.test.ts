@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildDatabaseAtVersion, HARNESS_APPLIED_AT, latestAppliedVersion } from "./migration-harness";
-import { migration as modelAuditMigration } from "./migrations/0074-model-audit";
+import { migration as modelAuditMigration } from "./migrations/0075-model-audit";
 import { migrateOpenBotDatabase } from "./openbot-database-schema";
 
 const PREVIOUS_VERSION = modelAuditMigration.version - 1;

@@ -458,7 +458,8 @@ export const messages = {
   "mobile.server.settings.signalHomeNoAnswer": "無響應",
   "mobile.server.settings.signalHomePlaceHelsinki1": "赫爾辛基 1",
   "mobile.server.settings.signalHomePlaceHelsinki2": "赫爾辛基 2",
-  "mobile.server.settings.signalHomePlaceSanJose": "聖何塞",
+  "mobile.server.settings.signalHomePlaceSanJose1": "聖何塞 1",
+  "mobile.server.settings.signalHomePlaceSanJose2": "聖何塞 2",
   "mobile.server.settings.signalHomePlaceSydney": "悉尼",
   "mobile.server.settings.signalHomePlaceSingapore": "新加坡",
   "mobile.server.settings.voiceModelDescription": "此伺服器上的助手使用此模型轉寫沒有字幕的影片中的聲音。",
@@ -1327,6 +1328,8 @@ export const messages = {
   "mobile.server.update.autoInstallTitle": "自動安裝更新",
   "mobile.server.update.autoInstallDescription":
     "{name} 會在助手空閒時重新啟動並應用已下載的更新。成員會短暫斷開，隨後自動重新連線。",
+  "mobile.server.update.earlyAccessTitle": "搶先體驗",
+  "mobile.server.update.earlyAccessDescription": "{name} 會在每個版本分批推送期間，先於大多數伺服器收到它。",
   "mobile.server.update.waitingFor": "正在等待{reasons}。",
   "mobile.server.update.disabledTitle": "遠端更新已關閉",
   "mobile.server.update.disabledDescription":

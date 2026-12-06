@@ -17,6 +17,7 @@ const TARGETS: Record<Exclude<AppSettingLinkId, "island.show">, AppSettingLinkTa
   "general.sort-chats": { tab: "general", row: "sidebar.order.title" },
   "general.agent-steps": { tab: "general", row: "settings.showAgentSteps.title" },
   "general.compact-message-actions": { tab: "general", row: "settings.compactMessageActions.title" },
+  "general.chat-timestamps": { tab: "general", row: "settings.chatTimestamps.title" },
   "general.external-links": { tab: "general", row: "settings.externalLinks.title" },
   "appearance.theme": { tab: "appearance", row: "settings.appearance.theme.title" },
   "appearance.language": { tab: "appearance", row: "settings.language.title" },
@@ -36,6 +37,7 @@ const TARGETS: Record<Exclude<AppSettingLinkId, "island.show">, AppSettingLinkTa
   "voice.read-replies": { tab: "voice", row: "settings.voice.speech.readReplies.title" },
   "voice.speech-voice": { tab: "voice", row: "settings.voice.speech.voice.title" },
   "voice.speech-speed": { tab: "voice", row: "settings.voice.speech.speed.title" },
+  "voice.talk-key": { tab: "voice", row: "settings.voice.talkKey.title" },
   "voice.codex-live": { tab: "voice", row: "settings.voice.speech.codexLive.title" },
   "voice.server": { tab: "voice", row: "settings.voice.server.section" },
   "phones.devices": { tab: "mobile-connect", row: "settings.mobileConnect.phones.title" },
@@ -47,7 +49,7 @@ const TARGETS: Record<Exclude<AppSettingLinkId, "island.show">, AppSettingLinkTa
   "dock.show": { tab: "agent-dock", row: "settings.agentDock.show.title" },
   "dock.agents": { tab: "agent-dock", row: "settings.agentDock.agents.title" },
   "computer-use.permissions": { tab: "computer-use", row: "computerUse.permissions.title" },
-  "updates.track": { tab: "updates", row: "settings.updates.track.title" },
+  "updates.track": { tab: "updates", row: "settings.updates.earlyAccess.title" },
   "updates.auto-install": { tab: "updates", row: "settings.updates.autoInstall.title" },
 };
 

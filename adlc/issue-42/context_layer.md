@@ -19,9 +19,9 @@
 | `src/backend/agent/profile-tools.ts` | Read/write | Add optional preview/confirmation fields to both schemas |
 | `src/backend/agent-runtime-change.ts` (new) | Write | Shared preview/claim/apply service |
 | `src/backend/model-audit.ts` (new) | Write | State-first sweep, classifier, findings, outbox |
-| `src/backend/migrations/0074-model-audit.ts` (new) | Write | Seven empty tables; no `orchestration_events` index |
-| `src/backend/migrations/registry.ts` | Read/write | Register 0074 |
-| `src/backend/openbot-database-schema-history.json` | Write | Add 0074 entries |
+| `src/backend/migrations/0075-model-audit.ts` (new) | Write | Seven empty tables; no `orchestration_events` index |
+| `src/backend/migrations/registry.ts` | Read/write | Register 0075 |
+| `src/backend/openbot-database-schema-history.json` | Write | Add 0075 entries |
 | `src/backend/model-audit-migration.test.ts` (new) | Write | Migration harness |
 | `src/backend/database/agent-roster.ts` | Read | Confirm `agent.model-changed` retention |
 | `packages/contracts/src/agent-providers.ts` | Read | `isFreeOpencodeModel` / `FREE_TIER_MODEL_IDS` |

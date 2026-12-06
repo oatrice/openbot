@@ -13,7 +13,7 @@ merge request built or passed anything. Issue #13 asks for a pipeline that runs 
 note, so nobody reads the old signal again.
 
 If a pipeline finishes in seconds and its jobs have no logs, check the pipeline's **source** on the
-pipeline page. `external` means no GitLab job ran. A real pipeline lists the four jobs below.
+pipeline page. `external` means no GitLab job ran. A real pipeline lists the five jobs below.
 
 ## Jobs
 
@@ -22,19 +22,22 @@ pipeline page. `external` means no GitLab job ran. A real pipeline lists the fou
 | `lint` | lint | `biome check --max-diagnostics=none .` | Biome accepts the tree |
 | `typecheck:renderer` | typecheck | `bun run typecheck:renderer` | `tsconfig.web.json` compiles |
 | `typecheck:node` | typecheck | `bun run typecheck:node` | `tsconfig.node.json` compiles |
+| `build` | build | `bun run build` | the main, preload and renderer bundles compile |
 | `test:related` | test | `bun run test:related -- <changed source files>` | the test files that import a changed source file pass |
 
 The lint job uses a pinned registry image
 (`registry.gitlab.com/oatricedev/openbot/ci/node24-bun1.4.2@sha256:d027f187…`) containing Node 24,
 Bun 1.4.2, Biome 2.5.13, and git. It runs the preinstalled Biome and does not run `bun install`.
-`typecheck:*` and `test:related` still use the local runner image `openbot-ci:node24-bun1.4.2` while
+`typecheck:*`, `build` and `test:related` still use the local runner image `openbot-ci:node24-bun1.4.2` while
 the full dependency cache is warmed; pinning those jobs too is a follow-up. They run
 `bun install --frozen-lockfile --ignore-scripts` for dependencies, the same install mode the GitHub
 typecheck and test jobs use. `test:related` diffs a merge request against its target branch, a push
 against the previous commit, and skips with a message when no source file changed. Markdown under
 `docs/` and `plans/` alone selects no test.
 
-It deliberately does not run the full suite, builds, E2E, deploy, or anything that needs a secret.
+It deliberately does not run the full suite, E2E, the macOS package, deploy, or anything that
+needs a secret. The `build` job compiles the bundles with `electron-vite`; packaging a signed app
+still happens on a Mac, not in a Linux container.
 It does not change deploy configuration or production secrets.
 
 ## Example pipelines
