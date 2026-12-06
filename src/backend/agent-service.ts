@@ -393,6 +393,7 @@ import { McpServerStore } from "./mcp-server-store";
 import type { MessageDeleteAccess, MessageDeleteRefused } from "./message-delete";
 import type { MessagePinRefused } from "./message-pins";
 import { isAnswer, MessagingThreads, toMessagingThreadFailed } from "./messaging/messaging-threads";
+import type { ModelAuditSource } from "./model-audit";
 import type { NearWallet } from "./near-wallet";
 import type { CustomProviderConfig } from "./opencode-config";
 import type { PasswordVault } from "./password-vault";
@@ -2386,7 +2387,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             request,
           ).pipe(toToolOperationFailed),
         updateAgent: (input, initiatingAgentId) =>
-          this.updateAgent(input, initiatingAgentId).pipe(toToolOperationFailed),
+          this.updateAgent(input, initiatingAgentId, true, "tool").pipe(toToolOperationFailed),
         setAvatar: (agentId, image) => this.setAvatar(agentId, image).pipe(toToolOperationFailed),
         ensureAgentDeletable: (agentId) => this.ensureAgentDeletable(agentId).pipe(toToolOperationFailed),
         deleteAgent: (agentId) => this.#deleteAgentAndPlaces(agentId).pipe(toToolOperationFailed),
@@ -3912,6 +3913,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         provider: starting.provider,
         model: starting.model.id,
         reasoningEffort: starting.model.defaultReasoningEffort,
+        changeSource: "auto",
       })
       .pipe(
         Effect.mapError(
@@ -4067,13 +4069,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     input: AgentUpdate,
     initiatingAgentId?: string,
     queueWhileBusy = true,
+    changeSource: ModelAuditSource = "owner",
   ): Effect.Effect<AgentSummary, AgentLifecycleFailed> {
     return this.#endpoints
       .runExclusive(() => {
         const before = this.#store.get(input.agentId);
-        return this.#applyAgentUpdate(this.#withAccountModel(input), initiatingAgentId, null, queueWhileBusy).pipe(
-          Effect.tap((agent) => Effect.sync(() => this.#modelChosen(before, agent))),
-        );
+        return this.#applyAgentUpdate(
+          this.#withAccountModel(input),
+          initiatingAgentId,
+          null,
+          queueWhileBusy,
+          changeSource,
+        ).pipe(Effect.tap((agent) => Effect.sync(() => this.#modelChosen(before, agent))));
       })
       .pipe(Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "updateAgent", cause: failure.cause })));
   }
@@ -4132,8 +4139,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #applyFieldsNow(
     input: AgentUpdate,
     initiatingAgentId: string | undefined,
+    changeSource: ModelAuditSource = "unknown",
   ): Effect.Effect<AgentSummary, AgentLifecycleFailed> {
-    return this.#applyAgentUpdate(withoutRuntimeFields(input), initiatingAgentId).pipe(
+    return this.#applyAgentUpdate(withoutRuntimeFields(input), initiatingAgentId, null, false, changeSource).pipe(
       Effect.mapError((failure) => new AgentLifecycleFailed({ operation: "updateAgent", cause: failure.cause })),
     );
   }
@@ -4226,6 +4234,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     initiatingAgentId?: string,
     move: ModelMove | null = null,
     queueWhileBusy = false,
+    changeSource: ModelAuditSource = "unknown",
   ) {
     const returning = move === "return";
     const failingOver = move === "provider-error";
@@ -4395,7 +4404,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       yield* this.#providers.ensureProvider(requestedProvider);
       if (input.provider || input.model)
         yield* lifecycleStep("check provider switch", () => this.#providers.requireProviderOn(requestedProvider));
-      if (!runtimeOnly) yield* this.#applyFieldsNow(input, initiatingAgentId);
+      if (!runtimeOnly) yield* this.#applyFieldsNow(input, initiatingAgentId, changeSource);
       return yield* queue({
         provider: requestedProvider,
         model: requestedModel?.id ?? previous.model,
@@ -4490,6 +4499,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ...(usageLimitReturn !== undefined ? { usageLimitReturn } : {}),
         ...(runtimeFields && (queueWhileBusy || handoverNeeded) ? { pendingRuntime: null } : {}),
         ...pin,
+        changeSource,
       },
       initiatingAgentId,
     );
@@ -4978,6 +4988,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             },
             undefined,
             "next-turn",
+            false,
+            "auto",
           );
           return true;
         }),
@@ -5018,7 +5030,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             logger.info("A pool move waits: the agent's Claude session still runs background work.", { agentId });
             return false;
           }
-          yield* this.#applyAgentUpdate(move.input, undefined, move.move);
+          yield* this.#applyAgentUpdate(move.input, undefined, move.move, false, "auto");
           if (move.move === "pool" && move.input.provider) this.#refreshPoolInUse(move.input.provider);
           return true;
         }),
