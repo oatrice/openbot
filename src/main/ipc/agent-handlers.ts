@@ -23,6 +23,7 @@ import {
   hostAnalyticsQuery,
   isAgentModelOption,
   LOCAL_SERVER_ID,
+  type NotificationScope,
   parseAgentAnalyticsInput,
   parseAgentVoiceChanges,
   parseAskSideQuestion,
@@ -33,6 +34,7 @@ import {
   parseHostAnalyticsInput,
   parseLocalBrowserSecretResponse,
   parseReadMediaApprovalInput,
+  parseRemoveNotificationExceptionInput,
   parseResetAgentSessionSetting,
   parseRespondToCreditsHoldInput,
   parseRespondToMediaApprovalInput,
@@ -41,6 +43,8 @@ import {
   parseSetAgentHiddenInput,
   parseSetAgentNotificationLevelInput,
   parseSetAgentSessionSetting,
+  parseSetNotificationDefaultsInput,
+  parseSetNotificationExceptionInput,
   parseSetSidebarPinsInput,
   remoteBrowserSecretResponse,
   type SetSidebarPinsInput,
@@ -127,6 +131,7 @@ import {
   AGENT_THREAD_UNREADS_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-thread-unreads-v1";
 import { AGENT_THREADS_CAPABILITY, AGENT_THREADS_ROUTES } from "@openbot/contracts/team-protocol/agent-threads-v1";
+import { AGENT_TURN_RETRY_CAPABILITY } from "@openbot/contracts/team-protocol/agent-turn-retry-v1";
 import {
   AGENT_USAGE_LIMIT_CAPABILITY,
   AGENT_USAGE_LIMIT_ROUTES,
@@ -231,6 +236,7 @@ import type { AgentService } from "../../backend/agent-service";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import { canConfineProcesses } from "../../backend/process-confinement";
 import type { SidebarLayoutStore } from "../../backend/sidebar-layout-store";
+import type { DashboardService } from "../dashboard-service";
 import type { NotificationChat } from "../desktop-notifications";
 import type { HostService } from "../host-service";
 import type { LibraryFoldersService } from "../library-folders-service";
@@ -305,6 +311,7 @@ import {
   parseReadPendingApprovalInput,
   parseRenameAgentTask,
   parseReorderQueue,
+  parseRetryTurn,
   parseRunQueuedMessageAsTask,
   parseSearchConversationFiles,
   parseSearchConversationMessages,
@@ -372,6 +379,7 @@ export interface AgentIpcDependencies {
   service: AgentService;
   sidebarLayout: SidebarLayoutStore;
   libraryFolders: Pick<LibraryFoldersService, "removeAgent">;
+  dashboard: Pick<DashboardService, "removeAgent">;
   sidebarPins: SidebarPinStore;
   host: HostService;
   remoteServers: RemoteServerManager;
@@ -387,6 +395,7 @@ export function agentIpcHandlers({
   service,
   sidebarLayout,
   libraryFolders,
+  dashboard,
   sidebarPins,
   host,
   remoteServers,
@@ -473,6 +482,15 @@ export function agentIpcHandlers({
       accountLogger.warn("The account of a new remote agent was not set. The agent uses the provider's own sign-in.");
       return agent;
     }
+  };
+  const requireLocalNotificationTarget = (scope: NotificationScope, id: string): void => {
+    if (scope === "agent" && !service.listAgents().some((agent) => agent.id === id))
+      throw new Error(sourceText("error.team.agentNotFound"));
+    if (
+      scope === "channel" &&
+      !service.channels.store.list(host.channelActor().id, true).some((channel) => channel.id === id)
+    )
+      throw new Error(sourceText("error.backend.channelNotFound"));
   };
   return {
     agent: {
@@ -716,6 +734,25 @@ export function agentIpcHandlers({
           return runCauseEffect(store.removeAll(owner));
         },
         remote: (serverId) => runCauseEffect(remoteServers.deleteAllComposerDrafts(serverId)),
+      }),
+      getNotificationRules: scopedQueryHandler({
+        local: () => runCauseEffect(remoteServers.notificationRules(LOCAL_SERVER_ID)),
+        remote: (serverId) => runCauseEffect(remoteServers.notificationRules(serverId)),
+      }),
+      setNotificationDefaults: scopedHandler(parseSetNotificationDefaultsInput, {
+        local: (input) => runCauseEffect(remoteServers.setNotificationDefaults(LOCAL_SERVER_ID, input)),
+        remote: (input, serverId) => runCauseEffect(remoteServers.setNotificationDefaults(serverId, input)),
+      }),
+      setNotificationException: scopedHandler(parseSetNotificationExceptionInput, {
+        local: (input) => {
+          requireLocalNotificationTarget(input.exception.scope, input.exception.id);
+          return runCauseEffect(remoteServers.setNotificationException(LOCAL_SERVER_ID, input));
+        },
+        remote: (input, serverId) => runCauseEffect(remoteServers.setNotificationException(serverId, input)),
+      }),
+      removeNotificationException: scopedHandler(parseRemoveNotificationExceptionInput, {
+        local: (input) => runCauseEffect(remoteServers.removeNotificationException(LOCAL_SERVER_ID, input)),
+        remote: (input, serverId) => runCauseEffect(remoteServers.removeNotificationException(serverId, input)),
       }),
       listAgents: scopedQueryHandler({
         local: () => service.listAgents(),
@@ -1163,6 +1200,7 @@ export function agentIpcHandlers({
           await runCauseEffect(service.deleteAgent(agentId));
           await runCauseEffect(sidebarLayout.removeAgent(agentId));
           await runCauseEffect(libraryFolders.removeAgent(agentId));
+          await runCauseEffect(dashboard.removeAgent(agentId));
         },
         remote: async (agentId, serverId) => {
           await runCauseEffect(
@@ -1203,12 +1241,14 @@ export function agentIpcHandlers({
       }),
       searchConversationMessages: scopedHandler(parseSearchConversationMessages, {
         local: (parsed) =>
-          host.searchAgentConversationMessages(
-            parsed.query,
-            parsed.agentId,
-            parsed.cursor,
-            parsed.limit,
-            parsed.includeSideThreads,
+          runCauseEffect(
+            host.searchAgentConversationMessages(
+              parsed.query,
+              parsed.agentId,
+              parsed.cursor,
+              parsed.limit,
+              parsed.includeSideThreads,
+            ),
           ),
         remote: (parsed, serverId) =>
           runCauseEffect(
@@ -1715,6 +1755,26 @@ export function agentIpcHandlers({
               body: { turnId: parsed.turnId },
             }),
           ),
+      }),
+      retryTurn: scopedHandler(parseRetryTurn, {
+        local: (parsed) => runCauseEffect(service.retryTurn(parsed)),
+        remote: (parsed, serverId) => {
+          if (!remoteServers.supportsCapability(serverId, AGENT_TURN_RETRY_CAPABILITY))
+            throw new Error(sourceText("error.team.turnRetryUnsupported"));
+          return runCauseEffect(
+            remoteServers.request(
+              serverId,
+              parsed.model
+                ? TEAM_API_ROUTES.agent.retryTurnOnModel(parsed.agentId)
+                : TEAM_API_ROUTES.agent.retryTurn(parsed.agentId),
+              decodeVoid,
+              {
+                method: "POST",
+                body: parsed.model ? { turnId: parsed.turnId, model: parsed.model } : { turnId: parsed.turnId },
+              },
+            ),
+          );
+        },
       }),
       clearContext: scopedHandler(parseAgentId, {
         local: (agentId) => runCauseEffect(service.clearAgentContext(agentId)),

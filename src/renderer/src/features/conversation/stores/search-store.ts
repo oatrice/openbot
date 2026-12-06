@@ -1,6 +1,6 @@
 import type { AgentMessage } from "@openbot/ui/data";
 import { prefersReducedMotion } from "@openbot/ui/utils";
-import { createEffect, createMemo, flush, onCleanup } from "solid-js";
+import { createEffect, flush, onCleanup } from "solid-js";
 import { matchesShortcut } from "../../../keyboard-shortcut-preference";
 import type { ChatSearchMatch } from "../chat-search";
 import { clearChatSearchHighlights, findChatSearchMatches, renderChatSearchHighlights } from "../chat-search";
@@ -24,8 +24,6 @@ export interface SearchStoreDeps {
   setChatSearchTotal: (total: number) => void;
   setActiveChatSearchIndex: (update: number | ((current: number) => number)) => void;
 }
-
-const CHAT_SEARCH_FOCUS_FRAMES = 10;
 
 export function createSearchStore(deps: SearchStoreDeps) {
   let chatSearchInput: HTMLInputElement | undefined;
@@ -57,67 +55,6 @@ export function createSearchStore(deps: SearchStoreDeps) {
       inline: "nearest",
     });
   }
-  let chatSearchFocusFrame: number | undefined;
-  let chatSearchFocusPending = false;
-  let chatSearchFocusActive = false;
-  let chatSearchFocusTries = 0;
-  let chatSearchSelectOnFocus = false;
-
-  const chatSearchMessageSignature = createMemo(() => {
-    if (!deps.chatSearchOpen()) return "";
-    return deps.props.messages
-      .map((message) => `${message.id}:${message.body}:${message.items?.join("\u0000") ?? ""}`)
-      .join("\u0001");
-  });
-
-  const cancelChatSearchFocusOnPointer = (event: PointerEvent) => {
-    if (chatSearchInput && event.target instanceof Node && chatSearchInput.contains(event.target)) return;
-    cancelChatSearchFocus();
-  };
-
-  function claimChatSearchFocus(): void {
-    if (!chatSearchFocusActive) {
-      cancelChatSearchFocus();
-      return;
-    }
-    const input = chatSearchInput;
-    if (input?.isConnected) {
-      if (document.activeElement !== input) input.focus({ preventScroll: true });
-      if (chatSearchSelectOnFocus) {
-        chatSearchSelectOnFocus = false;
-        input.select();
-      }
-    }
-    if (chatSearchFocusTries >= CHAT_SEARCH_FOCUS_FRAMES) {
-      cancelChatSearchFocus();
-      return;
-    }
-    chatSearchFocusTries += 1;
-    if (chatSearchFocusFrame !== undefined) cancelAnimationFrame(chatSearchFocusFrame);
-    chatSearchFocusFrame = requestAnimationFrame(() => {
-      chatSearchFocusFrame = undefined;
-      claimChatSearchFocus();
-    });
-  }
-
-  function startChatSearchFocus(): void {
-    if (chatSearchFocusPending) return;
-    chatSearchFocusPending = true;
-    chatSearchFocusActive = true;
-    chatSearchFocusTries = 0;
-    document.addEventListener("pointerdown", cancelChatSearchFocusOnPointer, true);
-    claimChatSearchFocus();
-  }
-
-  function cancelChatSearchFocus(): void {
-    chatSearchFocusPending = false;
-    chatSearchFocusActive = false;
-    chatSearchFocusTries = 0;
-    chatSearchSelectOnFocus = false;
-    if (chatSearchFocusFrame !== undefined) cancelAnimationFrame(chatSearchFocusFrame);
-    chatSearchFocusFrame = undefined;
-    document.removeEventListener("pointerdown", cancelChatSearchFocusOnPointer, true);
-  }
 
   createEffect(
     () => {
@@ -126,7 +63,12 @@ export function createSearchStore(deps: SearchStoreDeps) {
       return {
         open,
         query,
-        messageSignature: query.trim() ? chatSearchMessageSignature() : "",
+        messageSignature:
+          open && query.trim()
+            ? deps.props.messages
+                .map((message) => `${message.id}:${message.body}:${message.items?.join("\u0000") ?? ""}`)
+                .join("\u0001")
+            : "",
         remoteMessageIds: deps.chatSearchMessageIds(),
         activeRemoteIndex: deps.activeChatSearchIndex(),
       };
@@ -225,7 +167,6 @@ export function createSearchStore(deps: SearchStoreDeps) {
   );
 
   onCleanup(() => {
-    cancelChatSearchFocus();
     chatSearchRequest += 1;
     if (chatSearchFrame !== undefined) cancelAnimationFrame(chatSearchFrame);
     if (chatSearchTimer !== undefined) clearTimeout(chatSearchTimer);
@@ -242,12 +183,16 @@ export function createSearchStore(deps: SearchStoreDeps) {
     }
     deps.setChatSearchOpen(true);
     flush();
-    chatSearchSelectOnFocus = true;
-    startChatSearchFocus();
+    if (chatSearchInput?.isConnected) focusChatSearchInput();
+    else requestAnimationFrame(focusChatSearchInput);
+  }
+
+  function focusChatSearchInput(): void {
+    chatSearchInput?.focus();
+    chatSearchInput?.select();
   }
 
   function closeChatSearch(restoreFocus = true): void {
-    cancelChatSearchFocus();
     chatSearchRequest += 1;
     deps.setChatSearchOpen(false);
     deps.setChatSearchQuery("");
@@ -303,7 +248,6 @@ export function createSearchStore(deps: SearchStoreDeps) {
 
   const setChatSearchInputElement = (element: HTMLInputElement) => {
     chatSearchInput = element;
-    if (chatSearchFocusPending) claimChatSearchFocus();
   };
 
   return {

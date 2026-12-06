@@ -98,6 +98,7 @@ function setup() {
       pageable: () => false,
       aroundReadable: () => false,
       archivedPageable: () => false,
+      queuesListed: () => false,
       reloadKey: () => 0,
     });
     return { tasks, dispose };

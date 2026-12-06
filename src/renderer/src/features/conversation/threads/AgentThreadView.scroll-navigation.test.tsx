@@ -72,6 +72,9 @@ function renderThread(
   ));
   const scrollUp = () => {
     if (!scroller) throw new Error("thread scroller was not mounted");
+    // The thread now only leaves the bottom for input it can attribute to the reader
+    // (wheel, touch, keys or a drag), so a scripted scroll must carry the gesture too.
+    scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: -120 }));
     scroller.scrollTop = 600;
     scroller.dispatchEvent(new Event("scroll"));
     scroller.scrollTop = 300;
