@@ -28,11 +28,13 @@ stages:
   - test
 
 variables:
-  # Bun writes its package cache inside the project for the length of one job.
-  # The pipeline does not save it as a GitLab cache: the tree holds ~225k small
-  # files, archiving it ran past the job timeout, and a cold install measured
-  # 165 s. Paying that install is cheaper than the restore and the archive.
-  BUN_INSTALL_CACHE_DIR: "$CI_PROJECT_DIR/.bun-cache"
+  # Bun keeps one package cache for every job and both concurrency slots. It
+  # sits outside $CI_PROJECT_DIR so the checkout cleanup cannot wipe it, and the
+  # pipeline still saves no GitLab cache (`cache: []` below): the tree holds
+  # ~225k small files and archiving it ran past the job timeout. /builds is the
+  # host directory (~/gitlab-runner-builds) that every openbot-local-docker job
+  # container mounts at the same path.
+  BUN_INSTALL_CACHE_DIR: "/builds/.bun-cache"
   # The test job diffs against the target branch, so the clone must contain it.
   GIT_DEPTH: "50"
 

@@ -31,9 +31,11 @@ Bun 1.4.2, Biome 2.5.13, and git. It runs the preinstalled Biome and does not ru
 `typecheck:*`, `build` and `test:related` still use the local runner image `openbot-ci:node24-bun1.4.2`;
 pinning those jobs too is a follow-up. They run
 `bun install --frozen-lockfile --ignore-scripts` for dependencies, the same install mode the GitHub
-typecheck and test jobs use. No job saves a GitLab cache: the `.bun-cache` tree is ~225k small files,
-archiving it outran the job timeout, and a cold install takes ~165 s, so every job installs from the
-network instead of restoring. `test:related` diffs a merge request against its target branch, a push
+typecheck and test jobs use. No job saves a GitLab cache: the `.bun-cache` tree is ~225k small
+files, and archiving it outran the job timeout. Bun keeps that cache in `/builds/.bun-cache`
+instead, one host directory shared by every job and both concurrency slots and outside the
+checkout, so each job installs against it rather than starting from an empty cache.
+`test:related` diffs a merge request against its target branch, a push
 against the previous commit, and skips with a message when no source file changed. Markdown under
 `docs/` and `plans/` alone selects no test.
 
