@@ -6,6 +6,12 @@ All notable changes to OpenBot will be documented here. The project follows
 
 ## [Unreleased]
 
+## [0.85.0-oat.3] - 2026-12-07
+
+### Fixed
+
+- The go-to-oldest button in a long chat now reaches the oldest loaded message. Before, it loaded an older page but left the view on the same message, or moved it further down.
+
 ## [0.85.0-oat.2] - 2026-12-07
 
 ### Added
