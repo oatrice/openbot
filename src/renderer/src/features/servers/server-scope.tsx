@@ -59,7 +59,6 @@ const ServerScope = createSimpleContext({
       serverOpenTiming,
       pendingMessageSelection,
       setPendingMessageSelection,
-
     } = useServerSwitch();
     const agentThreads = useAgentThreads();
     const channels = useChannels();
