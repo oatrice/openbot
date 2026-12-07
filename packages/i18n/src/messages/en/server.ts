@@ -376,6 +376,20 @@ export const messages = defineMessages("server", {
   "server.settings.experimentalEmailDescription":
     "Show the Email page to all members, and check the mailboxes for new mail. When you turn it off, the accounts stay.",
   "server.settings.agentDefaultsTitle": "Agent defaults",
+  "server.modelAudit.title": "Model audit",
+  "server.modelAudit.description": "See agents whose model changed without the owner, and restore the expected model.",
+  "server.modelAudit.enabled": "Runtime audit",
+  "server.modelAudit.enabledDescription":
+    "Checks every agent's model after startup and every six hours. Turning this off restores the previous behaviour immediately.",
+  "server.modelAudit.loadFailed": "The model audit could not be loaded.",
+  "server.modelAudit.baseline": {
+    one: "The first audit recorded {count} finding. Later changes arrive as alerts.",
+    other: "The first audit recorded {count} findings. Later changes arrive as alerts.",
+  },
+  "server.modelAudit.detail": "{reason} · {actor} · {time}",
+  "server.modelAudit.empty": "No open model findings.",
+  "server.modelAudit.finding": "Now {from}. Expected {to}.",
+  "server.modelAudit.restore": "Restore",
   "server.settings.threadsCard": "Threads and timezone",
   "server.settings.creditsCard": "Credits",
   "server.settings.memoryTitle": "Memory",

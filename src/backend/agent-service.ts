@@ -7,6 +7,7 @@ import {
   agentProviderDescriptor,
   agentSteersTurns,
   customAgentIdOfModel,
+  isAgentProvider,
 } from "@openbot/contracts/agent-providers";
 import { sortConversationMessages } from "@openbot/contracts/conversation-order";
 import { CREDIT_MEDIA_PREFERRED_MODELS } from "@openbot/contracts/credit-media";
@@ -3230,6 +3231,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   listModels(): AgentModelOption[] {
     return this.#endpoints.available();
+  }
+
+  /** The model a new agent would start on for this provider, used by the model audit. */
+  defaultModelFor(provider: string): string | null {
+    if (!isAgentProvider(provider)) return null;
+    return startingModel(provider, this.listModels(), this.#preference())?.id ?? null;
   }
 
   #agentModels(agent: { provider: AgentProvider; providerAccountId?: string | undefined }): AgentModelOption[] {

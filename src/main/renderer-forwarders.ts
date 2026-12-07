@@ -56,6 +56,7 @@ import { BrowserWindow, Notification } from "electron";
 import { isNoUpdateAnswer } from "../backend/agent/routine-quiet-runs";
 import type { AgentService } from "../backend/agent-service";
 import { runCauseEffect } from "../backend/effect-boundary";
+import type { ModelAuditAlert } from "../backend/model-audit";
 import type { WorkflowNotice } from "../backend/workflows/workflows";
 import type { HostAnalytics } from "./analytics";
 import {
@@ -614,6 +615,28 @@ export function createRendererForwarders({
     showRetainedNotification(notification);
   }
 
+  function forwardModelAuditAlert(alert: ModelAuditAlert): void {
+    if (!desktopNotificationsEnabled() || !Notification.isSupported()) return;
+    const translate = getTranslate();
+    const summary = alert.summary;
+    const title = translate("notification.modelAudit.title");
+    const body =
+      alert.kind === "first-run-summary"
+        ? translate("notification.modelAudit.summary", { count: Number(summary?.finding_count ?? 0) })
+        : translate("notification.modelAudit.change", {
+            agent: alert.agentId ?? "",
+            model: typeof summary?.model === "string" ? summary.model : "",
+          });
+    const notification = new Notification({ title, body });
+    notification.on("click", () => {
+      const current = getMainWindow();
+      if (!current || current.isDestroyed()) return;
+      showMainWindow(current);
+      sendToRenderer(current, IPC_ENDPOINTS.modelAudit.opened, { agentId: alert.agentId });
+    });
+    showRetainedNotification(notification);
+  }
+
   const shownMachineAlerts = new Set<string>();
 
   function forwardMachineAlert(serverId: string, event: MachineAlertEvent): void {
@@ -805,6 +828,7 @@ export function createRendererForwarders({
     forwardAgentEvent,
     withdrawSettledNotifications,
     forwardWorkflowNotice,
+    forwardModelAuditAlert,
     forwardMachineAlert,
     forwardBrowserDisplayState,
     forwardUpdateStatus,

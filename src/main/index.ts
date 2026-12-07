@@ -11,6 +11,7 @@ import {
   DEFAULT_QUIT_GUARD,
   type HostStatus,
   IPC_ENDPOINTS,
+  isAgentProvider,
   LOCAL_SERVER_ID,
   type QuitGuard,
   type ServerSummary,
@@ -118,6 +119,7 @@ import { marketplaceLinkIpcHandlers } from "./ipc/marketplace-link-handlers";
 import { mcpServerIpcHandlers } from "./ipc/mcp-server-handlers";
 import { memoryIpcHandlers } from "./ipc/memory-handlers";
 import { messagingIpcHandlers } from "./ipc/messaging-handlers";
+import { modelAuditIpcHandlers } from "./ipc/model-audit-handlers";
 import { nearWalletIpcHandlers } from "./ipc/near-wallet-handlers";
 import { notificationIpcHandlers } from "./ipc/notification-handlers";
 import { onePasswordConnectorIpcHandlers } from "./ipc/onepassword-connector-handlers";
@@ -557,6 +559,7 @@ const {
   forwardAgentEvent,
   withdrawSettledNotifications,
   forwardWorkflowNotice,
+  forwardModelAuditAlert,
   forwardBrowserDisplayState,
   forwardUpdateStatus,
   forwardUpdatePreference,
@@ -801,6 +804,8 @@ function registerIpcHandlers({
   agentDefaults,
   agentMemoryLimit,
   memoryReview,
+  modelAuditRuntime,
+  modelAuditSettings,
   skillLearning,
   browsingMemory,
   remoteChatContent,
@@ -1104,6 +1109,21 @@ function registerIpcHandlers({
       marketplaceAgents,
       agentTemplates,
       remoteServers,
+    }),
+    ...modelAuditIpcHandlers({
+      runtime: modelAuditRuntime,
+      settings: modelAuditSettings,
+      restoreModel: (input) => {
+        if (!isAgentProvider(input.provider)) throw new Error("The expected provider is not known.");
+        return runCauseEffect(
+          service.updateAgent(
+            { agentId: input.agentId, provider: input.provider, model: input.model },
+            undefined,
+            true,
+            "owner",
+          ),
+        ).then(() => undefined);
+      },
     }),
     ...hostAdminIpcHandlers({
       host,
@@ -1679,6 +1699,7 @@ if (!hasSingleInstanceLock) {
         forwardSpeechModelStatus,
         forwardVoiceServerSettings,
         forwardWorkflowNotice,
+        forwardModelAuditAlert,
         forwardAccountCreditsChanged: () => forwardAgentEvent(LOCAL_SERVER_ID, { type: "openbot-credits-changed" }),
         prepareForUpdateInstall: ({ staged }) =>
           prepareForUpdateInstall(staged ? SHUTDOWN_DEADLINE_MS : UPDATE_INSTALL_TIMEOUT_MS),

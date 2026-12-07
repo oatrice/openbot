@@ -554,6 +554,14 @@ import type {
   WhatsAppOverview,
   WhatsAppSenderInput,
 } from "./ipc-messaging";
+import type {
+  ModelAuditOpenedEvent,
+  ModelAuditRestoreInput,
+  ModelAuditRestoreResult,
+  ModelAuditSettings,
+  ModelAuditSettingsInput,
+  ModelAuditSnapshot,
+} from "./ipc-model-audit";
 import type { ProviderModelVisibility, ProviderModelVisibilityChange } from "./ipc-model-visibility";
 import type {
   NearAgentsInput,
@@ -1553,6 +1561,13 @@ export const IPC_ENDPOINTS = {
     create: request<undefined, RoutineFeed>()("routine-feed:create"),
     remove: request<undefined, RoutineFeed>()("routine-feed:remove"),
   },
+  modelAudit: {
+    findings: request<undefined, ModelAuditSnapshot>()("model-audit:findings"),
+    restore: request<ModelAuditRestoreInput, ModelAuditRestoreResult>()("model-audit:restore"),
+    getSettings: request<undefined, ModelAuditSettings>()("model-audit:get-settings"),
+    setSettings: request<ModelAuditSettingsInput, ModelAuditSettings>()("model-audit:set-settings"),
+    opened: event<ModelAuditOpenedEvent>()("model-audit:opened-event"),
+  },
   billing: {
     getState: request<undefined, BillingState>()("billing:get-state"),
     openPortal: request<BillingPortalRequest, void>()("billing:open-portal"),
@@ -2327,6 +2342,7 @@ export const IPC_GROUP_PATHS = {
   vault: "vault",
   hostedSites: "hostedSites",
   routineFeed: "routineFeed",
+  modelAudit: "modelAudit",
   workflows: "workflows",
   crm: "crm",
   email: "email",

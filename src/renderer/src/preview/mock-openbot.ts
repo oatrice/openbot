@@ -3767,6 +3767,29 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       onOpened: () => () => undefined,
       onWorkflowOpened: () => () => undefined,
     },
+    modelAudit: {
+      findings: async () => ({
+        enabled: true,
+        intervalMs: 6 * 60 * 60 * 1000,
+        baselineAt: null,
+        lastAuditAt: null,
+        lastSweepAt: null,
+        systemNotice: null,
+        baselineSummary: null,
+        findings: [],
+      }),
+      restore: async ({ agentId }) => ({
+        agentId,
+        provider: "opencode",
+        model: "opencode-go/deepseek-v4.1-flash",
+      }),
+      getSettings: async () => ({ enabled: true, intervalMs: 6 * 60 * 60 * 1000 }),
+      setSettings: async (input) => ({
+        enabled: input.enabled ?? true,
+        intervalMs: input.intervalMs ?? 6 * 60 * 60 * 1000,
+      }),
+      onOpened: () => () => undefined,
+    },
     maintenance: {
       exportData: async () => ({ saved: true }),
       exportDiagnostics: async () => ({ saved: true }),

@@ -88,6 +88,7 @@ export * from "./ipc-media-approval";
 export * from "./ipc-media-approval-credits";
 export * from "./ipc-message-pins";
 export * from "./ipc-messaging";
+export * from "./ipc-model-audit";
 export * from "./ipc-model-visibility";
 export * from "./ipc-near-wallet";
 export * from "./ipc-notification-rules";

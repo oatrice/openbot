@@ -27,6 +27,12 @@ export const messages = defineMessages("notification", {
   "notification.machineAlert.memory": "{server}: memory {percent} used",
   "notification.machineAlert.cpu": "{server}: CPU {percent} busy",
   "notification.machineAlert.body": "It passed the alert level of {level}. See Server settings > Storage.",
+  "notification.modelAudit.title": "Model audit",
+  "notification.modelAudit.change": "{agent} uses {model}. See Server settings > Model audit.",
+  "notification.modelAudit.summary": {
+    one: "{count} model finding needs review. See Server settings > Model audit.",
+    other: "{count} model findings need review. See Server settings > Model audit.",
+  },
   "notification.test": "Notifications are working.",
   "notification.welcome": "OpenBot will tell you here when an agent needs you.",
   "notification.toast.region": "Notifications",
