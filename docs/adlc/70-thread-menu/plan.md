@@ -25,14 +25,23 @@ Regression tests (must stay green, separate table in `eval_harness.md`): row fix
 
 ## Phase 2 — Core Green
 
-- [ ] 2.1 Add `premount?: boolean` (default `false`) to `menu-view.android.tsx` only. Do not touch `menu-view.tsx`.
-- [ ] 2.2 Create the chat-scoped wrappers: `chat-thread-menu-view.tsx` (iOS/web, plain `@expo/ui`) and `chat-thread-menu-view.android.tsx` (forwards `premount`, and passes `onOpenMenu`/`onCloseMenu` through). Both files must export the **same props type**: Metro picks the `.android` file at bundle time, while `tsc` resolves the base file, so a type mismatch passes CI and fails on device.
-- [ ] 2.3 Use the wrapper in `chat-header.tsx` only. Verify the other 37 call sites still receive `premount` unset.
-- [ ] 2.4 Pre-mount the tree when the header lays out (or after the chat becomes interactive) when `premount` is on.
-- [ ] 2.5 Move measurement off the tap path: derive placement from the pure function on layout and dimension changes. No tap-time `measureInWindow`. Missing measurement opens with the default placement and corrects on the next layout.
-- [ ] 2.6 Freeze the action snapshot at open; render it unchanged until close.
-- [ ] 2.7 Guard `show()` with the state machine from 1.4.
-- [ ] 2.8 Release the mounted tree when the chat leaves the screen.
+**Status: complete on `117caf1f2e` (MR !58), local gates only; device gates remain in Phase 3/4.**
+
+- [x] 2.1 Add `premount?: boolean` (default `false`) to `menu-view.android.tsx` only. Do not touch `menu-view.tsx`.
+- [x] 2.2 Create the chat-scoped wrappers: `chat-thread-menu-view.tsx` (iOS/web, plain `@expo/ui`) and `chat-thread-menu-view.android.tsx` (forwards `premount`, and passes `onOpenMenu`/`onCloseMenu` through). Both files must export the **same props type**: Metro picks the `.android` file at bundle time, while `tsc` resolves the base file, so a type mismatch passes CI and fails on device.
+- [x] 2.3 Use the wrapper in `chat-header.tsx` only. Verify the other 37 call sites still receive `premount` unset.
+- [x] 2.4 Pre-mount the tree when the header lays out (or after the chat becomes interactive) when `premount` is on.
+- [x] 2.5 Move measurement off the tap path: derive placement from the pure function on layout and dimension changes. No tap-time `measureInWindow`. Missing measurement opens with the default placement and corrects on the next layout.
+- [x] 2.6 Freeze the action snapshot at open; render it unchanged until close.
+- [x] 2.7 Guard `show()` with the state machine from 1.4.
+- [x] 2.8 Release the mounted tree when the chat leaves the screen.
+
+### Phase 2 evidence
+
+- Branch `perf/70-thread-menu-premount`, commits `f34f551c2d` (Red) → `912a9074f1` (implementation) → `99f2a0c0c0` (freeze fix) → `117caf1f2e` (state driven from the view).
+- Targeted vitest: 6 files / 25 tests pass; `bun run typecheck:mobile` exit 0; Biome on the 15 changed/new files: zero diagnostics, warnings included.
+- `premount` default false; only `chat-header.tsx` passes it. Placement is measured on mount/layout for the premounted path; the other call sites keep measure-on-open.
+- Known limitation (accepted by the Advisor): the wiring assertion checks that `premountState.open(`, `.close(` and `.settled(` appear in the view, not their order relative to `trigger.open` or the branch.
 
 ## Phase 3 — Behaviour guard
 
