@@ -71,7 +71,7 @@ Regression tests (must stay green, separate table in `eval_harness.md`): row fix
 
 ## Checkpoints
 - [x] **Reviewed by AI Architect** (Verdict: APPROVED - see review.md)
-- [ ] **Checkpoint 1 (Human Lead Approval)** — owner approved the original plan on 2026-12-07; re-approval required after this revision
+- [x] **Checkpoint 1 (Human Lead Approval)** — owner approved the original plan and re-approved this revision on 2026-12-07
 - [ ] **Checkpoint 2 (Merge)** — real-device numbers meet the spec
 
 ## Parallel work allowed
