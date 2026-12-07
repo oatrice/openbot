@@ -45,7 +45,12 @@ const instancePayload = {
   machineType: "zones/asia-southeast1-b/machineTypes/e2-standard-4",
   zone: "projects/p/zones/asia-southeast1-b",
   lastStartTimestamp: "2026-12-07T01:00:00.000-08:00",
-  disks: [{ deviceName: "openbot-vm" }],
+  disks: [
+    {
+      deviceName: "persistent-disk-0",
+      source: "https://www.googleapis.com/compute/v1/projects/p/zones/asia-southeast1-b/disks/openbot-data",
+    },
+  ],
 };
 
 describe("action allowlist", () => {
@@ -121,8 +126,13 @@ describe("parsing upstream payloads", () => {
     const parsed = parseInstance(instancePayload);
     expect(parsed.status).toBe("RUNNING");
     expect(parsed.machineType).toBe("e2-standard-4");
-    expect(parsed.bootDisk).toBe("openbot-vm");
+    expect(parsed.bootDisk).toBe("openbot-data");
     expect(parsed.lastStart).toBe("2026-12-07T01:00:00.000-08:00");
+  });
+
+  it("falls back to the device name when the disk source is missing", () => {
+    const parsed = parseInstance({ disks: [{ deviceName: "openbot-vm" }] });
+    expect(parsed.bootDisk).toBe("openbot-vm");
   });
 
   it("survives an unexpected payload", () => {

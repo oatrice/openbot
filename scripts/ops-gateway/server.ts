@@ -162,13 +162,20 @@ export interface InstanceStatus {
   lastStart: string | null;
 }
 
+function diskName(disk: Record<string, unknown>): string {
+  // The attachment name is often persistent-disk-0; the disk API needs the
+  // disk's own name from the source URL.
+  const source = typeof disk.source === "string" ? disk.source : "";
+  const fromSource = source.split("/").pop() ?? "";
+  if (fromSource) return fromSource;
+  return typeof disk.deviceName === "string" ? disk.deviceName : "";
+}
+
 export function parseInstance(raw: unknown): InstanceStatus {
   const data = raw as Record<string, unknown> | null;
   if (!data || typeof data !== "object") throw new UpstreamError("instance payload was not an object");
   const disks = Array.isArray(data.disks) ? (data.disks as Array<Record<string, unknown>>) : [];
-  const names = disks
-    .map((disk) => (typeof disk.deviceName === "string" ? disk.deviceName : ""))
-    .filter((name) => name.length > 0);
+  const names = disks.map(diskName).filter((name) => name.length > 0);
   const machineType = typeof data.machineType === "string" ? data.machineType.split("/").pop() ?? "" : "";
   return {
     status: typeof data.status === "string" ? data.status : "UNKNOWN",
