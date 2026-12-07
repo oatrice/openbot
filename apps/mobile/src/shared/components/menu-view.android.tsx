@@ -205,19 +205,34 @@ export function MenuView({
   style,
   children,
   testID,
-}: MenuComponentProps & { ref?: Ref<MenuComponentRef> }) {
+  onOpenMeasured,
+}: MenuComponentProps & {
+  ref?: Ref<MenuComponentRef>;
+  onOpenMeasured?: ((sample: { durationMs: number; first: boolean }) => void) | undefined;
+}) {
   const anchor = useRef<ViewInstance>(null);
   const menu = useRef<MenuComponentRef>(null);
   const [mounted, setMounted] = useState(false);
   const pendingOpen = useRef(false);
+  const pressedAt = useRef<number | null>(null);
+  const hasOpened = useRef(false);
   const open = useCallback(() => {
+    if (onOpenMeasured) pressedAt.current = performance.now();
     if (menu.current) {
       menu.current.show();
       return;
     }
     pendingOpen.current = true;
     setMounted(true);
-  }, []);
+  }, [onOpenMeasured]);
+  const reportOpened = useCallback(() => {
+    const started = pressedAt.current;
+    if (started === null || !onOpenMeasured) return;
+    pressedAt.current = null;
+    const first = !hasOpened.current;
+    hasOpened.current = true;
+    onOpenMeasured({ durationMs: performance.now() - started, first });
+  }, [onOpenMeasured]);
   useImperativeHandle(ref, () => ({ show: open }), [open]);
   const takePendingOpen = useCallback(() => {
     const pending = pendingOpen.current;
@@ -245,6 +260,7 @@ export function MenuView({
             onPressAction={onPressAction}
             onOpenMenu={onOpenMenu}
             onCloseMenu={onCloseMenu}
+            onOpened={onOpenMeasured ? reportOpened : undefined}
             takePendingOpen={takePendingOpen}
           />
         ) : null}
@@ -259,6 +275,7 @@ type OpenedMenuProps = Pick<
 > & {
   ref: Ref<MenuComponentRef>;
   anchor: RefObject<ViewInstance | null>;
+  onOpened?: (() => void) | undefined;
   takePendingOpen: () => boolean;
 };
 
@@ -270,6 +287,7 @@ function OpenedMenu({
   onPressAction,
   onOpenMenu,
   onCloseMenu,
+  onOpened,
   takePendingOpen,
 }: OpenedMenuProps) {
   const tokens = useCSSVariable([
@@ -298,10 +316,12 @@ function OpenedMenu({
       if (openRef.current === next) return;
       openRef.current = next;
       setIsOpen(next);
-      if (next) onOpenMenu?.();
-      else onCloseMenu?.();
+      if (next) {
+        onOpened?.();
+        onOpenMenu?.();
+      } else onCloseMenu?.();
     },
-    [onOpenMenu, onCloseMenu],
+    [onOpenMenu, onCloseMenu, onOpened],
   );
 
   const open = useCallback(() => {

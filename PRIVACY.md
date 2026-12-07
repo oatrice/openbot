@@ -263,7 +263,7 @@ carry only the random install ID that "Install ID" describes, and no name, email
 setting is on, they are linked to your account.
 
 The configured production mobile app records app opens and foreground returns, how long a cold start took until the first screen shows, sign-in QR pairing
-and camera-permission outcomes, host connection attempts and losses, conversation-load outcomes,
+and camera-permission outcomes, host connection attempts and losses, conversation-load outcomes (including the split between server wait and first paint, and whether the chat or a thread opened), thread-menu open times (first and repeat, with a coarse count of open threads),
 message and prompt-answer submissions, attachment operations, agent/routine/memory actions,
 server selection/join/leave, search result counts, pin/unpin, hide/unhide, Usage views and sign-out.
 It also records email sign-in steps, whether pairing started from a QR code or a link, hosted

@@ -5,11 +5,14 @@ import { useThemeColor } from "heroui-native/hooks";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import Ellipsis from "lucide-react-native/icons/ellipsis";
 import Trash from "lucide-react-native/icons/trash";
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUniwind } from "uniwind";
 import { BloubAvatar } from "@/features/agents/components/bloub-avatar";
+import { mobileAnalytics } from "@/features/analytics/mobile-analytics";
+import { useAnalyticsPreference } from "@/features/analytics/preference";
+import { createThreadMenuReporter } from "@/features/analytics/thread-menu";
 import { useBrowserFeature } from "@/features/browser/components/use-browser-feature";
 import { ChannelAvatar } from "@/features/channels/components/channel-avatar";
 import { ChatGlassIconButton } from "@/features/chat/components/chat-glass-icon-button";
@@ -106,6 +109,10 @@ export const ChatHeader = memo(function ChatHeader({
     [target],
   );
   const iconColor = String(foreground);
+  const analyticsEnabled = useAnalyticsPreference((state) => state.enabled);
+  const [reportThreadMenu] = useState(() =>
+    createThreadMenuReporter((name, properties) => mobileAnalytics.track(name, properties)),
+  );
   const threadSubtitle = threadMenu
     ? threadMenu.inThread
       ? (title ?? "")
@@ -286,6 +293,9 @@ export const ChatHeader = memo(function ChatHeader({
           colorScheme={theme === "dark" ? "dark" : "light"}
           actions={threadMenu.actions}
           onPressAction={({ nativeEvent }) => threadMenu.onPressAction(nativeEvent.event)}
+          onOpenMeasured={
+            analyticsEnabled ? (sample) => reportThreadMenu({ ...sample, threads: threadMenu.threadCount }) : undefined
+          }
           style={{ alignSelf: "stretch" }}
         >
           <View

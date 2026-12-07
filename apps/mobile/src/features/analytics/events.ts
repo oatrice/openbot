@@ -47,7 +47,18 @@ export const MOBILE_EVENTS = {
     vpn: ["off", "on", "proxy", "unknown"],
     transport: ["native", "web_view"],
   },
-  conversation_opened: { ...outcome, ...agent },
+  conversation_opened: {
+    ...outcome,
+    ...agent,
+    entry: ["chat", "thread"],
+    server_ms: duration,
+    paint_ms: duration,
+  },
+  thread_menu_opened: {
+    duration_ms: duration,
+    opened: ["first", "repeat"],
+    threads: ["0", "1-5", "6-20", "21+"],
+  },
   message_send: {
     ...outcome,
     ...agent,
