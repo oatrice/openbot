@@ -1,0 +1,425 @@
+/**
+ * OpenBot ops gateway.
+ *
+ * The agent on the production VM may ask for a small, fixed set of operations.
+ * It never gets a shell and never gets a cloud identity: Cloud Run authenticates
+ * the caller with IAM, and this service maps one request to one allowlisted
+ * compute call.
+ *
+ * Deliberately absent: delete, IAM, billing, firewall, arbitrary command.
+ */
+
+import { createServer as createHttpServer, type IncomingMessage } from "node:http";
+import { pathToFileURL } from "node:url";
+
+const METADATA_TOKEN_URL =
+  "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token";
+
+export type Action = "status" | "snapshot" | "stop" | "start" | "restart" | "logs";
+
+export const ACTIONS: readonly Action[] = ["status", "snapshot", "stop", "start", "restart", "logs"];
+
+/** Actions that change state. Blocked unless writes are enabled. */
+export const WRITE_ACTIONS: readonly Action[] = ["snapshot", "stop", "start", "restart"];
+
+export interface GatewayConfig {
+  project: string;
+  zone: string;
+  instance: string;
+  writeEnabled: boolean;
+  rateLimits: Record<string, number>;
+  maxLogLines: number;
+  operationTimeoutMs: number;
+  pollIntervalMs: number;
+}
+
+export class ValidationError extends Error {}
+export class DisabledError extends Error {}
+export class RateLimitError extends Error {}
+export class UpstreamError extends Error {}
+
+/** Minimal fetch surface, so tests can pass a fake without DOM types. */
+export interface FetchResponse {
+  ok: boolean;
+  status: number;
+  text: () => Promise<string>;
+  json: () => Promise<unknown>;
+}
+export type FetchLike = (
+  url: string,
+  init?: {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+    signal?: AbortSignal;
+  },
+) => Promise<FetchResponse>;
+
+export function readConfig(env: Record<string, string | undefined>): GatewayConfig {
+  return {
+    project: env.OPS_PROJECT ?? "",
+    zone: env.OPS_ZONE ?? "",
+    instance: env.OPS_INSTANCE ?? "",
+    // Writes default off: a misconfigured deploy cannot restart production.
+    writeEnabled: env.OPS_WRITE_ENABLED === "true",
+    rateLimits: {
+      status: 120,
+      logs: 60,
+      snapshot: 4,
+      stop: 2,
+      start: 2,
+      restart: 2,
+    },
+    maxLogLines: 500,
+    operationTimeoutMs: 180_000,
+    pollIntervalMs: 3_000,
+  };
+}
+
+export function assertConfig(config: GatewayConfig): void {
+  for (const key of ["project", "zone", "instance"] as const) {
+    if (!config[key]) throw new Error(`missing required config: ${key}`);
+  }
+}
+
+export function validateAction(input: unknown): Action {
+  if (typeof input !== "string") throw new ValidationError("action must be a string");
+  const action = ACTIONS.find((candidate) => candidate === input);
+  if (!action) throw new ValidationError(`unknown action: ${input}`);
+  return action;
+}
+
+/** Snapshot labels end up in a resource name, so the alphabet is narrow. */
+export function validateLabel(input: unknown): string {
+  if (input === undefined || input === null || input === "") return "manual";
+  if (typeof input !== "string") throw new ValidationError("label must be a string");
+  if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(input)) {
+    throw new ValidationError("label must match ^[a-z0-9][a-z0-9-]{0,39}$");
+  }
+  return input;
+}
+
+export function validateLogLines(input: unknown, max: number): number {
+  if (input === undefined || input === null) return 100;
+  if (typeof input !== "number" || !Number.isInteger(input)) {
+    throw new ValidationError("lines must be an integer");
+  }
+  if (input < 1 || input > max) throw new ValidationError(`lines must be between 1 and ${max}`);
+  return input;
+}
+
+export function assertWriteAllowed(config: GatewayConfig, action: Action): void {
+  if (!WRITE_ACTIONS.includes(action)) return;
+  if (!config.writeEnabled) throw new DisabledError(`${action} is disabled by OPS_WRITE_ENABLED`);
+}
+
+/** Per-hour, in-memory counters. Cloud Run must run one instance for these to hold. */
+export class HourlyLimiter {
+  private hour = -1;
+  private counts = new Map<string, number>();
+
+  constructor(
+    private readonly limits: Record<string, number>,
+    private readonly now: () => number = () => Date.now(),
+  ) {}
+
+  take(action: string): void {
+    const hour = Math.floor(this.now() / 3_600_000);
+    if (hour !== this.hour) {
+      this.hour = hour;
+      this.counts = new Map();
+    }
+    const limit = this.limits[action] ?? 0;
+    const used = this.counts.get(action) ?? 0;
+    if (used >= limit) throw new RateLimitError(`${action} exceeded ${limit} per hour`);
+    this.counts.set(action, used + 1);
+  }
+
+  used(action: string): number {
+    return this.counts.get(action) ?? 0;
+  }
+}
+
+export function instanceUrl(config: GatewayConfig): string {
+  return `https://compute.googleapis.com/compute/v1/projects/${config.project}/zones/${config.zone}/instances/${config.instance}`;
+}
+
+export function diskUrl(config: GatewayConfig, disk: string, zone?: string): string {
+  return `https://compute.googleapis.com/compute/v1/projects/${config.project}/zones/${zone ?? config.zone}/disks/${disk}`;
+}
+
+export function snapshotName(label: string, at: number): string {
+  const stamp = new Date(at).toISOString().replace(/[-:]/g, "").replace(/\..*/, "").toLowerCase();
+  return `ops-${label}-${stamp}`.slice(0, 63);
+}
+
+export interface InstanceStatus {
+  status: string;
+  machineType: string;
+  zone: string;
+  bootDisk: string;
+  disks: string[];
+  lastStart: string | null;
+}
+
+function diskName(disk: Record<string, unknown>): string {
+  // The attachment name is often persistent-disk-0; the disk API needs the
+  // disk's own name from the source URL.
+  const source = typeof disk.source === "string" ? disk.source : "";
+  const fromSource = source.split("/").pop() ?? "";
+  if (fromSource) return fromSource;
+  return typeof disk.deviceName === "string" ? disk.deviceName : "";
+}
+
+export function parseInstance(raw: unknown): InstanceStatus {
+  const data = raw as Record<string, unknown> | null;
+  if (!data || typeof data !== "object") throw new UpstreamError("instance payload was not an object");
+  const disks = Array.isArray(data.disks) ? (data.disks as Array<Record<string, unknown>>) : [];
+  const names = disks.map(diskName).filter((name) => name.length > 0);
+  const machineType = typeof data.machineType === "string" ? data.machineType.split("/").pop() ?? "" : "";
+  return {
+    status: typeof data.status === "string" ? data.status : "UNKNOWN",
+    machineType,
+    zone: typeof data.zone === "string" ? data.zone.split("/").pop() ?? "" : "",
+    bootDisk: disks.length > 0 ? names[0] ?? "" : "",
+    disks: names,
+    lastStart: typeof data.lastStartTimestamp === "string" ? data.lastStartTimestamp : null,
+  };
+}
+
+export interface LogEntry {
+  at: string;
+  severity: string;
+  text: string;
+}
+
+export function parseLogs(raw: unknown, limit: number): LogEntry[] {
+  const data = raw as { entries?: unknown } | null;
+  const entries = Array.isArray(data?.entries) ? (data?.entries as Array<Record<string, unknown>>) : [];
+  return entries.slice(0, limit).map((entry) => {
+    const text = typeof entry.textPayload === "string" ? entry.textPayload : "";
+    return {
+      at: typeof entry.timestamp === "string" ? entry.timestamp : "",
+      severity: typeof entry.severity === "string" ? entry.severity : "DEFAULT",
+      text: text.slice(0, 2000),
+    };
+  });
+}
+
+interface Deps {
+  config: GatewayConfig;
+  fetch: FetchLike;
+  getToken: () => Promise<string>;
+  limiter: HourlyLimiter;
+  now: () => number;
+  sleep: (ms: number) => Promise<void>;
+}
+
+async function metroToken(fetchImpl: FetchLike): Promise<string> {
+  const response = await fetchImpl(METADATA_TOKEN_URL, {
+    headers: { "Metadata-Flavor": "Google" },
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!response.ok) throw new UpstreamError(`metadata token failed: ${response.status}`);
+  const body = (await response.json()) as { access_token?: unknown };
+  if (typeof body.access_token !== "string") throw new UpstreamError("metadata token missing");
+  return body.access_token;
+}
+
+export function createDeps(config: GatewayConfig, fetchImpl: FetchLike): Deps {
+  return {
+    config,
+    fetch: fetchImpl,
+    getToken: () => metroToken(fetchImpl),
+    limiter: new HourlyLimiter(config.rateLimits),
+    now: () => Date.now(),
+    sleep: (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
+  };
+}
+
+async function compute(deps: Deps, method: string, url: string, token: string, body?: unknown): Promise<unknown> {
+  const response = await deps.fetch(url, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new UpstreamError(`${method} ${url} -> ${response.status}: ${text.slice(0, 300)}`);
+  }
+  return response.json();
+}
+
+async function waitForStatus(
+  deps: Deps,
+  token: string,
+  wanted: string,
+  deadline: number,
+): Promise<string> {
+  let last = "UNKNOWN";
+  while (deps.now() < deadline) {
+    const raw = await compute(deps, "GET", instanceUrl(deps.config), token);
+    last = parseInstance(raw).status;
+    if (last === wanted) return last;
+    await deps.sleep(deps.config.pollIntervalMs);
+  }
+  throw new UpstreamError(`timeout waiting for ${wanted}; last status ${last}`);
+}
+
+export interface ActionResult {
+  action: Action;
+  [key: string]: unknown;
+}
+
+export async function runAction(deps: Deps, action: Action, body: Record<string, unknown>): Promise<ActionResult> {
+  assertWriteAllowed(deps.config, action);
+  deps.limiter.take(action);
+  const token = await deps.getToken();
+
+  switch (action) {
+    case "status": {
+      const raw = await compute(deps, "GET", instanceUrl(deps.config), token);
+      return { action, instance: parseInstance(raw) };
+    }
+    case "snapshot": {
+      const label = validateLabel(body.label);
+      const at = deps.now();
+      const current = parseInstance(await compute(deps, "GET", instanceUrl(deps.config), token));
+      if (!current.bootDisk) throw new UpstreamError("no boot disk found on instance");
+      const name = snapshotName(label, at);
+      const url = `${diskUrl(deps.config, current.bootDisk)}/createSnapshot`;
+      const operation = await compute(deps, "POST", url, token, {
+        name,
+        labels: { source: "ops-gateway", label },
+      });
+      return { action, snapshot: name, disk: current.bootDisk, operation };
+    }
+    case "stop": {
+      const operation = await compute(deps, "POST", `${instanceUrl(deps.config)}/stop`, token);
+      return { action, operation };
+    }
+    case "start": {
+      const operation = await compute(deps, "POST", `${instanceUrl(deps.config)}/start`, token);
+      return { action, operation };
+    }
+    case "restart": {
+      const deadline = deps.now() + deps.config.operationTimeoutMs;
+      const stop = await compute(deps, "POST", `${instanceUrl(deps.config)}/stop`, token);
+      await waitForStatus(deps, token, "TERMINATED", deadline);
+      const start = await compute(deps, "POST", `${instanceUrl(deps.config)}/start`, token);
+      await waitForStatus(deps, token, "RUNNING", deadline);
+      return { action, stop, start, status: "RUNNING" };
+    }
+    case "logs": {
+      const lines = validateLogLines(body.lines, deps.config.maxLogLines);
+      const current = parseInstance(await compute(deps, "GET", instanceUrl(deps.config), token));
+      const filter = [
+        'resource.type="gce_instance"',
+        `resource.labels.instance_id="${deps.config.instance}"`,
+        `resource.labels.zone="${deps.config.zone}"`,
+      ].join(" AND ");
+      const raw = await compute(
+        deps,
+        "POST",
+        "https://logging.googleapis.com/v2/entries:list",
+        token,
+        {
+          resourceNames: [`projects/${deps.config.project}`],
+          filter,
+          orderBy: "timestamp desc",
+          pageSize: lines,
+        },
+      );
+      return { action, instance: current.status, entries: parseLogs(raw, lines) };
+    }
+    default: {
+      const never: never = action;
+      throw new ValidationError(`unhandled action: ${String(never)}`);
+    }
+  }
+}
+
+const MAX_BODY_BYTES = 8 * 1024;
+
+function readBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    req.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        reject(new ValidationError("body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+export function statusForError(error: unknown): number {
+  if (error instanceof ValidationError) return 400;
+  if (error instanceof DisabledError) return 403;
+  if (error instanceof RateLimitError) return 429;
+  return 502;
+}
+
+export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
+  const server = createHttpServer(async (req, res) => {
+    const started = Date.now();
+    res.setHeader("Content-Type", "application/json");
+
+    if (req.method === "GET" && req.url === "/healthz") {
+      res.writeHead(200).end(JSON.stringify({ ok: true }));
+      return;
+    }
+
+    if (req.method !== "POST" || req.url !== "/v1/act") {
+      res.writeHead(404).end(JSON.stringify({ error: "not found" }));
+      return;
+    }
+
+    let action: Action | null = null;
+    try {
+      const payload = JSON.parse(await readBody(req)) as Record<string, unknown>;
+      action = validateAction(payload.action);
+      const result = await runAction(deps, action, payload);
+      res.writeHead(200).end(JSON.stringify(result));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      res.writeHead(statusForError(error)).end(JSON.stringify({ error: message }));
+    } finally {
+      console.log(
+        JSON.stringify({
+          kind: "ops-gateway",
+          action,
+          method: req.method,
+          ok: res.statusCode < 400,
+          status: res.statusCode,
+          ms: Date.now() - started,
+        }),
+      );
+    }
+  });
+  return server;
+}
+
+const entry = process.argv[1];
+const isEntry = entry !== undefined && import.meta.url === pathToFileURL(entry).href;
+
+if (isEntry) {
+  const config = readConfig(process.env);
+  assertConfig(config);
+  const fetchImpl = (globalThis as { fetch?: FetchLike }).fetch;
+  if (!fetchImpl) throw new Error("global fetch is unavailable");
+  const port = Number(process.env.PORT ?? 8080);
+  startServer(createDeps(config, fetchImpl)).listen(port, () => {
+    console.log(JSON.stringify({ kind: "ops-gateway", event: "listening", port, writeEnabled: config.writeEnabled }));
+  });
+}
