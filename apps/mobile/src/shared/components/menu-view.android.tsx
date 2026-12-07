@@ -66,6 +66,8 @@ import { ScrollView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCSSVariable } from "uniwind";
 import { createPlacementStore, type MenuRoom, type MenuRoomInputs } from "@/shared/components/menu-placement";
+import { visibleActions } from "@/shared/components/menu-visible-actions";
+import { createPremountState } from "@/shared/components/premount-state";
 
 export type { MenuAction, MenuComponentRef } from "@expo/ui/community/menu";
 
@@ -299,8 +301,8 @@ function OpenedMenu({
   const trigger = useRef<MenuTriggerRef>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [room, setRoom] = useState<MenuRoom | null>(null);
-  const [frozenActions, setFrozenActions] = useState<MenuAction[] | null>(null);
   const placement = useRef(createPlacementStore()).current;
+  const premountState = useRef(createPremountState<MenuAction[]>()).current;
   const placementInputs = useRef<MenuRoomInputs | null>(null);
   const openRef = useRef(false);
 
@@ -332,10 +334,14 @@ function OpenedMenu({
   }, [anchor, height, safeArea.top, safeArea.bottom, placement]);
 
   useEffect(() => {
-    if (premount) measurePlacement();
-  }, [measurePlacement, premount]);
+    if (premount) {
+      premountState.premount();
+      measurePlacement();
+    }
+  }, [measurePlacement, premount, premountState]);
 
   const open = useCallback(() => {
+    if (premount && !premountState.show()) return;
     if (!anchor.current) {
       trigger.current?.open();
       return;
@@ -357,7 +363,7 @@ function OpenedMenu({
         : { placement: "bottom", maxHeight: Math.max(0, height - safeArea.top - safeArea.bottom - 24) },
     );
     trigger.current?.open();
-  }, [anchor, height, placement, premount, safeArea.bottom, safeArea.top]);
+  }, [anchor, height, placement, premount, premountState, safeArea.bottom, safeArea.top]);
   useImperativeHandle(ref, () => ({ show: open }), [open]);
 
   useEffect(() => {
@@ -369,7 +375,8 @@ function OpenedMenu({
     return () => subscription.remove();
   }, [isOpen, onOpenChange]);
 
-  const menuGroups = groups(frozenActions ?? actions);
+  const rows = premount ? visibleActions(premountState.state(), premountState.snapshot(), actions) : actions;
+  const menuGroups = groups(rows);
   const items = menuGroups.map((group, index) => (
     <Fragment key={group.map(actionId).join("|")}>
       {index > 0 ? <Separator className="mx-2.5 my-1.5" style={{ backgroundColor: colors.separator }} /> : null}
