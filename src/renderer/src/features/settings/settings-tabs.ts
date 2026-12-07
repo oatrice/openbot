@@ -75,6 +75,10 @@ export const navItems: ReadonlyArray<SettingsNavItem> = [
         descriptionKey: "settings.compactMessageActions.description",
       },
       { titleKey: "settings.chatTimestamps.title", descriptionKey: "settings.chatTimestamps.description" },
+      {
+        titleKey: "settings.chatScrollNavigation.title",
+        descriptionKey: "settings.chatScrollNavigation.description",
+      },
       { titleKey: "settings.externalLinks.title", descriptionKey: "settings.externalLinks.description" },
       { titleKey: "settings.analytics.title", descriptionKey: "settings.analytics.description" },
     ],

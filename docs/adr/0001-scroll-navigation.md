@@ -31,6 +31,8 @@ Flag defaults off with a fail-safe fallback to current behavior. No coordinated 
 
 `AgentThreadView` (full thread and side-thread panel) is a separate scroll owner. It keeps its own `atEnd` follow logic but now mounts the shared `ScrollEndpoints` under the same flag, so a long thread has explicit top/bottom controls even without `newerMessages` pagination. Its badge counts agent reply rows appended while the reader is scrolled up using the same append-time rule, the same 80/120 hysteresis and the same `99+` cap, and hides the floating `ScrollToLatestButton` while the flag is on. `ChatScrollRail` remains on the main conversation only. Rollback is the same flag-off fallback; no data cleanup.
 
+Owner decision 2026-12-07: the per-computer flag is exposed as a Settings switch in the fork, default off; mobile parity stays the condition for default-on.
+
 ## Architect rulings applied (2026-11-28)
 
 Endpoints render whenever `lastScroll > 0`, independent of `MIN_SECTIONS`; hysteresis enters at 80 px and exits at 120 px; top uses `leaveLatest()` + `onLoadOlder()`, bottom uses `setStickToLatest(true)` + `scrollToLatestMessage` + `clearNewMessages()`; the new badge replaces the floating button on continuous history; one count per appended agent reply row; badge caps at `99+`; #17512 stays separate with a regression test only; mobile is gated by a prerequisite design ticket with its own flag and rollout.

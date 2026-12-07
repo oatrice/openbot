@@ -144,6 +144,9 @@ export const messages = defineMessages("settings", {
   "settings.chatTimestamps.title": "Message timestamps",
   "settings.chatTimestamps.description":
     "Show a date divider and the time on every message. On by default; turn it off for a cleaner look.",
+  "settings.chatScrollNavigation.title": "Chat scroll buttons",
+  "settings.chatScrollNavigation.description":
+    "Show jump-to-top and jump-to-latest buttons in long chats, and count new replies while you read older messages. Off by default; applies to this computer only.",
   "settings.busyMessage.title": "Steer agents while they work",
   "settings.busyMessage.description":
     "New messages join the agent’s current work, not the queue. Agents that cannot do this keep new messages in the queue.",

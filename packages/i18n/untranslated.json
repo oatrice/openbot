@@ -1683,7 +1683,6 @@
   ],
   "error.provider.customAgentUsagePromptInvalid": ["ko"],
   "error.provider.customAgentsUnavailable": ["de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
-  "error.provider.opencodeProviderKeyRefused": ["th"],
   "error.provider.removeDownloadsFailed": ["nl"],
   "error.provider.removeIncomplete": ["nl"],
   "error.provider.removeWhileDownloading": ["nl"],
@@ -4972,7 +4971,6 @@
     "tr",
     "zh"
   ],
-
   "mobile.settings.billing.offers.server": [
     "ar",
     "de",
@@ -5985,7 +5983,6 @@
     "tr",
     "zh"
   ],
-
   "mobile.settings.offers.chooseAmount": [
     "ar",
     "de",
@@ -6018,7 +6015,6 @@
     "tr",
     "zh"
   ],
-
   "mobile.settings.offers.creditsTitle": [
     "ar",
     "de",
@@ -6067,7 +6063,6 @@
     "tr",
     "zh"
   ],
-
   "mobile.settings.offers.packImages": [
     "ar",
     "de",
@@ -6132,7 +6127,6 @@
     "tr",
     "zh"
   ],
-
   "mobile.settings.offers.popular": [
     "ar",
     "de",
@@ -6166,7 +6160,6 @@
     "tr",
     "zh"
   ],
-
   "mobile.settings.offers.regularPrice": [
     "ar",
     "de",
@@ -6184,7 +6177,6 @@
     "zh"
   ],
   "mobile.settings.offers.save": ["ar", "de", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
-
   "mobile.settings.offers.serverTitle": [
     "ar",
     "de",
@@ -6972,6 +6964,38 @@
   "server.upsell.notice.title.remote": ["de", "es", "fr", "it", "ja", "pl", "pt", "ru", "tr"],
   "server.upsell.offline": ["de", "es", "fr", "it", "ja", "pl", "pt", "ru", "tr"],
   "server.upsell.seePlans": ["de", "es", "fr", "it", "ja", "pl", "pt", "ru", "tr"],
+  "settings.chatScrollNavigation.description": [
+    "ar",
+    "de",
+    "es",
+    "fr",
+    "he",
+    "it",
+    "ja",
+    "ko",
+    "nl",
+    "pl",
+    "pt",
+    "ru",
+    "tr",
+    "zh"
+  ],
+  "settings.chatScrollNavigation.title": [
+    "ar",
+    "de",
+    "es",
+    "fr",
+    "he",
+    "it",
+    "ja",
+    "ko",
+    "nl",
+    "pl",
+    "pt",
+    "ru",
+    "tr",
+    "zh"
+  ],
   "settings.hostedServers.plan.license.starter": ["nl"],
   "settings.hostedServers.plan.license.team": ["nl"],
   "settings.tab.referral.description": [
