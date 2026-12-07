@@ -1,4 +1,5 @@
 // Imports are relative on purpose: vitest has no `@/` alias resolver.
+// @ts-expect-error The mobile tsconfig has no node types; the node vitest project runs this file.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 

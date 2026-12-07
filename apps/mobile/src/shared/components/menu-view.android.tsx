@@ -92,6 +92,7 @@ import {
   Zap,
   ZapOff,
 } from "@/shared/ui/icons";
+import { createPlacementStore, type MenuRoom, type MenuRoomInputs } from "@/shared/components/menu-placement";
 
 export type { MenuAction, MenuComponentRef } from "@expo/ui/community/menu";
 
@@ -260,13 +261,18 @@ export function MenuView({
   children,
   testID,
   onOpenMeasured,
+  premount = false,
 }: MenuComponentProps & {
   ref?: Ref<MenuComponentRef>;
   onOpenMeasured?: ((sample: { durationMs: number; first: boolean }) => void) | undefined;
+  premount?: boolean | undefined;
 }) {
   const anchor = useRef<ViewInstance>(null);
   const menu = useRef<MenuComponentRef>(null);
-  const [mounted, setMounted] = useState(false);
+  const [mounted, setMounted] = useState(premount);
+  useEffect(() => {
+    if (premount) setMounted(true);
+  }, [premount]);
   const pendingOpen = useRef(false);
   const pressedAt = useRef<number | null>(null);
   const hasOpened = useRef(false);
@@ -315,6 +321,7 @@ export function MenuView({
             onOpenMenu={onOpenMenu}
             onCloseMenu={onCloseMenu}
             onOpened={onOpenMeasured ? reportOpened : undefined}
+            premount={premount}
             takePendingOpen={takePendingOpen}
           />
         ) : null}
@@ -330,6 +337,7 @@ type OpenedMenuProps = Pick<
   ref: Ref<MenuComponentRef>;
   anchor: RefObject<ViewInstance | null>;
   onOpened?: (() => void) | undefined;
+  premount?: boolean | undefined;
   takePendingOpen: () => boolean;
 };
 
@@ -342,6 +350,7 @@ function OpenedMenu({
   onOpenMenu,
   onCloseMenu,
   onOpened,
+  premount = false,
   takePendingOpen,
 }: OpenedMenuProps) {
   const tokens = useCSSVariable([
@@ -362,7 +371,10 @@ function OpenedMenu({
   const safeArea = useSafeAreaInsets();
   const trigger = useRef<MenuTriggerRef>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [room, setRoom] = useState<{ placement: "top" | "bottom"; height: number } | null>(null);
+  const [room, setRoom] = useState<MenuRoom | null>(null);
+  const [frozenActions, setFrozenActions] = useState<MenuAction[] | null>(null);
+  const placement = useRef(createPlacementStore()).current;
+  const placementInputs = useRef<MenuRoomInputs | null>(null);
   const openRef = useRef(false);
 
   const onOpenChange = useCallback(
@@ -378,19 +390,49 @@ function OpenedMenu({
     [onOpenMenu, onCloseMenu, onOpened],
   );
 
-  const open = useCallback(() => {
+  const measurePlacement = useCallback(() => {
     const view = anchor.current;
-    if (!view) {
+    if (!view) return;
+    view.measureInWindow((_x, y, _width, buttonHeight) => {
+      const inputs: MenuRoomInputs = {
+        windowHeight: height,
+        safeAreaTop: safeArea.top,
+        safeAreaBottom: safeArea.bottom,
+        anchorY: y,
+        anchorHeight: buttonHeight,
+      };
+      placementInputs.current = inputs;
+      setRoom(placement.measure(inputs));
+    });
+  }, [anchor, height, safeArea.top, safeArea.bottom, placement]);
+
+  useEffect(() => {
+    if (premount) measurePlacement();
+  }, [measurePlacement, premount]);
+
+  const open = useCallback(() => {
+    if (!anchor.current) {
       trigger.current?.open();
       return;
     }
-    view.measureInWindow((_x, y, _width, buttonHeight) => {
-      const above = y - safeArea.top - 12;
-      const below = height - y - buttonHeight - safeArea.bottom - 12;
-      setRoom(above > below ? { placement: "top", height: above } : { placement: "bottom", height: below });
-      trigger.current?.open();
-    });
-  }, [anchor, height, safeArea.top, safeArea.bottom]);
+    if (!premount) {
+      const view = anchor.current;
+      view.measureInWindow((_x, y, _width, buttonHeight) => {
+        const above = y - safeArea.top - 12;
+        const below = height - y - buttonHeight - safeArea.bottom - 12;
+        setRoom(above > below ? { placement: "top", maxHeight: above } : { placement: "bottom", maxHeight: below });
+        trigger.current?.open();
+      });
+      return;
+    }
+    const inputs = placementInputs.current;
+    setRoom(
+      inputs
+        ? placement.resolve(inputs)
+        : { placement: "bottom", maxHeight: Math.max(0, height - safeArea.top - safeArea.bottom - 24) },
+    );
+    trigger.current?.open();
+  }, [anchor, height, placement, premount, safeArea.bottom, safeArea.top]);
   useImperativeHandle(ref, () => ({ show: open }), [open]);
 
   useEffect(() => {
@@ -402,7 +444,7 @@ function OpenedMenu({
     return () => subscription.remove();
   }, [isOpen, onOpenChange]);
 
-  const menuGroups = groups(actions);
+  const menuGroups = groups(frozenActions ?? actions);
   const items = menuGroups.map((group, index) => (
     <Fragment key={group.map(actionId).join("|")}>
       {index > 0 ? (
@@ -434,7 +476,7 @@ function OpenedMenu({
           placement={room?.placement ?? "bottom"}
           align="start"
           className="w-64"
-          style={scrolls ? { maxHeight: room?.height ?? height - safeArea.top - safeArea.bottom - 24 } : undefined}
+          style={scrolls ? { maxHeight: room?.maxHeight ?? height - safeArea.top - safeArea.bottom - 24 } : undefined}
         >
           {title ? (
             <Menu.Label className="mb-2" numberOfLines={3} style={{ color: colors.muted }}>
