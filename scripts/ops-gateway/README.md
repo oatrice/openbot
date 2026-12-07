@@ -43,7 +43,10 @@ ID_TOKEN=$(curl -sS -H 'Metadata-Flavor: Google' \
 | `stop` / `start` / `restart` | `{}` |
 | `logs` | `{"lines":100}` — 1 to `OPS_MAX_LOG_LINES` (500) |
 
-`GET /healthz` returns `{"ok":true}` and needs no body.
+`GET /healthz` returns `{"ok":true}` and needs no body. On a `run.app` domain the
+frontend answers `/healthz` itself with 404 before the request reaches the
+container, so use `POST /v1/act` with `{"action":"status"}` as the readiness
+probe. `/healthz/` and every other path do reach the container.
 
 ## Configuration
 
@@ -64,20 +67,21 @@ and `--concurrency=1`. If the service scales out, the effective limit multiplies
 
 ## Deploy
 
-`deploy.sh` prints every command and refuses to run without `--yes`. It is
-apply-later: nothing here has been run in GCP.
+`deploy.sh` prints every command and refuses to run without `--yes`. First
+applied in GCP on 2026-12-07 (service `ops-gateway`, region `asia-southeast1`).
 
 1. Create the service account and the custom role (`deploy.sh roles`).
 2. Build and deploy the service with writes off (`deploy.sh deploy`).
 3. Grant `roles/run.invoker` to the VM service account only (`deploy.sh grant`).
 4. Smoke test from the VM (`deploy.sh smoke`).
-5. Turn writes on with `gcloud run services update ... --set-env-vars OPS_WRITE_ENABLED=true`.
+5. Turn writes on with `gcloud run services update ... --update-env-vars OPS_WRITE_ENABLED=true`.
+   `--set-env-vars` would drop `OPS_PROJECT`, `OPS_ZONE` and `OPS_INSTANCE`.
 
 ## Kill switch
 
 ```bash
 gcloud run services update ops-gateway --region asia-southeast1 \
-  --set-env-vars OPS_WRITE_ENABLED=false
+  --update-env-vars OPS_WRITE_ENABLED=false
 ```
 
 The next request is refused with 403. No redeploy and no VM change.
