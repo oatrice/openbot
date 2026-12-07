@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { AGENT_PROVIDER_DESCRIPTORS, isFreeOpencodeModel } from "@openbot/contracts/ipc";
+import {
+  AGENT_PROVIDER_DESCRIPTORS,
+  isFreeOpencodeModel,
+  type ModelAuditBaselineSummary,
+} from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import {
   checkedColumn,
@@ -184,6 +188,15 @@ function providerDefault(provider: string): string {
   return AGENT_PROVIDER_DESCRIPTORS.find((descriptor) => descriptor.id === provider)?.defaultModel ?? "";
 }
 
+function countMap(value: unknown): Record<string, number> {
+  if (!isDynamicRecord(value)) return {};
+  const counts: Record<string, number> = {};
+  for (const [key, count] of Object.entries(value)) {
+    if (typeof count === "number" && Number.isFinite(count)) counts[key] = count;
+  }
+  return counts;
+}
+
 export function modelKey(provider: string, model: string): string {
   return `${provider}\u0000${model}`;
 }
@@ -341,6 +354,30 @@ export class ModelAuditStore {
       lastSweepAt: optionalStringColumn(row, "last_sweep_at"),
       systemNotice: optionalStringColumn(row, "system_notice"),
     };
+  }
+
+  /** The one-time first-run summary alert, if the baseline sweep has happened. */
+  baselineSummary(): ModelAuditBaselineSummary | null {
+    const row = databaseRow(
+      this.db
+        .prepare("SELECT summary_json FROM model_audit_alerts WHERE kind = 'first-run-summary' ORDER BY rowid LIMIT 1")
+        .get(),
+    );
+    const json = row === null ? null : optionalStringColumn(row, "summary_json");
+    if (json === null) return null;
+    try {
+      const parsed = JSON.parse(json);
+      if (!isDynamicRecord(parsed)) return null;
+      const findingCount = parsed.finding_count;
+      if (typeof findingCount !== "number") return null;
+      return {
+        findingCount,
+        byKind: countMap(parsed.by_kind),
+        byReason: countMap(parsed.by_reason),
+      };
+    } catch {
+      return null;
+    }
   }
 
   recordChange(change: ModelChangeRecord): void {

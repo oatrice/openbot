@@ -137,6 +137,8 @@ import { whatsAppDriver } from "../backend/messaging/whatsapp/whatsapp-driver";
 import { WhatsAppRuntime } from "../backend/messaging/whatsapp/whatsapp-runtime";
 import { WhatsAppAgentRuntime, whatsAppAgentDriver } from "../backend/messaging/whatsapp-agent/whatsapp-agent-driver";
 import { microsoftSignIn } from "../backend/microsoft-mcp-sign-in";
+import type { ModelAuditAlert } from "../backend/model-audit";
+import { ModelAuditRuntime, modelAuditCatalogFromProviderStatuses } from "../backend/model-audit-runtime";
 import { OpenBotDatabase } from "../backend/openbot-database";
 import { PASSWORD_MANAGER_BRANDS } from "../backend/password-vault";
 import { passwordVaultRouter } from "../backend/password-vault-router";
@@ -484,6 +486,7 @@ import {
 } from "./media-approval-credits-preference-store";
 import { MemoryReviewPreferenceStore } from "./memory-review-preference-store";
 import { MessagingCredentialStore } from "./messaging-credential-store";
+import { MODEL_AUDIT_PREFERENCE_FILE, ModelAuditPreferenceStore } from "./model-audit-preference-store";
 import { createModelReasoningSupport, MODEL_REASONING_RETRY_WAITS_MS } from "./model-reasoning-probe";
 import { ModelReleaseCatalog, ModelVisibility } from "./model-visibility";
 import { createNearIntentsGateway } from "./near-intents-gateway";
@@ -806,6 +809,7 @@ const TEARDOWN_ORDER = {
   customWidgetRefresh: 103.92,
   dashboardPagePublisher: 103.95,
   routineFeed: 104,
+  modelAudit: 104.5,
   mcpOAuthRedirect: 105,
   onePasswordConnector: 106,
   bitwardenConnector: 106.5,
@@ -856,6 +860,7 @@ export interface ApplicationServiceContext {
   forwardSpeechModelStatus: (status: SpeechModelStatus) => void;
   forwardVoiceServerSettings: (settings: VoiceServerSettings | null) => void;
   forwardWorkflowNotice: (notice: WorkflowNotice) => void;
+  forwardModelAuditAlert: (alert: ModelAuditAlert) => void;
   forwardAccountCreditsChanged: () => void;
   prepareForUpdateInstall: (install: UpdateInstallPreparation) => Promise<void>;
   restartAfterServerDeletion: () => void;
@@ -929,6 +934,8 @@ export interface ApplicationServices extends RemoteSessionServices {
   agentDefaults: AgentDefaultsPreferenceStore;
   agentMemoryLimit: AgentMemoryLimitSetting;
   memoryReview: MemoryReviewPreferenceStore;
+  modelAuditRuntime: ModelAuditRuntime;
+  modelAuditSettings: ModelAuditPreferenceStore;
   skillLearning: SkillLearningPreferenceStore;
   browsingMemory: BrowsingMemoryPreferenceStore;
   remoteChatContent: RemoteChatContentPreferenceStore;
@@ -1323,6 +1330,7 @@ export async function createApplicationServices({
   forwardSpeechModelStatus,
   forwardVoiceServerSettings,
   forwardWorkflowNotice,
+  forwardModelAuditAlert,
   forwardAccountCreditsChanged,
   prepareForUpdateInstall,
   restartAfterServerDeletion,
@@ -2010,6 +2018,8 @@ export async function createApplicationServices({
     join(app.getPath("userData"), AGENT_MEMORY_LIMIT_PREFERENCE_FILE),
   );
   const memoryReview = new MemoryReviewPreferenceStore(join(app.getPath("userData"), MEMORY_REVIEW_PREFERENCE_FILE));
+  const modelAuditSettings = new ModelAuditPreferenceStore(join(app.getPath("userData"), MODEL_AUDIT_PREFERENCE_FILE));
+  await runCauseEffect(modelAuditSettings.load());
   const agentNotificationLevels = new AgentNotificationLevelStore(
     join(app.getPath("userData"), AGENT_NOTIFICATION_LEVELS_FILE),
   );
@@ -3075,6 +3085,19 @@ export async function createApplicationServices({
   teardown.push(TEARDOWN_ORDER.service, "the application event handlers", () => {
     service.off("event", dispatchAgentEvent);
   });
+  const modelAuditRuntime = new ModelAuditRuntime({
+    db: store.database.connection,
+    settings: () => modelAuditSettings.get(),
+    catalog: () =>
+      modelAuditCatalogFromProviderStatuses(
+        service.listModels(),
+        service.getStatus().providers ?? [],
+        (provider) => service.defaultModelFor(provider) ?? "",
+      ),
+    notify: forwardModelAuditAlert,
+    onError: (error) => logger.warn("The model audit sweep failed.", toLogValue(error)),
+  });
+  teardown.push(TEARDOWN_ORDER.modelAudit, "the model audit", () => modelAuditRuntime.stop());
   const agentTerminals = new AgentTerminals({
     agents: () => service.listAgents(),
     platform: process.platform,
@@ -5725,6 +5748,7 @@ export async function createApplicationServices({
       });
       if (quitting()) return;
       yield* eventsRuntime.start();
+      modelAuditRuntime.start();
       yield* automation.sync();
       yield* openbotMcp.start();
       yield* routineFlowRuntime.sweep();
@@ -6013,6 +6037,8 @@ export async function createApplicationServices({
     agentDefaults,
     agentMemoryLimit: agentMemoryLimitSetting,
     memoryReview,
+    modelAuditRuntime,
+    modelAuditSettings,
     skillLearning,
     browsingMemory,
     remoteChatContent,

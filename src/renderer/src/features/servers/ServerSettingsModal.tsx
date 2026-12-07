@@ -48,6 +48,7 @@ import {
   Store,
   Tabs,
   Text,
+  TriangleAlert,
   UsersRound,
 } from "@openbot/ui";
 import type { LicenseCalls } from "@openbot/ui/features/billing/license-store";
@@ -118,6 +119,7 @@ import { createServerMembersSection } from "./ServerMembersSection";
 import type { ServerMemoryLimitOptions } from "./ServerMemoryLimitSetting";
 import type { ServerMemoryReviewOptions } from "./ServerMemoryReviewSetting";
 import { createServerMemorySection } from "./ServerMemorySection";
+import { createServerModelAuditSection, type ServerModelAuditOptions } from "./ServerModelAuditSection";
 import { createServerOwnerTransferSection, type OwnerTransferCalls } from "./ServerOwnerTransferSection";
 import { type ServerPersonalityOptions, ServerPersonalitySetting } from "./ServerPersonalitySetting";
 import { createServerRolesSection, type ServerAgentAccessOptions } from "./ServerRolesSection";
@@ -203,6 +205,7 @@ export interface ServerSettingsModalProps {
   openbotMcp?: OpenBotMcpCalls | undefined;
   linkServers?: (() => readonly LinkServer[]) | undefined;
   serverAudit?: ServerAuditOptions | undefined;
+  modelAudit?: ServerModelAuditOptions | undefined;
   agentDefaults?: ServerAgentDefaultsOptions | undefined;
   routineFeed?: ServerRoutineFeedOptions | undefined;
   browserProfiles?: ServerBrowserProfilesOptions | undefined;
@@ -232,6 +235,7 @@ export type ServerSettingsSection =
   | "general"
   | "personality"
   | "agents"
+  | "model-audit"
   | "memory"
   | "vault"
   | "members"
@@ -255,6 +259,10 @@ const sections = {
   general: { title: "server.settings.generalTitle", description: "server.settings.generalDescription" },
   personality: { title: "server.settings.personalityTitle", description: "server.settings.personalityDescription" },
   agents: { title: "server.settings.agentDefaultsTitle", description: "server.settings.agentsDescription" },
+  "model-audit": {
+    title: "server.modelAudit.title",
+    description: "server.modelAudit.description",
+  },
   memory: { title: "server.settings.memoryTitle", description: "server.settings.memoryDescription" },
   vault: { title: "server.settings.vaultTitle", description: "server.settings.vaultDescription" },
   members: { title: "server.settings.membersTitle", description: "server.settings.membersDescription" },
@@ -324,6 +332,7 @@ const NAV_SECTIONS: ReadonlyArray<{ value: Section; icon: typeof Settings; group
   { value: "providers", icon: Sparkles },
   { value: "personality", icon: Smile },
   { value: "agents", icon: Bot, group: "server.settings.group.agents" },
+  { value: "model-audit", icon: TriangleAlert, group: "server.settings.group.agents" },
   { value: "memory", icon: Brain, group: "server.settings.group.agents" },
   { value: "vault", icon: KeyRound, group: "server.settings.group.agents" },
   { value: "browser-profiles", icon: AppWindow, group: "server.settings.group.agents" },
@@ -526,6 +535,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   const roles = createServerRolesSection(host, () => section() === "roles" || section() === "members");
   const audit = createServerAuditSection(host, () => section() === "audit");
   const agents = createServerAgentsSection(host, () => section() === "agents");
+  const modelAudit = createServerModelAuditSection(host, () => section() === "model-audit");
   const memory = createServerMemorySection(host);
 
   const sectionSupported = (value: Section): boolean => {
@@ -537,6 +547,8 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         return personalityTabAvailable();
       case "agents":
         return agents.available();
+      case "model-audit":
+        return modelAudit.available();
       case "memory":
         return memory.available();
       case "vault":
@@ -685,6 +697,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         roles.resetForServer();
         audit.resetForServer();
         agents.resetForServer();
+        modelAudit.resetForServer();
       }
       if (!editing) general.syncFromServer(name, logoUrl);
     },
@@ -706,6 +719,13 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
 
   createEffect(
     () => section() === "agents" && !agents.available(),
+    (gone) => {
+      if (gone) setSection("general");
+    },
+  );
+
+  createEffect(
+    () => section() === "model-audit" && !modelAudit.available(),
     (gone) => {
       if (gone) setSection("general");
     },
@@ -758,6 +778,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         value === "general" ||
         value === "personality" ||
         value === "agents" ||
+        value === "model-audit" ||
         value === "memory" ||
         value === "vault" ||
         value === "members" ||
@@ -989,6 +1010,15 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
                 </Show>
               )}
             </Show>
+          </Tabs.Content>
+        </Show>
+        <Show when={modelAudit.available()}>
+          <Tabs.Content
+            value="model-audit"
+            class="settings-modal-tab-panel server-settings-panel"
+            data-tab="model-audit"
+          >
+            <modelAudit.Panel />
           </Tabs.Content>
         </Show>
         <Show when={audit.available()}>
