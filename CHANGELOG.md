@@ -6,6 +6,12 @@ All notable changes to OpenBot will be documented here. The project follows
 
 ## [Unreleased]
 
+## [0.85.0-oat.2] - 2026-12-07
+
+### Added
+
+- Settings > General has a Chat scroll buttons switch. It shows jump-to-top and jump-to-latest buttons in long chats and counts new replies while you read older messages. It is off by default and applies to this computer only.
+
 ## [0.85.0] - 2026-12-05
 
 ### Added

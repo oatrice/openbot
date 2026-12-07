@@ -1,3 +1,5 @@
+import { createSignal } from "solid-js";
+
 export const SCROLL_NAVIGATION_FLAG_KEY = "openbot:chat-scroll-navigation";
 
 export const NEAR_ENTER_PX = 80;
@@ -14,6 +16,30 @@ export function readScrollNavigationFlag(storage?: Pick<Storage, "getItem"> | nu
   } catch {
     return false;
   }
+}
+
+const [scrollNavigationRevision, setScrollNavigationRevision] = createSignal(0);
+
+/**
+ * Reactive read for the Settings switch and the chat surfaces. It re-reads the
+ * same localStorage key on every revision so the switch applies without a reload.
+ */
+export function scrollNavigationEnabled(): boolean {
+  scrollNavigationRevision();
+  return readScrollNavigationFlag();
+}
+
+/** Writes "on" or removes the key, then notifies every reader of the flag. */
+export function setScrollNavigationEnabled(on: boolean): void {
+  try {
+    if (typeof window !== "undefined") {
+      if (on) window.localStorage.setItem(SCROLL_NAVIGATION_FLAG_KEY, "on");
+      else window.localStorage.removeItem(SCROLL_NAVIGATION_FLAG_KEY);
+    }
+  } catch {
+    // A blocked storage write keeps the current value; the signal still re-reads it.
+  }
+  setScrollNavigationRevision((value) => value + 1);
 }
 
 /** Enters the near-bottom zone at 80px and only leaves it above 120px. */

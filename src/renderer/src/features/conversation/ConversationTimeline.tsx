@@ -48,7 +48,7 @@ import { ownMessageAuthor } from "@openbot/ui/features/conversation/own-bubble";
 import { PendingSendStatus } from "@openbot/ui/features/conversation/PendingSendStatus";
 import { SubagentDock, SubagentGroup } from "@openbot/ui/features/conversation/Subagents";
 import {
-  readScrollNavigationFlag,
+  scrollNavigationEnabled,
   showsFloatingScrollButton,
 } from "@openbot/ui/features/conversation/scroll-navigation";
 import { TaskList } from "@openbot/ui/features/conversation/TaskList";
@@ -742,7 +742,7 @@ export function ConversationTimeline() {
     header?.scrollIntoView({ block: "nearest" });
     header?.focus({ preventScroll: true });
   };
-  const scrollNavigation = readScrollNavigationFlag();
+  const scrollNavigation = () => scrollNavigationEnabled();
   const rail = createChatScrollRail({
     rows: timelineMessages,
     question: (message) =>
@@ -763,7 +763,7 @@ export function ConversationTimeline() {
   });
   const floatingScrollButton = () =>
     showsFloatingScrollButton({
-      flagEnabled: scrollNavigation,
+      flagEnabled: scrollNavigation(),
       showScrollToLatest: showScrollToLatest(),
       discontinuous: props.discontinuous === true,
     });
@@ -1004,8 +1004,8 @@ export function ConversationTimeline() {
             <Show when={floatingScrollButton()}>
               <ScrollToLatestButton
                 onClick={() => void jumpToLatestMessage()}
-                newMessageCount={scrollNavigation ? 0 : newMessageCount()}
-                onDismiss={scrollNavigation ? undefined : clearNewMessages}
+                newMessageCount={scrollNavigation() ? 0 : newMessageCount()}
+                onDismiss={scrollNavigation() ? undefined : clearNewMessages}
               />
             </Show>
           }

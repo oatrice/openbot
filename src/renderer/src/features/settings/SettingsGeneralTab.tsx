@@ -25,6 +25,10 @@ import {
   toast,
 } from "@openbot/ui";
 import { documentColorScheme } from "@openbot/ui/document-color-scheme";
+import {
+  scrollNavigationEnabled,
+  setScrollNavigationEnabled,
+} from "@openbot/ui/features/conversation/scroll-navigation";
 import { AppearanceSelect } from "@openbot/ui/features/settings/AppearanceSelect";
 import type { GeneralSettingsValue } from "@openbot/ui/features/settings/app-settings";
 import { ChatBackgroundSetting } from "@openbot/ui/features/settings/ChatBackgroundSetting";
@@ -132,6 +136,13 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
               onChange={(checked) => props.onUpdateSetting("chatTimestamps", checked)}
               label={i18n.t("settings.chatTimestamps.title")}
               description={i18n.t("settings.chatTimestamps.description")}
+            />
+            <SwitchField
+              data-settings-row="settings.chatScrollNavigation.title"
+              checked={scrollNavigationEnabled()}
+              onChange={(checked) => setScrollNavigationEnabled(checked)}
+              label={i18n.t("settings.chatScrollNavigation.title")}
+              description={i18n.t("settings.chatScrollNavigation.description")}
             />
             <Item data-settings-row="settings.externalLinks.title" class="settings-modal-row">
               <ItemContent>

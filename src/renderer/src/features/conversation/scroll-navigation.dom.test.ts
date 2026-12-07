@@ -8,6 +8,8 @@ import {
   readScrollNavigationFlag,
   SCROLL_NAVIGATION_FLAG_KEY,
   scrollEndpointsAvailable,
+  scrollNavigationEnabled,
+  setScrollNavigationEnabled,
   showsFloatingScrollButton,
 } from "@openbot/ui/features/conversation/scroll-navigation";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -45,6 +47,19 @@ describe("scroll navigation flag", () => {
 
   it("falls back to off when no storage is available", () => {
     expect(readScrollNavigationFlag(null)).toBe(false);
+  });
+
+  it("applies a written switch without a reload", () => {
+    window.localStorage.clear();
+    expect(scrollNavigationEnabled()).toBe(false);
+
+    setScrollNavigationEnabled(true);
+    expect(scrollNavigationEnabled()).toBe(true);
+    expect(window.localStorage.getItem(SCROLL_NAVIGATION_FLAG_KEY)).toBe("on");
+
+    setScrollNavigationEnabled(false);
+    expect(scrollNavigationEnabled()).toBe(false);
+    expect(window.localStorage.getItem(SCROLL_NAVIGATION_FLAG_KEY)).toBeNull();
   });
 });
 

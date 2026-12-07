@@ -133,7 +133,7 @@ export interface ChatScrollRailProps {
   scrollElement: () => HTMLElement | undefined;
   sections: () => readonly ChatScrollSection[];
   onJump: (section: number) => void;
-  enabled?: boolean;
+  enabled?: boolean | (() => boolean);
   newMessageCount?: () => number;
   onJumpToLatest?: () => void;
   onJumpToOldest?: () => void;
@@ -148,7 +148,7 @@ export function createChatScrollRail<Row extends ChatScrollRow>(options: {
   virtualizer: Pick<ChatVirtualizer<Element>, "itemStart" | "scrollToIndex" | "getTotalSize">;
   onLoadOlder: () => void;
   onJump: () => void;
-  enabled?: boolean;
+  enabled?: boolean | (() => boolean);
   newMessageCount?: () => number;
   onJumpToLatest?: () => void;
 }): { ref: (element: HTMLElement) => void; props: ChatScrollRailProps } {
@@ -189,7 +189,7 @@ export function createChatScrollRail<Row extends ChatScrollRow>(options: {
       scrollElement,
       sections,
       onJump,
-      enabled: options.enabled === true,
+      enabled: options.enabled,
       ...(options.newMessageCount ? { newMessageCount: options.newMessageCount } : {}),
       ...(options.onJumpToLatest ? { onJumpToLatest: options.onJumpToLatest } : {}),
       onJumpToOldest: () => {
@@ -442,10 +442,11 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
     const distance = Math.abs(index - open);
     return open >= 0 && (distance === 1 || distance === 2) ? String(distance) : undefined;
   };
+  const endpointsEnabled = () => (typeof props.enabled === "function" ? props.enabled() : props.enabled === true);
   return (
     <>
       <ScrollEndpoints
-        enabled={props.enabled === true}
+        enabled={endpointsEnabled()}
         lastScroll={scrollableHeight()}
         atLatest={atLatest()}
         newMessageCount={props.newMessageCount?.()}

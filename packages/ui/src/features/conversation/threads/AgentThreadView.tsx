@@ -90,7 +90,7 @@ import {
   type QuoteShortcutModifier,
 } from "@openbot/ui/features/conversation/SelectionActions";
 import { SubagentGroup } from "@openbot/ui/features/conversation/Subagents";
-import { nextAtLatest, readScrollNavigationFlag } from "@openbot/ui/features/conversation/scroll-navigation";
+import { nextAtLatest, scrollNavigationEnabled } from "@openbot/ui/features/conversation/scroll-navigation";
 import type { SendShortcut } from "@openbot/ui/features/conversation/send-shortcut";
 import { ComposerVoiceControls, type VoicePhase } from "@openbot/ui/features/conversation/VoiceRecordingMorph";
 import { type TextValue, useText } from "@openbot/ui/text";
@@ -332,7 +332,7 @@ export interface AgentThreadSelectionActions {
 export function AgentThreadView(props: AgentThreadViewProps) {
   const { t, format, errorMessage } = useText();
   const timestamps = () => props.chatTimestamps !== false;
-  const flagEnabled = props.scrollNavigation ?? readScrollNavigationFlag();
+  const flagEnabled = () => props.scrollNavigation ?? scrollNavigationEnabled();
   const [lastScroll, setLastScroll] = createSignal(0);
   const [atLatest, setAtLatest] = createSignal(true);
   const [following, setFollowing] = createSignal(true);
@@ -1031,14 +1031,14 @@ export function AgentThreadView(props: AgentThreadViewProps) {
           )}
         </Show>
         <ScrollEndpoints
-          enabled={flagEnabled}
+          enabled={flagEnabled()}
           lastScroll={lastScroll()}
           atLatest={atLatest()}
-          newMessageCount={flagEnabled ? threadNewCount() : 0}
+          newMessageCount={flagEnabled() ? threadNewCount() : 0}
           onJumpToLatest={jumpToThreadLatest}
           onJumpToOldest={jumpToThreadOldest}
         />
-        <Show when={flagEnabled ? undefined : props.newerMessages}>
+        <Show when={flagEnabled() ? undefined : props.newerMessages}>
           {(newer) => <ScrollToLatestButton onClick={() => loadLatest(newer())} />}
         </Show>
         <div
