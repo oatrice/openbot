@@ -42,11 +42,27 @@ run() {
 
 case "$STEP" in
   roles)
-    run gcloud iam service-accounts create "$SA_NAME" --project="$PROJECT" \
-      --display-name="OpenBot ops gateway"
-    run gcloud iam roles create "$ROLE" --project="$PROJECT" \
-      --title="OpenBot ops gateway" --stage=GA \
-      --permissions=compute.instances.get,compute.instances.start,compute.instances.stop,compute.disks.createSnapshot,compute.snapshots.get,logging.logEntries.list
+    # Creating a snapshot needs compute.snapshots.create, and the gateway sets
+    # a label on it, which needs compute.snapshots.setLabels. The disk-level
+    # compute.disks.createSnapshot alone is not enough.
+    PERMISSIONS="compute.instances.get,compute.instances.start,compute.instances.stop,compute.disks.createSnapshot,compute.snapshots.create,compute.snapshots.setLabels,compute.snapshots.get,logging.logEntries.list"
+
+    if gcloud iam service-accounts describe "$SA" --project="$PROJECT" >/dev/null 2>&1; then
+      echo "service account exists: $SA"
+    else
+      run gcloud iam service-accounts create "$SA_NAME" --project="$PROJECT" \
+        --display-name="OpenBot ops gateway"
+    fi
+
+    if gcloud iam roles describe "$ROLE" --project="$PROJECT" >/dev/null 2>&1; then
+      run gcloud iam roles update "$ROLE" --project="$PROJECT" \
+        --permissions="$PERMISSIONS"
+    else
+      run gcloud iam roles create "$ROLE" --project="$PROJECT" \
+        --title="OpenBot ops gateway" --stage=GA \
+        --permissions="$PERMISSIONS"
+    fi
+
     run gcloud projects add-iam-policy-binding "$PROJECT" \
       --member="serviceAccount:$SA" --role="projects/$PROJECT/roles/$ROLE" --condition=None
     ;;
@@ -64,17 +80,20 @@ case "$STEP" in
     URL="$(gcloud run services describe "$SERVICE" --project="$PROJECT" --region="$REGION" --format='value(status.url)')"
     TOKEN="$(curl -sS -H 'Metadata-Flavor: Google' \
       "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=$URL")"
-    run curl -sS "$URL/healthz"
+    # The run.app frontend answers /healthz with 404, so the status action is
+    # the readiness probe.
     run curl -sS -X POST "$URL/v1/act" -H "Authorization: Bearer $TOKEN" \
       -H 'Content-Type: application/json' -d '{"action":"status"}'
     ;;
   on)
+    # --update-env-vars keeps OPS_PROJECT, OPS_ZONE and OPS_INSTANCE; --set-env-vars
+    # would replace the whole set and leave the service without its config.
     run gcloud run services update "$SERVICE" --project="$PROJECT" --region="$REGION" \
-      --set-env-vars="OPS_WRITE_ENABLED=true"
+      --update-env-vars="OPS_WRITE_ENABLED=true"
     ;;
   off)
     run gcloud run services update "$SERVICE" --project="$PROJECT" --region="$REGION" \
-      --set-env-vars="OPS_WRITE_ENABLED=false"
+      --update-env-vars="OPS_WRITE_ENABLED=false"
     ;;
   *)
     echo "unknown step: $STEP"
