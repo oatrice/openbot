@@ -28,25 +28,21 @@ stages:
   - test
 
 variables:
-  # Bun downloads every package into the project so the cache below can keep it
-  # between jobs. The lockfile is the cache key.
+  # Bun writes its package cache inside the project for the length of one job.
+  # The pipeline does not save it as a GitLab cache: the tree holds ~225k small
+  # files, archiving it ran past the job timeout, and a cold install measured
+  # 165 s. Paying that install is cheaper than the restore and the archive.
   BUN_INSTALL_CACHE_DIR: "$CI_PROJECT_DIR/.bun-cache"
   # The test job diffs against the target branch, so the clone must contain it.
   GIT_DEPTH: "50"
 
 default:
   # The lint job below uses the pinned registry image. The remaining jobs still
-  # use the local runner image while the full dependency cache is warmed; pinning
-  # them too is a follow-up.
+  # use the local runner image; pinning them too is a follow-up.
   image: openbot-ci:node24-bun1.4.2
   interruptible: true
   timeout: 30 minutes
-  cache:
-    key:
-      files:
-        - bun.lock
-    paths:
-      - .bun-cache
+  cache: []
   before_script:
     - bun --version
     - bun install --frozen-lockfile --ignore-scripts

@@ -28,10 +28,12 @@ pipeline page. `external` means no GitLab job ran. A real pipeline lists the fiv
 The lint job uses a pinned registry image
 (`registry.gitlab.com/oatricedev/openbot/ci/node24-bun1.4.2@sha256:d027f187…`) containing Node 24,
 Bun 1.4.2, Biome 2.5.13, and git. It runs the preinstalled Biome and does not run `bun install`.
-`typecheck:*`, `build` and `test:related` still use the local runner image `openbot-ci:node24-bun1.4.2` while
-the full dependency cache is warmed; pinning those jobs too is a follow-up. They run
+`typecheck:*`, `build` and `test:related` still use the local runner image `openbot-ci:node24-bun1.4.2`;
+pinning those jobs too is a follow-up. They run
 `bun install --frozen-lockfile --ignore-scripts` for dependencies, the same install mode the GitHub
-typecheck and test jobs use. `test:related` diffs a merge request against its target branch, a push
+typecheck and test jobs use. No job saves a GitLab cache: the `.bun-cache` tree is ~225k small files,
+archiving it outran the job timeout, and a cold install takes ~165 s, so every job installs from the
+network instead of restoring. `test:related` diffs a merge request against its target branch, a push
 against the previous commit, and skips with a message when no source file changed. Markdown under
 `docs/` and `plans/` alone selects no test.
 
@@ -89,8 +91,9 @@ uses the binary from the pinned image and intentionally skips `bun install`.
 branch was not fetched. The job fetches `origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME` itself; a
 shallow clone (`GIT_DEPTH`) must be deep enough to contain the merge base.
 
-**A cache warning appears.** The `bun.lock` cache key changed. The job still installs; only the
-first run after a lockfile change is slower.
+**A job spends minutes in `restore_cache` or `archive_cache`.** That job still declares a cache. The
+default is `cache: []`; a job that re-adds `.bun-cache` brings back the ~225k-file archive that ran
+past the job timeout.
 
 **The pipeline is skipped.** Check **Settings → CI/CD → General pipelines** for a CI/CD configuration
 path or a disabled pipeline. The path must be empty so the root `.gitlab-ci.yml` is used.
