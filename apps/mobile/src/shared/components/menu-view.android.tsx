@@ -312,9 +312,15 @@ function OpenedMenu({
       openRef.current = next;
       setIsOpen(next);
       if (next) onOpenMenu?.();
-      else onCloseMenu?.();
+      else {
+        if (premount) {
+          premountState.close();
+          premountState.settled();
+        }
+        onCloseMenu?.();
+      }
     },
-    [onOpenMenu, onCloseMenu],
+    [onOpenMenu, onCloseMenu, premount, premountState],
   );
 
   const measurePlacement = useCallback(() => {
@@ -341,7 +347,10 @@ function OpenedMenu({
   }, [measurePlacement, premount, premountState]);
 
   const open = useCallback(() => {
-    if (premount && !premountState.show()) return;
+    if (premount) {
+      if (!premountState.show()) return;
+      premountState.open(actions);
+    }
     if (!anchor.current) {
       trigger.current?.open();
       return;
@@ -363,7 +372,7 @@ function OpenedMenu({
         : { placement: "bottom", maxHeight: Math.max(0, height - safeArea.top - safeArea.bottom - 24) },
     );
     trigger.current?.open();
-  }, [anchor, height, placement, premount, premountState, safeArea.bottom, safeArea.top]);
+  }, [actions, anchor, height, placement, premount, premountState, safeArea.bottom, safeArea.top]);
   useImperativeHandle(ref, () => ({ show: open }), [open]);
 
   useEffect(() => {

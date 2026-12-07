@@ -27,4 +27,11 @@ describe("chat thread menu wiring", () => {
     expect(wrapper).toMatch(/onOpenMenu/);
     expect(wrapper).toMatch(/onCloseMenu/);
   });
+
+  it("drives the premount state from the Android menu view", () => {
+    const view = source("../../../shared/components/menu-view.android.tsx");
+    expect(view).toMatch(/premountState\.open\(/);
+    expect(view).toMatch(/premountState\.close\(/);
+    expect(view).toMatch(/premountState\.settled\(/);
+  });
 });
