@@ -196,7 +196,7 @@ describe("runAction", () => {
   it("restart waits for TERMINATED then RUNNING", async () => {
     const statuses = ["RUNNING", "RUNNING", "TERMINATED", "RUNNING"];
     let index = 0;
-    const fakeFetch: FetchLike = async (url, init) => {
+    const fakeFetch: FetchLike = async (url) => {
       if (url.includes("metadata")) return response({ access_token: "tok" });
       if (url.endsWith("/stop") || url.endsWith("/start")) return response({ name: "op" });
       const status = statuses[Math.min(index, statuses.length - 1)];
