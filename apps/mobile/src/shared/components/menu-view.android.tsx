@@ -14,6 +14,9 @@ import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View, type Vie
 import { ScrollView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCSSVariable } from "uniwind";
+import { createPlacementStore, type MenuRoom, type MenuRoomInputs } from "@/shared/components/menu-placement";
+import { visibleActions } from "@/shared/components/menu-visible-actions";
+import { createPremountState } from "@/shared/components/premount-state";
 import {
   Archive,
   ArrowDown,
@@ -92,9 +95,6 @@ import {
   Zap,
   ZapOff,
 } from "@/shared/ui/icons";
-import { createPlacementStore, type MenuRoom, type MenuRoomInputs } from "@/shared/components/menu-placement";
-import { visibleActions } from "@/shared/components/menu-visible-actions";
-import { createPremountState } from "@/shared/components/premount-state";
 
 export type { MenuAction, MenuComponentRef } from "@expo/ui/community/menu";
 
@@ -387,9 +387,15 @@ function OpenedMenu({
       if (next) {
         onOpened?.();
         onOpenMenu?.();
-      } else onCloseMenu?.();
+      } else {
+        if (premount) {
+          premountState.close();
+          premountState.settled();
+        }
+        onCloseMenu?.();
+      }
     },
-    [onOpenMenu, onCloseMenu, onOpened],
+    [onOpenMenu, onCloseMenu, onOpened, premount, premountState],
   );
 
   const measurePlacement = useCallback(() => {
@@ -416,7 +422,10 @@ function OpenedMenu({
   }, [measurePlacement, premount, premountState]);
 
   const open = useCallback(() => {
-    if (premount && !premountState.show()) return;
+    if (premount) {
+      if (!premountState.show()) return;
+      premountState.open(actions);
+    }
     if (!anchor.current) {
       trigger.current?.open();
       return;
@@ -438,7 +447,7 @@ function OpenedMenu({
         : { placement: "bottom", maxHeight: Math.max(0, height - safeArea.top - safeArea.bottom - 24) },
     );
     trigger.current?.open();
-  }, [anchor, height, placement, premount, premountState, safeArea.bottom, safeArea.top]);
+  }, [actions, anchor, height, placement, premount, premountState, safeArea.bottom, safeArea.top]);
   useImperativeHandle(ref, () => ({ show: open }), [open]);
 
   useEffect(() => {
