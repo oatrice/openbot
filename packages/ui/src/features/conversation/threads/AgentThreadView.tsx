@@ -369,6 +369,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   let messageList: HTMLDivElement | undefined;
   let atEnd = true;
   let olderAnchor: { firstId: string | undefined; content: HTMLElement; top: number } | undefined;
+  let jumpToOldestPending = false;
   let autoLoadedFirstId: string | undefined | null = null;
   function firstVisibleRow(element: HTMLElement): HTMLElement | undefined {
     const viewTop = element.getBoundingClientRect().top;
@@ -382,7 +383,8 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   function loadOlder(older: AgentThreadOlderMessages): void {
     const row = scroller && firstVisibleRow(scroller);
     const content = row?.lastElementChild instanceof HTMLElement ? row.lastElementChild : row;
-    if (scroller && content)
+    // A jump to the top must not be re-anchored to the message that was on screen.
+    if (scroller && content && !jumpToOldestPending)
       olderAnchor = { firstId: props.messages[0]?.id, content, top: contentTop(content, scroller) };
     older.onLoad();
   }
@@ -401,8 +403,14 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   createEffect(
     () => props.olderMessages?.loading === true,
     (loading) => {
-      if (!loading && olderAnchor && untrack(() => props.messages[0]?.id) === olderAnchor.firstId)
-        olderAnchor = undefined;
+      if (loading) return;
+      if (jumpToOldestPending) {
+        jumpToOldestPending = false;
+        requestAnimationFrame(() => {
+          if (scroller) scroller.scrollTop = 0;
+        });
+      }
+      if (olderAnchor && untrack(() => props.messages[0]?.id) === olderAnchor.firstId) olderAnchor = undefined;
     },
   );
   createEffect(
@@ -430,6 +438,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     atEnd = false;
     setFollowing(false);
     const older = untrack(() => props.olderMessages);
+    jumpToOldestPending = older !== undefined && !older.loading;
     if (older) loadOlder(older);
     // The reader asked for the top, so do not restore the previous anchor position
     // when the prepended page arrives.

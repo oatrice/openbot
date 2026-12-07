@@ -183,6 +183,41 @@ export function createChatScrollRail<Row extends ChatScrollRow>(options: {
     }
     options.virtualizer.scrollToIndex(section.row, { smooth: !prefersReducedMotion() });
   };
+  // Jumping to the oldest message has to survive the older page it asks for: the page
+  // arrives above the reader, the virtualizer re-anchors the message that was on screen
+  // and the jump is undone. So wait for the page to land, then scroll to the top.
+  let oldestWait: { rows: number; timer: ReturnType<typeof setTimeout> } | undefined;
+  const scrollToOldest = () => {
+    options.virtualizer.scrollToIndex(0, { smooth: !prefersReducedMotion() });
+  };
+  const jumpToOldest = () => {
+    options.onJump();
+    const rows = options.rows().length;
+    if ((options.unloaded()?.count ?? 0) === 0) {
+      scrollToOldest();
+      return;
+    }
+    if (oldestWait) clearTimeout(oldestWait.timer);
+    oldestWait = {
+      rows,
+      timer: setTimeout(() => {
+        oldestWait = undefined;
+      }, 4000),
+    };
+    options.onLoadOlder();
+  };
+  createEffect(
+    () => options.rows().length,
+    (rows) => {
+      if (!oldestWait || rows === oldestWait.rows) return;
+      clearTimeout(oldestWait.timer);
+      oldestWait = undefined;
+      requestAnimationFrame(scrollToOldest);
+    },
+  );
+  onSettled(() => () => {
+    if (oldestWait) clearTimeout(oldestWait.timer);
+  });
   return {
     ref: setScrollElement,
     props: {
@@ -192,10 +227,7 @@ export function createChatScrollRail<Row extends ChatScrollRow>(options: {
       enabled: options.enabled,
       ...(options.newMessageCount ? { newMessageCount: options.newMessageCount } : {}),
       ...(options.onJumpToLatest ? { onJumpToLatest: options.onJumpToLatest } : {}),
-      onJumpToOldest: () => {
-        options.onJump();
-        options.onLoadOlder();
-      },
+      onJumpToOldest: jumpToOldest,
     },
   };
 }
