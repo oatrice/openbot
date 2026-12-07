@@ -28,8 +28,12 @@ after-measure. Dev builds, Metro, and emulators do not count.
 - What to time: tap on the thread pill → first visible menu frame. Also record repeat opens and the
   gap between first and repeat.
 - How to time before #71 exists: record the screen at the device's native frame rate and count frames
-  from the tap highlight to the first menu frame; take p50 and p95 over the 20 cycles. After #71
-  lands, use `thread_menu_opened.duration_ms` with the same device/build and note the event version.
+  from the tap highlight to the first menu frame; take p50 and p95 over the 20 cycles.
+- After #71: read the `thread_menu_opened` event. `duration_ms` is the tap-to-visible time;
+  `opened` is `first` or `repeat`; `threads` is the bucket the menu counted (`0`, `1-5`, `6-20`,
+  `21+`). The event is capped at 20 per app session, so a 20-open run fits exactly. Split by
+  `opened` and record `event_schema_version` (mobile generation 9 when this was written). Expected
+  values: first open inside the #70 budget, repeat opens lower, and no #74 loading UI in the perf build.
 - Memory: after 50 open/close cycles, record the app's memory and compare with the start of the run.
 
 ## Record sheet
