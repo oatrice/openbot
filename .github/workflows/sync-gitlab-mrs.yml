@@ -103,6 +103,18 @@ jobs:
             fi
             echo "#$iid pushed $branch at $fetched"
 
+            # Older MR branches carry an old ci.yml that only runs on main pushes.
+            # A pull request runs the base branch's workflow, so open/refresh a
+            # draft PR to start CI on this exact SHA without changing the branch.
+            pr_number="$(curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/oatrice/openbot/pulls?head=oatrice:$branch&state=open&per_page=1" |
+              jq -r '.[0].number // empty')"
+            if [ -z "$pr_number" ]; then
+              curl -fsS -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+                -d "$(jq -nc --arg head "$branch" '{title:("CI: "+$head),head:$head,base:"main",draft:true}')" \
+                "https://api.github.com/repos/oatrice/openbot/pulls" >/dev/null || true
+            fi
+
             run_url=""
             for attempt in 1 2 3 4 5 6; do
               sleep 10
