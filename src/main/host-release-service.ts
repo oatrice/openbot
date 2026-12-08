@@ -1,13 +1,16 @@
 import { readFile } from "node:fs/promises";
 import type { HostReleaseStatus, UpdateStatus } from "@openbot/contracts/ipc";
-import { isNewerRelease, isValidSemver } from "@openbot/contracts/release-version";
+import { isForkRelease, isNewerRelease, isValidSemver } from "@openbot/contracts/release-version";
 import { Deferred, Effect, Exit, Schema } from "effect";
 import { parse } from "yaml";
 
 class ReleaseCheckFailed extends Schema.TaggedError<ReleaseCheckFailed>()("ReleaseCheckFailed", {}) {}
 
 const ReleaseManifest = Schema.Struct({
-  version: Schema.String.check(Schema.isMaxLength(64), Schema.isPattern(/^\d+\.\d+\.\d+$/u)),
+  version: Schema.String.check(
+    Schema.isMaxLength(64),
+    Schema.isPattern(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u),
+  ),
   files: Schema.Array(Schema.Struct({ url: Schema.String })),
 });
 
@@ -101,8 +104,10 @@ export class HostReleaseService {
         try: (signal) => fetchLatestRelease(target, this.#options.fetch ?? fetch, signal),
         catch: () => new ReleaseCheckFailed(),
       });
-      this.#latestVersion = version;
-      this.#phase = isNewerRelease(version, this.#options.currentVersion) ? "available" : "up-to-date";
+      const rejectedUpstream = isForkRelease(this.#options.currentVersion) && !isForkRelease(version);
+      this.#latestVersion = rejectedUpstream ? null : version;
+      this.#phase =
+        !rejectedUpstream && isNewerRelease(version, this.#options.currentVersion) ? "available" : "up-to-date";
     }).pipe(
       Effect.catch(() =>
         Effect.sync(() => {
