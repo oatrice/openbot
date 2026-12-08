@@ -89,4 +89,17 @@ PY
 )
 [ "$before" = "$after" ] || fail "B's agents changed: $before -> $after"
 
+# A dry-run plan lists a new id for every old id and writes nothing else.
+plan=$WORK/remap-plan.tsv
+write_remap_plan b "$WORK/backup-a" "$plan"
+grep -q "agent-dup" "$plan" || fail "plan does not list agent-dup"
+grep -q "backup instance: $id_a" "$plan" || fail "plan does not name the source instance"
+after_plan=$(python3 - "$DATA/b/data/openbot.db" <<'PY'
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+print(con.execute("SELECT group_concat(id, ',') FROM (SELECT id FROM projection_agents ORDER BY id)").fetchone()[0])
+PY
+)
+[ "$before" = "$after_plan" ] || fail "plan generation changed B's agents"
+
 echo "ok: A->B restore refused, collision listed, B keeps $after"
