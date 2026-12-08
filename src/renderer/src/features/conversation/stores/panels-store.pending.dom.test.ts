@@ -162,7 +162,7 @@ describe("loaded file preview pending state", () => {
       expect.stringContaining("missing.csv"),
       expect.not.objectContaining({ position: expect.anything() }),
     );
-    expect(setComposerError).toHaveBeenLastCalledWith(null, expect.anything());
+    expect(setComposerError).toHaveBeenLastCalledWith(expect.stringContaining("missing.csv"), expect.anything());
   });
 
   it("clears the shared pending state and shows the error as a top-right toast by default", async () => {

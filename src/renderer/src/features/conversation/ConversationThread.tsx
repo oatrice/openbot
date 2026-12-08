@@ -14,6 +14,7 @@ import { useShowAgentSteps } from "../../agent-steps-preference";
 import { toAgentMessages } from "../../app-message-projection";
 import { threadAwaitingReplies } from "../../awaiting-replies";
 import { useChatBubbleStyle } from "../../chat-bubble-style-preference";
+import { useChatTimestamps } from "../../chat-timestamps-preference";
 import { useCompactMessageActions } from "../../compact-message-actions-preference";
 import { usePlatform } from "../../platform";
 import { deviceQuoteShortcut, deviceSendShortcut } from "../../send-shortcut-preference";
@@ -36,6 +37,7 @@ import { naturalThreadRows, questionContextRows } from "./narration-rows";
 import { nearWalletApi, useNearPaymentApproval } from "./near-payment-approval";
 import { useThreadSettingLinkCard } from "./SettingLinkChatCard";
 import { withQuestionContext } from "./stores/scroll-store";
+import { createThreadQuestionCard } from "./ThreadQuestionCard";
 import { createTurnSteps } from "./turn-steps";
 import { createTurnStreamHold } from "./turn-stream-hold";
 import { useTurnTrace } from "./turn-trace";
@@ -71,6 +73,7 @@ export function ConversationThread() {
     activeThreadSearchIndex,
     setThreadSearchQuery,
     setThreadScrollElement,
+    threadSearchReveal,
     copyMessage,
     copyMessageLink,
     messageLink,
@@ -128,6 +131,7 @@ export function ConversationThread() {
   });
   const showAgentSteps = useShowAgentSteps();
   const compactMessageActions = useCompactMessageActions();
+  const chatTimestamps = useChatTimestamps();
   const bubbleStyle = useChatBubbleStyle();
   const { appFocused } = usePlatform();
   createEffect(
@@ -159,6 +163,11 @@ export function ConversationThread() {
     if (!input) return;
     input.value = "";
     input.click();
+  };
+  const attachPickedFiles = (files: File[]) => {
+    if (!files.length) return;
+    const end = (draft()?.text ?? "").length;
+    void threadComposer.pasteFiles(files, { start: end, end });
   };
   const askSideQuestion = () => {
     if (!sideQuestionAvailable()) return undefined;
@@ -232,6 +241,11 @@ export function ConversationThread() {
   const settingLinkCard = useThreadSettingLinkCard();
   const paymentRecordCard = useThreadNearPaymentCard();
   const visualReplyCard = useThreadVisualReplyCard(threadComposer.openDraftKey, requestThreadFocus);
+  const questionCard = createThreadQuestionCard({
+    agents: () => props.agents,
+    onSelectAgent: (agentId) => props.onSelectAgent(agentId),
+    onOpenLink: (url) => void openExternalMessageUrl(url),
+  });
   const attention = () => {
     if (!hasAttention()) return undefined;
     return (
@@ -251,7 +265,17 @@ export function ConversationThread() {
       {(current) => (
         <>
           <Show when={current().threads.acceptsFiles}>
-            <Input ref={setPicker} type="file" multiple hidden tabindex={-1} data-openbot-attachment-picker="true" />
+            <Input
+              ref={setPicker}
+              type="file"
+              multiple
+              hidden
+              tabindex={-1}
+              data-openbot-attachment-picker={props.runtime ? undefined : "true"}
+              onChange={(event) => {
+                if (props.runtime) attachPickedFiles(Array.from(event.currentTarget.files ?? []));
+              }}
+            />
           </Show>
           <Show when={threadSearchOpen()}>
             <ChatSearch
@@ -267,6 +291,7 @@ export function ConversationThread() {
           </Show>
           <AgentThreadView
             scrollRef={setThreadScrollElement}
+            leaveLatestRequest={threadSearchReveal()}
             failureText={props.server && props.server.kind !== "local" ? remoteAgentError : undefined}
             showFullMessage={(message) =>
               threadSearchOpen() && chatSearchOpensMessage(message.body, threadSearchQuery())
@@ -343,7 +368,8 @@ export function ConversationThread() {
               mcpSignInCard(message) ??
               marketplaceCard(message) ??
               settingLinkCard(message) ??
-              paymentRecordCard(message)
+              paymentRecordCard(message) ??
+              questionCard(message)
             }
             olderMessages={current().threads.olderMessages}
             newerMessages={current().threads.newerMessages}
@@ -361,6 +387,7 @@ export function ConversationThread() {
             }}
             copiedMessageId={copiedMessageId()}
             compactMessageActions={compactMessageActions()}
+            chatTimestamps={chatTimestamps()}
             bubbleStyle={bubbleStyle()}
             responseStyle={props.responseStyle}
             onBranch={branch(current().threads)}

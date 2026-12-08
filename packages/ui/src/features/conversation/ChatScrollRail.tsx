@@ -133,7 +133,7 @@ export interface ChatScrollRailProps {
   scrollElement: () => HTMLElement | undefined;
   sections: () => readonly ChatScrollSection[];
   onJump: (section: number) => void;
-  enabled?: boolean;
+  enabled?: boolean | (() => boolean);
   newMessageCount?: () => number;
   onJumpToLatest?: () => void;
   onJumpToOldest?: () => void;
@@ -148,7 +148,7 @@ export function createChatScrollRail<Row extends ChatScrollRow>(options: {
   virtualizer: Pick<ChatVirtualizer<Element>, "itemStart" | "scrollToIndex" | "getTotalSize">;
   onLoadOlder: () => void;
   onJump: () => void;
-  enabled?: boolean;
+  enabled?: boolean | (() => boolean);
   newMessageCount?: () => number;
   onJumpToLatest?: () => void;
 }): { ref: (element: HTMLElement) => void; props: ChatScrollRailProps } {
@@ -183,19 +183,51 @@ export function createChatScrollRail<Row extends ChatScrollRow>(options: {
     }
     options.virtualizer.scrollToIndex(section.row, { smooth: !prefersReducedMotion() });
   };
+  // Jumping to the oldest message has to survive the older page it asks for: the page
+  // arrives above the reader, the virtualizer re-anchors the message that was on screen
+  // and the jump is undone. So wait for the page to land, then scroll to the top.
+  let oldestWait: { rows: number; timer: ReturnType<typeof setTimeout> } | undefined;
+  const scrollToOldest = () => {
+    options.virtualizer.scrollToIndex(0, { smooth: !prefersReducedMotion() });
+  };
+  const jumpToOldest = () => {
+    options.onJump();
+    const rows = options.rows().length;
+    if ((options.unloaded()?.count ?? 0) === 0) {
+      scrollToOldest();
+      return;
+    }
+    if (oldestWait) clearTimeout(oldestWait.timer);
+    oldestWait = {
+      rows,
+      timer: setTimeout(() => {
+        oldestWait = undefined;
+      }, 4000),
+    };
+    options.onLoadOlder();
+  };
+  createEffect(
+    () => options.rows().length,
+    (rows) => {
+      if (!oldestWait || rows === oldestWait.rows) return;
+      clearTimeout(oldestWait.timer);
+      oldestWait = undefined;
+      requestAnimationFrame(scrollToOldest);
+    },
+  );
+  onSettled(() => () => {
+    if (oldestWait) clearTimeout(oldestWait.timer);
+  });
   return {
     ref: setScrollElement,
     props: {
       scrollElement,
       sections,
       onJump,
-      enabled: options.enabled === true,
+      enabled: options.enabled,
       ...(options.newMessageCount ? { newMessageCount: options.newMessageCount } : {}),
       ...(options.onJumpToLatest ? { onJumpToLatest: options.onJumpToLatest } : {}),
-      onJumpToOldest: () => {
-        options.onJump();
-        options.onLoadOlder();
-      },
+      onJumpToOldest: jumpToOldest,
     },
   };
 }
@@ -442,10 +474,11 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
     const distance = Math.abs(index - open);
     return open >= 0 && (distance === 1 || distance === 2) ? String(distance) : undefined;
   };
+  const endpointsEnabled = () => (typeof props.enabled === "function" ? props.enabled() : props.enabled === true);
   return (
     <>
       <ScrollEndpoints
-        enabled={props.enabled === true}
+        enabled={endpointsEnabled()}
         lastScroll={scrollableHeight()}
         atLatest={atLatest()}
         newMessageCount={props.newMessageCount?.()}

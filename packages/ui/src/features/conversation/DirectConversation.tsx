@@ -25,7 +25,7 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show
 import { ChatScrollRail, createChatScrollRail, type UnloadedHistory } from "./ChatScrollRail";
 import { calculateChatScrollMargin, chatHistoryBoundaryReached, createChatVirtualizer } from "./createChatVirtualizer";
 import { anchorNewMessages, type NewMessageTally, tallyNewMessages } from "./new-message-tally";
-import { NEAR_ENTER_PX, readScrollNavigationFlag, showsFloatingScrollButton } from "./scroll-navigation";
+import { NEAR_ENTER_PX, scrollNavigationEnabled, showsFloatingScrollButton } from "./scroll-navigation";
 import { isSendShortcutKey, type SendShortcut, sendShortcutAriaKey, sendShortcutHintKey } from "./send-shortcut";
 
 interface DirectConversationProps {
@@ -58,7 +58,7 @@ export function DirectConversation(props: DirectConversationProps) {
   const [unreadDividerVisible, setUnreadDividerVisible] = createSignal(false);
   const [virtualScrollMargin, setVirtualScrollMargin] = createSignal(0);
   const [newMessageCount, setNewMessageCount] = createSignal(0);
-  const scrollNavigation = readScrollNavigationFlag();
+  const scrollNavigation = () => scrollNavigationEnabled();
   let messageList: HTMLDivElement | undefined;
   let root: HTMLElement | undefined;
   let virtualRoot: HTMLDivElement | undefined;
@@ -323,15 +323,15 @@ export function DirectConversation(props: DirectConversationProps) {
         <ChatScrollRail {...rail.props} />
         <Show
           when={showsFloatingScrollButton({
-            flagEnabled: scrollNavigation,
+            flagEnabled: scrollNavigation(),
             showScrollToLatest: showScrollToLatest(),
             discontinuous: false,
           })}
         >
           <ScrollToLatestButton
             onClick={jumpToLatestMessage}
-            newMessageCount={scrollNavigation ? 0 : newMessageCount()}
-            onDismiss={scrollNavigation ? undefined : clearNewMessages}
+            newMessageCount={scrollNavigation() ? 0 : newMessageCount()}
+            onDismiss={scrollNavigation() ? undefined : clearNewMessages}
           />
         </Show>
         <Show

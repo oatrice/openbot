@@ -57,6 +57,10 @@ adding a module or moving ownership between workspaces.
   The phone also keeps the newest backdrop page that an agent set for its user with `set_backdrop`
   (`apps/mobile/src/features/settings/model/chat-backdrop.ts`); sign-out, session expiry and server
   removal delete it too.
+  The phone also keeps the chat and Library files that it downloaded, up to 512 MB, in its system
+  cache (`apps/mobile/src/features/chat/model/chat-media-folder.ts`), so it does not download them
+  again after a start. Sign-out, session expiry and server removal delete them. Decided by the
+  developer on 2026-12-04.
   The iPhone Notification Service Extension also keeps up to 20 recent sealed main-chat reply
   previews in `push-notification-inbox/` in the App Group
   (`apps/mobile/plugins/notification-service/NotificationService.swift`,
@@ -350,6 +354,9 @@ in each store. Tests use the `pool-test-<NN>` machines.
 - Reuse a running dev instance. `bun run dev` opens a profile tied to this worktree; `--shared`
   opens the shared `OpenBot Dev` profile. Use the ports the stack reports rather than a fixed port.
 
+When a dev command or the dev app does not behave as expected, read
+[Development environment](docs/development-environment.md) before you report a product bug.
+
 See [README.md — Commands](README.md#commands) for the flags these commands take, and
 [docs/architecture/change-rules.md](docs/architecture/change-rules.md#change-rules) for why the registry works this way, when a dev command
 does not behave as expected.
@@ -430,6 +437,9 @@ They describe the enforced syntax, fixture behavior, and reasons for removed rul
 ## Pull requests
 
 - Open a PR only when asked.
+- Text that you post with `gh` (PR and issue comments, review replies) shows under the developer's
+  account. Write it as the developer. Do not mention an AI, an agent or a skill, and do not state a
+  decision that the developer has not made.
 - Write the PR body from `.github/PULL_REQUEST_TEMPLATE.md`. Organization members and users with
   write access do not sign the Contributor License Agreement. An author who must sign sends a signed
   PDF by email. Never sign, fill in, or send the agreement for the author.

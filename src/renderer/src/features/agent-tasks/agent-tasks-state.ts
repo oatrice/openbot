@@ -19,14 +19,21 @@ import type { AgentTasksPort } from "./agent-tasks-port";
 
 export type AgentTaskEvent = Extract<
   AgentEvent,
-  { type: "agent-tasks-changed" | "agent-task-conversation" | "agent-task-conversation-delta" }
+  {
+    type:
+      | "agent-tasks-changed"
+      | "agent-task-conversation"
+      | "agent-task-conversation-delta"
+      | "agent-thread-reads-changed";
+  }
 >;
 
 export function isAgentTaskEvent(event: { type: string }): event is AgentTaskEvent {
   return (
     event.type === "agent-tasks-changed" ||
     event.type === "agent-task-conversation" ||
-    event.type === "agent-task-conversation-delta"
+    event.type === "agent-task-conversation-delta" ||
+    event.type === "agent-thread-reads-changed"
   );
 }
 
@@ -48,6 +55,13 @@ interface ArchivedPages {
   tasks: AgentTask[];
   hasMore: boolean;
   loading: boolean;
+}
+
+function deliveriesMissingFrom(task: AgentTask, queue: NonNullable<AgentTask["queue"]>): Set<string> {
+  const listed = new Set(queue.map((delivery) => delivery.id));
+  return new Set(
+    task.queuedMessages.flatMap((message) => (listed.has(message.deliveryId) ? [] : [message.deliveryId])),
+  );
 }
 
 const listIsFull = (snapshot: AgentTasksSnapshot) => snapshot.tasks.length >= INPUT_LIMITS.agentTasks;
@@ -95,6 +109,7 @@ export interface AgentTasksOptions {
   pageable: () => boolean;
   aroundReadable: () => boolean;
   archivedPageable: () => boolean;
+  queuesListed: () => boolean;
   reloadKey: () => unknown;
 }
 
@@ -114,6 +129,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
     pageable,
     aroundReadable,
     archivedPageable,
+    queuesListed,
   } = options;
   const scopeIsCurrent = createScopeGuard();
   const [state, setState] = createStore<AgentTasksState>({
@@ -135,6 +151,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
   let shown: ReadonlySet<string> = new Set();
   const hidden = new Set<string>();
   const newestMessages = new Map<string, string>();
+  const unlistedDeliveries = new Map<string, ReadonlySet<string>>();
 
   function setTaskReadState(taskId: string, loading: boolean, error: string | null): void {
     setState((current) => {
@@ -211,16 +228,22 @@ export function createAgentTasks(options: AgentTasksOptions) {
       return byId;
     });
     let staleQueue = false;
+    const listsQueues = untrack(queuesListed);
     const tasks = snapshot.tasks.map((task) => {
       const held = stored.get(task.id);
-      if (!held) return task;
       const next = { ...task };
-      if (task.branch === undefined && held.branch) next.branch = { ...held.branch };
-      if (task.queue === undefined && held.queue) {
+      if (task.queue !== undefined) unlistedDeliveries.set(task.id, deliveriesMissingFrom(task, task.queue));
+      else if (held?.queue || listsQueues) {
         const waiting = new Set(task.queuedMessages.map((message) => message.deliveryId));
-        next.queue = held.queue.filter((delivery) => waiting.has(delivery.id)).map((delivery) => ({ ...delivery }));
-        if (queuedKey(task) !== queuedKey(held)) staleQueue = true;
+        next.queue = (held?.queue ?? [])
+          .filter((delivery) => waiting.has(delivery.id))
+          .map((delivery) => ({ ...delivery }));
+        const unlisted = unlistedDeliveries.get(task.id);
+        const missing = [...deliveriesMissingFrom(task, next.queue)].some((id) => !unlisted?.has(id));
+        if (missing || (held && queuedKey(task) !== queuedKey(held))) staleQueue = true;
       }
+      if (!held) return next;
+      if (task.branch === undefined && held.branch) next.branch = { ...held.branch };
       if (task.awaitedReplies === undefined && held.awaitedReplies) {
         next.awaitedReplies = held.awaitedReplies.map((reply) => ({ ...reply }));
         const changed = task.state !== held.state && (task.state === "idle" || held.awaitedReplies.length > 0);
@@ -517,6 +540,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
 
   function applyEvent(event: AgentTaskEvent): void {
     if (event.type === "agent-tasks-changed") applyTasksChanged(event.snapshot);
+    else if (event.type === "agent-thread-reads-changed") loadUnread(event.agentId);
     else if (event.type === "agent-task-conversation") applyConversation(event.taskId, event.snapshot);
     else applyDelta(event);
   }

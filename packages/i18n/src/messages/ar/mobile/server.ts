@@ -562,7 +562,8 @@ export const messages = {
   "mobile.server.settings.signalHomeNoAnswer": "لا استجابة",
   "mobile.server.settings.signalHomePlaceHelsinki1": "هلسنكي 1",
   "mobile.server.settings.signalHomePlaceHelsinki2": "هلسنكي 2",
-  "mobile.server.settings.signalHomePlaceSanJose": "سان خوسيه",
+  "mobile.server.settings.signalHomePlaceSanJose1": "سان خوسيه 1",
+  "mobile.server.settings.signalHomePlaceSanJose2": "سان خوسيه 2",
   "mobile.server.settings.signalHomePlaceSydney": "سيدني",
   "mobile.server.settings.signalHomePlaceSingapore": "سنغافورة",
   "mobile.server.settings.voiceModelDescription":
@@ -1956,6 +1957,8 @@ export const messages = {
   "mobile.server.update.autoInstallTitle": "تثبيت التحديثات تلقائيًا",
   "mobile.server.update.autoInstallDescription":
     "يُعاد تشغيل {name} على التحديث المنزّل عندما يكون وكلاؤه في وضع الخمول. ينقطع اتصال الأعضاء لوقت قصير ثم يتصلون مجددًا تلقائيًا.",
+  "mobile.server.update.earlyAccessTitle": "الوصول المبكر",
+  "mobile.server.update.earlyAccessDescription": "يتلقى {name} كل إصدار أثناء طرحه، قبل أن تحصل عليه معظم الخوادم.",
   "mobile.server.update.waitingFor": "في انتظار {reasons}.",
   "mobile.server.update.disabledTitle": "التحديثات عن بُعد معطّلة",
   "mobile.server.update.disabledDescription":

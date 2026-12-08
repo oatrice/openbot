@@ -12,6 +12,7 @@ export interface ConversationPort {
     | "deleteComposerDraft"
     | "askSideQuestion"
     | "saveSkillSuggestion"
+    | "retryTurn"
     | "setAgentSessionSetting"
     | "resetAgentSessionSetting"
     | "onScopedEvent"

@@ -60,7 +60,7 @@ import { ComposerStackCard } from "@openbot/ui/features/conversation/ComposerSta
 import { ContextUsageMeter, type ContextUsageView } from "@openbot/ui/features/conversation/ContextUsage";
 import { ApprovalCard } from "@openbot/ui/features/conversation/ConversationPrompts";
 import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
-import { CHAT_TIME_GAP_MS, continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
+import { continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
 import type { ImageCopies } from "@openbot/ui/features/conversation/ImageLightbox";
 import type { MediaApprovalControls } from "@openbot/ui/features/conversation/MediaApprovalCard";
 import {
@@ -83,13 +83,14 @@ import {
 } from "@openbot/ui/features/conversation/new-message-tally";
 import { type ChatBubbleStyle, ownMessageAuthor } from "@openbot/ui/features/conversation/own-bubble";
 import { QueuePanel } from "@openbot/ui/features/conversation/QueuePanel";
+import { countOpenRequests, RequestsInbox } from "@openbot/ui/features/conversation/requests/RequestsInbox";
 import { ScrollEndpoints } from "@openbot/ui/features/conversation/ScrollEndpoints";
 import {
   MessageSelectionActions,
   type QuoteShortcutModifier,
 } from "@openbot/ui/features/conversation/SelectionActions";
 import { SubagentGroup } from "@openbot/ui/features/conversation/Subagents";
-import { nextAtLatest, readScrollNavigationFlag } from "@openbot/ui/features/conversation/scroll-navigation";
+import { nextAtLatest, scrollNavigationEnabled } from "@openbot/ui/features/conversation/scroll-navigation";
 import type { SendShortcut } from "@openbot/ui/features/conversation/send-shortcut";
 import { ComposerVoiceControls, type VoicePhase } from "@openbot/ui/features/conversation/VoiceRecordingMorph";
 import { type TextValue, useText } from "@openbot/ui/text";
@@ -123,6 +124,12 @@ const HOLD_TEXT = {
 
 const STICK_DISTANCE = 48;
 
+const READER_INPUT_WINDOW_MS = 250;
+
+const UP_SCROLL_KEYS: ReadonlySet<string> = new Set(["ArrowUp", "PageUp", "Home"]);
+
+const DOWN_SCROLL_KEYS: ReadonlySet<string> = new Set(["ArrowDown", "PageDown", "End"]);
+
 const MARKER_ROW_KINDS: ReadonlySet<ChatActionMarkerModel["kind"]> = new Set([
   "skill-lifecycle",
   "instructions-change",
@@ -137,6 +144,26 @@ const MARKER_ROW_KINDS: ReadonlySet<ChatActionMarkerModel["kind"]> = new Set([
 ]);
 const NEAR_SCROLL_VIEWS = 2;
 const OLDER_PRELOAD_VIEWS = 1;
+
+function editableTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLElement && target.isContentEditable)
+  );
+}
+
+const DIALOG_SELECTOR = "[role=dialog], [role=alertdialog]";
+
+function innerScrollTakesWheel(target: EventTarget | null, scroller: HTMLElement, deltaY: number): boolean {
+  for (let node = target instanceof Element ? target : null; node && node !== scroller; node = node.parentElement) {
+    if (node.scrollHeight <= node.clientHeight) continue;
+    const overflow = getComputedStyle(node).overflowY;
+    if (overflow !== "auto" && overflow !== "scroll") continue;
+    if (deltaY < 0 ? node.scrollTop > 0 : node.scrollTop + node.clientHeight < node.scrollHeight) return true;
+  }
+  return false;
+}
 
 function shownInThread(message: AgentMessage): boolean {
   if (message.kind === "thinking" || message.kind === "memory-changes") return false;
@@ -262,12 +289,14 @@ export interface AgentThreadViewProps {
   scrollNavigation?: boolean | undefined;
   onJumpToLatest?: (() => void) | undefined;
   onJumpToOldest?: (() => void) | undefined;
+  leaveLatestRequest?: number | undefined;
   showFullMessage?: ((message: AgentMessage) => boolean) | undefined;
   sendShortcut?: SendShortcut | undefined;
   onCopyMessage?: ((message: AgentMessage) => void) | undefined;
   copyLinkAction?: ((message: AgentMessage) => (() => void) | null) | undefined;
   copiedMessageId?: string | null | undefined;
   compactMessageActions?: boolean | undefined;
+  chatTimestamps?: boolean | undefined;
   bubbleStyle?: ChatBubbleStyle | undefined;
   responseStyle?: ResponseStyle | undefined;
   onBranch?: ((messageId: string) => void) | undefined;
@@ -302,7 +331,8 @@ export interface AgentThreadSelectionActions {
 
 export function AgentThreadView(props: AgentThreadViewProps) {
   const { t, format, errorMessage } = useText();
-  const flagEnabled = props.scrollNavigation ?? readScrollNavigationFlag();
+  const timestamps = () => props.chatTimestamps !== false;
+  const flagEnabled = () => props.scrollNavigation ?? scrollNavigationEnabled();
   const [lastScroll, setLastScroll] = createSignal(0);
   const [atLatest, setAtLatest] = createSignal(true);
   const [following, setFollowing] = createSignal(true);
@@ -339,6 +369,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   let messageList: HTMLDivElement | undefined;
   let atEnd = true;
   let olderAnchor: { firstId: string | undefined; content: HTMLElement; top: number } | undefined;
+  let jumpToOldestPending = false;
   let autoLoadedFirstId: string | undefined | null = null;
   function firstVisibleRow(element: HTMLElement): HTMLElement | undefined {
     const viewTop = element.getBoundingClientRect().top;
@@ -352,7 +383,8 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   function loadOlder(older: AgentThreadOlderMessages): void {
     const row = scroller && firstVisibleRow(scroller);
     const content = row?.lastElementChild instanceof HTMLElement ? row.lastElementChild : row;
-    if (scroller && content)
+    // A jump to the top must not be re-anchored to the message that was on screen.
+    if (scroller && content && !jumpToOldestPending)
       olderAnchor = { firstId: props.messages[0]?.id, content, top: contentTop(content, scroller) };
     older.onLoad();
   }
@@ -371,8 +403,14 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   createEffect(
     () => props.olderMessages?.loading === true,
     (loading) => {
-      if (!loading && olderAnchor && untrack(() => props.messages[0]?.id) === olderAnchor.firstId)
-        olderAnchor = undefined;
+      if (loading) return;
+      if (jumpToOldestPending) {
+        jumpToOldestPending = false;
+        requestAnimationFrame(() => {
+          if (scroller) scroller.scrollTop = 0;
+        });
+      }
+      if (olderAnchor && untrack(() => props.messages[0]?.id) === olderAnchor.firstId) olderAnchor = undefined;
     },
   );
   createEffect(
@@ -400,6 +438,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     atEnd = false;
     setFollowing(false);
     const older = untrack(() => props.olderMessages);
+    jumpToOldestPending = older !== undefined && !older.loading;
     if (older) loadOlder(older);
     // The reader asked for the top, so do not restore the previous anchor position
     // when the prepended page arrives.
@@ -408,6 +447,14 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     if (scroller) scroller.scrollTo({ top: 0, behavior: preferredMessageScrollBehavior() });
     props.onJumpToOldest?.();
   }
+  let leaveRequestAt = Number.NEGATIVE_INFINITY;
+  const shownLeaveRequest = untrack(() => props.leaveLatestRequest);
+  createEffect(
+    () => props.leaveLatestRequest,
+    (request) => {
+      if (request !== undefined && request !== shownLeaveRequest) leaveRequestAt = performance.now();
+    },
+  );
   let shownTaskId = untrack(() => props.task?.id);
   const rotatingActivityLabel = nextAgentActivityLabel();
   const plainActivity = () => props.responseStyle === "natural";
@@ -431,23 +478,76 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     const list = messageList;
     if (!element || !list) return fades.stop;
     let lastTop = element.scrollTop;
-    let lastHeight = element.scrollHeight;
     const measureEndpoints = () => {
       const last = Math.max(0, element.scrollHeight - element.clientHeight);
       setLastScroll(last);
       setAtLatest((previous) => nextAtLatest(previous, Math.max(0, last - element.scrollTop)));
+    };
+
+    let readerUpAt = Number.NEGATIVE_INFINITY;
+    let userActionAt = Number.NEGATIVE_INFINITY;
+    let readerDragging = false;
+    let lastTouchY: number | undefined;
+    const noteReader = (up: boolean) => {
+      readerUpAt = up ? performance.now() : Number.NEGATIVE_INFINITY;
+    };
+    const readerMovesUp = () =>
+      readerDragging ||
+      performance.now() - readerUpAt < READER_INPUT_WINDOW_MS ||
+      performance.now() - userActionAt < READER_INPUT_WINDOW_MS ||
+      performance.now() - leaveRequestAt < READER_INPUT_WINDOW_MS ||
+      element.querySelector("iframe:hover") !== null;
+    const onWheel = (event: WheelEvent) => {
+      if (
+        event.ctrlKey ||
+        event.deltaY === 0 ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
+        innerScrollTakesWheel(event.target, element, event.deltaY)
+      )
+        return;
+      noteReader(event.deltaY < 0);
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const y = event.touches.length === 1 ? event.touches[0]?.clientY : undefined;
+      if (y !== undefined && lastTouchY !== undefined && y !== lastTouchY) noteReader(y > lastTouchY);
+      lastTouchY = y;
+    };
+    const onTouchEnd = () => {
+      lastTouchY = undefined;
+    };
+    const onUserPointerDown = (event: PointerEvent) => {
+      const inThread = event.target instanceof Node && element.contains(event.target);
+      readerDragging = inThread;
+      if (inThread || (event.target instanceof Element && event.target.closest(DIALOG_SELECTOR)))
+        userActionAt = performance.now();
+    };
+    const onUserKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Tab") userActionAt = performance.now();
+      else if (editableTarget(event.target)) return;
+      else if (UP_SCROLL_KEYS.has(event.key) || (event.key === " " && event.shiftKey)) noteReader(true);
+      else if (DOWN_SCROLL_KEYS.has(event.key) || event.key === " ") noteReader(false);
+    };
+    const onFocusIn = () => {
+      userActionAt = performance.now();
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.buttons === 0) readerDragging = false;
+    };
+    const endDrag = () => {
+      readerDragging = false;
     };
     const onScroll = () => {
       const { scrollTop, scrollHeight } = element;
       if (scrollHeight - scrollTop - element.clientHeight < STICK_DISTANCE) {
         atEnd = true;
         setFollowing(true);
-      } else if (scrollTop < lastTop && scrollHeight >= lastHeight) {
+      } else if (scrollTop < lastTop && readerMovesUp()) {
         atEnd = false;
         setFollowing(false);
+      } else if (scrollTop < lastTop && atEnd) {
+        element.scrollTop = element.scrollHeight;
       }
       lastTop = scrollTop;
-      lastHeight = scrollHeight;
       measureEndpoints();
       loadOlderNearTop(element);
     };
@@ -467,10 +567,32 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     measureEndpoints();
     loadOlderNearTop(element);
     element.addEventListener("scroll", onScroll, { passive: true });
+    element.addEventListener("wheel", onWheel, { passive: true });
+    element.addEventListener("touchmove", onTouchMove, { passive: true });
+    element.addEventListener("touchend", onTouchEnd);
+    element.addEventListener("touchcancel", onTouchEnd);
+    element.addEventListener("focusin", onFocusIn);
+    window.addEventListener("pointerdown", onUserPointerDown, true);
+    window.addEventListener("keydown", onUserKeyDown, true);
+    window.addEventListener("pointermove", onPointerMove, true);
+    window.addEventListener("pointerup", endDrag, true);
+    window.addEventListener("pointercancel", endDrag, true);
+    window.addEventListener("blur", endDrag);
     return () => {
       follow.disconnect();
       endpointsResize.disconnect();
       element.removeEventListener("scroll", onScroll);
+      element.removeEventListener("wheel", onWheel);
+      element.removeEventListener("touchmove", onTouchMove);
+      element.removeEventListener("touchend", onTouchEnd);
+      element.removeEventListener("touchcancel", onTouchEnd);
+      element.removeEventListener("focusin", onFocusIn);
+      window.removeEventListener("pointerdown", onUserPointerDown, true);
+      window.removeEventListener("keydown", onUserKeyDown, true);
+      window.removeEventListener("pointermove", onPointerMove, true);
+      window.removeEventListener("pointerup", endDrag, true);
+      window.removeEventListener("pointercancel", endDrag, true);
+      window.removeEventListener("blur", endDrag);
       fades.stop();
     };
   });
@@ -515,6 +637,14 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     return id ? messagesById().get(id) : undefined;
   };
   const [replyFocus, setReplyFocus] = createSignal(0);
+  const [requestsFocus, setRequestsFocus] = createSignal(0);
+  const [requestsBody, setRequestsBody] = createSignal<HTMLDivElement>();
+  const focusRequests = () => {
+    const body = requestsBody();
+    if (!body || countOpenRequests(body) === 0) return false;
+    setRequestsFocus((current) => current + 1);
+    return true;
+  };
   const replyAction = (message: AgentMessage) => {
     const onReply = props.onReply;
     if (!onReply) return undefined;
@@ -623,7 +753,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
             }}
             author={author(current())}
             showAuthor
-            showTime
             agents={props.agents}
             skills={props.skills}
             onSelectAgent={(agentId) =>
@@ -734,7 +863,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   });
   const timeMarkers = createMemo(() => {
     const labels = new Map<string, string>();
-    const gap = props.compactMessageActions === false ? {} : { gapMs: CHAT_TIME_GAP_MS };
     let previous: AgentMessage | undefined;
     for (const message of shownRows()) {
       const label =
@@ -742,7 +870,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
           ? previous === undefined
             ? (message.time ?? t("chat.day.now"))
             : null
-          : dayMarkerLabel(previous?.createdAt, message.createdAt, { t, format, ...gap });
+          : dayMarkerLabel(previous?.createdAt, message.createdAt, { t, format });
       if (label !== null) labels.set(message.id, label);
       previous = message;
     }
@@ -765,6 +893,40 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     }
     return ids;
   });
+  const daySections = createMemo(() => {
+    const markers = timeMarkers();
+    return shownRows().flatMap((message, index) => {
+      const label = markers.get(message.id);
+      return label === undefined ? [] : [{ index, label }];
+    });
+  });
+  const [stickyDay, setStickyDay] = createSignal<string | null>(null);
+  const updateStickyDay = () => {
+    const element = scroller;
+    if (!element) return;
+    const top = element.getBoundingClientRect().top;
+    let firstIndex: number | undefined;
+    for (const row of element.querySelectorAll<HTMLElement>(".virtual-chat-row[data-thread-index]")) {
+      if (row.getBoundingClientRect().bottom <= top + 4) continue;
+      const index = Number(row.dataset.threadIndex);
+      if (Number.isInteger(index)) firstIndex = index;
+      break;
+    }
+    if (firstIndex === undefined) {
+      setStickyDay(null);
+      return;
+    }
+    let current: { index: number; label: string } | undefined;
+    for (const section of daySections()) {
+      if (section.index > firstIndex) break;
+      current = section;
+    }
+    setStickyDay(current !== undefined && firstIndex > current.index ? current.label : null);
+  };
+  createEffect(
+    () => ({ rows: shownRows(), markers: timeMarkers() }),
+    () => queueMicrotask(updateStickyDay),
+  );
   const [runOpeners, setRunOpeners] = createStore<Record<string, "agent" | "user">>({});
   const branchDividerId = createMemo(() => {
     const source = props.branchSource;
@@ -865,17 +1027,27 @@ export function AgentThreadView(props: AgentThreadViewProps) {
         class={["conversation-scroll agent-thread-scroll", fades.classes()]}
         data-selection-scope=""
         aria-label={t("conversation.threads.view.label", { title: title() })}
-        onScroll={fades.measure}
+        onScroll={() => {
+          fades.measure();
+          updateStickyDay();
+        }}
       >
+        <Show when={stickyDay()}>
+          {(label) => (
+            <div class="chat-sticky-day" aria-hidden="true">
+              <span>{label()}</span>
+            </div>
+          )}
+        </Show>
         <ScrollEndpoints
-          enabled={flagEnabled}
+          enabled={flagEnabled()}
           lastScroll={lastScroll()}
           atLatest={atLatest()}
-          newMessageCount={flagEnabled ? threadNewCount() : 0}
+          newMessageCount={flagEnabled() ? threadNewCount() : 0}
           onJumpToLatest={jumpToThreadLatest}
           onJumpToOldest={jumpToThreadOldest}
         />
-        <Show when={flagEnabled ? undefined : props.newerMessages}>
+        <Show when={flagEnabled() ? undefined : props.newerMessages}>
           {(newer) => <ScrollToLatestButton onClick={() => loadLatest(newer())} />}
         </Show>
         <div
@@ -967,10 +1139,11 @@ export function AgentThreadView(props: AgentThreadViewProps) {
               return (
                 <div
                   class="virtual-chat-row"
+                  data-thread-index={index()}
                   data-grouped={!card() && continuesRunIds().has(message().id) ? "sender" : undefined}
                   data-next-grouped={nextOpensRun()}
                 >
-                  <Show when={timeMarkers().get(message().id)}>
+                  <Show when={timestamps() && timeMarkers().get(message().id)}>
                     {(label) => (
                       <div class="time-marker">
                         <span>{label()}</span>
@@ -1065,7 +1238,8 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                           actions={messageActions(message())}
                           pinned={pinAction(message())?.pinned}
                           steps={stepsInRow() ? stepsDisclosure() : undefined}
-                          actionTime={props.compactMessageActions === false}
+                          actionTime={timestamps()}
+                          timeVisible={timestamps()}
                           actionsBeside={stepsInRow() || author(message()).kind === "you"}
                           menu={messageMenu(message())}
                           textAtOnce={plainActivity()}
@@ -1108,24 +1282,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
               </div>
             )}
           </Show>
-          <Show keyed when={props.approval}>
-            {(approval) => (
-              <div class="virtual-chat-row">
-                {props.approvalCard?.(approval) ?? (
-                  <ApprovalCard
-                    approval={approval}
-                    agentName={props.agent.name}
-                    onApprove={() => props.onRespondApproval("accept")}
-                    onReject={() => props.onRespondApproval("decline")}
-                    media={props.media}
-                  />
-                )}
-              </div>
-            )}
-          </Show>
-          <Show when={attention.toArray().length > 0}>
-            <div class="virtual-chat-row">{attention()}</div>
-          </Show>
           <Show when={hold()}>
             {(text) => (
               <div class="virtual-chat-row">
@@ -1148,6 +1304,29 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       </section>
       <div class="composer-wrap">
         <div class="composer-stack">
+          <RequestsInbox
+            agentName={props.agent.name}
+            focusRequest={requestsFocus()}
+            onLeave={() => setReplyFocus((current) => current + 1)}
+            bodyRef={(element, attached) => setRequestsBody(attached ? element : undefined)}
+          >
+            <div class="requests-inbox-item">
+              <Show keyed when={props.approval}>
+                {(approval) =>
+                  props.approvalCard?.(approval) ?? (
+                    <ApprovalCard
+                      approval={approval}
+                      agentName={props.agent.name}
+                      onApprove={() => props.onRespondApproval("accept")}
+                      onReject={() => props.onRespondApproval("decline")}
+                      media={props.media}
+                    />
+                  )
+                }
+              </Show>
+            </div>
+            <div class="requests-inbox-item">{attention()}</div>
+          </RequestsInbox>
           <ComposerStackCard when={failed()}>
             {(task) => {
               const shown = () => failure(task().error);
@@ -1280,6 +1459,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
               disabled={sending() || voicePhase() === "transcribing"}
               sendShortcut={props.sendShortcut}
               onSubmit={() => void send()}
+              onArrowUpWhenEmpty={focusRequests}
               onValueChange={props.onDraftChange}
               onPasteFiles={props.onPasteFiles}
               onOpenAttachment={props.onOpenDraftAttachment}

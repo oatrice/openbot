@@ -18,6 +18,7 @@ import { isActionSoundEnabled, readActionSoundTheme, setActionSoundChoice } from
 import { actionToast } from "../../action-toast";
 import { readShowAgentSteps, setShowAgentSteps, useShowAgentSteps } from "../../agent-steps-preference";
 import { desktopAnalytics } from "../../analytics";
+import { readChatTimestamps, setChatTimestamps, useChatTimestamps } from "../../chat-timestamps-preference";
 import {
   readCompactMessageActions,
   setCompactMessageActions,
@@ -142,6 +143,7 @@ const Settings = createSimpleContext({
         restoreLastWorkspace: readRestoreLastWorkspace(),
         showAgentSteps: readShowAgentSteps(),
         compactMessageActions: readCompactMessageActions(),
+        chatTimestamps: readChatTimestamps(),
         soundFeedback: isActionSoundEnabled(),
         soundTheme: readActionSoundTheme(),
       },
@@ -172,6 +174,15 @@ const Settings = createSimpleContext({
         );
       },
     );
+    const chatTimestamps = useChatTimestamps();
+    createEffect(
+      () => chatTimestamps(),
+      (shown) => {
+        setGeneralSettings((current) =>
+          current.chatTimestamps === shown ? current : { ...current, chatTimestamps: shown },
+        );
+      },
+    );
     const [approvalAutomation, setApprovalAutomation] = createSignal<ApprovalAutomationPreference>({
       defaultAutoApprove: false,
       autoApproveOverrides: {},
@@ -182,6 +193,7 @@ const Settings = createSimpleContext({
     let autoDownloadUpdatesChanged = false;
     let allowRemoteUpdatesChanged = false;
     let autoInstallUpdatesChanged = false;
+    let earlyAccessUpdatesChanged = false;
     let notificationPreferenceChanged = false;
     let busyMessageModeChanged = false;
     let agentDefaultsChanged = false;
@@ -193,6 +205,7 @@ const Settings = createSimpleContext({
     let keepAwakeChanged = false;
     let keepAwakeOnBatteryChanged = false;
     let quitGuardChanged = false;
+    let useGpuChanged = false;
 
     createEffect(
       () => ({
@@ -261,6 +274,9 @@ const Settings = createSimpleContext({
       if (previous.compactMessageActions !== value.compactMessageActions) {
         setCompactMessageActions(value.compactMessageActions);
       }
+      if (previous.chatTimestamps !== value.chatTimestamps) {
+        setChatTimestamps(value.chatTimestamps);
+      }
       if (previous.soundFeedback !== value.soundFeedback || previous.soundTheme !== value.soundTheme) {
         setActionSoundChoice(value.soundFeedback ? value.soundTheme : "off");
       }
@@ -306,6 +322,14 @@ const Settings = createSimpleContext({
           "autoInstallUpdates",
           settingsPort().update.setPreference({ autoInstall: value.autoInstallUpdates }),
           (preference) => preference.autoInstall,
+        );
+      }
+      if (previous.earlyAccessUpdates !== value.earlyAccessUpdates) {
+        earlyAccessUpdatesChanged = true;
+        persistField(
+          "earlyAccessUpdates",
+          settingsPort().update.setPreference({ earlyAccess: value.earlyAccessUpdates }),
+          (preference) => preference.earlyAccess,
         );
       }
       if (
@@ -363,6 +387,14 @@ const Settings = createSimpleContext({
           "quitGuard",
           settingsPort().setAppBehaviorPreference({ quitGuard: value.quitGuard }),
           (preference) => preference.quitGuard,
+        );
+      }
+      if (value.useGpu !== null && previous.useGpu !== value.useGpu) {
+        useGpuChanged = true;
+        persistField(
+          "useGpu",
+          settingsPort().setAppBehaviorPreference({ useGpu: value.useGpu }),
+          (preference) => preference.useGpu,
         );
       }
       if (!sameExternalLinkTarget(previous.externalLinkTarget, value.externalLinkTarget)) {
@@ -491,10 +523,12 @@ const Settings = createSimpleContext({
       const unsubscribeUpdates = settingsPort().update.onPreference((preference) => {
         autoDownloadUpdatesChanged = true;
         autoInstallUpdatesChanged = true;
+        earlyAccessUpdatesChanged = true;
         setGeneralSettings((current) => ({
           ...current,
           autoDownloadUpdates: preference.autoDownload,
           autoInstallUpdates: preference.autoInstall,
+          earlyAccessUpdates: preference.earlyAccess,
         }));
       });
       const unsubscribeIsland = settingsPort().dynamicIsland.onPreference((preference) => {
@@ -588,6 +622,7 @@ const Settings = createSimpleContext({
                 ? current.allowRemoteUpdates
                 : preference.allowRemoteUpdates,
               autoInstallUpdates: autoInstallUpdatesChanged ? current.autoInstallUpdates : preference.autoInstall,
+              earlyAccessUpdates: earlyAccessUpdatesChanged ? current.earlyAccessUpdates : preference.earlyAccess,
             }));
           }),
         settingsPort()
@@ -622,6 +657,8 @@ const Settings = createSimpleContext({
                 ? current.keepAwakeOnBattery
                 : preference.keepAwakeOnBattery,
               quitGuard: quitGuardChanged ? current.quitGuard : preference.quitGuard,
+              useGpu: useGpuChanged ? current.useGpu : preference.useGpu,
+              useGpuAtStart: preference.useGpuAtStart,
             }));
           }),
         settingsPort()

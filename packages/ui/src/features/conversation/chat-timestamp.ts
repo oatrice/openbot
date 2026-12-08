@@ -12,3 +12,8 @@ export function formatChatTimestamp(date: Date, format: AppFormat = currentText(
     isToday ? { hour: "2-digit", minute: "2-digit" } : { dateStyle: "medium", timeStyle: "short" },
   );
 }
+
+export function formatChatClockTime(date: Date, format: AppFormat = currentText().format): string {
+  if (Number.isNaN(date.getTime())) return "";
+  return format.date(date, { hour: "numeric", minute: "2-digit" });
+}
