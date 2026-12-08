@@ -52,6 +52,14 @@ jobs:
           git remote add gitlab "https://oauth2:${GITLAB_SYNC_TOKEN}@gitlab.com/oatricedev/openbot.git"
           git remote add ghssh "git@github.com:oatrice/openbot.git"
 
+          # Baseline: findings already present on GitLab main are public today and are not new.
+          git fetch --no-tags gitlab refs/heads/main
+          baseline_dir="$(mktemp -d)"
+          git worktree add --detach "$baseline_dir" FETCH_HEAD >/dev/null
+          gitleaks detect --no-git --source "$baseline_dir" --report-format json \
+            --report-path /tmp/gitleaks-baseline.json --exit-code 0 >/dev/null 2>&1 || true
+          git worktree remove --force "$baseline_dir"
+
           curl -fsS --header "PRIVATE-TOKEN: $GITLAB_SYNC_TOKEN" \
             "https://gitlab.com/api/v4/projects/89586314/merge_requests?state=opened&per_page=100" > /tmp/mrs.json
 
@@ -71,7 +79,8 @@ jobs:
 
             scan="$(mktemp -d)"
             git worktree add --detach "$scan" "$fetched" >/dev/null
-            if ! gitleaks detect --no-git --source "$scan" --redact --exit-code 1 >/tmp/gitleaks.log 2>&1; then
+            if ! gitleaks detect --no-git --source "$scan" --baseline-path /tmp/gitleaks-baseline.json \
+              --redact --exit-code 1 >/tmp/gitleaks.log 2>&1; then
               echo "::error::secret scan hit on MR #$iid branch $branch"
               body="Secret scan failed for \`$sha\` on branch \`$branch\`. The branch was not pushed to GitHub; remove the secret and push again."
               curl -fsS --request POST --header "PRIVATE-TOKEN: $GITLAB_SYNC_TOKEN" \
