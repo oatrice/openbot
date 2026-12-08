@@ -847,7 +847,7 @@ restore_instance_guard() {
       [ -n "$id" ] || continue
       printf '%s\n' "$target_ids" | grep -qxF "$id" || continue
       workspace="$data/OpenBot/Agents/$id"
-      collisions+="  - $id (workspace: $([ -d "$workspace" ] && echo present || echo missing), agents: 1, threads: $(agent_row_count "$data/openbot.db" projection_threads agent_id "$id"), messages: $(agent_row_count "$data/openbot.db" projection_threads agent_id "$id"))"$'\n'
+      collisions+="  - $id (workspace: $([ -d "$workspace" ] && echo present || echo missing), agents: 1, threads: $(agent_row_count "$data/openbot.db" projection_threads agent_id "$id"), messages: $(agent_row_count "$data/openbot.db" projection_messages agent_id "$id"))"$'\n'
     done <<< "$backup_ids"
   fi
 
@@ -856,7 +856,7 @@ restore_instance_guard() {
     echo "Refusing the cross-instance restore before writing anything. Colliding agent IDs:" >&2
     printf '%s' "$collisions" >&2
   fi
-  fail "Cross-instance restore needs an explicit agent remap (new IDs, workspace paths and every agent reference). Remap is not implemented in this version, so nothing was written."
+  fail "Cross-instance restore needs a reviewed remap: run restore with --remap-plan <file>, check every old->new id, then restore with --apply-remap <file>. Nothing was written."
 }
 
 sqlite_write() {
@@ -881,6 +881,16 @@ validate_remap_plan() {
     seen+="$new_id"$'\n'
   done <"$file"
   [ -n "$seen" ] || fail "The remap plan has no mappings."
+  local manifest_ids
+  manifest_ids=$(sed -n '/"agentIds"[[:space:]]*:/,/]/p' "$backup/manifest.json" | grep -o '"agent-[^"]*"' | tr -d '"' | sort -u)
+  while IFS= read -r id; do
+    [ -n "$id" ] || continue
+    grep -qE "^$id[[:space:]]" "$file" || fail "The plan is missing agent $id from the backup."
+  done <<< "$manifest_ids"
+  while IFS=$'\t' read -r id _new; do
+    case $id in ''|'#'*) continue ;; esac
+    printf '%s\n' "$manifest_ids" | grep -qxF "$id" || fail "The plan maps $id, which is not in the backup."
+  done <"$file"
 }
 
 apply_agent_remap() {

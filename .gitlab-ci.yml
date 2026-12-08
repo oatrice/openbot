@@ -127,6 +127,7 @@ instance-tools-test:
   script:
     - bash docker/instances/openbot-instance-identity.test.sh
     - bash docker/instances/openbot-instance-identity.e2e.sh
+    - bash docker/instances/openbot-instance-remap.test.sh
   rules:
     - changes:
         - docker/instances/**/*
