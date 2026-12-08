@@ -2130,6 +2130,16 @@ The desktop can run more servers on the same computer. Each one is a separate wo
 preferences and the account sign-in stay with the desktop. The first server, "Local", does not
 change.
 
+The built-in "Local" entry is synthesised, not created, so a new app profile shows it before it has a
+team identity of its own. While that local server is unconfigured (`role === null`), the server rail
+offers **Remove server** instead of Hide. Removing it deletes nothing: it sets `localRemoved` in
+`openbot-remote-servers-v1.json` (an additive field that older builds ignore), and
+`RemoteServerManager.list()` hides the local summary only while another server has `hidden !== true`.
+The same guard refuses the write, so the last visible server cannot be removed. The row comes back
+from the server rail's hidden servers list or the toast's Show action, which clears `localRemoved`. A
+configured local keeps its account-backed Hide path unchanged, and the phone and web client never
+listed the unconfigured entry.
+
 Each extra server is a headless child process of the same binary (`src/main/local-server-child.ts`).
 `LocalServers` (`src/main/local-servers/local-servers.ts`) starts it with its own `--user-data-dir`
 (`<userData>/local-servers/<id>`) and its own agent root (`~/OpenBot/Servers/<id>`). The child

@@ -45,9 +45,14 @@ export function useServerActions() {
     return servers().filter((server) => server.kind === "remote");
   }
 
+  function anotherNonHiddenServer(server: ServerSummary): boolean {
+    return servers().some((candidate) => candidate.id !== server.id && candidate.hidden !== true);
+  }
+
   function isHidden(server: ServerSummary): boolean {
     if (server.hidden === true) return true;
-    return server.kind === "local" && localServerHidden() && remoteServers().length > 0;
+    // Legacy fallback, aligned with the host guard: another server must be visible.
+    return server.kind === "local" && localServerHidden() && anotherNonHiddenServer(server);
   }
 
   function shown(server: ServerSummary): boolean {
@@ -121,6 +126,15 @@ export function useServerActions() {
   function canHide(serverId: string): boolean {
     const server = servers().find((candidate) => candidate.id === serverId);
     if (!server || isHidden(server) || (server.hidden === undefined && server.kind !== "local")) return false;
+    // The unconfigured local offers Remove instead of Hide; only the configured local keeps Hide.
+    if (server.kind === "local" && server.role === null) return false;
+    return allServers().some((candidate) => candidate.id !== serverId && !isHidden(candidate));
+  }
+
+  function canRemoveLocal(serverId: string): boolean {
+    const server = servers().find((candidate) => candidate.id === serverId);
+    if (server?.kind !== "local" || server.role !== null) return false;
+    if (isHidden(server)) return false;
     return allServers().some((candidate) => candidate.id !== serverId && !isHidden(candidate));
   }
 
@@ -147,9 +161,40 @@ export function useServerActions() {
     if (server.hidden === true) void changeAccountHidden(server, false);
   }
 
+  async function removeLocal(serverId: string): Promise<void> {
+    const server = servers().find((candidate) => candidate.id === serverId);
+    if (!server || !canRemoveLocal(serverId)) return;
+    const others = orderedServers().filter((candidate) => candidate.id !== serverId);
+    const other = others.find((candidate) => candidate.state === "online") ?? others[0];
+    if (!other) return;
+    if (server.active) {
+      try {
+        if (!(await selectServer(other.id))) return;
+      } catch (error) {
+        selectFailed(error);
+        return;
+      }
+    }
+    try {
+      await setServerHidden(server.id, true);
+      setLocalServerHidden(false);
+      actionToast.success(t("server.settings.removedTitle", { name: server.name }), {
+        action: {
+          label: t("server.rail.showLocal", { name: server.name }),
+          onClick: () => {
+            const current = servers().find((candidate) => candidate.id === serverId);
+            if (current) show(current);
+          },
+        },
+      });
+    } catch (error) {
+      hideFailed(server, true, error);
+    }
+  }
+
   function hiddenServers(): HiddenServer[] {
     return allServers()
-      .filter(isHidden)
+      .filter((server) => !server.active && isHidden(server))
       .map((server) => ({
         id: server.id,
         name: server.name,
@@ -182,6 +227,8 @@ export function useServerActions() {
     },
     onHide: (serverId) => void hide(serverId),
     canHide,
+    onRemoveLocal: (serverId) => void removeLocal(serverId),
+    canRemoveLocal,
     planDeletesAt,
     onRenewPlan: renewServerPlan,
   } satisfies ServerActionCallbacks;

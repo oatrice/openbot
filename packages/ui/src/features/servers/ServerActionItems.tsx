@@ -54,6 +54,9 @@ export interface ServerActionCallbacks {
   canRestart?: ((serverId: string) => boolean) | undefined;
   onHide?: ((serverId: string) => void) | undefined;
   canHide?: ((serverId: string) => boolean) | undefined;
+  /** Unconfigured local entry: remove it from this profile. Configured local and remotes keep Hide. */
+  onRemoveLocal?: ((serverId: string) => void) | undefined;
+  canRemoveLocal?: ((serverId: string) => boolean) | undefined;
   planDeletesAt?: ((serverId: string) => number | null) | undefined;
   onRenewPlan?: ((serverId: string) => Promise<void>) | undefined;
 }
@@ -85,7 +88,15 @@ export function ServerActionItems(
     canAdministerServer(props.server.role) &&
     !(props.server.hostedSleep === "waking" && props.server.hostedStart?.step !== "openbot") &&
     (accountRestartsServer(props.server) || Boolean(props.canRestart?.(props.server.id)));
-  const canHide = () => Boolean(props.onHide) && Boolean(props.canHide?.(props.server.id));
+  const canHide = () =>
+    Boolean(props.onHide) &&
+    !(props.server.kind === "local" && props.server.role === null) &&
+    Boolean(props.canHide?.(props.server.id));
+  const canRemoveLocal = () =>
+    Boolean(props.onRemoveLocal) &&
+    props.server.kind === "local" &&
+    props.server.role === null &&
+    Boolean(props.canRemoveLocal?.(props.server.id));
   const Menu = props.menu;
   return (
     <>
@@ -145,12 +156,21 @@ export function ServerActionItems(
           <span>{t("server.rail.settings")}</span>
         </Menu.Item>
       </Show>
-      <Show when={canRestart() || canLeave() || canDelete() || canRemove() || canHide()}>
+      <Show when={canRestart() || canLeave() || canDelete() || canRemove() || canHide() || canRemoveLocal()}>
         <Menu.Separator />
         <Show when={canHide()}>
           <Menu.Item onSelect={() => props.onHide?.(props.server.id)}>
             <EyeOff class="agent-context-icon size-4" aria-hidden="true" />
             <span>{t("server.rail.hide")}</span>
+          </Menu.Item>
+        </Show>
+        <Show when={canRemoveLocal()}>
+          <Menu.Item
+            class="ui-action-menu-danger agent-context-danger"
+            onSelect={() => props.onRemoveLocal?.(props.server.id)}
+          >
+            <Trash2 class="agent-context-icon size-4" aria-hidden="true" />
+            <span>{t("server.rail.remove")}</span>
           </Menu.Item>
         </Show>
         <Show when={canRestart()}>

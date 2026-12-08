@@ -54,6 +54,8 @@ export interface StoredRemoteServers {
   mutedServerIds: string[];
   serverNotifications: Record<string, StoredServerNotifications>;
   browserEgressServerIds: string[];
+  /** The owner removed the unconfigured built-in local entry in this profile. */
+  localRemoved: boolean;
   unreadableServers: PreservedRemoteServer[];
   unreadableActiveServerId: string | null;
 }
@@ -67,6 +69,7 @@ export function emptyStoredRemoteServers(): StoredRemoteServers {
     mutedServerIds: [],
     serverNotifications: {},
     browserEgressServerIds: [],
+    localRemoved: false,
     unreadableServers: [],
     unreadableActiveServerId: null,
   };
@@ -103,6 +106,7 @@ export function readStoredRemoteServers(value: unknown): StoredRemoteServers | n
     browserEgressServerIds: Array.isArray(value.browserEgressServerIds)
       ? value.browserEgressServerIds.filter(isString)
       : [],
+    localRemoved: value.localRemoved === true,
     unreadableServers,
     unreadableActiveServerId: !selectable && preservedActive ? value.activeServerId : null,
   };
@@ -116,6 +120,7 @@ export function serializeStoredRemoteServers(state: StoredRemoteServers): {
   mutedServerIds: string[];
   serverNotifications: Record<string, StoredServerNotifications>;
   browserEgressServerIds: string[];
+  localRemoved: boolean;
 } {
   const readableIds = new Set(state.servers.map((server) => server.id));
   const claims = new Map<string, PreservedRemoteServer>();
@@ -145,6 +150,7 @@ export function serializeStoredRemoteServers(state: StoredRemoteServers): {
     mutedServerIds: state.mutedServerIds,
     serverNotifications: state.serverNotifications,
     browserEgressServerIds: state.browserEgressServerIds,
+    localRemoved: state.localRemoved,
   };
 }
 

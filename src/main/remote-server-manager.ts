@@ -168,6 +168,7 @@ import type { CentralAuthOperationError } from "./central-auth-effects";
 import { ComputerActivityReport } from "./computer-activity-report";
 import { contentDispositionFileName } from "./content-disposition";
 import type { HostedServerDesktopService } from "./hosted-server-service";
+import { localRemovalRefusal, withLocalServerRemoved } from "./local-server-removal";
 import type { PreferenceFileFailure } from "./preference-file";
 import {
   decodeAgentNotificationLevelsFromHost,
@@ -815,7 +816,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
   }
 
   list(): ServerSummary[] {
-    return remoteServerSummaries(
+    const servers = remoteServerSummaries(
       this.#store.servers,
       this.#store.activeServerId,
       (serverId) => this.#connections.statusFor(serverId),
@@ -833,6 +834,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
         ...(hidden === undefined ? {} : { hidden }),
       };
     });
+    return withLocalServerRemoved(servers, this.#getLocalHostId() === null && this.#store.localRemoved);
   }
 
   cachedNotificationLevels(serverId: string): AgentNotificationLevelsSnapshot {
@@ -1255,6 +1257,17 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
       serverId: string,
       hidden: boolean,
     ): Effect.fn.Return<ServerSummary[], RemoteWorkflowError, RemoteRequest> {
+      // The unconfigured local entry has no host to hide: its removal is profile state, not an
+      // account flag. The configured local keeps the account path below untouched.
+      if (serverId === LOCAL_SERVER_ID && this.#getLocalHostId() === null) {
+        if (hidden) {
+          const refusal = localRemovalRefusal(this.list());
+          if (refusal) return yield* new RemoteWorkflowError({ cause: refusal });
+        }
+        yield* this.#store.setLocalRemoved(hidden);
+        this.#emitChanged();
+        return this.list();
+      }
       const transport = this.#webrtcTransport;
       if (!transport)
         return yield* new RemoteWorkflowError({ cause: new Error(sourceText("error.remote.webRtcUnavailable")) });

@@ -22,6 +22,9 @@ import { serversPort } from "./servers-port";
 
 const LOCAL_SERVER_HIDDEN_STORAGE_KEY = "openbot:local-server-hidden";
 
+/** The legacy key is migrated once per launch; never on every list refresh. */
+let localServerHiddenMigrationStarted = false;
+
 function readLocalServerHidden(): boolean {
   try {
     return window.localStorage.getItem(LOCAL_SERVER_HIDDEN_STORAGE_KEY) === "true";
@@ -179,7 +182,7 @@ const Servers = createSimpleContext({
       }
       setServers(value);
       if (!value.some((server) => server.kind === "remote") && untrack(localServerHidden)) setLocalServerHidden(false);
-      moveLocalServerHiddenToAccount(value.find((server) => server.kind === "local"));
+      migrateLegacyLocalHidden(value);
       const retryTarget = value.find(
         (server) => server.id === pendingCompatibilityRetryServerId && server.active && server.state === "online",
       );
@@ -224,19 +227,46 @@ const Servers = createSimpleContext({
       } catch {}
     }
 
-    let localServerHiddenMoveStarted = false;
-    function moveLocalServerHiddenToAccount(local: ServerSummary | undefined): void {
-      if (!local || local.hidden === undefined || !untrack(localServerHidden)) return;
-      if (local.hidden) {
+    /**
+     * Moves the pre-account `openbot:local-server-hidden` key to persisted state once per launch:
+     * the account flag for a configured local, `localRemoved` for the unconfigured one. The key is
+     * cleared only after the host accepted the write, so a failure retries on the next launch.
+     */
+    function migrateLegacyLocalHidden(value: ServerSummary[]): void {
+      if (localServerHiddenMigrationStarted || !untrack(localServerHidden)) return;
+      const local = value.find((server) => server.kind === "local");
+      if (!local) return;
+      localServerHiddenMigrationStarted = true;
+      if (local.hidden === true) {
         setLocalServerHidden(false);
         return;
       }
-      if (localServerHiddenMoveStarted) return;
-      localServerHiddenMoveStarted = true;
-      void serversPort()
-        .servers.setHidden({ serverId: local.id, hidden: true })
-        .then(applyServerSummaries)
-        .catch(() => undefined);
+      if (local.role !== null) {
+        if (local.hidden === undefined) return;
+        void serversPort()
+          .servers.setHidden({ serverId: local.id, hidden: true })
+          .then(applyServerSummaries)
+          .catch(() => {
+            localServerHiddenMigrationStarted = false;
+          });
+        return;
+      }
+      void migrateUnconfiguredLocal(local, value);
+    }
+
+    async function migrateUnconfiguredLocal(local: ServerSummary, value: ServerSummary[]): Promise<void> {
+      const other = value.find((server) => server.id !== local.id && server.hidden !== true);
+      if (!other) {
+        localServerHiddenMigrationStarted = false;
+        return;
+      }
+      try {
+        applyServerSummaries(await serversPort().servers.select(other.id));
+        applyServerSummaries(await serversPort().servers.setHidden({ serverId: local.id, hidden: true }));
+        setLocalServerHidden(false);
+      } catch {
+        localServerHiddenMigrationStarted = false;
+      }
     }
 
     async function setServerHidden(serverId: string, hidden: boolean): Promise<void> {

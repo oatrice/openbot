@@ -97,6 +97,10 @@ export class RemoteServerStore implements RemoteServerDirectory {
     return this.#activeServerRevision;
   }
 
+  get localRemoved(): boolean {
+    return this.#state.localRemoved;
+  }
+
   get selection(): ActiveSelection {
     return {
       activeServerId: this.#state.activeServerId,
@@ -222,6 +226,15 @@ export class RemoteServerStore implements RemoteServerDirectory {
     );
     if (this.#state.unreadableActiveServerId === serverId) this.#state.unreadableActiveServerId = null;
   }
+
+  readonly setLocalRemoved = Effect.fn("RemoteStore.setLocalRemoved")(function* (
+    this: RemoteServerStore,
+    removed: boolean,
+  ): Effect.fn.Return<void, RemoteWorkflowError> {
+    if (this.#state.localRemoved === removed) return;
+    this.#state.localRemoved = removed;
+    yield* this.persist();
+  });
 
   readonly unhideHost = Effect.fn("RemoteStore.unhideHost")(function* (
     this: RemoteServerStore,
