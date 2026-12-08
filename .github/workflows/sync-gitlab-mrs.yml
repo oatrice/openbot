@@ -91,12 +91,11 @@ jobs:
               continue
             fi
             old="$(git ls-remote ghssh "refs/heads/$branch" | cut -f1)"
+            was_synced=false
             if [ "$old" = "$fetched" ]; then
               echo "#$iid already in sync at $fetched"
-              continue
-            fi
-
-            if [ -z "$old" ]; then
+              was_synced=true
+            elif [ -z "$old" ]; then
               git push --no-verify --force-with-lease="refs/heads/$branch:" ghssh "$fetched:refs/heads/$branch"
             else
               git push --no-verify --force-with-lease="refs/heads/$branch:$old" ghssh "$fetched:refs/heads/$branch"
@@ -109,10 +108,16 @@ jobs:
             pr_number="$(curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/oatrice/openbot/pulls?head=oatrice:$branch&state=open&per_page=1" |
               jq -r '.[0].number // empty')"
+            pr_created=false
             if [ -z "$pr_number" ]; then
               curl -fsS -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
                 -d "$(jq -nc --arg head "$branch" '{title:("CI: "+$head),head:$head,base:"main",draft:true}')" \
                 "https://api.github.com/repos/oatrice/openbot/pulls" >/dev/null || true
+              pr_created=true
+            fi
+            if [ "$was_synced" = true ] && [ "$pr_created" = false ]; then
+              echo "#$iid already has a PR and is in sync; nothing to do"
+              continue
             fi
 
             run_url=""
