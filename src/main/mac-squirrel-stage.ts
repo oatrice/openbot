@@ -34,7 +34,9 @@ export function stageSquirrelUpdate(
     ) => {
       if (expectedVersion !== undefined) {
         const candidate = `${releaseName ?? ""} ${updateURL ?? ""}`;
-        if (!candidate.includes(expectedVersion)) {
+        const escaped = expectedVersion.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+        // Do not let 0.86.0-oat.1 match a staged 0.86.0-oat.10.
+        if (!new RegExp(`${escaped}(?![0-9])`, "u").test(candidate)) {
           fail(`Squirrel staged a release that does not match ${expectedVersion}.`);
           return;
         }

@@ -679,7 +679,10 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       this.#staging = staging;
       return yield* Effect.suspend(() => stageInstall(version)).pipe(
         Effect.tapError(({ cause }) =>
-          Effect.sync(() => logUpdateFailure("OpenBot could not stage the update.", cause)),
+          Effect.gen({ self: this }, function* () {
+            logUpdateFailure("OpenBot could not stage the update.", cause);
+            if (this.#options.shipItDirectory) yield* discardShipItUpdate(this.#options.shipItDirectory);
+          }),
         ),
         Effect.onExit((exit) =>
           Effect.gen({ self: this }, function* () {

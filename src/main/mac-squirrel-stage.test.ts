@@ -35,6 +35,21 @@ describe("stageSquirrelUpdate", () => {
     await expect(staged).rejects.toThrow("does not match 0.86.0-oat.1");
   });
 
+  it("does not accept a longer version that starts with the expected one", async () => {
+    const native = nativeUpdater();
+    const staged = Effect.runPromise(stageSquirrelUpdate(native.updater, "0.86.0-oat.1"));
+    await Promise.resolve();
+    native.emit(
+      "update-downloaded",
+      {},
+      "",
+      "OpenBot 0.86.0-oat.10",
+      new Date(),
+      "https://example.test/OpenBot-0.86.0-oat.10.zip",
+    );
+    await expect(staged).rejects.toThrow("does not match 0.86.0-oat.1");
+  });
+
   it("accepts the expected fork version", async () => {
     const native = nativeUpdater();
     const staged = Effect.runPromise(stageSquirrelUpdate(native.updater, "0.86.0-oat.1"));
