@@ -2421,3 +2421,17 @@ jobs:
           require_header "$verification_dir/site-router.headers" '^cache-control:.*no-store' "$site_url"
           require_header "$verification_dir/site-router.headers" '^x-content-type-options:.*nosniff' "$site_url"
           require_header "$verification_dir/site-router.headers" '^x-robots-tag:.*noindex' "$site_url"
+
+  # Instance identity and cross-instance restore guard (#101).
+  instance-tools:
+    name: Instance identity and remap guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run instance shell tests
+        run: |
+          bash docker/instances/openbot-instance-identity.test.sh
+          bash docker/instances/openbot-instance-identity.e2e.sh
+          bash docker/instances/openbot-instance-remap.test.sh
