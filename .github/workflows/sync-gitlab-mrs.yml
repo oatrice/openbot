@@ -54,11 +54,11 @@ jobs:
 
           # Baseline: findings already present on GitLab main are public today and are not new.
           git fetch --no-tags gitlab refs/heads/main
-          baseline_dir="$(mktemp -d)"
-          git worktree add --detach "$baseline_dir" FETCH_HEAD >/dev/null
-          gitleaks detect --no-git --source "$baseline_dir" --report-format json \
+          scan_dir="/tmp/gitleaks-scan"
+          git worktree add --detach "$scan_dir" FETCH_HEAD >/dev/null
+          gitleaks detect --no-git --source "$scan_dir" --report-format json \
             --report-path /tmp/gitleaks-baseline.json --exit-code 0 >/dev/null 2>&1 || true
-          git worktree remove --force "$baseline_dir"
+          git worktree remove --force "$scan_dir"
 
           curl -fsS --header "PRIVATE-TOKEN: $GITLAB_SYNC_TOKEN" \
             "https://gitlab.com/api/v4/projects/89586314/merge_requests?state=opened&per_page=100" > /tmp/mrs.json
@@ -77,9 +77,9 @@ jobs:
               continue
             fi
 
-            scan="$(mktemp -d)"
-            git worktree add --detach "$scan" "$fetched" >/dev/null
-            if ! gitleaks detect --no-git --source "$scan" --baseline-path /tmp/gitleaks-baseline.json \
+            scan_dir="/tmp/gitleaks-scan"
+            git worktree add --detach "$scan_dir" "$fetched" >/dev/null
+            if ! gitleaks detect --no-git --source "$scan_dir" --baseline-path /tmp/gitleaks-baseline.json \
               --redact --exit-code 1 >/tmp/gitleaks.log 2>&1; then
               echo "::error::secret scan hit on MR #$iid branch $branch"
               body="Secret scan failed for \`$sha\` on branch \`$branch\`. The branch was not pushed to GitHub; remove the secret and push again."
@@ -88,7 +88,7 @@ jobs:
                 "https://gitlab.com/api/v4/projects/89586314/merge_requests/$iid/notes" >/dev/null
               exit 1
             fi
-            git worktree remove --force "$scan"
+            git worktree remove --force "$scan_dir"
 
             old="$(git ls-remote ghssh "refs/heads/$branch" | cut -f1)"
             if [ "$old" = "$fetched" ]; then
