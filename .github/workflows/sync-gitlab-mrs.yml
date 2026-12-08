@@ -63,6 +63,7 @@ jobs:
           curl -fsS --header "PRIVATE-TOKEN: $GITLAB_SYNC_TOKEN" \
             "https://gitlab.com/api/v4/projects/89586314/merge_requests?state=opened&per_page=100" > /tmp/mrs.json
 
+          rm -f /tmp/leaks
           jq -r '.[] | [.iid, .source_branch, .sha] | @tsv' /tmp/mrs.json |
           while IFS=$'\t' read -r iid branch sha; do
             if [ "$branch" = "main" ]; then
@@ -86,7 +87,9 @@ jobs:
               curl -fsS --request POST --header "PRIVATE-TOKEN: $GITLAB_SYNC_TOKEN" \
                 --data-urlencode "body=$body" \
                 "https://gitlab.com/api/v4/projects/89586314/merge_requests/$iid/notes" >/dev/null
-              exit 1
+              echo "$iid" >> /tmp/leaks
+              git worktree remove --force "$scan_dir"
+              continue
             fi
             git worktree remove --force "$scan_dir"
 
@@ -117,3 +120,8 @@ jobs:
               --data-urlencode "body=$body" \
               "https://gitlab.com/api/v4/projects/89586314/merge_requests/$iid/notes" >/dev/null
           done
+
+          if [ -s /tmp/leaks ]; then
+            echo "::error::secret scan blocked MR(s): $(tr '\n' ' ' < /tmp/leaks)"
+            exit 1
+          fi
