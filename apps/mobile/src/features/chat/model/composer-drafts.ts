@@ -124,10 +124,6 @@ export function reconcileComposerDrafts(serverId: string, records: readonly Comp
   });
 }
 
-export function draftEntries(): readonly ({ key: string } & ComposerDraftEntry)[] {
-  return exportComposerDrafts();
-}
-
 export function assignComposerDraftId(key: string, id: string): void {
   useComposerDrafts.setState(({ drafts }) => {
     const current = drafts[key];

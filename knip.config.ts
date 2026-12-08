@@ -66,7 +66,6 @@ const config: KnipConfig = {
         "expo",
         "@noble/hashes",
         "@cacheable/node-cache",
-        "@hapi/boom",
         "@noble/curves",
         "async-mutex",
         "long",
@@ -75,6 +74,11 @@ const config: KnipConfig = {
         "p-queue",
         "pino",
         "protobufjs",
+        // `ws` is imported by the Electron main process and by the E2E scripts, but knip does not
+        // record a single one of those imports: it resolves the package and still reports it unused.
+        // Verified by removing the entry and re-running knip on a clean tree (#92).
+        "ws",
+        "@types/ws",
       ],
       ignoreUnresolved: ["scripts/.+\\.ts"],
     },
@@ -102,13 +106,7 @@ const config: KnipConfig = {
         "src/features/share/extension/share-sender.ts",
       ],
       project: ["src/**/*.{ts,tsx}", "plugins/**/*.{js,ts}"],
-      ignoreDependencies: [
-        "openbot-original-react-native",
-        "@expo/config-plugins",
-        "expo-device-hub",
-        "@expo/plist",
-        "expo-symbols",
-      ],
+      ignoreDependencies: ["openbot-original-react-native", "@expo/config-plugins", "expo-device-hub", "@expo/plist"],
     },
     "remote/api": {
       entry: ["src/capacity-report.ts"],

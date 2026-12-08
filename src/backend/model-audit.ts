@@ -14,7 +14,7 @@ import { withTransaction } from "./database/sqlite-transaction";
 
 export type ModelAuditFindingKind = "drift" | "fallback";
 
-export type ModelAuditReason =
+type ModelAuditReason =
   | "expected_mismatch"
   | "catalog_removed"
   | "free_default"
@@ -24,9 +24,9 @@ export type ModelAuditReason =
 
 export type ModelAuditSource = "tool" | "auto" | "owner" | "unknown";
 
-export type ModelAuditActorKind = "agent" | "owner" | "system" | "unknown";
+type ModelAuditActorKind = "agent" | "owner" | "system" | "unknown";
 
-export type ModelAuditAlertStatus = "pending" | "sending" | "sent" | "failed";
+type ModelAuditAlertStatus = "pending" | "sending" | "sent" | "failed";
 
 const FINDING_KINDS = ["drift", "fallback"] as const;
 const ALERT_STATUSES = ["pending", "sending", "sent", "failed"] as const;
@@ -56,7 +56,7 @@ export interface ModelAuditAgentSnapshot {
   };
 }
 
-export interface ModelAuditProviderState {
+interface ModelAuditProviderState {
   readonly ready: boolean;
   readonly defaultModel: string;
 }
@@ -163,19 +163,13 @@ interface DriftAuditResult {
  * The approved policy is a versioned, explicit provider list. It is seeded once,
  * and a catalog outage never removes an entry.
  */
-export const MODEL_AUDIT_APPROVED_SEED: readonly ModelApprovedModel[] = [
+const MODEL_AUDIT_APPROVED_SEED: readonly ModelApprovedModel[] = [
   { provider: "opencode", model: "opencode-go/deepseek-v4.1-flash" },
   { provider: "opencode", model: "opencode-go/deepseek-v4-pro" },
   { provider: "opencode", model: "opencode-go/gemini-4-argon" },
   { provider: "opencode", model: "opencode-go/glm-5.3-flash" },
   { provider: "opencode", model: "opencode-go/qwen3.8-flash" },
 ];
-
-/**
- * Proposed critical agents from the 2026-12-06 incident. The owner confirms or
- * changes these; the audit only reads the stored expectation rows.
- */
-export const MODEL_AUDIT_CRITICAL_DEFAULTS: readonly string[] = [];
 
 const SUMMARY_ALERT_KEY = "first-run-summary";
 const CLAIM_TIMEOUT_MS = 5 * 60 * 1000;
@@ -192,7 +186,7 @@ function hashId(value: string): string {
   return createHash("sha256").update(value).digest("hex").slice(0, 32);
 }
 
-export function driftEpisodeId(input: {
+function driftEpisodeId(input: {
   agentId: string;
   provider: string;
   model: string;
@@ -206,19 +200,19 @@ export function driftEpisodeId(input: {
   );
 }
 
-export function fallbackEpisodeId(agentId: string): string {
+function fallbackEpisodeId(agentId: string): string {
   return hashId([agentId, "fallback"].join("|"));
 }
 
-export function alertKeyFor(findingId: string, occurrence: number): string {
+function alertKeyFor(findingId: string, occurrence: number): string {
   return `episode:${findingId}:${occurrence}`;
 }
 
-export function isApprovedModel(policy: readonly ModelApprovedModel[], provider: string, model: string): boolean {
+function isApprovedModel(policy: readonly ModelApprovedModel[], provider: string, model: string): boolean {
   return policy.some((entry) => entry.provider === provider && entry.model === model);
 }
 
-export function hasApprovedFallback(
+function hasApprovedFallback(
   policy: readonly ModelApprovedModel[],
   backupModels: ModelAuditAgentSnapshot["backupModels"],
 ): boolean {

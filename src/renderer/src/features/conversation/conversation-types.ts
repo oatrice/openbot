@@ -329,7 +329,7 @@ export interface ConversationMessagePins {
   subscribe: (agentId: string, changed: () => void) => () => void;
 }
 
-export interface ConversationThreadLoad {
+interface ConversationThreadLoad {
   loading: boolean;
   error: string | null;
 }
