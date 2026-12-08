@@ -11,9 +11,9 @@
 
 import { createServer as createHttpServer, type IncomingMessage } from "node:http";
 import { pathToFileURL } from "node:url";
+import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
 
-const METADATA_TOKEN_URL =
-  "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token";
+const METADATA_TOKEN_URL = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token";
 
 export type Action = "status" | "snapshot" | "stop" | "start" | "restart" | "logs";
 
@@ -162,28 +162,35 @@ export interface InstanceStatus {
   lastStart: string | null;
 }
 
-function diskName(disk: Record<string, unknown>): string {
+function textField(record: DynamicRecord, key: string, fallback: string): string {
+  const value = record[key];
+  return typeof value === "string" ? value : fallback;
+}
+
+function lastSegment(value: string): string {
+  return value.split("/").pop() ?? "";
+}
+
+function diskName(disk: DynamicRecord): string {
   // The attachment name is often persistent-disk-0; the disk API needs the
   // disk's own name from the source URL.
-  const source = typeof disk.source === "string" ? disk.source : "";
-  const fromSource = source.split("/").pop() ?? "";
+  const fromSource = lastSegment(textField(disk, "source", ""));
   if (fromSource) return fromSource;
-  return typeof disk.deviceName === "string" ? disk.deviceName : "";
+  return textField(disk, "deviceName", "");
 }
 
 export function parseInstance(raw: unknown): InstanceStatus {
-  const data = raw as Record<string, unknown> | null;
-  if (!data || typeof data !== "object") throw new UpstreamError("instance payload was not an object");
-  const disks = Array.isArray(data.disks) ? (data.disks as Array<Record<string, unknown>>) : [];
+  if (!isDynamicRecord(raw)) throw new UpstreamError("instance payload was not an object");
+  const disks = Array.isArray(raw.disks) ? raw.disks.filter(isDynamicRecord) : [];
   const names = disks.map(diskName).filter((name) => name.length > 0);
-  const machineType = typeof data.machineType === "string" ? data.machineType.split("/").pop() ?? "" : "";
+  const lastStart = raw.lastStartTimestamp;
   return {
-    status: typeof data.status === "string" ? data.status : "UNKNOWN",
-    machineType,
-    zone: typeof data.zone === "string" ? data.zone.split("/").pop() ?? "" : "",
-    bootDisk: disks.length > 0 ? names[0] ?? "" : "",
+    status: textField(raw, "status", "UNKNOWN"),
+    machineType: lastSegment(textField(raw, "machineType", "")),
+    zone: lastSegment(textField(raw, "zone", "")),
+    bootDisk: names[0] ?? "",
     disks: names,
-    lastStart: typeof data.lastStartTimestamp === "string" ? data.lastStartTimestamp : null,
+    lastStart: typeof lastStart === "string" ? lastStart : null,
   };
 }
 
@@ -193,17 +200,19 @@ export interface LogEntry {
   text: string;
 }
 
+function logEntries(raw: unknown): DynamicRecord[] {
+  if (!isDynamicRecord(raw) || !Array.isArray(raw.entries)) return [];
+  return raw.entries.filter(isDynamicRecord);
+}
+
 export function parseLogs(raw: unknown, limit: number): LogEntry[] {
-  const data = raw as { entries?: unknown } | null;
-  const entries = Array.isArray(data?.entries) ? (data?.entries as Array<Record<string, unknown>>) : [];
-  return entries.slice(0, limit).map((entry) => {
-    const text = typeof entry.textPayload === "string" ? entry.textPayload : "";
-    return {
-      at: typeof entry.timestamp === "string" ? entry.timestamp : "",
-      severity: typeof entry.severity === "string" ? entry.severity : "DEFAULT",
-      text: text.slice(0, 2000),
-    };
-  });
+  return logEntries(raw)
+    .slice(0, limit)
+    .map((entry) => ({
+      at: textField(entry, "timestamp", ""),
+      severity: textField(entry, "severity", "DEFAULT"),
+      text: textField(entry, "textPayload", "").slice(0, 2000),
+    }));
 }
 
 interface Deps {
@@ -221,8 +230,10 @@ async function metroToken(fetchImpl: FetchLike): Promise<string> {
     signal: AbortSignal.timeout(5_000),
   });
   if (!response.ok) throw new UpstreamError(`metadata token failed: ${response.status}`);
-  const body = (await response.json()) as { access_token?: unknown };
-  if (typeof body.access_token !== "string") throw new UpstreamError("metadata token missing");
+  const body = await response.json();
+  if (!isDynamicRecord(body) || typeof body.access_token !== "string") {
+    throw new UpstreamError("metadata token missing");
+  }
   return body.access_token;
 }
 
@@ -237,7 +248,7 @@ export function createDeps(config: GatewayConfig, fetchImpl: FetchLike): Deps {
   };
 }
 
-async function compute(deps: Deps, method: string, url: string, token: string, body?: unknown): Promise<unknown> {
+async function compute(deps: Deps, method: string, url: string, token: string, body?: unknown) {
   const response = await deps.fetch(url, {
     method,
     headers: {
@@ -254,12 +265,7 @@ async function compute(deps: Deps, method: string, url: string, token: string, b
   return response.json();
 }
 
-async function waitForStatus(
-  deps: Deps,
-  token: string,
-  wanted: string,
-  deadline: number,
-): Promise<string> {
+async function waitForStatus(deps: Deps, token: string, wanted: string, deadline: number): Promise<string> {
   let last = "UNKNOWN";
   while (deps.now() < deadline) {
     const raw = await compute(deps, "GET", instanceUrl(deps.config), token);
@@ -275,7 +281,7 @@ export interface ActionResult {
   [key: string]: unknown;
 }
 
-export async function runAction(deps: Deps, action: Action, body: Record<string, unknown>): Promise<ActionResult> {
+export async function runAction(deps: Deps, action: Action, body: DynamicRecord): Promise<ActionResult> {
   assertWriteAllowed(deps.config, action);
   deps.limiter.take(action);
   const token = await deps.getToken();
@@ -322,18 +328,12 @@ export async function runAction(deps: Deps, action: Action, body: Record<string,
         `resource.labels.instance_id="${deps.config.instance}"`,
         `resource.labels.zone="${deps.config.zone}"`,
       ].join(" AND ");
-      const raw = await compute(
-        deps,
-        "POST",
-        "https://logging.googleapis.com/v2/entries:list",
-        token,
-        {
-          resourceNames: [`projects/${deps.config.project}`],
-          filter,
-          orderBy: "timestamp desc",
-          pageSize: lines,
-        },
-      );
+      const raw = await compute(deps, "POST", "https://logging.googleapis.com/v2/entries:list", token, {
+        resourceNames: [`projects/${deps.config.project}`],
+        filter,
+        orderBy: "timestamp desc",
+        pageSize: lines,
+      });
       return { action, instance: current.status, entries: parseLogs(raw, lines) };
     }
     default: {
@@ -363,11 +363,16 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
-export function statusForError(error: unknown): number {
+export function statusForError(error: unknown): 400 | 403 | 429 | 502 {
   if (error instanceof ValidationError) return 400;
   if (error instanceof DisabledError) return 403;
   if (error instanceof RateLimitError) return 429;
   return 502;
+}
+
+/** Cloud Run reads structured lines from stdout; biome forbids `console` in scripts. */
+function logLine(fields: DynamicRecord): void {
+  process.stdout.write(`${JSON.stringify(fields)}\n`);
 }
 
 export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
@@ -387,7 +392,8 @@ export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
 
     let action: Action | null = null;
     try {
-      const payload = JSON.parse(await readBody(req)) as Record<string, unknown>;
+      const payload = JSON.parse(await readBody(req));
+      if (!isDynamicRecord(payload)) throw new ValidationError("body must be a JSON object");
       action = validateAction(payload.action);
       const result = await runAction(deps, action, payload);
       res.writeHead(200).end(JSON.stringify(result));
@@ -395,16 +401,14 @@ export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
       const message = error instanceof Error ? error.message : String(error);
       res.writeHead(statusForError(error)).end(JSON.stringify({ error: message }));
     } finally {
-      console.log(
-        JSON.stringify({
-          kind: "ops-gateway",
-          action,
-          method: req.method,
-          ok: res.statusCode < 400,
-          status: res.statusCode,
-          ms: Date.now() - started,
-        }),
-      );
+      logLine({
+        kind: "ops-gateway",
+        action,
+        method: req.method,
+        ok: res.statusCode < 400,
+        status: res.statusCode,
+        ms: Date.now() - started,
+      });
     }
   });
   return server;
@@ -416,10 +420,10 @@ const isEntry = entry !== undefined && import.meta.url === pathToFileURL(entry).
 if (isEntry) {
   const config = readConfig(process.env);
   assertConfig(config);
-  const fetchImpl = (globalThis as { fetch?: FetchLike }).fetch;
+  const fetchImpl = typeof globalThis.fetch === "function" ? globalThis.fetch : undefined;
   if (!fetchImpl) throw new Error("global fetch is unavailable");
   const port = Number(process.env.PORT ?? 8080);
   startServer(createDeps(config, fetchImpl)).listen(port, () => {
-    console.log(JSON.stringify({ kind: "ops-gateway", event: "listening", port, writeEnabled: config.writeEnabled }));
+    logLine({ kind: "ops-gateway", event: "listening", port, writeEnabled: config.writeEnabled });
   });
 }

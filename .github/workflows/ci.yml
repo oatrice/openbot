@@ -194,11 +194,10 @@ jobs:
           echo "Jobs that already passed with the same inputs: $passed"
 
   check:
-    # `check:desktop` is this job and `browser` together, in that order. The
+    # `check:desktop` is `check-desktop` and `browser` together, in that order. The
     # browser smoke test starts the real Electron binary under xvfb on another
-    # Ubuntu runner, so the two run side by side. The install here is the full
-    # one: this job builds with electron-vite, which resolves the `electron`
-    # package.
+    # Ubuntu runner, so the two run side by side. The install in each is the full
+    # one: they build with electron-vite, which resolves the `electron` package.
     #
     # Branch protection requires this job, and a skipped required check counts as passed. So it
     # runs when `detect` did not succeed, and it skips only when `detect` found no code change and
@@ -231,10 +230,6 @@ jobs:
       - name: Check the CI shards
         if: env.CODE == 'true'
         run: bun run check:ci-shards
-
-      - name: Check desktop application
-        if: env.CODE == 'true'
-        run: bun run check:desktop:static
 
       # Not in the parallel group: it fetches a release tag into the shallow clone, and a parallel
       # `git fetch` (released database schemas) then fails on `.git/shallow.lock`.
@@ -297,6 +292,25 @@ jobs:
 
       - name: Check unused files and dependencies
         run: bun run knip:check
+
+  check-desktop:
+    # Its own job so a desktop static-check failure reports its own result instead of skipping the
+    # type, migration, translation and schema checks in `Check` (#94). It keeps the same condition
+    # as the step it replaces: every code change.
+    name: Check desktop application
+    needs: detect
+    if: ${{ !cancelled() && (needs.detect.result != 'success' || needs.detect.outputs.code == 'true') }}
+    runs-on: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '["openbot-ci-big"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Check desktop application
+        run: bun run check:desktop:static
 
   browser:
     # The smoke test starts the real Electron binary and opens windows, so it
@@ -2105,7 +2119,7 @@ jobs:
     # fails this one.
     name: All required checks pass
     if: always()
-    needs: [detect, check, browser, tests-desktop, signal-e2e, team-api-routes-e2e, reverse-actions-e2e, provider-fakes-e2e, surfaces, api, storybook]
+    needs: [detect, check, check-desktop, browser, tests-desktop, signal-e2e, team-api-routes-e2e, reverse-actions-e2e, provider-fakes-e2e, surfaces, api, storybook]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

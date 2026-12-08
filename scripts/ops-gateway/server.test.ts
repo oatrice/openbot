@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   ACTIONS,
-  DisabledError,
-  HourlyLimiter,
-  RateLimitError,
-  ValidationError,
   createDeps,
+  DisabledError,
+  type FetchLike,
+  type FetchResponse,
+  type GatewayConfig,
+  HourlyLimiter,
   parseInstance,
   parseLogs,
+  RateLimitError,
   readConfig,
   runAction,
   snapshotName,
   statusForError,
+  ValidationError,
   validateAction,
   validateLabel,
   validateLogLines,
-  type FetchLike,
-  type FetchResponse,
-  type GatewayConfig,
 } from "./server";
 
 const config: GatewayConfig = {
@@ -89,7 +89,7 @@ describe("input validation", () => {
 
 describe("hourly limiter", () => {
   it("allows up to the limit then refuses", () => {
-    let clock = 0;
+    const clock = 0;
     const limiter = new HourlyLimiter({ snapshot: 2 }, () => clock);
     limiter.take("snapshot");
     limiter.take("snapshot");
@@ -144,7 +144,12 @@ describe("parsing upstream payloads", () => {
 
   it("maps log entries and caps the count", () => {
     const entries = parseLogs(
-      { entries: [{ timestamp: "t1", severity: "INFO", textPayload: "a" }, { timestamp: "t2", textPayload: "b" }] },
+      {
+        entries: [
+          { timestamp: "t1", severity: "INFO", textPayload: "a" },
+          { timestamp: "t2", textPayload: "b" },
+        ],
+      },
       1,
     );
     expect(entries).toHaveLength(1);
