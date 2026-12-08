@@ -19,7 +19,7 @@ export interface LibraryLinkInput {
   truncated?: boolean;
 }
 
-export type LibraryLinkNoticeReason = "missing" | "ambiguous" | "outside" | "folders" | "incomplete";
+type LibraryLinkNoticeReason = "missing" | "ambiguous" | "outside" | "folders" | "incomplete";
 
 export type LibraryLinkAction =
   | { kind: "open"; file: StoredFileRow }

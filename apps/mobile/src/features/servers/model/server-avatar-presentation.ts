@@ -3,7 +3,7 @@ import type { MobileServer } from "../../workspace/model/workspace-types";
 
 export const CONNECTING_INDICATOR_DELAY_MS = 175;
 
-export type ServerAvatarDotTone = "success" | "warning" | "danger" | "offline";
+type ServerAvatarDotTone = "success" | "warning" | "danger" | "offline";
 
 export interface ServerAvatarPresentation {
   connecting: boolean;
