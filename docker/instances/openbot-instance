@@ -389,6 +389,40 @@ find_backup() {
   echo "$found"
 }
 
+instance_id_path() {
+  printf '%s/OpenBot/instance-id' "$DATA/$1/data"
+}
+
+instance_id_read() {
+  local file
+  file=$(instance_id_path "$1")
+  [ -s "$file" ] && tr -d '[:space:]' <"$file" || true
+}
+
+instance_id_ensure() {
+  local file id
+  file=$(instance_id_path "$1")
+  id=$(instance_id_read "$1")
+  if [ -n "$id" ]; then
+    printf '%s' "$id"
+    return 0
+  fi
+  install -d -m 0755 "$(dirname "$file")"
+  id="inst-$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
+  printf '%s\n' "$id" >"$file"
+  chown "$OWNER" "$file"
+  chmod 0600 "$file"
+  printf '%s' "$id"
+}
+
+db_agent_ids() {
+  local database=$1 exists
+  [ -f "$database" ] || return 0
+  exists=$(sqlite "$database" "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'projection_agents';" 2>/dev/null || true)
+  [ "$exists" = 1 ] || return 0
+  sqlite "$database" "SELECT id FROM projection_agents ORDER BY id;" 2>/dev/null || true
+}
+
 backup_archive() {
   local archive
   archive=$(json_value "$1/manifest.json" archive)
@@ -576,8 +610,13 @@ backup_steps() {
   archive_sha=$(sha256sum "$PARTIAL/$archive" | cut -d ' ' -f 1)
   archive_bytes=$(stat --format=%s "$PARTIAL/$archive")
   cp "$(env_file "$name")" "$PARTIAL/instance.env"
-  printf '{\n  "format": "openbot-instance-backup",\n  "formatVersion": 1,\n  "instance": "%s",\n  "createdAt": "%s",\n  "openbotVersion": "%s",\n  "image": %s,\n  "imageId": %s,\n  "archive": "%s",\n  "archiveBytes": %s,\n  "archiveSha256": "%s",\n  "dataBytes": %s,\n  "locations": [%s],\n  "excluded": ["lost+found"],\n  "wasRunning": %s,\n  "stopExitCode": %s,\n  "downtimeSeconds": %s\n}\n' \
-    "$name" "$(utc_now)" "$version" "$(json_string "$image")" "$(json_string "$image_id")" "$archive" \
+  local instance_id agent_ids agent_id
+  instance_id=$(instance_id_ensure "$name")
+  agent_ids=$(db_agent_ids "$data/openbot.db" | while IFS= read -r agent_id; do
+    [ -z "$agent_id" ] || printf '%s, ' "$(json_string "$agent_id")"
+  done)
+  printf '{\n  "format": "openbot-instance-backup",\n  "formatVersion": 1,\n  "instance": "%s",\n  "instanceId": %s,\n  "agentIds": [%s],\n  "createdAt": "%s",\n  "openbotVersion": "%s",\n  "image": %s,\n  "imageId": %s,\n  "archive": "%s",\n  "archiveBytes": %s,\n  "archiveSha256": "%s",\n  "dataBytes": %s,\n  "locations": [%s],\n  "excluded": ["lost+found"],\n  "wasRunning": %s,\n  "stopExitCode": %s,\n  "downtimeSeconds": %s\n}\n' \
+    "$name" "$(json_string "$instance_id")" "${agent_ids%, }" "$(utc_now)" "$version" "$(json_string "$image")" "$(json_string "$image_id")" "$archive" \
     "$archive_bytes" "$archive_sha" "$used" "${locations%, }" "$was_running" "$exit_code" "$downtime" \
     >"$PARTIAL/manifest.json"
   (cd "$PARTIAL" && sha256sum -- "$archive" required.sha256 instance.env) >"$PARTIAL/SHA256SUMS"
@@ -732,6 +771,7 @@ restore() {
   lock_instance "$name"
   install -d -m 0700 "$DATA/$name/backup-status"
   verify_locked "$name" "$backup"
+  restore_instance_guard "$name" "$backup"
   set +e
   (
     set -e
@@ -740,6 +780,40 @@ restore() {
   result=$?
   set -e
   return "$result"
+}
+
+agent_row_count() {
+  local database=$1 table=$2 column=$3 id=$4 exists
+  exists=$(sqlite "$database" "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = '$table';" 2>/dev/null || true)
+  [ "$exists" = 1 ] || { printf 'null'; return 0; }
+  sqlite "$database" "SELECT count(*) FROM \"$table\" WHERE \"$column\" = '$id';" 2>/dev/null || printf 'null'
+}
+
+restore_instance_guard() {
+  local name=$1 backup=$2 data=$DATA/$1/data manifest_id local_id backup_ids target_ids id collisions=''
+  manifest_id=$(json_value "$backup/manifest.json" instanceId 2>/dev/null || true)
+  [ -n "$manifest_id" ] || return 0   # N-1 backup without an identity keeps today's behaviour.
+  local_id=$(instance_id_read "$name")
+  [ -n "$local_id" ] || return 0
+  [ "$manifest_id" = "$local_id" ] && return 0
+
+  backup_ids=$(sed -n '/"agentIds"[[:space:]]*:/,/]/p' "$backup/manifest.json" | grep -o '"agent-[^"]*"' | tr -d '"' | sort -u)
+  target_ids=$(db_agent_ids "$data/openbot.db" | sort -u)
+  if [ -n "$backup_ids" ] && [ -n "$target_ids" ]; then
+    while IFS= read -r id; do
+      [ -n "$id" ] || continue
+      printf '%s\n' "$target_ids" | grep -qxF "$id" || continue
+      workspace="$data/OpenBot/Agents/$id"
+      collisions+="  - $id (workspace: $([ -d "$workspace" ] && echo present || echo missing), agents: 1, threads: $(agent_row_count "$data/openbot.db" projection_threads agent_id "$id"), messages: $(agent_row_count "$data/openbot.db" projection_threads agent_id "$id"))"$'\n'
+    done <<< "$backup_ids"
+  fi
+
+  echo "This backup belongs to instance '$manifest_id', and this instance is '$local_id'." >&2
+  if [ -n "$collisions" ]; then
+    echo "Refusing the cross-instance restore before writing anything. Colliding agent IDs:" >&2
+    printf '%s' "$collisions" >&2
+  fi
+  fail "Cross-instance restore needs an explicit agent remap (new IDs, workspace paths and every agent reference). Remap is not implemented in this version, so nothing was written."
 }
 
 restore_steps() {
