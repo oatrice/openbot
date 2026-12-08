@@ -1,0 +1,110 @@
+name: Sync GitLab MR branches
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-gitlab-mrs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout GitHub main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Prepare deploy key
+        env:
+          DEPLOY_KEY_SYNC: ${{ secrets.DEPLOY_KEY_SYNC }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY_SYNC" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: "8.24.3"
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+
+      - name: Sync open merge-request branches
+        env:
+          GITLAB_SYNC_TOKEN: ${{ secrets.GITLAB_SYNC_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git remote add gitlab "https://oauth2:${GITLAB_SYNC_TOKEN}@gitlab.com/oatricedev/openbot.git"
+          git remote add ghssh "git@github.com:oatrice/openbot.git"
+
+          curl -fsS --header "PRIVATE-TOKEN: $GITLAB_SYNC_TOKEN" \
+            "https://gitlab.com/api/v4/projects/89586314/merge_requests?state=opened&per_page=100" > /tmp/mrs.json
+
+          jq -r '.[] | [.iid, .source_branch, .sha] | @tsv' /tmp/mrs.json |
+          while IFS=$'\t' read -r iid branch sha; do
+            if [ "$branch" = "main" ]; then
+              echo "#$iid skipped: main is never synced"
+              continue
+            fi
+
+            git fetch --no-tags gitlab "refs/heads/$branch"
+            fetched="$(git rev-parse FETCH_HEAD)"
+            if [ "$fetched" != "$sha" ]; then
+              echo "#$iid skipped: GitLab head moved ($sha -> $fetched)"
+              continue
+            fi
+
+            scan="$(mktemp -d)"
+            git worktree add --detach "$scan" "$fetched" >/dev/null
+            if ! gitleaks detect --no-git --source "$scan" --redact --exit-code 1 >/tmp/gitleaks.log 2>&1; then
+              echo "::error::secret scan hit on MR #$iid branch $branch"
+              body="Secret scan failed for \`$sha\` on branch \`$branch\`. The branch was not pushed to GitHub; remove the secret and push again."
+              curl -fsS --request POST --header "PRIVATE-TOKEN: $GITLAB_SYNC_TOKEN" \
+                --data-urlencode "body=$body" \
+                "https://gitlab.com/api/v4/projects/89586314/merge_requests/$iid/notes" >/dev/null
+              exit 1
+            fi
+            git worktree remove --force "$scan"
+
+            old="$(git ls-remote ghssh "refs/heads/$branch" | cut -f1)"
+            if [ "$old" = "$fetched" ]; then
+              echo "#$iid already in sync at $fetched"
+              continue
+            fi
+
+            if [ -z "$old" ]; then
+              git push --no-verify --force-with-lease="refs/heads/$branch:" ghssh "$fetched:refs/heads/$branch"
+            else
+              git push --no-verify --force-with-lease="refs/heads/$branch:$old" ghssh "$fetched:refs/heads/$branch"
+            fi
+            echo "#$iid pushed $branch at $fetched"
+
+            run_url=""
+            for attempt in 1 2 3 4 5 6; do
+              sleep 10
+              run_url="$(curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/oatrice/openbot/actions/runs?head_sha=$sha&per_page=10" |
+                jq -r --arg sha "$sha" '.workflow_runs[] | select(.head_sha==$sha and .name=="CI") | .html_url' | head -1)"
+              [ -n "$run_url" ] && break
+            done
+
+            body="GitHub CI for \`$sha\`: ${run_url:-no run found yet}"
+            curl -fsS --request POST --header "PRIVATE-TOKEN: $GITLAB_SYNC_TOKEN" \
+              --data-urlencode "body=$body" \
+              "https://gitlab.com/api/v4/projects/89586314/merge_requests/$iid/notes" >/dev/null
+          done

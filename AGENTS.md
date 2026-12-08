@@ -440,3 +440,14 @@ They describe the enforced syntax, fixture behavior, and reasons for removed rul
   or `@ts-ignore`; disables rules through `biome.json` overrides or removes a GritQL plugin; widens
   a boundary to `any` or `unknown`; or uses an assertion to bypass a checker. Fix the domain issue,
   or explain why the rule is wrong and let the developer decide.
+
+## Merge point for the fork (2026-12-08)
+
+- The GitLab merge request is the merge point. A scheduled workflow syncs open MR branches to
+  `oatrice/openbot` and the GitHub `CI` run on the MR head SHA is the check that is reviewed.
+- The merger links the GitHub run URL for that head SHA in the merge request. Do not merge without a
+  green run on the head SHA, or an explicit owner waiver written in the merge request.
+- The sync pushes merge-request branches only, never `main` and never tags. A secret-scan hit fails
+  the sync closed and no branch is pushed.
+- The GitLab pipeline gate is switched off by the owner only after Phase 1 works end to end; until
+  then the GitLab pipeline remains the enforced gate.
