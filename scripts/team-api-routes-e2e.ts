@@ -1062,6 +1062,7 @@ const OPENCODE_CATALOG = {
 const SPENT_WEEK = { usedPercent: 100, windowDurationMins: 10_080, resetsAt: 1_900_000_000 };
 
 const THREAD_LIMIT_START_TEXT = "A new topic";
+const THREAD_ARCHIVE_START_TEXT = "A new topic while a safe thread exists";
 
 function unused(name: string): () => never {
   return () => {
@@ -2381,6 +2382,27 @@ const fakeAgentTasks: TeamApiAgentTasks = {
     };
   },
   startTask: (input, sender) => {
+    if (input.text === THREAD_ARCHIVE_START_TEXT) {
+      record("startTask", input, sender);
+      return Effect.succeed({
+        id: "task-archived-for-room",
+        agentId: "agent-ada",
+        threadId: "thread-task-archived-for-room",
+        origin: "user" as const,
+        title: "A new topic while a safe thread exists",
+        state: "idle" as const,
+        outcome: null,
+        hold: null,
+        activeTurnId: null,
+        progress: null,
+        error: null,
+        queuedMessages: [],
+        createdAt: "2026-11-05T07:00:00.000Z",
+        updatedAt: "2026-11-05T07:00:00.000Z",
+        closedAt: null,
+        archived: [{ taskId: "task-safe", title: "Older safe thread" }],
+      });
+    }
     if (input.text !== THREAD_LIMIT_START_TEXT) return unused("startTask")();
     record("startTask", input, sender);
     return Effect.fail(new AgentLifecycleFailed({ operation: "start task", cause: new AgentThreadLimitError() }));
@@ -18321,6 +18343,19 @@ try {
         callsOf("reopenTask").length === 1 &&
         logged.slice(loggedBeforeLimit).every((line) => !line.includes("Team API request failed")),
       [summary(fullMove), summary(fullStart), summary(fullFilesStart), summary(fullRestore)],
+    );
+    const archivedStart = await call("POST", AGENT_TASKS_ROUTES.start, {
+      token: bobToken,
+      ...tasksV9,
+      json: { agentId: "agent-ada", text: THREAD_ARCHIVE_START_TEXT },
+    });
+    check(
+      "a thread start at the limit returns the threads the host archived for it, so the client can offer Undo",
+      archivedStart.status === 200 &&
+        field(archivedStart.body, "id") === "task-archived-for-room" &&
+        field(archivedStart.body, "archived", 0, "taskId") === "task-safe" &&
+        field(archivedStart.body, "archived", 0, "title") === "Older safe thread",
+      [summary(archivedStart)],
     );
     const readTaskQuestion = (capabilities: string[]) =>
       call("POST", AGENT_TASKS_ROUTES.read, {

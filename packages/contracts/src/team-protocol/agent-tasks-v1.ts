@@ -54,25 +54,33 @@ const queuedMessages: AdminDecoder = (input) => {
   if (!Array.isArray(input)) throw new Error("Invalid agent task queue.");
   return input.slice(0, 1_000).map(queuedMessage);
 };
-const task = fields({
-  id: identifier,
-  agentId: identifier,
-  threadId: identifier,
-  origin: oneOf("user", "agent"),
-  title: string(120),
-  state: oneOf("running", "queued", "idle", "closed"),
-  outcome: nullable(oneOf("completed", "failed", "interrupted")),
-  hold: nullable(
-    oneOf("task-limit", "agent-restarting", "usage-limit", "server-busy", "agent-busy", "one-turn", "sign-in"),
-  ),
-  activeTurnId: nullable(identifier),
-  progress: nullable(string(500)),
-  error: nullable(string(2_000)),
-  queuedMessages,
-  createdAt: time,
-  updatedAt: time,
-  closedAt: nullable(time),
-});
+const archivedTask = fields({ taskId: identifier, title: string(120) });
+const archivedTasks: AdminDecoder = (input) => {
+  if (!Array.isArray(input)) throw new Error("Invalid archived thread list.");
+  return input.slice(0, 50).map(archivedTask);
+};
+const task = fields(
+  {
+    id: identifier,
+    agentId: identifier,
+    threadId: identifier,
+    origin: oneOf("user", "agent"),
+    title: string(120),
+    state: oneOf("running", "queued", "idle", "closed"),
+    outcome: nullable(oneOf("completed", "failed", "interrupted")),
+    hold: nullable(
+      oneOf("task-limit", "agent-restarting", "usage-limit", "server-busy", "agent-busy", "one-turn", "sign-in"),
+    ),
+    activeTurnId: nullable(identifier),
+    progress: nullable(string(500)),
+    error: nullable(string(2_000)),
+    queuedMessages,
+    createdAt: time,
+    updatedAt: time,
+    closedAt: nullable(time),
+  },
+  { archived: archivedTasks },
+);
 const snapshot = fields({ agentId: identifier, tasks: list(task, 50), limit: taskLimit });
 const conversation: AdminDecoder = (input) => {
   if (!isDynamicRecord(input)) throw new Error("Invalid agent task conversation.");

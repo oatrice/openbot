@@ -803,7 +803,15 @@ export function createAgentTasks(options: AgentTasksOptions) {
     return done !== null;
   }
 
-  async function reopenTask(agentId: string, taskId: string, serverId?: string): Promise<boolean> {
+  async function reopenTask(agentId: string, taskId: string, serverId?: string, quiet = false): Promise<boolean> {
+    if (quiet) {
+      try {
+        await port().reopenTask({ agentId, taskId }, serverId);
+        return true;
+      } catch {
+        return false;
+      }
+    }
     const done = await runAction(
       () => port().reopenTask({ agentId, taskId }, serverId),
       "conversation.threads.error.restore",

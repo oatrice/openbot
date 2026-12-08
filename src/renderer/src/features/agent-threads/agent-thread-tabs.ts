@@ -352,9 +352,33 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     return tasks.sendToTask(agentId, id, text, attachmentDraftIds, replyToMessageId);
   }
 
+  function showArchivedUndo(agentId: string, archived: NonNullable<AgentTask["archived"]>): void {
+    const { t } = currentText();
+    const titles = archived.map((entry) => entry.title).join(", ");
+    toast(t("conversation.threads.archiveUndo.title", { titles }), {
+      duration: TOAST_DURATION,
+      action: {
+        label: t("conversation.threads.deleteUndo.action"),
+        onClick: async () => {
+          // The new thread took one place back, so a full undo can run out of room.
+          let restored = 0;
+          for (const entry of archived) {
+            if (!(await tasks.reopenTask(agentId, entry.taskId, undefined, true))) break;
+            restored += 1;
+          }
+          if (restored < archived.length && restored > 0)
+            toast(t("conversation.threads.archiveUndo.partial", { restored, total: archived.length }), {
+              duration: TOAST_DURATION,
+            });
+        },
+      },
+    });
+  }
+
   async function sendDraft(agentId: string, text: string, attachmentDraftIds: string[]): Promise<boolean> {
     const started = await tasks.startTask(agentId, text, attachmentDraftIds);
     if (!started) return false;
+    if (started.archived?.length) showArchivedUndo(started.agentId, started.archived);
     if (!scopeIsCurrent()) {
       const stored = readThreadTabs();
       const tabs = stored[ownServerId]?.[agentId] ?? NO_TABS;
@@ -383,6 +407,7 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
   async function branch(agentId: string, sourceTaskId: string | null, messageId: string): Promise<boolean> {
     const started = await tasks.branchTask(agentId, sourceTaskId, messageId);
     if (!started || !scopeIsCurrent()) return false;
+    if (started.archived?.length) showArchivedUndo(started.agentId, started.archived);
     seen.add(started.id);
     const ids = keptIds(agentId).filter((id) => id !== started.id);
     const at = sourceTaskId === null ? -1 : ids.indexOf(sourceTaskId);
