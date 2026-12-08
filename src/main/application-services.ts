@@ -4699,8 +4699,10 @@ export async function createApplicationServices({
     ...(process.platform === "darwin"
       ? {
           shipItDirectory: macShipItDirectory(),
-          stageInstall: () =>
-            stageSquirrelUpdate(autoUpdater).pipe(Effect.mapError((cause) => new UpdateOperationFailure({ cause }))),
+          stageInstall: (version) =>
+            stageSquirrelUpdate(autoUpdater, version).pipe(
+              Effect.mapError((cause) => new UpdateOperationFailure({ cause })),
+            ),
           handoverPath: join(app.getPath("userData"), UPDATE_HANDOVER_FILE),
           appBundlePath: join(app.getPath("exe"), "..", "..", ".."),
           restartFromInstalledCopy: (bundlePath: string) => restartFromInstalledCopy(app, bundlePath, currentVersion),
