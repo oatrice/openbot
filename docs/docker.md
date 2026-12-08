@@ -323,7 +323,7 @@ show how long. A running turn stops, as on a restart. Each backup is a folder `<
 | File | Contents |
 | --- | --- |
 | `data.tar.zst` | `/data` without `lost+found`. With `gzip` (`data.tar.gz`) when the host has no `zstd`. |
-| `manifest.json` | The OpenBot version and image, the size, the checksum of the archive, the folders in `/data`, the stop and the time offline. |
+| `manifest.json` | The OpenBot version and image, the size, the checksum of the archive, the folders in `/data`, the stop and the time offline, plus the installation's `instanceId` and the `agentIds` it contains. |
 | `required.sha256` | The checksums of `openbot.db`, the keyring, its password and `agent-data.db`. |
 | `instance.env` | A copy of the env file of the instance. |
 | `SHA256SUMS` | The checksums of the other files. |
@@ -332,6 +332,8 @@ show how long. A running turn stops, as on a restart. Each backup is a folder `<
 The backup writes to `<UTC time>.partial` and renames the folder only when all files are written. A
 backup fails, and keeps the earlier backups, when a file cannot be read, the folder has less free space
 than the data uses, the copy stops, or the database or the keyring is missing.
+
+Each installation keeps a stable id in `/data/OpenBot/instance-id`; the first backup creates it when the server did not have one. A restore reads the backup's `instanceId` and `agentIds` before it writes anything. When the backup comes from another installation and an agent id already exists here, the restore stops and lists the colliding ids and their workspaces. An older backup without an `instanceId` behaves as before. The explicit remap (new ids, workspace paths and every agent reference) is not implemented yet, so a cross-instance restore is always refused.
 
 `openbot-instance verify <name> [<backup>]` checks the newest backup or the one given. It needs
 `sqlite3` 3.37 or later on the host. It compares the checksums, unpacks the archive into a temporary
