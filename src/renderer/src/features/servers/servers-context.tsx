@@ -10,6 +10,7 @@ import { createEffect, createMemo, createSignal, flush, onSettled, untrack } fro
 import { actionToast } from "../../action-toast";
 import { FALLBACK_HOST_STATUS } from "../../app-defaults";
 import { createSimpleContext } from "../../simple-context";
+import { planLocalHiddenMigration } from "./local-hidden-migration";
 import { refreshEndedPlansOnFocus } from "./ServerPlanReminder";
 import {
   olderAppSide,
@@ -246,26 +247,27 @@ const Servers = createSimpleContext({
         void serversPort()
           .servers.setHidden({ serverId: local.id, hidden: true })
           .then(applyServerSummaries)
-          .catch(() => {
-            localServerHiddenMigrationStarted = false;
-          });
+          .catch(() => undefined);
         return;
       }
-      void migrateUnconfiguredLocal(local, value);
+      void migrateUnconfiguredLocal(value);
     }
 
-    async function migrateUnconfiguredLocal(local: ServerSummary, value: ServerSummary[]): Promise<void> {
-      const other = value.find((server) => server.id !== local.id && server.hidden !== true);
-      if (!other) {
-        localServerHiddenMigrationStarted = false;
-        return;
-      }
+    async function migrateUnconfiguredLocal(value: ServerSummary[]): Promise<void> {
+      const plan = planLocalHiddenMigration(value);
+      // No other visible server: keep the key and stay quiet. The once-per-launch guard above
+      // means a restart retries, not every list refresh.
+      if (!plan) return;
       try {
-        applyServerSummaries(await serversPort().servers.select(other.id));
-        applyServerSummaries(await serversPort().servers.setHidden({ serverId: local.id, hidden: true }));
+        if (plan.selectServerId !== null) {
+          const selected = await serversPort().servers.select(plan.selectServerId);
+          if (selected.find((server) => server.active)?.id !== plan.selectServerId) return;
+          applyServerSummaries(selected);
+        }
+        applyServerSummaries(await serversPort().servers.setHidden({ serverId: plan.localServerId, hidden: true }));
         setLocalServerHidden(false);
       } catch {
-        localServerHiddenMigrationStarted = false;
+        // Keep the key; the next launch retries once.
       }
     }
 
