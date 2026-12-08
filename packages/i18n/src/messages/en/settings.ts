@@ -624,6 +624,9 @@ export const messages = defineMessages("settings", {
   "settings.updates.earlyAccess.title": "Early access",
   "settings.updates.earlyAccess.description":
     "OpenBot receives each release while it rolls out, before most computers get it.",
+  "settings.instanceId.title": "Instance ID",
+  "settings.instanceId.description":
+    "This installation's stable id. Backups record it, and a restore from another installation is refused.",
   "settings.updates.version": "Version {version}",
   "settings.updates.versionUnknown": "Unknown",
   "settings.updates.earlyAccess.unstable": "May be unstable",

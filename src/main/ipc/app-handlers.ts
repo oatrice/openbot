@@ -34,6 +34,7 @@ import type { BusyMessageModePreferenceStore } from "../busy-message-mode-prefer
 import type { ExternalLinkOpener, ExternalLinkPreferenceStore } from "../external-link-opener";
 import { feedbackFacts } from "../feedback";
 import { listInstalledFonts } from "../installed-fonts";
+import { readOrCreateInstanceId } from "../instance-identity";
 import type { InterfaceSizeService } from "../interface-size-service";
 import type { LanguageService } from "../language-service";
 import { aboveAppsScreenSupport } from "../linux-wayland-output";
@@ -45,6 +46,7 @@ import type { RemoteNetworkRoutePreferenceStore } from "../remote-network-route-
 import type { RemoteSessionCache } from "../remote-session-cache";
 import type { RemoteSessionReusePreferenceStore } from "../remote-session-reuse-preference-store";
 import { readSetupState, writeSetupState } from "../setup-store";
+
 import { systemHourCycle } from "../system-hour-cycle";
 import type { UpdateService } from "../update-service";
 import {
@@ -205,9 +207,11 @@ export function appIpcHandlers({
         const softwareRendering = !app.getGPUFeatureStatus().gpu_compositing.startsWith("enabled");
         const hourCycle = systemHourCycle();
         const aboveAppsSupport = aboveAppsScreenSupport();
+        const instanceId = readOrCreateInstanceId(app.getPath("userData"));
         return {
           name: app.getName(),
           version,
+          ...(instanceId ? { instanceId } : {}),
           platform,
           variant: appVariant,
           ...(analyticsCaptureUrl ? { analyticsCaptureUrl } : {}),

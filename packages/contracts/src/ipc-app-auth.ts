@@ -21,6 +21,8 @@ export interface AppInfo {
   hourCycle?: HourCycle;
   aboveAppsSupport?: AboveAppsSupport;
   dynamicIslandUnavailable?: boolean;
+  /** Stable id of this installation; appears in backups. Absent on older hosts. */
+  instanceId?: string;
 }
 
 export const UPDATE_PHASES = [

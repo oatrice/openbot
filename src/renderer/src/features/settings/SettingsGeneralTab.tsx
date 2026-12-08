@@ -48,6 +48,7 @@ import { useI18n } from "../../i18n-context";
 import { useInterfaceSizeChoice } from "../../interface-size";
 import { useLayout } from "../../layout";
 import { useLogoColorChoice } from "../../logo-color";
+import { usePlatform } from "../../platform";
 import { idleRestartTarget, updatesPort } from "../updates/updates-port";
 import { ChatBackdropSetting } from "./ChatBackdropSetting";
 import { ExternalLinkSelect } from "./ExternalLinkSelect";
@@ -75,6 +76,7 @@ interface SettingsGeneralTabProps {
 
 export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
   const i18n = useI18n();
+  const platform = usePlatform();
   const layout = useLayout();
   const backgroundRow = () =>
     props.platform === "darwin"
@@ -87,6 +89,16 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
       </Show>
 
       <Show when={props.part === "general"}>
+        <SettingsSection title={i18n.t("settings.instanceId.title")}>
+          <ItemGroup class="settings-modal-card">
+            <Item class="settings-modal-row">
+              <ItemContent>
+                <ItemTitle>{platform.appInfo()?.instanceId ?? "—"}</ItemTitle>
+                <ItemDescription>{i18n.t("settings.instanceId.description")}</ItemDescription>
+              </ItemContent>
+            </Item>
+          </ItemGroup>
+        </SettingsSection>
         <SettingsSection title={i18n.t("settings.conversations.title")}>
           <ItemGroup class="settings-modal-card">
             <Item data-settings-row="settings.sendShortcut.title" class="settings-modal-row">
