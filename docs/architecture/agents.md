@@ -825,7 +825,13 @@ open tasks (`INPUT_LIMITS.agentTasks`, the size of the task list), so each open 
 limit, `start_task` archives nothing. When a new task would leave no free place, it archives the oldest
 idle tasks that the agent started, that hold no teammate request and that have no message from a person,
 to keep one place free for a new thread of the user, a branch or a routine (#20815). When no task
-qualifies, the new task can take the last place, and at the limit `start_task` fails. A message to a
+qualifies, the new task can take the last place, and at the limit `start_task` fails. The person's own
+actions use the same rule (#89): the "+" button and a branch make room with `#archivedToKeepAFreePlace`
+before the new thread is created, closing only the same safe tasks, oldest first, and leaving one free
+place after it. The new task then carries `archived` (the task ids and titles it closed) so the client
+shows what moved with Undo; a reopen is an ordinary reopen. When no task qualifies, the host keeps the
+open-thread limit error and archives nothing, and a branch that fails after making room reopens what it
+closed. A message to a
 running task waits in the task, or steers the turn when the agent's busy-message mode is "steer"
 and the provider steers natively, as in the main chat. Stop interrupts the task turn; close moves
 the task to "Closed" on the phone and to "Archived" on desktop and the web when no message of it waits, starts or runs, and reopen moves it back. Boot recovery registers the task threads and

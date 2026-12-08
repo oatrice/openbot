@@ -126,6 +126,8 @@ export class AgentTasks implements TaskLanes {
   readonly #conversation: ConversationRuntime;
   readonly #hooks: AgentTasksHooks;
   readonly #progress = new Map<string, string>();
+  /** Threads that a person's own action archived to make room, reported once on its new task. */
+  readonly #roomArchived = new Map<string, AgentThreadRecord[]>();
   readonly #stoppedTurns = new Map<string, string>();
   readonly #userStops = new Map<string, string>();
   readonly #progressPublish = new Map<string, NodeJS.Timeout>();
@@ -223,8 +225,13 @@ export class AgentTasks implements TaskLanes {
   create(agentId: string, text: string, origin: AgentThreadOrigin): AgentThreadRecord {
     const title = taskTitle(text);
     if (!title) throw new Error(sourceText("error.backend.threadTitleRequired"));
-    this.#requireRoom(agentId);
+    const archived = origin === "user" ? this.#archiveForPerson(agentId) : [];
+    if (origin !== "user") this.#requireRoom(agentId);
     const task = this.#store.create({ agentId, origin, title, titleSource: origin === "agent" ? "agent" : "auto" });
+    if (archived.length > 0) {
+      this.#roomArchived.set(task.taskId, archived);
+      this.#hooks.fork(this.#hooks.archived(agentId, archived));
+    }
     this.#conversation.registerTaskThread(agentId, task.threadId);
     return task;
   }
@@ -310,12 +317,14 @@ export class AgentTasks implements TaskLanes {
     yield* branchStep("source-busy", () => {
       if (source.running) throw new Error(sourceText("error.backend.branchSourceBusy"));
     });
-    yield* branchStep("thread-limit", () => this.#requireRoom(input.agentId));
     const messages = yield* branchStep("message-not-found", () => {
       const rows = this.#store.branchSource(source.threadId, input.messageId);
       if (!rows) throw new Error(sourceText("error.backend.branchMessageNotFound"));
       return rows;
     });
+    // Room is made only once the branch is known to be possible, so a bad message id
+    // never archives a thread without a new one.
+    const archived = yield* branchStep("thread-limit", () => this.#archiveForPerson(input.agentId));
     const title =
       source.title === null
         ? taskTitle(messages.findLast((message) => message.author === "user")?.text ?? "") ||
@@ -358,8 +367,18 @@ export class AgentTasks implements TaskLanes {
           ? failure
           : new AgentTaskBranchFailed({ reason: "storage", cause: failure.cause }),
       ),
-      Effect.onError(() => this.#mailbox.discardStagedGeneratedAttachments(staged).pipe(Effect.ignore)),
+      Effect.onError(() =>
+        Effect.all([
+          this.#mailbox.discardStagedGeneratedAttachments(staged).pipe(Effect.ignore),
+          // A failed insert must not leave the person's threads archived for nothing.
+          Effect.sync(() => {
+            for (const closed of archived) this.reopen(closed);
+          }),
+        ]).pipe(Effect.ignore),
+      ),
     );
+    if (archived.length > 0) yield* this.#hooks.archived(input.agentId, archived);
+    if (archived.length > 0) this.#roomArchived.set(record.taskId, archived);
     this.#conversation.registerTaskThread(record.agentId, record.threadId);
     return record;
   });
@@ -389,9 +408,40 @@ export class AgentTasks implements TaskLanes {
     if (this.#store.openTaskIds(agentId).length >= INPUT_LIMITS.agentTasks) throw new AgentThreadLimitError();
   }
 
+  /**
+   * Makes room for a thread a person asked for (the "+" button or a branch).
+   * Below the limit nothing moves. At the limit it closes the threads that
+   * `#archivedToKeepAFreePlace` already treats as safe (the same rule the agent's
+   * `start_task` uses), oldest first, and leaves one free place after the new
+   * thread. When no thread qualifies it keeps the limit error and archives nothing.
+   */
+  #archiveForPerson(agentId: string): AgentThreadRecord[] {
+    const open = this.#store.openTaskIds(agentId).flatMap((taskId) => this.#store.task(taskId) ?? []);
+    if (open.length < INPUT_LIMITS.agentTasks) return [];
+    const archived = this.#archivedToKeepAFreePlace(open);
+    if (archived.length === 0) throw new AgentThreadLimitError();
+    for (const task of archived) this.#closeQuietly(task);
+    return archived;
+  }
+
+  /** The threads a person's own action archived for the given task; reported once. */
+  archivedFor(taskId: string): AgentThreadRecord[] {
+    const archived = this.#roomArchived.get(taskId) ?? [];
+    if (archived.length > 0) this.#roomArchived.delete(taskId);
+    return archived;
+  }
+
   discard(task: AgentThreadRecord): void {
     this.#conversation.forgetExecutionThread(task.threadId);
     this.#store.delete(task.taskId);
+  }
+
+  /** Drops a thread that could not be used, and gives back the threads it archived for room. */
+  discardWithRoom(task: AgentThreadRecord): void {
+    const archived = this.archivedFor(task.taskId);
+    this.discard(task);
+    for (const closed of archived) this.reopen(this.require(task.agentId, closed.taskId));
+    this.changed(task.agentId);
   }
 
   rename(task: AgentThreadRecord, title: string): void {
@@ -412,7 +462,13 @@ export class AgentTasks implements TaskLanes {
   }
 
   publicTask(task: AgentThreadRecord): AgentTask {
-    return this.#publicTask(task, task.closedAt === null ? this.#mailbox.taskWork(task.agentId) : new Map());
+    const archived = this.archivedFor(task.taskId);
+    return this.#publicTask(
+      task,
+      task.closedAt === null ? this.#mailbox.taskWork(task.agentId) : new Map(),
+      undefined,
+      archived,
+    );
   }
 
   close(task: AgentThreadRecord): void {
@@ -1002,6 +1058,7 @@ export class AgentTasks implements TaskLanes {
     task: AgentThreadRecord,
     work: ReadonlyMap<string, TaskWork>,
     awaited = this.#mailbox.awaitedThreadRequests(),
+    archived: readonly AgentThreadRecord[] = [],
   ): AgentTask {
     const snapshot = this.#conversation.loadedExecutionSnapshot(task.threadId);
     const taskWork = task.closedAt === null ? work.get(task.taskId) : undefined;
@@ -1037,6 +1094,9 @@ export class AgentTasks implements TaskLanes {
       closedAt: task.closedAt,
       branch: this.#publicBranch(task),
       routineId: task.routineId,
+      ...(archived.length > 0
+        ? { archived: archived.map((closed) => ({ taskId: closed.taskId, title: closed.title ?? "" })) }
+        : {}),
     };
   }
 

@@ -100,6 +100,8 @@ export const messages = defineMessages("conversation", {
   "conversation.threads.archivedOlder": "Show older threads",
   "conversation.threads.restore": "Restore",
   "conversation.threads.deleteUndo.title": "{title} deleted",
+  "conversation.threads.archiveUndo.title": "Archived {titles} to make room",
+  "conversation.threads.archiveUndo.partial": "Restored {restored} of {total} archived threads",
   "conversation.threads.hold.threadLimit": {
     one: "Waiting for a free thread. {count} thread runs now.",
     other: "Waiting for a free thread. {count} threads run now.",

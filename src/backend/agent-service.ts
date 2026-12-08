@@ -7254,8 +7254,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     ).pipe(
       Effect.tapError(() =>
         Effect.sync(() => {
-          this.#tasks.discard(task);
-          this.#tasks.changed(task.agentId);
+          this.#tasks.discardWithRoom(task);
         }),
       ),
     );
@@ -7281,7 +7280,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       Effect.mapError(
         (failure) => new AgentLifecycleFailed({ operation: "move queued message", cause: failure.cause }),
       ),
-      Effect.tapError(() => Effect.sync(() => this.#tasks.discard(task))),
+      Effect.tapError(() =>
+        Effect.sync(() => {
+          this.#tasks.discardWithRoom(task);
+        }),
+      ),
     );
     const agent = this.#store.get(input.agentId);
     if (agent) {

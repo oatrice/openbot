@@ -72,6 +72,12 @@ export interface AgentTaskQueuedMessage {
   createdAt: string;
 }
 
+/** A thread that the host archived to make room for a new thread a person asked for. */
+export interface AgentTaskArchived {
+  taskId: string;
+  title: string;
+}
+
 export interface AgentTask {
   id: string;
   agentId: string;
@@ -92,6 +98,7 @@ export interface AgentTask {
   closedAt: string | null;
   branch?: AgentTaskBranch | null;
   routineId?: string | null;
+  archived?: AgentTaskArchived[];
 }
 
 export interface AgentTaskBranch {
@@ -236,7 +243,17 @@ export function isAgentTask(value: unknown): value is AgentTask {
     isBoundedString(value.updatedAt, 160) &&
     (value.closedAt === null || isBoundedString(value.closedAt, 160)) &&
     (value.branch === undefined || value.branch === null || isAgentTaskBranch(value.branch)) &&
-    (value.routineId === undefined || value.routineId === null || isIdentifier(value.routineId))
+    (value.routineId === undefined || value.routineId === null || isIdentifier(value.routineId)) &&
+    (value.archived === undefined ||
+      (Array.isArray(value.archived) &&
+        value.archived.length <= INPUT_LIMITS.agentTasks &&
+        value.archived.every(isAgentTaskArchived)))
+  );
+}
+
+export function isAgentTaskArchived(value: unknown): value is AgentTaskArchived {
+  return (
+    isDynamicRecord(value) && isIdentifier(value.taskId) && isBoundedString(value.title, INPUT_LIMITS.agentTaskTitle)
   );
 }
 
