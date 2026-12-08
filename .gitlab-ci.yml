@@ -118,3 +118,16 @@ test:related:
       printf '%s\n' "$files"
       # shellcheck disable=SC2086
       bun run test:related -- $files
+
+# Shell-level instance identity + cross-instance restore guard (#101).
+instance-tools-test:
+  stage: test
+  cache: []
+  before_script: []
+  script:
+    - bash docker/instances/openbot-instance-identity.test.sh
+    - bash docker/instances/openbot-instance-identity.e2e.sh
+  rules:
+    - changes:
+        - docker/instances/**/*
+        - docs/docker.md
