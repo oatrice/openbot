@@ -74,14 +74,8 @@ jobs:
               continue
             fi
 
-            scan_dir="/tmp/gitleaks-scan"
-            rm -rf "$scan_dir" && mkdir -p "$scan_dir"
-            git diff --name-only --diff-filter=ACMR "$gitlab_main" "$fetched" > /tmp/changed.txt
-            while IFS= read -r changed; do
-              mkdir -p "$scan_dir/$(dirname "$changed")"
-              git show "$fetched:$changed" > "$scan_dir/$changed"
-            done < /tmp/changed.txt
-            if ! gitleaks detect --no-git --source "$scan_dir" --redact --exit-code 1 >/tmp/gitleaks.log 2>&1; then
+            if ! git diff "$gitlab_main" "$fetched" -- . | grep '^+' | grep -v '^+++' \
+              | gitleaks stdin --redact --exit-code 1 >/tmp/gitleaks.log 2>&1; then
               echo "::error::secret scan hit on MR #$iid branch $branch"
               body="Secret scan failed for \`$sha\` on branch \`$branch\`. The branch was not pushed to GitHub; remove the secret and push again."
               curl -fsS --request POST --header "PRIVATE-TOKEN: $GITLAB_SYNC_TOKEN" \
