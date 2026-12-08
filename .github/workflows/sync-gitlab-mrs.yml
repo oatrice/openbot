@@ -52,13 +52,9 @@ jobs:
           git remote add gitlab "https://oauth2:${GITLAB_SYNC_TOKEN}@gitlab.com/oatricedev/openbot.git"
           git remote add ghssh "git@github.com:oatrice/openbot.git"
 
-          # Baseline: findings already present on GitLab main are public today and are not new.
+          # Only files this MR changes are scanned: anything else is already public on main.
           git fetch --no-tags gitlab refs/heads/main
-          scan_dir="/tmp/gitleaks-scan"
-          git worktree add --detach "$scan_dir" FETCH_HEAD >/dev/null
-          gitleaks detect --no-git --source "$scan_dir" --report-format json \
-            --report-path /tmp/gitleaks-baseline.json --exit-code 0 >/dev/null 2>&1 || true
-          git worktree remove --force "$scan_dir"
+          gitlab_main="$(git rev-parse FETCH_HEAD)"
 
           curl -fsS --header "PRIVATE-TOKEN: $GITLAB_SYNC_TOKEN" \
             "https://gitlab.com/api/v4/projects/89586314/merge_requests?state=opened&per_page=100" > /tmp/mrs.json
@@ -79,20 +75,21 @@ jobs:
             fi
 
             scan_dir="/tmp/gitleaks-scan"
-            git worktree add --detach "$scan_dir" "$fetched" >/dev/null
-            if ! gitleaks detect --no-git --source "$scan_dir" --baseline-path /tmp/gitleaks-baseline.json \
-              --redact --exit-code 1 >/tmp/gitleaks.log 2>&1; then
+            rm -rf "$scan_dir" && mkdir -p "$scan_dir"
+            git diff --name-only --diff-filter=ACMR "$gitlab_main" "$fetched" > /tmp/changed.txt
+            while IFS= read -r changed; do
+              mkdir -p "$scan_dir/$(dirname "$changed")"
+              git show "$fetched:$changed" > "$scan_dir/$changed"
+            done < /tmp/changed.txt
+            if ! gitleaks detect --no-git --source "$scan_dir" --redact --exit-code 1 >/tmp/gitleaks.log 2>&1; then
               echo "::error::secret scan hit on MR #$iid branch $branch"
               body="Secret scan failed for \`$sha\` on branch \`$branch\`. The branch was not pushed to GitHub; remove the secret and push again."
               curl -fsS --request POST --header "PRIVATE-TOKEN: $GITLAB_SYNC_TOKEN" \
                 --data-urlencode "body=$body" \
                 "https://gitlab.com/api/v4/projects/89586314/merge_requests/$iid/notes" >/dev/null
               echo "$iid" >> /tmp/leaks
-              git worktree remove --force "$scan_dir"
               continue
             fi
-            git worktree remove --force "$scan_dir"
-
             old="$(git ls-remote ghssh "refs/heads/$branch" | cut -f1)"
             if [ "$old" = "$fetched" ]; then
               echo "#$iid already in sync at $fetched"
