@@ -1,0 +1,37 @@
+{
+  "snapshot": "2026-12-06T11:13:00+07:00",
+  "source": "local OpenBot DB projection_agents + card #6 list",
+  "bigpickle_incident": [
+    "agent-69a2285d-47e3-4881-8104-20c965872673",
+    "agent-1bae8023-4b91-4770-adce-65ec5c75f16f",
+    "agent-db8363a8-1a56-435d-98bd-369a4b2af887",
+    "agent-26bb5d39-310b-48f7-842b-5873a5f9c28c",
+    "agent-c8b49bee-ceb5-46a0-8aaa-107224f4b15c",
+    "agent-bc570a7a-b08b-44c3-8ad2-a05edd3a5cb2",
+    "agent-50423412-45bb-43f3-ae9f-a9b009070758",
+    "agent-94f368aa-3127-4506-906b-ad53139b5f42",
+    "agent-da7db5e7-143a-462a-bdb4-cf159453227d",
+    "agent-3b67de8d-5c48-44b4-94df-970d7d57c04c"
+  ],
+  "hydrogen_drift": [
+    "agent-26e1a7fb-40cf-408b-b446-0f484679cd8f",
+    "agent-229eabf8-aca8-4071-af22-72f20515bde4",
+    "agent-a1cf266e-9135-4f76-b273-c9ffd4ef2eab",
+    "agent-cfe0fc6b-dbb3-4554-8ca3-d7ae2035cfa1",
+    "agent-14f0bf13-7acf-420d-a079-787399375b29",
+    "agent-fb7728b4-4d95-4156-ad37-99cfa910ca36",
+    "agent-ea4b2b0d-38bd-4322-9443-f3417cb50e03",
+    "agent-0c19a3d7-6369-4eab-85ad-4766a408e916",
+    "agent-e142f160-687b-41a8-8c72-aebd9f66f532",
+    "agent-ae806fce-d0d2-43e7-8cbc-c9a70ac80fe8",
+    "agent-eb1fc7c7-ce0d-4426-8123-50121de9a308",
+    "agent-5947e8d2-eb9b-4750-b852-321996f97255",
+    "agent-41fd63c5-44fc-430a-98f0-06520e629f27",
+    "agent-55c089ed-128b-43d2-801e-d478badef9e3"
+  ],
+  "critical": [
+    "agent-94f368aa-3127-4506-906b-ad53139b5f42",
+    "agent-50423412-45bb-43f3-ae9f-a9b009070758",
+    "agent-bc570a7a-b08b-44c3-8ad2-a05edd3a5cb2"
+  ]
+}

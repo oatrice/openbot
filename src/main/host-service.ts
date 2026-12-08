@@ -87,6 +87,8 @@ import {
 } from "./central-auth-manager";
 import type { ComposerDraftStore } from "./composer-draft-store";
 import { LiveActivityPushService, LiveActivitySendFailure } from "./live-activity-push";
+import { notificationRulesQuietAgents } from "./notification-rule-filters";
+import type { NotificationRulesStore } from "./notification-rules-store";
 import type { PushNotificationStore } from "./push-notification-store";
 import {
   type NotificationRelayRequest,
@@ -112,6 +114,7 @@ import { OWNER_PIN_KEY, type SidebarPinStore } from "./sidebar-pin-store";
 import type {
   TeamApiAgentNotificationLevels,
   TeamApiComposerDrafts,
+  TeamApiNotificationRules,
   TeamApiSidebarPins,
 } from "./team-api/dependencies";
 import { workflowGraphVisible } from "./team-api/workflow-visibility";
@@ -166,6 +169,7 @@ interface HostServiceOptions {
   mcpToolRuntimePreparation?: ForwardedApiOptions["mcpToolRuntimePreparation"];
   storage?: ForwardedApiOptions["storage"];
   libraryFolders?: ForwardedApiOptions["libraryFolders"];
+  dashboard?: ForwardedApiOptions["dashboard"];
   machine?: ForwardedApiOptions["machine"];
   backgroundProcesses?: ForwardedApiOptions["backgroundProcesses"];
   liveVoice?: ForwardedApiOptions["liveVoice"];
@@ -185,6 +189,7 @@ interface HostServiceOptions {
   routineRunPlaces?: ForwardedApiOptions["routineRunPlaces"];
   agentNotificationLevels?: AgentNotificationLevelStore;
   composerDrafts?: ComposerDraftStore;
+  notificationRules?: NotificationRulesStore;
   sidebarPins?: SidebarPinStore;
   agentAccess?: AgentAccessStore;
   serverAudit?: Pick<ServerAuditStore, "read" | "record">;
@@ -281,7 +286,7 @@ interface HostServiceOptions {
     request: NotificationRelayRequest,
   ) => Effect.Effect<"sent" | "gone", RemoteWorkflowError>;
   pushNotificationStore?: PushNotificationStore;
-  hostComputerInUse?: (event: AgentEvent | null) => boolean;
+  hostComputerInUse?: (event: AgentEvent | null, awayAfterMs: number) => boolean;
   signInWaits?: ConstructorParameters<typeof PushNotificationService>[0]["signInWaits"];
   workflowNotices?: WorkflowNoticeSource;
   awayAfterMs?: number;
@@ -458,6 +463,12 @@ export class HostService extends EventEmitter<HostEvents> {
           },
           sideThreadOfTurn: (agentId, turnId) =>
             options.agentTasks?.listTasks(agentId).tasks.find((task) => task.activeTurnId === turnId)?.threadId ?? null,
+          quietAgentIds: (memberId) => {
+            const rules = options.notificationRules?.savedRules(this.#notificationKey(memberId));
+            if (!rules) return new Set();
+            const agentIds = options.agents.listAgents().map((agent) => agent.id);
+            return notificationRulesQuietAgents(rules, agentIds, "phone", Date.now());
+          },
           logger,
         })
       : undefined;
@@ -493,8 +504,10 @@ export class HostService extends EventEmitter<HostEvents> {
             },
             lastUseElsewhere: (memberId, sessionId) => this.#api.lastMemberUseElsewhere(memberId, sessionId),
             ...(options.awayAfterMs === undefined ? {} : { awayAfterMs: options.awayAfterMs }),
-            atHostComputer: (memberId, event) =>
-              memberId === options.store.getOwnerMemberId() && (options.hostComputerInUse?.(event) ?? false),
+            atHostComputer: (memberId, event, awayAfterMs) =>
+              memberId === options.store.getOwnerMemberId() &&
+              (options.hostComputerInUse?.(event, awayAfterMs) ?? false),
+            memberRules: (memberId) => options.notificationRules?.savedRules(this.#notificationKey(memberId)) ?? null,
             memberLevels: (memberId) => {
               const key = this.#notificationKey(memberId);
               return {
@@ -536,6 +549,7 @@ export class HostService extends EventEmitter<HostEvents> {
         : { mcpToolRuntimePreparation: options.mcpToolRuntimePreparation }),
       ...(options.storage === undefined ? {} : { storage: options.storage }),
       ...(options.libraryFolders === undefined ? {} : { libraryFolders: options.libraryFolders }),
+      ...(options.dashboard === undefined ? {} : { dashboard: options.dashboard }),
       ...(options.machine === undefined ? {} : { machine: options.machine }),
       ...(options.backgroundProcesses === undefined ? {} : { backgroundProcesses: options.backgroundProcesses }),
       ...(options.liveVoice === undefined ? {} : { liveVoice: options.liveVoice }),
@@ -558,6 +572,9 @@ export class HostService extends EventEmitter<HostEvents> {
         : { agentNotificationLevels: this.#agentNotificationLevels(options.agentNotificationLevels) }),
       ...(options.sidebarPins === undefined ? {} : { sidebarPins: this.#sidebarPins(options.sidebarPins) }),
       ...(options.composerDrafts === undefined ? {} : { composerDrafts: this.#composerDrafts(options.composerDrafts) }),
+      ...(options.notificationRules === undefined
+        ? {}
+        : { notificationRules: this.#notificationRules(options.notificationRules) }),
       ...(options.agentAccess === undefined ? {} : { agentAccess: options.agentAccess }),
       ...(options.serverAudit === undefined ? {} : { serverAudit: options.serverAudit }),
       ...(options.agentTasks === undefined ? {} : { agentTasks: options.agentTasks }),
@@ -1387,6 +1404,10 @@ export class HostService extends EventEmitter<HostEvents> {
     return this.#api.connectedClientCount();
   }
 
+  providerAccountsListening(): boolean {
+    return this.#api.providerAccountsListening();
+  }
+
   lastClientUseAt(): number | null {
     const request = this.#api.lastClientUseAt();
     const view = this.#lastBrowserViewInputAt;
@@ -1702,6 +1723,20 @@ export class HostService extends EventEmitter<HostEvents> {
     };
   }
 
+  #notificationRules(store: NotificationRulesStore): TeamApiNotificationRules {
+    return {
+      rules: (memberId) => store.rules(this.#notificationKey(memberId)),
+      setDefaults: (memberId, defaults) => store.setDefaults(this.#notificationKey(memberId), defaults),
+      setException: (memberId, exception) => store.setException(this.#notificationKey(memberId), exception),
+      removeException: (memberId, input) => store.removeException(this.#notificationKey(memberId), input),
+      subscribe: (listener) =>
+        store.subscribe((key) => {
+          const memberId = key === OWNER_NOTIFICATION_KEY ? this.#options.store.getOwnerMemberId() : key;
+          if (memberId) listener(memberId);
+        }),
+    };
+  }
+
   #sidebarPinKey(memberId: string): string {
     return memberId === this.#options.store.getOwnerMemberId() ? OWNER_PIN_KEY : memberId;
   }
@@ -1748,6 +1783,7 @@ export class HostService extends EventEmitter<HostEvents> {
     if (!store || memberId === this.#options.store.getOwnerMemberId()) return Effect.void;
     return store
       .removeMember(memberId)
+      .pipe(Effect.andThen(this.#options.notificationRules?.removeMember(memberId) ?? Effect.void))
       .pipe(
         Effect.catch((error) =>
           Effect.sync(() => logger.warn("The removed member's notification levels did not save.", toLogValue(error))),

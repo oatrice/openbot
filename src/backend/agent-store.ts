@@ -81,6 +81,7 @@ import { ProfileCreationRecovery } from "./agent/profile-creation-recovery";
 import { isEmptyStoredFile, isHeldTargetError, parseStoredJson, writeFileAtomically } from "./atomic-json-file";
 import { automationRoot } from "./automation-command";
 import type { AgentModelChange } from "./database/agent-roster";
+import { type ModelAuditSource, ModelAuditStore } from "./model-audit";
 import { type OpenBotDatabase, type ProviderSession, stableThreadId } from "./openbot-database";
 import { isPathInside } from "./path-containment";
 import { isRecord } from "./protocol";
@@ -716,6 +717,7 @@ export class AgentStore {
       browserProfileId?: string | null;
       additionalFolders?: string[];
       excludedFolders?: string[];
+      changeSource?: ModelAuditSource;
     },
     initiatingAgentId?: string,
   ): Effect.fn.Return<AgentSummary, StoredStateFailure> {
@@ -946,6 +948,24 @@ export class AgentStore {
         if (previous.liveVoice === undefined) delete agent.liveVoice;
         if (previous.spokenVoice === undefined) delete agent.spokenVoice;
         throw error;
+      }
+      if (modelChanged) {
+        try {
+          new ModelAuditStore(this.#database.connection).recordChange({
+            agentId: agent.id,
+            previousProvider: previous.provider,
+            previousModel: previous.model,
+            previousEffort: previous.reasoningEffort,
+            nextProvider: agent.provider,
+            nextModel: agent.model,
+            nextEffort: agent.reasoningEffort,
+            initiatingAgentId: initiatingAgentId ?? null,
+            source: input.changeSource ?? "unknown",
+            occurredAt: agent.updatedAt ?? undefined,
+          });
+        } catch (error) {
+          logger.warn("Could not append model_change_log.", toLogValue(error));
+        }
       }
       return { ...agent };
     } catch (cause) {

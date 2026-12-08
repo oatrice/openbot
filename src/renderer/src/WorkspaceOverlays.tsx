@@ -100,7 +100,7 @@ import {
   SharedAgentInstallOverlay,
 } from "./WorkspaceOverlayViews";
 
-const EXTENSION_SIGN_IN_FOCUS_RELOAD_MS = 5_000;
+const EXTENSION_SIGN_IN_FOCUS_RELOAD_MS = 60_000;
 const EXTENSION_SIGN_IN_SNOOZE_CALLS = {
   snoozedUntil: () =>
     appPort()
@@ -985,6 +985,7 @@ function ServerSettings() {
           hostDefaultProvider={{}}
           agentAccess={{ listAgents: () => appPort().agent.listAgents(server().id) }}
           serverAudit={{ listAgents: () => appPort().agent.listAgents(server().id) }}
+          modelAudit={{}}
           agentDefaults={{ listAgents: () => appPort().agent.listAgents(server().id) }}
           initialSection={serverSettingsSection()}
           initialSectionRequest={serverSettingsOpenRequest()}

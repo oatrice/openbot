@@ -376,6 +376,20 @@ export const messages = defineMessages("server", {
   "server.settings.experimentalEmailDescription":
     "Show the Email page to all members, and check the mailboxes for new mail. When you turn it off, the accounts stay.",
   "server.settings.agentDefaultsTitle": "Agent defaults",
+  "server.modelAudit.title": "Model audit",
+  "server.modelAudit.description": "See agents whose model changed without the owner, and restore the expected model.",
+  "server.modelAudit.enabled": "Runtime audit",
+  "server.modelAudit.enabledDescription":
+    "Checks every agent's model after startup and every six hours. Turning this off restores the previous behaviour immediately.",
+  "server.modelAudit.loadFailed": "The model audit could not be loaded.",
+  "server.modelAudit.baseline": {
+    one: "The first audit recorded {count} finding. Later changes arrive as alerts.",
+    other: "The first audit recorded {count} findings. Later changes arrive as alerts.",
+  },
+  "server.modelAudit.detail": "{reason} · {actor} · {time}",
+  "server.modelAudit.empty": "No open model findings.",
+  "server.modelAudit.finding": "Now {from}. Expected {to}.",
+  "server.modelAudit.restore": "Restore",
   "server.settings.threadsCard": "Threads and timezone",
   "server.settings.creditsCard": "Credits",
   "server.settings.memoryTitle": "Memory",
@@ -472,7 +486,8 @@ export const messages = defineMessages("server", {
   "server.settings.signalHomeNoAnswer": "No answer",
   "server.settings.signalHomePlaceHelsinki1": "Helsinki 1",
   "server.settings.signalHomePlaceHelsinki2": "Helsinki 2",
-  "server.settings.signalHomePlaceSanJose": "San Jose",
+  "server.settings.signalHomePlaceSanJose1": "San Jose 1",
+  "server.settings.signalHomePlaceSanJose2": "San Jose 2",
   "server.settings.signalHomePlaceSydney": "Sydney",
   "server.settings.signalHomePlaceSingapore": "Singapore",
   "server.settings.voiceModel.section": "Speech recognition",
@@ -781,6 +796,10 @@ export const messages = defineMessages("server", {
   "server.update.autoInstallTitle": "Install updates automatically",
   "server.update.autoInstallDescription":
     "{name} restarts into a downloaded update when its agents are idle. Members are disconnected for a short time and connect again automatically.",
+  "server.update.earlyAccessTitle": "Early access",
+  "server.update.earlyAccessDescription":
+    "{name} receives each release while it rolls out, before most servers get it.",
+  "server.update.earlyAccessUnstable": "May be unstable",
   "server.update.waitingFor": "Waiting for {reasons}.",
   "server.update.disabledTitle": "Remote updates are off",
   "server.update.disabledDescription":
