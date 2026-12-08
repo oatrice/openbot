@@ -458,3 +458,16 @@ release:create:
     - when: never
   script:
     - bun scripts/gitlab-macos-release.ts
+
+# Shell-level instance identity + cross-instance restore guard (#101).
+instance-tools-test:
+  stage: test
+  cache: []
+  before_script: []
+  script:
+    - bash docker/instances/openbot-instance-identity.test.sh
+    - bash docker/instances/openbot-instance-identity.e2e.sh
+  rules:
+    - changes:
+        - docker/instances/**/*
+        - docs/docker.md
