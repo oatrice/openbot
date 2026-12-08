@@ -49,3 +49,8 @@ export function isNewerRelease(candidate: string, current: string): boolean {
   const now = parseReleaseVersion(current);
   return next !== null && now !== null && compareReleaseVersions(next, now) > 0;
 }
+
+/** True for this fork's builds, whose prerelease carries the `oat` identifier (e.g. 0.85.0-oat.3). */
+export function isForkRelease(version: string): boolean {
+  return parseReleaseVersion(version)?.prerelease.some((identifier) => identifier.toLowerCase() === "oat") ?? false;
+}

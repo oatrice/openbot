@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { isNewerRelease } from "@openbot/contracts/release-version";
+import { isForkRelease, isNewerRelease } from "@openbot/contracts/release-version";
 import type { ProgressInfo, UpdateInfo } from "electron-updater";
 import { fetchLatestLinuxRelease } from "./host-release-service";
 import type { UpdateAdapter, UpdateCancellationToken, UpdateCheckOutcome } from "./update-service";
@@ -78,7 +78,8 @@ export class HostedUpdateAdapter implements UpdateAdapter {
       this.#options.fetch ?? fetch,
       AbortSignal.timeout(15_000),
     );
-    if (!isNewerRelease(version, this.#options.currentVersion))
+    const rejectedUpstream = isForkRelease(this.#options.currentVersion) && !isForkRelease(version);
+    if (rejectedUpstream || !isNewerRelease(version, this.#options.currentVersion))
       return { isUpdateAvailable: false, updateInfo: { version } };
     return { isUpdateAvailable: true, updateInfo: { version }, cancellationToken: new RequestCancellation() };
   }
@@ -125,6 +126,7 @@ export class HostedUpdateAdapter implements UpdateAdapter {
       (value) => value.trim(),
       () => "",
     );
+    if (isForkRelease(this.#options.currentVersion) && version && !isForkRelease(version)) return null;
     return isNewerRelease(version, this.#options.currentVersion) ? version : null;
   }
 
