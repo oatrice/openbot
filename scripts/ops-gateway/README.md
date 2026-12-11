@@ -1,7 +1,8 @@
 # ops gateway
 
-A small Cloud Run service that lets the OpenBot agent on the production VM run a
-fixed set of operations, without a shell and without a cloud identity.
+A small Cloud Run service that lets the OpenBot agent on the production VM and the
+Ops VM remote-hands agent run a fixed set of operations, without a shell and
+without a direct cloud identity on either VM.
 
 The agent calls one endpoint. Cloud Run checks IAM before the request reaches this
 service. The service maps the request to one allowlisted Compute or Logging call.
@@ -112,3 +113,21 @@ Cloud Run keeps these in Cloud Logging.
 The suite covers the action allowlist (no destructive action), input validation,
 the hourly limiter, snapshot naming, upstream payload parsing, the write-disabled
 path, restart ordering, and rate limiting before any API call.
+
+## Authorized invokers (updated 2026-12-11)
+
+| Invoker | Who | Purpose |
+| --- | --- | --- |
+|  | agent on the production VM | status / snapshot / logs / restart from inside prod |
+|  | Ops VM remote-hands agent | status / logs, and  only after owner-assigned diagnosis, explicit owner request, and the #51 restart gate (reason, actor, ref) |
+
+The Ops VM keeps only read-only viewer roles on this project; its restart path is
+this gateway alone. To revoke the Ops VM path without touching the production
+agent, remove just that binding:
+
+bindings:
+- members:
+  - serviceAccount:openbot-vm@openbot-prod-2026.iam.gserviceaccount.com
+  role: roles/run.invoker
+etag: BwZiWNrtbfo=
+version: 1
