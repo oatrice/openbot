@@ -1,9 +1,9 @@
 # ADR 0003 — Where operations live: one command surface, no all-powerful identity
 
 - Status: Accepted in part / built in part. The gateway (#66) went live on 2026-12-07;
-  #67 and #68 remain open. On 2026-12-11 
-  (Ops VM remote hands) was granted  on the gateway only, so the
-  Ops VM can call the fixed  action under the #51 gate. No direct
+  #67 and #68 remain open. On 2026-12-11 `ops-agent@openbot-ops-2026.iam.gserviceaccount.com`
+  (Ops VM remote hands) was granted `roles/run.invoker` on the gateway only, so the
+  Ops VM can call the fixed `restart` action under the #51 gate. No direct
   reset/stop permission was granted to the Ops VM.
 - Date: 2026-12-07
 - Decider: owner (board), drafted by Advisor (OatRice)

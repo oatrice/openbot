@@ -73,7 +73,11 @@ applied in GCP on 2026-12-07 (service `ops-gateway`, region `asia-southeast1`).
 
 1. Create the service account and the custom role (`deploy.sh roles`).
 2. Build and deploy the service with writes off (`deploy.sh deploy`).
-3. Grant `roles/run.invoker` to the VM service account only (`deploy.sh grant`).
+3. Grant `roles/run.invoker` to the VM service account (`deploy.sh grant`). Since
+   2026-12-11 the Ops VM service account `ops-agent@openbot-ops-2026.iam.gserviceaccount.com`
+   is also an authorized invoker, so the Ops VM remote-hands agent can call the
+   fixed actions (notably `restart`) under the rules below. No direct
+   `compute.instances.reset`/`stop` permission was granted to the Ops VM.
 4. Smoke test from the VM (`deploy.sh smoke`).
 5. Turn writes on with `gcloud run services update ... --update-env-vars OPS_WRITE_ENABLED=true`.
    `--set-env-vars` would drop `OPS_PROJECT`, `OPS_ZONE` and `OPS_INSTANCE`.
@@ -118,16 +122,16 @@ path, restart ordering, and rate limiting before any API call.
 
 | Invoker | Who | Purpose |
 | --- | --- | --- |
-|  | agent on the production VM | status / snapshot / logs / restart from inside prod |
-|  | Ops VM remote-hands agent | status / logs, and  only after owner-assigned diagnosis, explicit owner request, and the #51 restart gate (reason, actor, ref) |
+| `openbot-vm@openbot-prod-2026.iam.gserviceaccount.com` | agent on the production VM | status / snapshot / logs / restart from inside prod |
+| `ops-agent@openbot-ops-2026.iam.gserviceaccount.com` | Ops VM remote-hands agent | status / logs, and `restart` only after owner-assigned diagnosis, explicit owner request, and the #51 restart gate (reason, actor, ref) |
 
 The Ops VM keeps only read-only viewer roles on this project; its restart path is
 this gateway alone. To revoke the Ops VM path without touching the production
 agent, remove just that binding:
 
-bindings:
-- members:
-  - serviceAccount:openbot-vm@openbot-prod-2026.iam.gserviceaccount.com
-  role: roles/run.invoker
-etag: BwZiWNrtbfo=
-version: 1
+```bash
+gcloud run services remove-iam-policy-binding ops-gateway \
+  --region asia-southeast1 --project openbot-prod-2026 \
+  --member=serviceAccount:ops-agent@openbot-ops-2026.iam.gserviceaccount.com \
+  --role=roles/run.invoker
+```
