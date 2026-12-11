@@ -1,0 +1,70 @@
+# Fork-only CI for the private GitHub mirror (oatrice/openbot-ci).
+#
+# Why this file exists: GitLab CI is disabled for this fork and a push mirror will
+# copy branches to a private GitHub repo. Without this file the mirror would pick
+# up the 27 upstream workflows, including deploy-production and release jobs that
+# must never run from the mirror. This workflow is the only one to enable there.
+#
+# Intentional differences from .gitlab-ci.yml at the branch head:
+# - Lint is scoped to the files changed in the pushed commit. The GitLab lint job
+#   runs `biome check .` against the pinned registry image, but this repository
+#   carries pre-existing lint debt (23 errors at 52a24ad) in files unrelated to a
+#   normal change; a repo-wide lint would fail every run for that debt. The Biome
+#   version is pinned to 2.5.13, the version baked into the GitLab lint image.
+# - Unit tests run the whole desktop suite (`bun run test:desktop`) instead of the
+#   changed-file subset (`test:related`) so a mirror push gets full coverage.
+# No secrets, no deploy, no external service. Checkout uses GITHUB_TOKEN only.
+
+name: fork-ci
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install (frozen, no lifecycle scripts)
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Lint changed files (pinned Biome 2.5.13)
+        run: |
+          set -eu
+          if ! git rev-parse --verify --quiet HEAD^ >/dev/null; then
+            echo "No parent commit; nothing to diff for lint."
+            exit 0
+          fi
+          files="$(git diff --name-only --diff-filter=d HEAD^ HEAD \
+            | grep -E '\.(ts|tsx|js|jsx|mjs|cjs|css|json)$' || true)"
+          if [ -z "$files" ]; then
+            echo "No changed lintable files."
+            exit 0
+          fi
+          printf 'Linting changed files:\n%s\n' "$files"
+          # shellcheck disable=SC2086
+          bunx @biomejs/biome@2.5.13 check --max-diagnostics=none $files
+      - name: Typecheck node
+        run: bun run typecheck:node
+      - name: Typecheck renderer
+        run: bun run typecheck:renderer
+      - name: Build
+        run: bun run build
+      - name: Unit tests (desktop suite)
+        run: bun run test:desktop
