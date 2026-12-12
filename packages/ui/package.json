@@ -613,7 +613,12 @@
     "./features/email/email-model": "./src/features/email/email-model.ts",
     "./features/email/email-state": "./src/features/email/email-state.ts",
     "./features/email/email.css": "./src/features/email/email.css",
-    "./features/conversation/ConversationHeader": "./src/features/conversation/ConversationHeader.tsx"
+    "./features/conversation/ConversationHeader": "./src/features/conversation/ConversationHeader.tsx",
+    "./features/conversation/ConversationLoadStatus": "./src/features/conversation/ConversationLoadStatus.tsx",
+    "./features/conversation/FileChangesCard": "./src/features/conversation/FileChangesCard.tsx",
+    "./features/conversation/ScrollEndpoints": "./src/features/conversation/ScrollEndpoints.tsx",
+    "./features/conversation/scroll-navigation": "./src/features/conversation/scroll-navigation.ts",
+    "./features/conversation/FilePreviewPathMenu": "./src/features/conversation/FilePreviewPathMenu.tsx"
   },
   "dependencies": {
     "@openbot/contracts": "workspace:*",

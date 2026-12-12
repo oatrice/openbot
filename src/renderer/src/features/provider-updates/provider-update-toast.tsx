@@ -139,6 +139,7 @@ interface LiveProviderUpdateToast {
   present: (update: ProviderUpdate) => void;
   setAct: (act: () => void) => void;
   setOffer: (version: string | null) => void;
+  offer: () => string | null;
 }
 
 const liveToasts = new Map<AgentProviderId, LiveProviderUpdateToast>();
@@ -146,12 +147,17 @@ const dismissTimers = new Map<AgentProviderId, number>();
 const disposers = new Map<AgentProviderId, () => void>();
 const notificationsOwner = createRoot(() => getOwner());
 const closedOffers = new Map<AgentProviderId, string>();
+// Mirrors liveToasts.size by assignment: hide all runs for every provider, whether or not
+// a toast exists, so an incrementing counter would drift below zero. The write happens from
+// the toast factory and from runtime-store effects, hence ownedWrite.
+const [liveCount, setLiveCount] = createSignal(0, { ownedWrite: true });
 
 function releaseProviderUpdateToast(provider: AgentProviderId): void {
   const timer = dismissTimers.get(provider);
   if (timer !== undefined) window.clearTimeout(timer);
   dismissTimers.delete(provider);
   liveToasts.delete(provider);
+  setLiveCount(liveToasts.size);
   disposers.get(provider)?.();
   disposers.delete(provider);
 }
@@ -186,8 +192,10 @@ function liveToast(provider: AgentProviderId, update: ProviderUpdate): LiveProvi
         setOffer: (version) => {
           offered = version;
         },
+        offer: () => offered,
       };
       liveToasts.set(provider, live);
+      setLiveCount(liveToasts.size);
       disposers.set(provider, dispose);
 
       return {
@@ -279,4 +287,34 @@ export function reportProviderUpdateToast(update: ProviderUpdate, onRetry: () =>
 export function dismissProviderUpdateToast(provider: AgentProviderId): void {
   closedOffers.delete(provider);
   hideProviderUpdateToast(provider);
+}
+
+export function providerUpdateToastCount(): number {
+  return liveCount();
+}
+
+export function closeAllProviderUpdateToasts(): void {
+  const live = [...liveToasts];
+  // Same path as the announce effect: a closed offer is remembered so it is announced again
+  // only when a different version appears. Never go through dismissProviderUpdateToast,
+  // which clears closedOffers.
+  for (const [provider, entry] of live) {
+    const offer = entry.offer();
+    if (offer) closedOffers.set(provider, offer);
+  }
+  for (const [provider] of live) hideProviderUpdateToast(provider);
+}
+
+export function ProviderUpdateStackAction(): JSX.Element {
+  const { t } = currentText();
+
+  return (
+    <Show when={liveCount() >= 2}>
+      <li class="ui-toast-stack-action">
+        <Button type="button" variant="outline" size="xs" onClick={() => closeAllProviderUpdateToasts()}>
+          {t("update.provider.closeAll")}
+        </Button>
+      </li>
+    </Show>
+  );
 }

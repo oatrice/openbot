@@ -148,6 +148,8 @@ export interface ProviderCompactionSize {
   onChange: (tokens: number | null) => void;
 }
 
+export type ProviderClaudeCompactWindow = ProviderCompactionSize;
+
 export interface ProviderEnvironmentControl {
   value: ProviderEnvironment | null;
   pending: boolean;

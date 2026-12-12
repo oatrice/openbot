@@ -12,6 +12,7 @@ export const messages = defineMessages("update", {
   "update.upToDate": "Up to date",
 
   "update.provider.update": "Update",
+  "update.provider.closeAll": "Close all",
   "update.provider.upToDate": "{name} is up to date",
   "update.provider.checking": "Checking for {name} updates",
   "update.provider.available": "{name} update available",

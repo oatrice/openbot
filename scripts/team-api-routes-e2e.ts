@@ -2634,6 +2634,7 @@ const fakeAgentTasks: TeamApiAgentTasks = {
     ];
   },
   markTaskRead: unused("markTaskRead"),
+  markTaskUnread: unused("markTaskUnread"),
   branchTask: unused("branchTask"),
 };
 

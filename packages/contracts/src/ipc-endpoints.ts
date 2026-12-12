@@ -161,6 +161,7 @@ import type {
   BranchAgentTaskInput,
   ListArchivedAgentTasksInput,
   MarkAgentTaskReadInput,
+  MarkAgentTaskUnreadInput,
   ReadAgentTaskAroundInput,
   ReadAgentTaskPageInput,
   RenameAgentTaskInput,
@@ -821,7 +822,14 @@ import type { AcceptedOwnerTransfer, OwnerTransfer } from "./owner-transfer";
 import type { PluginCatalog } from "./plugin-catalog";
 import type { ReferralPageRequest, ReferralState } from "./referral";
 import type { AgentActiveQueues } from "./team-protocol/agent-active-queues-v1";
+import type { ConversationDeepLink } from "./conversation-links";
 import type { ChannelCompactAvailability } from "./team-protocol/channel-compact-availability-v1";
+import type {
+  ComposerDraftRecord,
+  DeleteComposerDraftInput,
+  SetComposerDraftInput,
+} from "./team-protocol/composer-drafts-v1";
+import type { ClaudeCompactWindowSetting } from "./ipc-claude-compact-window";
 import type { ProviderAccountsReload } from "./team-protocol/provider-accounts-events-v1";
 import type { WorkflowSpotInput } from "./team-protocol/workflow-presence-v1";
 
@@ -955,6 +963,8 @@ export const IPC_ENDPOINTS = {
     listExternalLinkBrowsers: request<undefined, ExternalLinkBrowsers>()("app:list-external-link-browsers"),
     chooseExternalLinkApp: request<undefined, ExternalLinkBrowser | null>()("app:choose-external-link-app"),
     externalLinkFallback: event<ExternalLinkFallback>()("app:external-link-fallback"),
+    deepLinkOpened: event<ConversationDeepLink>()("app:deep-link-opened"),
+    takePendingDeepLink: request<undefined, ConversationDeepLink | null>()("app:take-pending-deep-link"),
     openChatWindow: request<ChatWindowTarget, void>()("app:open-chat-window"),
     getChatWindows: request<undefined, ChatWindowTarget[]>()("app:get-chat-windows"),
     chatWindows: event<ChatWindowTarget[]>()("app:chat-windows"),
@@ -1466,6 +1476,12 @@ export const IPC_ENDPOINTS = {
     setClaudeUserSetup: scopedRequest<boolean, ClaudeUserSetupSetting, "required">()(
       "host-admin:set-claude-user-setup",
     ),
+    getClaudeCompactWindow: scopedQuery<ClaudeCompactWindowSetting, "required">()(
+      "host-admin:get-claude-compact-window",
+    ),
+    setClaudeCompactWindow: scopedRequest<number | null, ClaudeCompactWindowSetting, "required">()(
+      "host-admin:set-claude-compact-window",
+    ),
     getContextCompactionSizes: scopedQuery<ContextCompactionSizes, "required">()(
       "host-admin:get-context-compaction-sizes",
     ),
@@ -1778,6 +1794,10 @@ export const IPC_ENDPOINTS = {
     setAgentNotificationLevel: scopedRequest<SetAgentNotificationLevelInput, AgentNotificationLevelsSnapshot>()(
       "agent:notification-levels:set",
     ),
+    listComposerDrafts: scopedQuery<ComposerDraftRecord[]>()("agent:composer-drafts:list"),
+    setComposerDraft: scopedRequest<SetComposerDraftInput, ComposerDraftRecord>()("agent:composer-drafts:set"),
+    deleteComposerDraft: scopedRequest<DeleteComposerDraftInput, boolean>()("agent:composer-drafts:delete"),
+    deleteAllComposerDrafts: scopedQuery<number>()("agent:composer-drafts:delete-all"),
     getNotificationRules: scopedQuery<NotificationRules>()("agent:notification-rules:get"),
     setNotificationDefaults: scopedRequest<SetNotificationDefaultsInput, NotificationRules>()(
       "agent:notification-rules:set-defaults",
@@ -1847,6 +1867,7 @@ export const IPC_ENDPOINTS = {
     deleteTask: scopedRequest<AgentTaskInput, void>()("agent:tasks:delete"),
     listTaskReads: scopedRequest<string, AgentTaskReadState[]>()("agent:tasks:reads"),
     markTaskRead: scopedRequest<MarkAgentTaskReadInput, AgentTaskReadState>()("agent:tasks:mark-read"),
+    markTaskUnread: scopedRequest<MarkAgentTaskUnreadInput, AgentTaskReadState>()("agent:tasks:mark-unread"),
     acknowledgeFailedTurn: scopedRequest<AcknowledgeFailedTurnInput, void>()("agent:acknowledge-failed-turn"),
     cancelQueuedMessage: scopedRequest<CancelQueuedMessageInput, void>()("agent:cancel-queued-message"),
     steerQueuedMessage: scopedRequest<SteerQueuedMessageInput, void>()("agent:steer-queued-message"),

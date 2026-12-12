@@ -17,6 +17,7 @@ import { cx } from "./utils";
 export type ToasterProps = ComponentProps<typeof Sonner> & {
   onToastShown?: (metadata: FailureProperties) => void;
   hidden?: boolean;
+  stackAction?: (() => JSX.Element) | undefined;
 };
 export type ExternalToast = SonnerExternalToast & {
   report?: NotificationMetadata;
@@ -90,7 +91,7 @@ export const TOAST_DURATION = 6_000;
 export function Toaster(props: ToasterProps): JSX.Element {
   const { t } = currentText();
   const notifications = useSonner();
-  const sonnerProps = omit(props, "onToastShown", "hidden");
+  const sonnerProps = omit(props, "onToastShown", "hidden", "stackAction");
   createEffect(
     () => ({ toasts: notifications.toasts(), hidden: props.hidden }),
     ({ toasts, hidden }) => {

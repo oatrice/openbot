@@ -38,6 +38,7 @@ import { AGENT_THREAD_READS_CODECS } from "./agent-thread-reads-v1";
 import { AGENT_THREAD_REPLIES_CODECS } from "./agent-thread-replies-v1";
 import { AGENT_THREAD_REQUESTS_CODECS } from "./agent-thread-requests-v1";
 import { AGENT_THREAD_UNREAD_CODECS } from "./agent-thread-unread-v1";
+import { AGENT_THREAD_UNREADS_CODECS } from "./agent-thread-unreads-v1";
 import { AGENT_THREADS_CODECS } from "./agent-threads-v1";
 import { AGENT_UPDATE_CODECS } from "./agent-update-v1";
 import { AGENT_USAGE_LIMIT_CODECS } from "./agent-usage-limit-v1";
@@ -450,6 +451,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...INSTANCE_TRANSFER_FULL_COPY_CODECS,
   ...SERVER_RECAP_CODECS,
   ...AGENT_THREAD_UNREAD_CODECS,
+  ...AGENT_THREAD_UNREADS_CODECS,
 ]);
 
 export function optionalRouteCodec(path: string): OptionalRouteCodec | undefined {

@@ -306,6 +306,7 @@ function LibraryLinksDemo() {
             maxWidth={() => 760}
             onWidthChange={() => undefined}
             onOpenLink={(url) => setNotice(`Opens in the browser: ${url}`)}
+            onOpenSharedFile={() => undefined}
             onOpenLibraryFile={afterFix() ? follow : undefined}
             onOpenExternally={() => undefined}
             onDownload={() => undefined}

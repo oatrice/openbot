@@ -1,9 +1,11 @@
 import { parseAgentTemplateUrl } from "@openbot/contracts/agent-template-links";
+import { type ConversationDeepLink, parseConversationLink } from "@openbot/contracts/conversation-links";
 import { type InviteLinkOptions, parseInviteUrl } from "@openbot/contracts/invite-links";
 import { type MarketplaceListingLink, parseMarketplaceUrl } from "@openbot/contracts/marketplace-links";
 import { parsePluginUrl } from "@openbot/contracts/plugin-links";
 
 export type DeepLink =
+  | ConversationDeepLink
   | { kind: "invite"; url: string }
   | { kind: "plugin"; slug: string }
   | { kind: "agent-template"; id: string }
@@ -21,6 +23,9 @@ const NEAR_SIGNATURE_HOST = "near-signature";
 const DISCORD_GUILD_HOST = "discord-guild";
 
 export function parseDeepLink(value: string, options: InviteLinkOptions = {}): DeepLink | null {
+  const conversation = parseConversationLink(value);
+  if (conversation) return conversation;
+
   try {
     parseInviteUrl(value, options);
     return { kind: "invite", url: value };

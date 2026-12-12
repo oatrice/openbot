@@ -178,6 +178,7 @@ import {
   reloadingAgentMemoryLimit,
 } from "./agent-memory-limit-preference-store";
 import { AgentNotificationLevelStore, OWNER_NOTIFICATION_KEY } from "./agent-notification-level-store";
+import { ComposerDraftStore } from "./composer-draft-store";
 import { AgentTemplateService } from "./agent-template-service";
 import { AgentTerminals } from "./agent-terminals";
 import { HostAnalytics } from "./analytics";
@@ -223,6 +224,7 @@ import {
 import { type ChannelFolders, createChannelFolders } from "./channel-folders";
 import { ChatVisualPreviewer } from "./chat-visual-preview";
 import {
+  type ClaudeCompactWindowControl,
   claudeCompactWindowControl,
   createClaudeCompactWindowPreferenceStore,
 } from "./claude-compact-window-preference-store";
@@ -857,6 +859,7 @@ export interface ApplicationServices {
   serverSharedInstructions: ServerSharedInstructionsPreferenceStore;
   promptCacheTtl: PromptCacheTtlPreferenceStore;
   claudeUserSetup: ClaudeUserSetupControl;
+  claudeCompactWindow: ClaudeCompactWindowControl;
   cacheExpiryCompaction: CacheExpiryCompactionControl;
   mediaApprovalCredits: MediaApprovalCreditsControl;
   googleAppsUsage: GoogleAppsUsageControl;
@@ -1714,6 +1717,7 @@ export async function createApplicationServices({
   const agentNotificationLevels = new AgentNotificationLevelStore(
     join(app.getPath("userData"), AGENT_NOTIFICATION_LEVELS_FILE),
   );
+  const composerDrafts = new ComposerDraftStore(join(app.getPath("userData"), "composer-drafts"));
   const notificationRules = new NotificationRulesStore(
     join(app.getPath("userData"), NOTIFICATION_RULES_FILE),
     agentNotificationLevels,
@@ -1816,6 +1820,7 @@ export async function createApplicationServices({
       busyMessageMode.load(),
       agentMemoryLimit.load(),
       agentNotificationLevels.load(),
+      composerDrafts.load(),
       notificationRules.load(),
       sidebarPins.load(),
       memoryReview.load(),
@@ -3891,6 +3896,7 @@ export async function createApplicationServices({
     hiddenAgents: service,
     routineRunPlaces: service.routineRecords,
     agentNotificationLevels,
+    composerDrafts,
     notificationRules,
     sidebarPins,
     agentAccess,
@@ -5227,6 +5233,7 @@ export async function createApplicationServices({
     serverSharedInstructions,
     promptCacheTtl,
     claudeUserSetup: claudeUserSetupSetting,
+    claudeCompactWindow: claudeCompactWindowSetting,
     cacheExpiryCompaction: cacheExpiryCompactionSetting,
     mediaApprovalCredits: mediaApprovalCreditsSetting,
     googleAppsUsage: googleAppsAllowance,

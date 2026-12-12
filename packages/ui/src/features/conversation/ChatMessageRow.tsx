@@ -37,6 +37,7 @@ export interface ChatMessageRowProps {
   author: ChatMessageAuthor;
   showAuthor?: boolean | undefined;
   showTime?: boolean | undefined;
+  timeVisible?: boolean | undefined;
   showFull?: boolean | undefined;
   open?: boolean | undefined;
   animate?: boolean;

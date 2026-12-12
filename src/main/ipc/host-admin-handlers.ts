@@ -58,6 +58,7 @@ import {
   parseMediaApprovalCreditsUpdate,
   parseProviderModelVisibilityChange,
   parseProviderModelVisibilityProvider,
+  isClaudeCompactWindowTokens,
   parseSignalHomeChoice,
   type ServerAuditLog,
   type ServerAuditName,
@@ -181,6 +182,7 @@ import { Effect, Result } from "effect";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import { type AgentAccessStore, agentAccessSnapshot } from "../agent-access-store";
 import type { AgentMemoryLimitSetting } from "../agent-memory-limit-preference-store";
+import type { ClaudeCompactWindowControl } from "../claude-compact-window-preference-store";
 import type { BrowsingMemoryPreferenceStore } from "../browsing-memory-preference-store";
 import type { CacheExpiryCompactionControl } from "../cache-expiry-compaction-preference-store";
 import type { ClaudeUserSetupControl } from "../claude-user-setup-preference-store";
@@ -251,6 +253,7 @@ interface HostAdminIpcDependencies {
   machineAlerts: Pick<MachineAlertMonitor, "alerts" | "setAlerts" | "canBeResponsible">;
   promptCacheTtl: Pick<PromptCacheTtlPreferenceStore, "get" | "set">;
   claudeUserSetup: ClaudeUserSetupControl;
+  claudeCompactWindow: ClaudeCompactWindowControl;
   cacheExpiryCompaction: CacheExpiryCompactionControl;
   mediaApprovalCredits: MediaApprovalCreditsControl;
   googleAppsUsage: GoogleAppsUsageControl;
@@ -286,6 +289,7 @@ export function hostAdminIpcHandlers({
   machineAlerts,
   promptCacheTtl,
   claudeUserSetup,
+  claudeCompactWindow,
   cacheExpiryCompaction,
   mediaApprovalCredits,
   googleAppsUsage,
@@ -440,6 +444,13 @@ export function hostAdminIpcHandlers({
       remoteServers.request(serverId, route, decodeClaudeCompactWindowResponse, { method: "POST", body }),
     );
     return { sizes: [{ provider: "claude", tokens: setting.tokens }] };
+  }
+  function remoteClaudeCompactWindow(serverId: string, route: string, body: { tokens?: number | null }) {
+    if (!remoteServers.supportsCapability(serverId, CLAUDE_COMPACT_WINDOW_CAPABILITY))
+      throw new Error(sourceText("error.team.claudeCompactWindowUnsupported"));
+    return runCauseEffect(
+      remoteServers.request(serverId, route, decodeClaudeCompactWindowResponse, { method: "POST", body }),
+    );
   }
   function remoteContextCompactionSizes(serverId: string, update: ContextCompactionSizeUpdate | null) {
     if (!remoteServers.supportsCapability(serverId, CONTEXT_COMPACTION_SIZES_CAPABILITY)) {
@@ -752,6 +763,15 @@ export function hostAdminIpcHandlers({
         local: (enabled) => runCauseEffect(claudeUserSetup.set(enabled)),
         remote: (enabled, serverId) => remoteClaudeUserSetup(serverId, CLAUDE_USER_SETUP_ROUTES.update, { enabled }),
       }),
+      getClaudeCompactWindow: scopedQueryHandler({
+        local: () => claudeCompactWindow.get(),
+        remote: (serverId) => remoteClaudeCompactWindow(serverId, CLAUDE_COMPACT_WINDOW_ROUTES.settings, {}),
+      }),
+      setClaudeCompactWindow: scopedHandler(parseClaudeCompactWindow, {
+        local: (tokens) => runCauseEffect(claudeCompactWindow.set(tokens)),
+        remote: (tokens, serverId) =>
+          remoteClaudeCompactWindow(serverId, CLAUDE_COMPACT_WINDOW_ROUTES.update, { tokens }),
+      }),
       getCacheExpiryCompaction: scopedQueryHandler({
         local: () => cacheExpiryCompaction.get(),
         remote: (serverId) => remoteCacheExpiryCompaction(serverId, CACHE_EXPIRY_COMPACTION_ROUTES.settings, {}),
@@ -856,6 +876,11 @@ function wireIdentity(input: UpdateHostIdentityInput) {
             : null,
         }),
   };
+}
+
+function parseClaudeCompactWindow(value: unknown): number | null {
+  if (!isClaudeCompactWindowTokens(value)) throw new Error("Invalid Claude compaction size.");
+  return value;
 }
 
 function parseClaudeUserSetup(value: unknown): boolean {

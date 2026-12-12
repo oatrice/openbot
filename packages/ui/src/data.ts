@@ -13,6 +13,7 @@ import type {
   BrowserTab,
   ChannelRoutingConversationEvent,
   ClientAgentSummary,
+  ConversationFileChanges,
   ConversationMemoryChange,
   ConversationMessageSender,
   ConversationNearPayment,
@@ -237,6 +238,7 @@ export interface AgentMessage {
   subagents?: ConversationSubagent[] | undefined;
   memoryChanges?: ConversationMemoryChange[] | undefined;
   trace?: ConversationTurnTrace | undefined;
+  fileChanges?: ConversationFileChanges | undefined;
 }
 
 export interface AgentProfile {

@@ -215,6 +215,13 @@ export interface AgentThreadViewProps {
   messages: readonly AgentMessage[];
   skills?: InstalledSkill[] | undefined;
   skillsLoadFailed?: boolean | undefined;
+  loading?: boolean | undefined;
+  loadError?: string | null | undefined;
+  onRetryLoad?: (() => void) | undefined;
+  onJumpToLatest?: (() => void) | undefined;
+  onJumpToOldest?: (() => void) | undefined;
+  scrollNavigation?: boolean | undefined;
+  chatTimestamps?: boolean | undefined;
   mcpServers?: ComposerMcpServer[] | undefined;
   browserTabs?: ComposerBrowserTab[] | undefined;
   threads?: ComposerThread[] | undefined;

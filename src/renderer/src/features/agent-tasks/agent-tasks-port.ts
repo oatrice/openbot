@@ -8,6 +8,7 @@ export interface AgentTasksPort
     | "deleteTask"
     | "listTasks"
     | "markTaskRead"
+    | "markTaskUnread"
     | "readTask"
     | "renameTask"
     | "reopenTask"
@@ -61,6 +62,7 @@ export function agentTasksPort(server: string): AgentTasksPort {
     deleteTaskMessage: (input) => agent.deleteConversationMessage(input, server),
     listTaskReads: (agentId) => agent.listTaskReads(agentId, server),
     markTaskRead: (input) => agent.markTaskRead(input, server),
+    markTaskUnread: (input) => agent.markTaskUnread(input, server),
     queue: {
       cancelQueuedMessage: (input) => agent.cancelQueuedMessage(input, server),
       steerQueuedMessage: (input) => agent.steerQueuedMessage(input, server),

@@ -578,6 +578,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
   let machineAlerts: MachineAlertSettings = { ...DEFAULT_MACHINE_ALERT_SETTINGS, diskPercent: 80 };
   let promptCacheTtl: PromptCacheTtlSetting = { ...DEFAULT_PROMPT_CACHE_TTL };
   let claudeUserSetup: ClaudeUserSetupSetting = { ...DEFAULT_CLAUDE_USER_SETUP };
+  let claudeCompactWindow: { tokens: number | null } = { tokens: null };
   let cacheExpiryCompaction: CacheExpiryCompactionSetting = { ...DEFAULT_CACHE_EXPIRY_COMPACTION };
   let mediaApprovalCredits: MediaApprovalCreditsSetting = { ...DEFAULT_MEDIA_APPROVAL_CREDITS_SETTING };
   let googleAppsUsage: GoogleAppsUsage = clone(options.googleAppsUsage ?? previewGoogleAppsUsage());
@@ -1457,6 +1458,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
 
   const api: OpenBotDesktopApi = {
     getAppInfo: async () => clone(appInfo),
+    onDeepLinkOpened: () => () => undefined,
+    takePendingDeepLink: async () => null,
     getSetupState: async () => clone(setupState),
     saveSetup: async ({ preferredProvider, preferredModel }) => {
       setupState = { completed: true, preferredProvider, preferredModel };
@@ -3683,6 +3686,20 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
           throughMessageId: input.throughMessageId,
         };
       },
+      markTaskUnread: async (input) => {
+        findTask(input.agentId, input.taskId);
+        taskUnread.set(input.taskId, 1);
+        return {
+          taskId: input.taskId,
+          unreadCount: 1,
+          firstUnreadMessageId: input.fromMessageId,
+          throughMessageId: null,
+        };
+      },
+      listComposerDrafts: async () => [],
+      setComposerDraft: async ({ draft }) => clone(draft),
+      deleteComposerDraft: async () => true,
+      deleteAllComposerDrafts: async () => 0,
       acknowledgeFailedTurn: async () => undefined,
       cancelQueuedMessage: async (input) => {
         const queue = queues.get(input.agentId) ?? emptyQueue(input.agentId);
@@ -4062,6 +4079,11 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
         else shownModels.set(change.provider, change.shown);
         emitAgentEvent({ type: "status", status: clone(agentStatus) });
         return modelVisibility(change.provider);
+      },
+      getClaudeCompactWindow: async () => clone(claudeCompactWindow),
+      setClaudeCompactWindow: async (tokens) => {
+        claudeCompactWindow = { tokens };
+        return clone(claudeCompactWindow);
       },
       getAgentAccess: async () => ({
         ...clone(agentAccess),

@@ -68,6 +68,8 @@ interface FilePreviewPanelProps {
   onOpenLink: (url: string) => void;
   onOpenSharedFile: (path: string) => void;
   onOpenWorkspaceFile?: ((path: string) => void) | undefined;
+  pendingName?: string | undefined;
+  onOpenLibraryFile?: ((path: string) => void) | undefined;
   onOpenWorkspaceFolder?: (path: string) => void;
   onBack?: (() => void) | undefined;
   sourceUrl?: string | null;

@@ -5,6 +5,8 @@ export const messages = defineMessages("attachment", {
     "“{name}” is outside this agent’s folders. Add its folder in Agent Settings → Folders, then try again.",
   "attachment.openFile": "Open file",
   "attachment.preview": "Preview {name}",
+  "attachment.error.linkAmbiguous":
+    "More than one attachment in this chat is named \u201c{name}\u201d. Open the one you need from the chat.",
   "attachment.notFound": "File not found",
   "attachment.download": "Download {name}",
   "attachment.downloadProgress": "{received} of {total}",

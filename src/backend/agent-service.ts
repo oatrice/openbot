@@ -85,6 +85,7 @@ import type {
   ListRoutineRunsInput,
   LocalBrowserSecretResponse,
   MarkAgentTaskReadInput,
+  MarkAgentTaskUnreadInput,
   McpServerConfig,
   McpSignInAppInput,
   McpSignInAppState,
@@ -8019,6 +8020,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (state.throughMessageId !== previous)
       this.#emit({ type: "agent-thread-reads-changed", agentId: input.agentId }, memberId);
     return { taskId: task.taskId, ...state };
+  }
+
+  markTaskUnread(
+    input: MarkAgentTaskUnreadInput,
+    memberId: string,
+    options?: ConversationMarkerExclusions,
+  ): AgentTaskReadState {
+    const task = this.#tasks.require(input.agentId, input.taskId);
+    return {
+      taskId: task.taskId,
+      ...this.#reader.markThreadUnread(memberId, task.threadId, input.fromMessageId, options),
+    };
   }
 
   readonly deleteTask = Effect.fn("AgentService.deleteTask")(function* (

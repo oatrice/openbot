@@ -1,3 +1,5 @@
+import type { ComposerDraftRecord } from "@openbot/contracts/team-protocol/composer-drafts-v1";
+import type { ComposerDraftStore } from "./composer-draft-store";
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { dirname, join } from "node:path";
@@ -24,6 +26,7 @@ import type {
   HostStatus,
   InviteSummary,
   MarkAgentTaskReadInput,
+  MarkAgentTaskUnreadInput,
   MarkConversationReadInput,
   MarkConversationUnreadInput,
   MarkDirectReadInput,
@@ -110,6 +113,7 @@ import { memberAuditChanges, memberAuditName, type ServerAuditStore } from "./se
 import { OWNER_PIN_KEY, type SidebarPinStore } from "./sidebar-pin-store";
 import type {
   TeamApiAgentNotificationLevels,
+  TeamApiComposerDrafts,
   TeamApiNotificationRules,
   TeamApiSidebarPins,
 } from "./team-api/dependencies";
@@ -186,6 +190,7 @@ interface HostServiceOptions {
   hiddenAgents?: ForwardedApiOptions["hiddenAgents"];
   routineRunPlaces?: ForwardedApiOptions["routineRunPlaces"];
   agentNotificationLevels?: AgentNotificationLevelStore;
+  composerDrafts?: ComposerDraftStore;
   notificationRules?: NotificationRulesStore;
   sidebarPins?: SidebarPinStore;
   agentAccess?: AgentAccessStore;
@@ -200,7 +205,7 @@ interface HostServiceOptions {
   appVersion: string;
   store: TeamStore;
   agents: ForwardedApiOptions["agents"] &
-    Pick<AgentService, "adoptConversationReads" | "branchTask" | "listTaskReads" | "markTaskRead" | "readTask">;
+    Pick<AgentService, "adoptConversationReads" | "branchTask" | "listTaskReads" | "markTaskRead" | "markTaskUnread" | "readTask">;
   agentsReady: NonNullable<ForwardedApiOptions["agentsReady"]>;
   skills: NonNullable<ForwardedApiOptions["skills"]>;
   sidebarLayout: NonNullable<ForwardedApiOptions["sidebarLayout"]>;
@@ -568,6 +573,7 @@ export class HostService extends EventEmitter<HostEvents> {
         ? {}
         : { agentNotificationLevels: this.#agentNotificationLevels(options.agentNotificationLevels) }),
       ...(options.sidebarPins === undefined ? {} : { sidebarPins: this.#sidebarPins(options.sidebarPins) }),
+      ...(options.composerDrafts === undefined ? {} : { composerDrafts: this.#composerDrafts(options.composerDrafts) }),
       ...(options.notificationRules === undefined
         ? {}
         : { notificationRules: this.#notificationRules(options.notificationRules) }),
@@ -1485,6 +1491,10 @@ export class HostService extends EventEmitter<HostEvents> {
     return this.#options.agents.markTaskRead(input, this.#currentAgentReaderId());
   }
 
+  markAgentTaskUnread(input: MarkAgentTaskUnreadInput): AgentTaskReadState {
+    return this.#options.agents.markTaskUnread(input, this.#currentAgentReaderId());
+  }
+
   listDirectThreads(): DirectThreadSummary[] {
     if (!this.#options.store.configured) return [];
     const memberId = this.#findCurrentMemberId();
@@ -1684,6 +1694,22 @@ export class HostService extends EventEmitter<HostEvents> {
 
   #notificationKey(memberId: string): string {
     return memberId === this.#options.store.getOwnerMemberId() ? OWNER_NOTIFICATION_KEY : memberId;
+  }
+
+  readonly composerDraftStore = (): ComposerDraftStore | undefined => this.#options.composerDrafts;
+
+  readonly ownerMemberId = (): string | null => this.#options.store.getOwnerMemberId();
+
+  #composerDrafts(store: ComposerDraftStore): TeamApiComposerDrafts {
+    const alive = (draft: ComposerDraftRecord): boolean =>
+      draft.kind !== "agent" || this.#options.agents.listAgents().some((agent) => agent.id === draft.targetId);
+    return {
+      records: (memberId) => store.records(memberId).filter(alive),
+      upsert: (memberId, draft) => store.upsert(memberId, draft),
+      remove: (memberId, selector) => store.remove(memberId, selector),
+      removeAll: (memberId) => store.removeAll(memberId),
+      subscribe: (listener) => store.subscribe(listener),
+    };
   }
 
   #agentNotificationLevels(store: AgentNotificationLevelStore): TeamApiAgentNotificationLevels {

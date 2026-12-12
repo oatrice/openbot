@@ -1197,6 +1197,7 @@ export interface MessageMenuItemsProps {
   onReact: (emoji: MessageReaction | null) => void;
   onReply?: (() => void) | undefined;
   onCopy: () => void;
+  onCopyLink?: (() => void) | undefined;
   readAloud?: { reading: boolean; onToggle: () => void } | undefined;
   onMarkUnread?: (() => void) | undefined;
   onBranch?: (() => void) | undefined;
