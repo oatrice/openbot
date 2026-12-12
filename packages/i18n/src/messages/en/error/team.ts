@@ -1,6 +1,8 @@
 import { defineMessages } from "../../../message";
 
 export const messages = defineMessages("error.team", {
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.ownerNotLinked": "This host is not linked to an OpenBot owner account.",
   "error.team.ownerEmailRequired": "Sign in with the OpenBot email that created this host.",
   "error.team.hostNotConfigured": "The team host is not configured.",

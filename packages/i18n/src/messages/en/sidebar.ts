@@ -1,6 +1,7 @@
 import { defineMessages } from "../../message";
 
 export const messages = defineMessages("sidebar", {
+  "sidebar.order.workingFirst": "Working first",
   "sidebar.frame.label": "Agent navigation",
   "sidebar.nav.label": "Chat list",
   "sidebar.nav.freeArea": "Sidebar free area",

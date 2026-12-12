@@ -1,6 +1,7 @@
 import { defineMessages } from "../../message";
 
 export const messages = defineMessages("chat", {
+  "chat.link.openInDefaultBrowser": "Open in default browser",
   "chat.files.open": "Open {path}",
   "chat.files.more": "+{count} more",
   "chat.files.lines": "{additions} added, {deletions} removed",
