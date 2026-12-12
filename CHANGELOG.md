@@ -6,6 +6,13 @@ All notable changes to OpenBot will be documented here. The project follows
 
 ## [Unreleased]
 
+## [0.88.0-oat.1] - 2026-12-12
+
+Fork sync to upstream v0.88.0 (latest-wins from the 0.85.0 base). Auth-api
+feature gates stay off, the GitHub Dependabot config stays removed, and the fork
+GitHub workflow is kept. Mobile native plugins take the upstream versions,
+including share-to-channels.
+
 ## [0.88.0] - 2026-12-10
 
 ### Added
