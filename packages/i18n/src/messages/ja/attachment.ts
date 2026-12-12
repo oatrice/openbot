@@ -19,8 +19,6 @@ export const messages = {
   "attachment.error.openFile": "このファイルを開けませんでした。もう一度お試しください。",
   "attachment.error.fileFallback": "ファイル",
   "attachment.error.fileNotFound": "「{name}」はこの場所に見つかりません。移動または削除された可能性があります。",
-  "attachment.error.fileOutsideWorkspace":
-    "「{name}」はこのエージェントのフォルダーの外にあります。エージェント設定 → フォルダーでそのフォルダーを追加してから、もう一度お試しください。",
   "attachment.error.linkBesideOriginal":
     "このリンクは元のファイルからの相対パスですが、添付ファイルは元のフォルダーを保持しません。リンク先のファイルも送るようエージェントに頼むか、エージェントのフォルダーから元のファイルを開いてください。",
   "attachment.error.previewFile": "「{name}」をプレビューできませんでした。もう一度お試しください。",

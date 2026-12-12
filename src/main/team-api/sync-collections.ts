@@ -1,4 +1,11 @@
-import { CHANNEL_CHATS_CAPABILITY, type CrmCustomer, canAdministerServer, type TeamRole } from "@openbot/contracts/ipc";
+import {
+  CHANNEL_CHATS_CAPABILITY,
+  type CrmCustomer,
+  canAdministerServer,
+  isWorkflowBuilderAgentId,
+  type TeamRole,
+  withoutWorkflowBuilder,
+} from "@openbot/contracts/ipc";
 import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { AGENT_HIDDEN_CAPABILITY, AGENT_HIDDEN_ROUTES } from "@openbot/contracts/team-protocol/agent-hidden-v1";
@@ -7,7 +14,6 @@ import {
   AGENT_NOTIFICATION_LEVELS_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
-import { COMPOSER_DRAFTS_CAPABILITY } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import { CRM_CAPABILITY, CRM_ROUTES } from "@openbot/contracts/team-protocol/crm-v1";
 import {
   SIDEBAR_FOLDERS_CAPABILITY,
@@ -17,7 +23,6 @@ import { SIDEBAR_PINS_CAPABILITY, SIDEBAR_PINS_ROUTES } from "@openbot/contracts
 import {
   AGENTS_SYNC_COLLECTION,
   CHANNELS_SYNC_COLLECTION,
-  COMPOSER_DRAFTS_SYNC_COLLECTION,
   CONVERSATION_READS_SYNC_COLLECTION,
   CRM_CUSTOMERS_SYNC_COLLECTION,
   HIDDEN_AGENTS_SYNC_COLLECTION,
@@ -35,7 +40,6 @@ import type { ChannelService } from "../../backend/channel-service";
 import type {
   TeamApiAgentNotificationLevels,
   TeamApiAgents,
-  TeamApiComposerDrafts,
   TeamApiCrm,
   TeamApiHiddenAgents,
   TeamApiSidebarLayout,
@@ -48,6 +52,7 @@ import { isReleasedRoutine } from "./route-agent-routines";
 import { visibleConversationReads } from "./route-agents";
 import { visiblePeerChannels } from "./route-channels";
 import { crmCustomerPage } from "./route-crm";
+import { peerSidebarPins } from "./route-sidebar-pins";
 import type { SyncEntries, SyncHostCollection } from "./sync-hub";
 import { visibleWorkflowSummaries } from "./workflow-visibility";
 
@@ -68,7 +73,6 @@ export interface TeamSyncSources {
   sidebarLayout(): Pick<TeamApiSidebarLayout, "getSnapshot">;
   workflows(): Pick<TeamApiWorkflows, "listWithGraphs"> | undefined;
   crm(): Pick<TeamApiCrm, "customers"> | undefined;
-  composerDrafts(): Pick<TeamApiComposerDrafts, "records"> | undefined;
   response(viewer: TeamSyncViewer, method: string, path: string, value: object): unknown;
 }
 
@@ -158,7 +162,10 @@ export function teamSyncCollections(sources: TeamSyncSources): SyncHostCollectio
         const rows = () =>
           listRows(
             AGENTS_SYNC_COLLECTION,
-            encodedList(encode(viewer, "GET", TEAM_API_ROUTES.agents.all, sources.agents().listAgents()), null),
+            encodedList(
+              encode(viewer, "GET", TEAM_API_ROUTES.agents.all, withoutWorkflowBuilder(sources.agents().listAgents())),
+              null,
+            ),
           );
         const ready = sources.agentsReady();
         return ready ? ready.then(rows) : rows();
@@ -169,7 +176,7 @@ export function teamSyncCollections(sources: TeamSyncSources): SyncHostCollectio
           const agents = sources
             .agents()
             .listAgents()
-            .filter((agent) => wanted.has(agent.id));
+            .filter((agent) => wanted.has(agent.id) && !isWorkflowBuilderAgentId(agent.id));
           return listRows(
             AGENTS_SYNC_COLLECTION,
             encodedList(encode(viewer, "GET", TEAM_API_ROUTES.agents.all, agents), null),
@@ -193,7 +200,7 @@ export function teamSyncCollections(sources: TeamSyncSources): SyncHostCollectio
       read(viewer) {
         const pins = sources.sidebarPins();
         if (!pins || !viewer.capabilities.has(SIDEBAR_PINS_CAPABILITY)) return null;
-        const value = pins.snapshot(viewer.member.id, viewer.hiddenAgentIds);
+        const value = peerSidebarPins(pins.snapshot(viewer.member.id, viewer.hiddenAgentIds), viewer.capabilities);
         return snapshotRow(SIDEBAR_PINS_SYNC_COLLECTION, encode(viewer, "POST", SIDEBAR_PINS_ROUTES.read, value));
       },
     },
@@ -278,23 +285,6 @@ export function teamSyncCollections(sources: TeamSyncSources): SyncHostCollectio
           QUEUE_SYNC_COLLECTION,
           encode(viewer, "GET", TEAM_API_ROUTES.agent.queue(agentId), snapshot),
         );
-      },
-    },
-    {
-      name: COMPOSER_DRAFTS_SYNC_COLLECTION.name,
-      read(viewer) {
-        const drafts = sources.composerDrafts();
-        if (!drafts || !viewer.capabilities.has(COMPOSER_DRAFTS_CAPABILITY)) return null;
-        return listRows(COMPOSER_DRAFTS_SYNC_COLLECTION, drafts.records(viewer.member.id));
-      },
-      readKeys(viewer, _param, keys) {
-        const drafts = sources.composerDrafts();
-        if (!drafts || !viewer.capabilities.has(COMPOSER_DRAFTS_CAPABILITY)) return null;
-        const wanted = new Set(keys);
-        const rows: [string, unknown][] = [];
-        for (const record of drafts.records(viewer.member.id))
-          if (wanted.has(record.id)) rows.push([record.id, record]);
-        return rows;
       },
     },
   ];

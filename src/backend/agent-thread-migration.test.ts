@@ -65,6 +65,7 @@ const THREADS = [
     branch_source_message_id: null,
     branch_through_message_id: null,
     routine_id: null,
+    workflow_id: null,
   },
   {
     thread_id: "openbot-thread-open",
@@ -83,6 +84,7 @@ const THREADS = [
     branch_source_message_id: null,
     branch_through_message_id: null,
     routine_id: null,
+    workflow_id: null,
   },
 ];
 
@@ -124,20 +126,13 @@ function withoutTasks(rows: Record<string, unknown[]>): Record<string, unknown[]
     sync_message_changes: _syncChanges,
 
     projection_mailbox_idempotency: _mailboxIdempotency,
-    model_approved_models: _modelApproved,
-    agent_model_expectations: _modelExpectations,
-    model_audit_state: _auditState,
-    model_audit_findings: _auditFindings,
-    model_audit_alerts: _auditAlerts,
-    agent_change_previews: _changePreviews,
-    model_change_log: _modelChanges,
     ...kept
   } = rows;
   return Object.fromEntries(Object.entries(kept).filter(([table]) => !table.startsWith("crm_")));
 }
 
 function expectHealthy(db: DatabaseSync): void {
-  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 75 });
+  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 77 });
   expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
   expect(db.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
@@ -179,6 +174,7 @@ describe("agent thread migration", () => {
         { type: "index", name: "agent_threads_agent" },
         { type: "index", name: "agent_threads_open" },
         { type: "index", name: "agent_threads_routine" },
+        { type: "index", name: "agent_threads_workflow" },
         { type: "table", name: "projection_agent_threads" },
       ]);
       expectHealthy(db);
@@ -247,9 +243,9 @@ describe("agent thread migration", () => {
     seedThreads(db);
     seedTasks(db);
     const before = contents(db);
-    db.exec("INSERT INTO schema_migrations VALUES(76,'now')");
+    db.exec("INSERT INTO schema_migrations VALUES(78,'now')");
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec("DELETE FROM schema_migrations WHERE version=76; DELETE FROM schema_migrations WHERE version=20");
+    db.exec("DELETE FROM schema_migrations WHERE version=78; DELETE FROM schema_migrations WHERE version=20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
     expect(contents(db)).toEqual(before);
   });

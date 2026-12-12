@@ -33,6 +33,7 @@ import { cleanAgentMessageText } from "@openbot/team-client/agent-message-text";
 
 export { toAgentProfile } from "@openbot/ui/features/agents/agent-profile";
 
+import { googleAppsStopEvent } from "@openbot/contracts/google-apps-stop-events";
 import type {
   AgentDeliveryMarkerStatus,
   AgentMessage,
@@ -145,7 +146,6 @@ export function toAgentMessage(message: ConversationMessage, ownerAgentId?: stri
     ...(subagents?.length ? { subagents } : {}),
     ...(memoryChanges && message.memoryChanges ? { memoryChanges: message.memoryChanges } : {}),
     ...(message.trace === undefined ? {} : { trace: message.trace }),
-    ...(message.fileChanges === undefined ? {} : { fileChanges: message.fileChanges }),
     ...(status === undefined ? {} : { status }),
   };
 }
@@ -217,7 +217,6 @@ export function toAgentMessages(
       existing.itemStreaming = [...(existing.itemStreaming ?? []), message.status === "streaming"];
       existing.streaming = existing.streaming || message.status === "streaming";
       if (message.trace) existing.trace = message.trace;
-      if (message.fileChanges) existing.fileChanges = message.fileChanges;
       continue;
     }
 
@@ -237,7 +236,6 @@ export function toAgentMessages(
       itemCreatedAt: [message.createdAt],
       itemStreaming: [message.status === "streaming"],
       ...(message.trace === undefined ? {} : { trace: message.trace }),
-      ...(message.fileChanges === undefined ? {} : { fileChanges: message.fileChanges }),
     };
     thinkingByTurn.set(key, thinking);
     result.push(thinking);
@@ -344,8 +342,7 @@ export function agentMessagesEqual(left: AgentMessage, right: AgentMessage): boo
     sameJson(left.uiBlock, right.uiBlock) &&
     sameJson(left.nearPayment, right.nearPayment) &&
     sameJson(left.memoryChanges, right.memoryChanges) &&
-    sameJson(left.trace, right.trace) &&
-    sameJson(left.fileChanges, right.fileChanges)
+    sameJson(left.trace, right.trace)
   );
 }
 
@@ -462,6 +459,8 @@ function chatActionMarker(
   if (suggestion) return { kind: "marketplace-suggestion", appId: suggestion.appId, timestamp: message.createdAt };
   const settingLink = settingLinkEvent(message);
   if (settingLink) return { kind: "setting-link", settingId: settingLink.settingId, timestamp: message.createdAt };
+  const googleAppsStop = googleAppsStopEvent(message);
+  if (googleAppsStop) return { kind: "google-apps-stop", ...googleAppsStop, timestamp: message.createdAt };
   const skillSuggestion = skillSuggestionEvent(message);
   if (skillSuggestion) return { ...skillSuggestion, kind: "skill-suggestion", timestamp: message.createdAt };
   const signIn = mcpSignInEvent(message);

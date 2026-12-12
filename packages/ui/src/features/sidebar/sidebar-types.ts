@@ -18,14 +18,13 @@ import type { SidebarPinnedItem } from "./sidebar-pins";
 
 export const SIDEBAR_HIDDEN_GROUP_OPEN_ID = "hidden-agents:open";
 
-export type SidebarChatOrder = "manual" | "recent" | "unread-group" | "unread-first" | "working-first";
+export type SidebarChatOrder = "manual" | "recent" | "unread-group" | "unread-first";
 
 export const SIDEBAR_CHAT_ORDERS = [
   "manual",
   "recent",
   "unread-group",
   "unread-first",
-  "working-first",
 ] as const satisfies readonly SidebarChatOrder[];
 
 export const SIDEBAR_CHAT_ORDER_LABEL = {
@@ -33,15 +32,10 @@ export const SIDEBAR_CHAT_ORDER_LABEL = {
   recent: "sidebar.order.recent",
   "unread-group": "sidebar.order.unreadGroup",
   "unread-first": "sidebar.order.unreadFirst",
-  "working-first": "sidebar.order.workingFirst",
 } as const satisfies Record<SidebarChatOrder, AppTextKey>;
 
 export function sidebarChatOrderSortsSections(order: SidebarChatOrder | undefined): boolean {
   return order === "recent" || order === "unread-first";
-}
-
-export function sidebarChatOrderFrom(value: unknown): SidebarChatOrder | undefined {
-  return SIDEBAR_CHAT_ORDERS.find((order) => order === value);
 }
 
 export interface SidebarProps {
@@ -92,6 +86,9 @@ export interface SidebarProps {
   peopleOrder: string[];
   onPin: (item: SidebarPinnedItem) => void;
   onUnpin: (item: SidebarPinnedItem) => void;
+  folderPinnedItems?: readonly SidebarPinnedItem[] | undefined;
+  onFolderPin?: ((item: SidebarPinnedItem) => void) | undefined;
+  onFolderUnpin?: ((item: SidebarPinnedItem) => void) | undefined;
   onReorderPinned: (items: SidebarPinnedItem[]) => void;
   onReorderPeople: (memberIds: string[]) => void;
   onSelectAgent: (agentId: string) => void;
@@ -161,7 +158,7 @@ export type SidebarAgentState =
   | { kind: "waiting"; reason: SidebarWaitReason; detail: string | null }
   | { kind: "working" }
   | { kind: "responded" }
-  | { kind: "unread"; count: number }
+  | { kind: "unread"; count: number; inThreads?: true }
   | { kind: "routine"; phase: SidebarRoutinePhase; count: number }
   | { kind: "limited"; resetsAt: number | null };
 

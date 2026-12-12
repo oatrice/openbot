@@ -53,8 +53,6 @@ export const messages = {
   "error.team.authenticationRequired": "Autenticazione richiesta.",
   "error.team.agentNotFound": "Agente non trovato.",
   "error.team.routeNotFound": "Percorso non trovato.",
-  "error.team.composerDraftsUnsupported":
-    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.requestFailed": "Richiesta non riuscita.",
   "error.team.tooManySignInAttempts": "Troppi tentativi di accesso. Riprova più tardi.",
   "error.team.clientUpdateRequired": "Aggiorna questo client OpenBot prima di connetterti a questo host.",
@@ -72,6 +70,7 @@ export const messages = {
     "Questa connessione non supporta una nuova conversazione né la compattazione in un canale.",
   "error.team.channelPictureUnsupported": "Le immagini dei canali non sono supportate da questa connessione.",
   "error.team.channelDeleteUnsupported": "L'eliminazione dei canali non è supportata da questa connessione.",
+  "error.team.routineCheckScriptsUnsupported": "Questa connessione non supporta gli script di controllo delle routine.",
   "error.team.historyDeleteUnsupported": "L'eliminazione della cronologia non è supportata da questa connessione.",
   "error.team.channelTaskCancelUnsupported":
     "L'annullamento delle attività dei canali non è supportato da questa connessione.",
@@ -130,6 +129,8 @@ export const messages = {
   "error.team.sideQuestionUnsupported": "Questa connessione non supporta le domande a parte.",
   "error.team.liveVoiceUnsupported":
     "Questo server non supporta la voce dal vivo di Codex. Aggiorna OpenBot sul computer che lo esegue.",
+  "error.team.geminiLiveVoiceUnsupported":
+    "Questo server non supporta la voce dal vivo di Gemini. Aggiorna OpenBot sul computer che lo esegue.",
   "error.team.routineFlowsUnsupported":
     "Questo server non supporta i flussi di routine. Aggiorna OpenBot sul computer che lo esegue.",
   "error.team.routineCanvasTooLarge":
@@ -166,11 +167,16 @@ export const messages = {
     "Questa connessione non supporta l’interruttore della configurazione di Claude Code.",
   "error.team.claudeCompactWindowUnsupported":
     "Questa connessione non supporta la dimensione di compattazione di Claude.",
+  "error.team.contextCompactionSizesUnsupported":
+    "Questa connessione non supporta la dimensione di compattazione per questo provider.",
   "error.team.cacheExpiryCompactionUnsupported":
     "Questa connessione non supporta la compattazione prima della scadenza della cache.",
   "error.team.mediaApprovalCreditsUnsupported":
     "Questa connessione non supporta la soglia di approvazione dei crediti.",
   "error.team.mediaApprovalCreditsInvalid": "Inserisci un numero intero di crediti da 0 a 100.000.",
+  "error.team.googleAppsUsageUnsupported": "Questa connessione non supporta l'uso delle app Google.",
+  "error.team.googleAppsLimitInvalid":
+    "Inserisci un numero intero di crediti da 0 a 100.000, oppure disattiva il limite.",
   "error.team.providerEnvironmentUnsupported": "Questa connessione non supporta le variabili del provider.",
   "error.team.modelVisibilityUnsupported": "Questa connessione non supporta l'elenco dei modelli.",
   "error.team.providerDefaultUnsupported": "Questa connessione non supporta il provider predefinito.",
@@ -225,6 +231,7 @@ export const messages = {
   "error.team.signInRelayUsed": "Questo accesso è già stato inviato.",
   "error.team.signInRelayMismatch": "Questo indirizzo non appartiene a questo accesso.",
   "error.team.signInRelayLinkUnknown": "Nessun agente su questo server ha mostrato questo link di accesso.",
+  "error.team.hostSharedInstructionsUnsupported": "Questa connessione non supporta Su di me e le regole.",
   "error.team.hostPersonalityUnsupported": "Questa connessione non supporta la personalità del server.",
   "error.team.agentWaitsUnsupported": "Questa connessione non supporta le attese aperte.",
   "error.team.pendingApprovalUnsupported": "Questa connessione non permette di leggere un'approvazione completa.",

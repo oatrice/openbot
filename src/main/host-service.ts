@@ -24,7 +24,6 @@ import type {
   HostStatus,
   InviteSummary,
   MarkAgentTaskReadInput,
-  MarkAgentTaskUnreadInput,
   MarkConversationReadInput,
   MarkConversationUnreadInput,
   MarkDirectReadInput,
@@ -55,7 +54,6 @@ import {
   type WorkflowGraph,
 } from "@openbot/contracts/ipc";
 import type { AndroidLiveUpdateRelayPush, LiveActivityRelayPush } from "@openbot/contracts/live-activity-relay";
-import type { ComposerDraftRecord } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import type { ServerAppearance } from "@openbot/contracts/team-protocol/host-appearance-v1";
 import type { HostRestartState } from "@openbot/contracts/team-protocol/host-update-v1";
 import type { WorkflowSpotEvent, WorkflowSpotInput } from "@openbot/contracts/team-protocol/workflow-presence-v1";
@@ -85,7 +83,6 @@ import {
   type RemoteHostTicketHome,
   type VerifiedRemoteSessionTicket,
 } from "./central-auth-manager";
-import type { ComposerDraftStore } from "./composer-draft-store";
 import { LiveActivityPushService, LiveActivitySendFailure } from "./live-activity-push";
 import { notificationRulesQuietAgents } from "./notification-rule-filters";
 import type { NotificationRulesStore } from "./notification-rules-store";
@@ -113,7 +110,6 @@ import { memberAuditChanges, memberAuditName, type ServerAuditStore } from "./se
 import { OWNER_PIN_KEY, type SidebarPinStore } from "./sidebar-pin-store";
 import type {
   TeamApiAgentNotificationLevels,
-  TeamApiComposerDrafts,
   TeamApiNotificationRules,
   TeamApiSidebarPins,
 } from "./team-api/dependencies";
@@ -173,6 +169,7 @@ interface HostServiceOptions {
   machine?: ForwardedApiOptions["machine"];
   backgroundProcesses?: ForwardedApiOptions["backgroundProcesses"];
   liveVoice?: ForwardedApiOptions["liveVoice"];
+  geminiLive?: ForwardedApiOptions["geminiLive"];
   voiceTranscription?: ForwardedApiOptions["voiceTranscription"];
   clientBrowser?: ForwardedApiOptions["clientBrowser"];
   hostedSites?: ForwardedApiOptions["hostedSites"];
@@ -182,13 +179,13 @@ interface HostServiceOptions {
   instanceTransfer?: ForwardedApiOptions["instanceTransfer"];
   routineFlows?: ForwardedApiOptions["routineFlows"];
   workflows?: ForwardedApiOptions["workflows"];
+  workflowBuilder?: ForwardedApiOptions["workflowBuilder"];
   workflowFolders?: ForwardedApiOptions["workflowFolders"];
   crm?: ForwardedApiOptions["crm"];
   email?: ForwardedApiOptions["email"];
   hiddenAgents?: ForwardedApiOptions["hiddenAgents"];
   routineRunPlaces?: ForwardedApiOptions["routineRunPlaces"];
   agentNotificationLevels?: AgentNotificationLevelStore;
-  composerDrafts?: ComposerDraftStore;
   notificationRules?: NotificationRulesStore;
   sidebarPins?: SidebarPinStore;
   agentAccess?: AgentAccessStore;
@@ -203,10 +200,7 @@ interface HostServiceOptions {
   appVersion: string;
   store: TeamStore;
   agents: ForwardedApiOptions["agents"] &
-    Pick<
-      AgentService,
-      "adoptConversationReads" | "branchTask" | "listTaskReads" | "markTaskRead" | "markTaskUnread" | "readTask"
-    >;
+    Pick<AgentService, "adoptConversationReads" | "branchTask" | "listTaskReads" | "markTaskRead" | "readTask">;
   agentsReady: NonNullable<ForwardedApiOptions["agentsReady"]>;
   skills: NonNullable<ForwardedApiOptions["skills"]>;
   sidebarLayout: NonNullable<ForwardedApiOptions["sidebarLayout"]>;
@@ -250,6 +244,7 @@ interface HostServiceOptions {
   privateNetwork?: () => boolean;
   preferredSignalHome?: () => string | null;
   signalHomeAnswers?: (home: string) => Effect.Effect<boolean>;
+  signalUrlAnswers?: (signalUrl: string) => Effect.Effect<boolean>;
   registerRemoteHost?: (input: {
     hostId: string;
     name: string;
@@ -553,6 +548,7 @@ export class HostService extends EventEmitter<HostEvents> {
       ...(options.machine === undefined ? {} : { machine: options.machine }),
       ...(options.backgroundProcesses === undefined ? {} : { backgroundProcesses: options.backgroundProcesses }),
       ...(options.liveVoice === undefined ? {} : { liveVoice: options.liveVoice }),
+      ...(options.geminiLive === undefined ? {} : { geminiLive: options.geminiLive }),
       ...(options.voiceTranscription === undefined ? {} : { voiceTranscription: options.voiceTranscription }),
       ...(options.clientBrowser === undefined ? {} : { clientBrowser: options.clientBrowser }),
       ...(options.hostedSites === undefined ? {} : { hostedSites: options.hostedSites }),
@@ -562,6 +558,7 @@ export class HostService extends EventEmitter<HostEvents> {
       ...(options.instanceTransfer === undefined ? {} : { instanceTransfer: options.instanceTransfer }),
       ...(options.routineFlows === undefined ? {} : { routineFlows: options.routineFlows }),
       ...(options.workflows === undefined ? {} : { workflows: options.workflows }),
+      ...(options.workflowBuilder === undefined ? {} : { workflowBuilder: options.workflowBuilder }),
       ...(options.workflowFolders === undefined ? {} : { workflowFolders: options.workflowFolders }),
       ...(options.crm === undefined ? {} : { crm: options.crm }),
       ...(options.email === undefined ? {} : { email: options.email }),
@@ -571,7 +568,6 @@ export class HostService extends EventEmitter<HostEvents> {
         ? {}
         : { agentNotificationLevels: this.#agentNotificationLevels(options.agentNotificationLevels) }),
       ...(options.sidebarPins === undefined ? {} : { sidebarPins: this.#sidebarPins(options.sidebarPins) }),
-      ...(options.composerDrafts === undefined ? {} : { composerDrafts: this.#composerDrafts(options.composerDrafts) }),
       ...(options.notificationRules === undefined
         ? {}
         : { notificationRules: this.#notificationRules(options.notificationRules) }),
@@ -594,6 +590,7 @@ export class HostService extends EventEmitter<HostEvents> {
       browserView: this.#browserView,
       remoteScreen: this.#remoteScreen,
       remoteControlAccess: () => this.remoteControlAccess(),
+      localReaderId: () => this.channelActor().id,
       redeemCentralTicket: options.redeemCentralTicket,
       ...(options.chat === undefined ? {} : { chat: options.chat }),
       onPresence: (snapshot) => this.emit("presence", snapshot),
@@ -673,6 +670,7 @@ export class HostService extends EventEmitter<HostEvents> {
           ...(options.privateNetwork ? { privateNetwork: options.privateNetwork } : {}),
           ...(options.preferredSignalHome ? { preferredSignalHome: options.preferredSignalHome } : {}),
           ...(options.signalHomeAnswers ? { signalHomeAnswers: options.signalHomeAnswers } : {}),
+          ...(options.signalUrlAnswers ? { signalUrlAnswers: options.signalUrlAnswers } : {}),
         })
       : null;
   }
@@ -1487,10 +1485,6 @@ export class HostService extends EventEmitter<HostEvents> {
     return this.#options.agents.markTaskRead(input, this.#currentAgentReaderId());
   }
 
-  markAgentTaskUnread(input: MarkAgentTaskUnreadInput): AgentTaskReadState {
-    return this.#options.agents.markTaskUnread(input, this.#currentAgentReaderId());
-  }
-
   listDirectThreads(): DirectThreadSummary[] {
     if (!this.#options.store.configured) return [];
     const memberId = this.#findCurrentMemberId();
@@ -1639,7 +1633,6 @@ export class HostService extends EventEmitter<HostEvents> {
         yield* this.#revokeMemberSessions(memberId);
         yield* this.#forgetMemberRoles(hostId, memberId);
         yield* this.#forgetNotificationLevels(memberId);
-        yield* this.#forgetComposerDrafts(memberId);
         yield* this.#forgetSidebarPins(memberId);
         return;
       }
@@ -1648,7 +1641,6 @@ export class HostService extends EventEmitter<HostEvents> {
       if (hostId) yield* this.#auditMembers(hostId, before, { actor, memberId });
       if (hostId) yield* this.#forgetMemberRoles(hostId, memberId);
       yield* this.#forgetNotificationLevels(memberId);
-      yield* this.#forgetComposerDrafts(memberId);
       yield* this.#forgetSidebarPins(memberId);
       yield* this.#remoteScreen.revokeMember(memberId);
       this.#options.browser.releaseUserControlHeldBy({ kind: "member", memberId });
@@ -1694,22 +1686,6 @@ export class HostService extends EventEmitter<HostEvents> {
     return memberId === this.#options.store.getOwnerMemberId() ? OWNER_NOTIFICATION_KEY : memberId;
   }
 
-  readonly composerDraftStore = (): ComposerDraftStore | undefined => this.#options.composerDrafts;
-
-  readonly ownerMemberId = (): string | null => this.#options.store.getOwnerMemberId();
-
-  #composerDrafts(store: ComposerDraftStore): TeamApiComposerDrafts {
-    const alive = (draft: ComposerDraftRecord): boolean =>
-      draft.kind !== "agent" || this.#options.agents.listAgents().some((agent) => agent.id === draft.targetId);
-    return {
-      records: (memberId) => store.records(memberId).filter(alive),
-      upsert: (memberId, draft) => store.upsert(memberId, draft),
-      remove: (memberId, selector) => store.remove(memberId, selector),
-      removeAll: (memberId) => store.removeAll(memberId),
-      subscribe: (listener) => store.subscribe(listener),
-    };
-  }
-
   #agentNotificationLevels(store: AgentNotificationLevelStore): TeamApiAgentNotificationLevels {
     return {
       snapshot: (memberId, hidden) => store.snapshot(this.#notificationKey(memberId), hidden),
@@ -1744,8 +1720,10 @@ export class HostService extends EventEmitter<HostEvents> {
   #sidebarPins(store: SidebarPinStore): TeamApiSidebarPins {
     return {
       snapshot: (memberId, hidden) => store.snapshot(this.#sidebarPinKey(memberId), hidden),
-      set: (memberId, items, hidden) => store.set(this.#sidebarPinKey(memberId), items, hidden),
-      seed: (memberId, items, hidden) => store.seed(this.#sidebarPinKey(memberId), items, hidden),
+      set: (memberId, items, hidden, folderItems) =>
+        store.set(this.#sidebarPinKey(memberId), items, hidden, folderItems),
+      seed: (memberId, items, hidden, folderItems) =>
+        store.seed(this.#sidebarPinKey(memberId), items, hidden, folderItems),
       subscribe: (listener) =>
         store.subscribe((key) => {
           const memberId = key === OWNER_PIN_KEY ? this.#options.store.getOwnerMemberId() : key;
@@ -1762,18 +1740,6 @@ export class HostService extends EventEmitter<HostEvents> {
       .pipe(
         Effect.catch((error) =>
           Effect.sync(() => logger.warn("The removed member's pinned chats did not save.", toLogValue(error))),
-        ),
-      );
-  }
-
-  #forgetComposerDrafts(memberId: string): Effect.Effect<void> {
-    const store = this.#options.composerDrafts;
-    if (!store || memberId === this.#options.store.getOwnerMemberId()) return Effect.void;
-    return store
-      .removeMember(memberId)
-      .pipe(
-        Effect.catch((error) =>
-          Effect.sync(() => logger.warn("The removed member's composer drafts did not delete.", toLogValue(error))),
         ),
       );
   }
@@ -2318,6 +2284,6 @@ function ticketUserId(ticket: string): string | null {
   return Option.getOrNull(decodeTicketClaims(Buffer.from(payload, "base64url").toString("utf8")))?.userId ?? null;
 }
 
-function isHostRemovedRefusal(error: unknown): boolean {
+export function isHostRemovedRefusal(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "host_removed";
 }

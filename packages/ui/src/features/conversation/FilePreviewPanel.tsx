@@ -18,8 +18,8 @@ import {
   FolderOpen,
   LabelTooltip,
   LabelTooltipTrigger,
-  Search,
-  Spinner,
+  Progress,
+  RadialProgress,
   WrapText,
   X,
 } from "@openbot/ui";
@@ -33,23 +33,11 @@ import { MarkdownFilePreview } from "@openbot/ui/features/conversation/MarkdownF
 import type { QuoteShortcutModifier } from "@openbot/ui/features/conversation/SelectionActions";
 import { SpreadsheetFilePreview } from "@openbot/ui/features/conversation/SpreadsheetFilePreview";
 import { WordFilePreview } from "@openbot/ui/features/conversation/WordFilePreview";
-import { FileSearch } from "@openbot/ui/features/files/FileList";
 import { useText } from "@openbot/ui/text";
-import { holdFlag, prefersReducedMotion } from "@openbot/ui/utils";
+import { holdFlag } from "@openbot/ui/utils";
 import type { JSX } from "@solidjs/web";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  createUniqueId,
-  For,
-  onCleanup,
-  onSettled,
-  Show,
-  untrack,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show, untrack } from "solid-js";
 
-import { FilePreviewPathMenu } from "./FilePreviewPathMenu";
 import { MediaFilePreview } from "./MediaFilePreview";
 
 const PANEL_MIN = SETTINGS_PANEL_DEFAULT;
@@ -57,10 +45,13 @@ const TEXT_LIMIT = 1_000_000;
 const HIGHLIGHT_LIMIT = 200_000;
 const HIGHLIGHT_LINE_LIMIT = 5_000;
 const BLOB_PREVIEW_KINDS = new Set<FilePreview["previewKind"]>(["image", "pdf", "audio", "video"]);
-const SEARCH_DEBOUNCE_MS = 120;
-const SEARCH_MATCH_LIMIT = 1_000;
-const SEARCH_SCAN_LIMIT = SEARCH_MATCH_LIMIT + 1;
-const SEARCH_PATTERN_SPECIALS = /[.*+?^${}()|[\]\\]/gu;
+
+type FileToolbarAction = "open" | "download" | "reveal";
+type FileToolbarHandler = () => void | Promise<void>;
+export interface FileTransferProgress {
+  received: number;
+  total: number;
+}
 
 interface FilePreviewPanelProps {
   readWidth: () => number;
@@ -69,20 +60,15 @@ interface FilePreviewPanelProps {
   readWrapLines: () => boolean;
   onWrapLinesChange: (wrap: boolean) => void;
   preview: FilePreview | null;
-  pendingName?: string | undefined;
   fileKey?: string | undefined;
   directory?: WorkspaceDirectory | null;
   agents: AgentProfile[];
   maxWidth: () => number;
   onWidthChange: (width: number) => void;
   onOpenLink: (url: string) => void;
-  onOpenSharedFile?: ((path: string) => void) | undefined;
-  onOpenAttachmentFile?: ((path: string) => void) | undefined;
-  onOpenLibraryFile?: ((path: string) => void) | undefined;
+  onOpenSharedFile: (path: string) => void;
   onOpenWorkspaceFile?: ((path: string) => void) | undefined;
   onOpenWorkspaceFolder?: (path: string) => void;
-  onRevealEntry?: ((path: string) => void) | undefined;
-  sourcePath?: string | undefined;
   onBack?: (() => void) | undefined;
   sourceUrl?: string | null;
   pageUrl?: string | null | undefined;
@@ -96,10 +82,11 @@ interface FilePreviewPanelProps {
   quoteShortcut?: QuoteShortcutModifier | undefined;
   macWindowControls?: boolean | undefined;
   remoteContent?: boolean | undefined;
-  onOpenExternally: () => void;
+  onOpenExternally: FileToolbarHandler;
   allowExternalOpen?: boolean;
-  onDownload?: () => void;
-  onReveal?: (() => void) | undefined;
+  onDownload?: FileToolbarHandler;
+  onReveal?: FileToolbarHandler | undefined;
+  transfer?: FileTransferProgress | undefined;
   onClose: () => void;
 }
 
@@ -110,6 +97,67 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
   const [revealed, setRevealed] = createSignal(false);
   const [rawSource, setRawSource] = createSignal(false);
   const [wrapLines, setWrapLines] = createSignal(untrack(() => props.readWrapLines()));
+  const [busyActions, setBusyActions] = createSignal<ReadonlySet<FileToolbarAction>>(new Set());
+  let toolbarRun = 0;
+  const busy = (action: FileToolbarAction) => busyActions().has(action);
+  const transferPercent = () => {
+    const transfer = props.transfer;
+    if (!transfer || transfer.total <= 0) return undefined;
+    return Math.min(100, Math.floor((transfer.received / transfer.total) * 100));
+  };
+  const progress = (action: FileToolbarAction) => (busy(action) ? transferPercent() : undefined);
+  const [transferRate, setTransferRate] = createSignal<number | null>(null);
+  let transferStart: { at: number; received: number } | null = null;
+  createEffect(
+    (): FileTransferProgress | undefined => {
+      const transfer = busyActions().size === 0 ? undefined : props.transfer;
+      return transfer ? { received: transfer.received, total: transfer.total } : undefined;
+    },
+    (transfer) => {
+      const now = Date.now();
+      if (!transfer || !transferStart || transfer.received < transferStart.received) {
+        transferStart = transfer ? { at: now, received: transfer.received } : null;
+        setTransferRate(null);
+        return;
+      }
+      const seconds = (now - transferStart.at) / 1000;
+      const bytes = transfer.received - transferStart.received;
+      if (seconds >= MIN_RATE_SECONDS && bytes > 0) setTransferRate(bytes / seconds);
+    },
+  );
+  const transferTooltip = (action: FileToolbarAction) => {
+    const shown = createMemo(() => props.transfer !== undefined && progress(action) !== undefined);
+    return () =>
+      shown() ? (
+        <TransferTooltip
+          received={props.transfer?.received ?? 0}
+          total={props.transfer?.total ?? 0}
+          percent={progress(action) ?? 0}
+          rate={transferRate()}
+        />
+      ) : undefined;
+  };
+  const openTooltip = transferTooltip("open");
+  const downloadTooltip = transferTooltip("download");
+  const revealTooltip = transferTooltip("reveal");
+  const changeBusy = (action: FileToolbarAction, isBusy: boolean) =>
+    setBusyActions((current) => {
+      const next = new Set(current);
+      if (isBusy) next.add(action);
+      else next.delete(action);
+      return next;
+    });
+  const runToolbarAction = (action: FileToolbarAction, handler: FileToolbarHandler) => {
+    if (busy(action)) return;
+    const pending = handler();
+    if (!(pending instanceof Promise)) return;
+    const run = toolbarRun;
+    changeBusy(action, true);
+    const settle = () => {
+      if (run === toolbarRun) changeBusy(action, false);
+    };
+    void pending.then(settle, settle);
+  };
   let currentPreviewUrl: string | null = null;
   let revealFrame: number | undefined;
   const file = () => (props.directory ? null : props.preview);
@@ -127,16 +175,7 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
   };
   const showsSourceText = () =>
     (previewKind() === "text" && (rawSource() || !hasPage())) || (previewKind() === "markdown" && rawSource());
-  const title = () => props.directory?.name ?? props.preview?.name ?? props.pendingName ?? "";
-  const headerPath = () => props.directory?.path ?? props.sourcePath ?? undefined;
-  const headerTitle = () => (
-    <>
-      <Show when={props.directory} fallback={<File class="file-preview-file-icon" />}>
-        <Folder class="file-preview-file-icon" />
-      </Show>
-      <h2 title={props.directory?.path ?? title()}>{title()}</h2>
-    </>
-  );
+  const title = () => props.directory?.name ?? props.preview?.name ?? "";
   const source = createMemo(() => {
     const preview = file();
     if (!preview?.bytes || (preview.previewKind !== "text" && preview.previewKind !== "markdown")) return "";
@@ -179,138 +218,6 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
     else props.onOpenWorkspaceFile?.(entry.path);
   };
 
-  const [searchOpen, setSearchOpen] = createSignal(false);
-  const [searchQuery, setSearchQuery] = createSignal("");
-  const [matchQuery, setMatchQuery] = createSignal("");
-  const [activeMatch, setActiveMatch] = createSignal(-1);
-  const searchRowId = `file-preview-search-${createUniqueId()}`;
-  let searchInput: HTMLInputElement | undefined;
-  let searchTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const searchMode = createMemo<"entries" | "text" | null>(() => {
-    if (props.directory) return props.directory.entries.length > 0 ? "entries" : null;
-    return showsSourceText() ? "text" : null;
-  });
-  const filteredEntries = createMemo(() => {
-    const directory = props.directory;
-    if (!directory) return [];
-    const query = searchQuery().trim().toLocaleLowerCase();
-    if (!query) return directory.entries;
-    return directory.entries.filter((entry) => entry.name.toLocaleLowerCase().includes(query));
-  });
-  const textMatches = createMemo(() => {
-    const query = matchQuery().trim();
-    if (!query) return [];
-    const pattern = new RegExp(query.replace(SEARCH_PATTERN_SPECIALS, "\\$&"), "giu");
-    const matches: { start: number; end: number }[] = [];
-    for (const match of text().value.matchAll(pattern)) {
-      matches.push({ start: match.index, end: match.index + match[0].length });
-      if (matches.length >= SEARCH_SCAN_LIMIT) break;
-    }
-    return matches;
-  });
-  const searchCapped = () => textMatches().length > SEARCH_MATCH_LIMIT;
-  const shownMatches = createMemo(() => textMatches().slice(0, SEARCH_MATCH_LIMIT));
-  const searchCount = createMemo(() => {
-    if (!searchOpen() || !searchQuery().trim()) return "";
-    if (searchMode() === "entries") {
-      const directory = props.directory;
-      if (!directory) return "";
-      if (filteredEntries().length === 0) return t("preview.search.noMatches");
-      return t("preview.search.entriesPosition", {
-        shown: format.number(filteredEntries().length),
-        count: directory.entries.length,
-      });
-    }
-    if (textMatches().length === 0) return t("preview.search.noMatches");
-    if (searchCapped()) return t("preview.search.capped", { limit: format.number(SEARCH_MATCH_LIMIT) });
-    return t("preview.search.position", {
-      current: format.number(activeMatch() + 1),
-      total: format.number(textMatches().length),
-    });
-  });
-
-  createEffect(
-    () => ({ query: matchQuery(), total: shownMatches().length }),
-    ({ query, total }) => {
-      if (!query.trim() || total === 0) setActiveMatch(-1);
-      else setActiveMatch((current) => (current < 0 || current >= total ? 0 : current));
-    },
-  );
-  createEffect(
-    () => `${props.directory?.path ?? ""}\u0000${String(shownFile())}`,
-    () => {
-      resetSearch();
-      setSearchOpen(false);
-    },
-  );
-
-  function clearSearchTimer() {
-    if (searchTimer !== undefined) clearTimeout(searchTimer);
-    searchTimer = undefined;
-  }
-  function resetSearch() {
-    clearSearchTimer();
-    setSearchQuery("");
-    setMatchQuery("");
-    setActiveMatch(-1);
-  }
-  function closeSearch() {
-    resetSearch();
-    setSearchOpen(false);
-    document.querySelector<HTMLElement>(`[aria-controls="${searchRowId}"]`)?.focus();
-  }
-  function openSearch() {
-    if (searchMode() === null) return;
-    setSearchOpen(true);
-    if (searchInput?.isConnected) {
-      searchInput.focus({ preventScroll: true });
-      searchInput.select();
-    }
-  }
-  function updateSearchQuery(value: string) {
-    setSearchQuery(value);
-    clearSearchTimer();
-    searchTimer = setTimeout(() => setMatchQuery(value), SEARCH_DEBOUNCE_MS);
-  }
-  function moveMatch(direction: 1 | -1) {
-    const total = shownMatches().length;
-    if (total === 0) return;
-    setActiveMatch((current) => (current < 0 ? 0 : (current + direction + total) % total));
-  }
-  function handleSearchKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      closeSearch();
-      return;
-    }
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    moveMatch(event.shiftKey ? -1 : 1);
-  }
-  function handlePanelKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape" && searchOpen()) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeSearch();
-      return;
-    }
-    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
-    if (event.key.toLocaleLowerCase() !== "f" || searchMode() === null) return;
-    event.preventDefault();
-    event.stopPropagation();
-    openSearch();
-  }
-  const setSearchInputElement = (element: HTMLInputElement) => {
-    searchInput = element;
-    if (searchOpen()) {
-      element.focus({ preventScroll: true });
-      element.select();
-    }
-  };
-  onCleanup(clearSearchTimer);
-
   createEffect(
     () => panelWidth(),
     (width) => {
@@ -320,6 +227,8 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
   const shownFile = createMemo(() => props.fileKey ?? file());
   createEffect(shownFile, () => {
     setRawSource(false);
+    toolbarRun += 1;
+    setBusyActions(new Set<FileToolbarAction>());
   });
   createEffect(
     () => ({ preview: file(), sourceUrl: props.sourceUrl, pageUrl: props.pageUrl }),
@@ -395,7 +304,6 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
       class="browser-panel file-preview-panel t-panel-slide"
       data-open={revealed() ? "true" : "false"}
       aria-label={t("preview.panel.label")}
-      onKeyDown={handlePanelKeyDown}
     >
       <PanelResizer
         class="right-panel-resizer"
@@ -422,28 +330,10 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
             </HeaderButton>
           )}
         </Show>
-        <Show when={headerPath()} fallback={headerTitle()}>
-          {(path) => (
-            <FilePreviewPathMenu
-              as="div"
-              class="file-preview-path-menu-header"
-              path={path()}
-              onReveal={props.directory ? undefined : props.onReveal}
-            >
-              {headerTitle()}
-            </FilePreviewPathMenu>
-          )}
+        <Show when={props.directory} fallback={<File class="file-preview-file-icon" />}>
+          <Folder class="file-preview-file-icon" />
         </Show>
-        <Show when={searchMode()}>
-          <HeaderButton
-            label={t("preview.search.label")}
-            expanded={searchOpen()}
-            controls={searchRowId}
-            onClick={() => (searchOpen() ? closeSearch() : openSearch())}
-          >
-            <Search class="browser-toolbar-icon" />
-          </HeaderButton>
-        </Show>
+        <h2 title={props.directory?.path ?? title()}>{title()}</h2>
         <Show when={previewKind() === "markdown"}>
           <HeaderButton
             label={t("preview.panel.rawMarkdown")}
@@ -481,20 +371,38 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
           )}
         </Show>
         <Show when={file() && props.allowExternalOpen !== false}>
-          <HeaderButton label={t("preview.panel.openExternally")} onClick={props.onOpenExternally}>
+          <HeaderButton
+            label={t("preview.panel.openExternally")}
+            busy={busy("open")}
+            progress={progress("open")}
+            tooltip={openTooltip()}
+            onClick={() => runToolbarAction("open", props.onOpenExternally)}
+          >
             <ExternalLink class="browser-toolbar-icon" />
           </HeaderButton>
         </Show>
         <Show when={file() && props.onDownload}>
           {(download) => (
-            <HeaderButton label={t("preview.panel.download")} onClick={() => download()()}>
+            <HeaderButton
+              label={t("preview.panel.download")}
+              busy={busy("download")}
+              progress={progress("download")}
+              tooltip={downloadTooltip()}
+              onClick={() => runToolbarAction("download", download())}
+            >
               <Download class="browser-toolbar-icon" />
             </HeaderButton>
           )}
         </Show>
         <Show when={file() && props.onReveal}>
           {(reveal) => (
-            <HeaderButton label={t("preview.panel.reveal")} onClick={() => reveal()()}>
+            <HeaderButton
+              label={t("preview.panel.reveal")}
+              busy={busy("reveal")}
+              progress={progress("reveal")}
+              tooltip={revealTooltip()}
+              onClick={() => runToolbarAction("reveal", reveal())}
+            >
               <FolderOpen class="browser-toolbar-icon" />
             </HeaderButton>
           )}
@@ -508,63 +416,17 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
           <X class="browser-toolbar-icon" />
         </HeaderButton>
       </header>
-      <Show when={searchOpen() && searchMode()}>
-        <div class="file-preview-search" id={searchRowId}>
-          <FileSearch
-            class="file-preview-search-field"
-            label={t("preview.search.label")}
-            placeholder={
-              searchMode() === "entries" ? t("preview.search.filterPlaceholder") : t("preview.search.findPlaceholder")
-            }
-            value={searchQuery()}
-            onChange={updateSearchQuery}
-            inputRef={setSearchInputElement}
-            onKeyDown={handleSearchKeyDown}
-          />
-          <span class="file-preview-search-count" aria-live="polite">
-            {searchCount()}
-          </span>
-        </div>
-        <Show when={searchMode() === "text" && text().truncated}>
-          <p class="file-preview-search-note">{t("preview.search.loadedOnly")}</p>
-        </Show>
-      </Show>
-      <div
-        class={["file-preview-content", contentFades()]}
-        ref={bindContent}
-        aria-busy={props.pendingName ? "true" : undefined}
-        onScroll={fades.measure}
-      >
-        <Show when={props.pendingName}>
-          {(name) => (
-            <div class="file-preview-loading" role="status" aria-busy="true">
-              <Spinner size="md" />
-              <p class="file-preview-loading-label">{t("preview.loading", { name: name() })}</p>
-            </div>
-          )}
-        </Show>
+      <div class={["file-preview-content", contentFades()]} ref={bindContent} onScroll={fades.measure}>
         <Show when={props.directory}>
           {(directory) => (
             <Show
-              when={filteredEntries().length > 0}
-              fallback={
-                <p class="file-preview-folder-empty">
-                  {searchQuery().trim() ? t("preview.search.noMatches") : t("preview.folder.empty")}
-                </p>
-              }
+              when={directory().entries.length > 0}
+              fallback={<p class="file-preview-folder-empty">{t("preview.folder.empty")}</p>}
             >
               <ul class="file-preview-folder" aria-label={directory().name}>
-                <For each={filteredEntries()}>
+                <For each={directory().entries}>
                   {(entry) => (
-                    <FilePreviewPathMenu
-                      as="li"
-                      path={entry.path}
-                      onReveal={
-                        entry.kind === "file" && props.onRevealEntry
-                          ? () => props.onRevealEntry?.(entry.path)
-                          : undefined
-                      }
-                    >
+                    <li>
                       <Button
                         variant="ghost"
                         type="button"
@@ -583,7 +445,7 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
                           {entry.modifiedAt > 0 ? format.date(entry.modifiedAt, { dateStyle: "medium" }) : ""}
                         </span>
                       </Button>
-                    </FilePreviewPathMenu>
+                    </li>
                   )}
                 </For>
               </ul>
@@ -608,8 +470,6 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
             onSelectAgent={() => undefined}
             onOpenLink={props.onOpenLink}
             onOpenSharedFile={props.onOpenSharedFile}
-            onOpenAttachmentFile={props.onOpenAttachmentFile}
-            onOpenLibraryFile={props.onOpenLibraryFile}
             onOpenWorkspaceFile={props.onOpenWorkspaceFile}
             remoteContent={props.remoteContent}
           />
@@ -636,9 +496,6 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
             name={title()}
             text={text().value}
             wrap={wrapLines()}
-            query={searchMode() === "text" ? matchQuery() : ""}
-            matches={shownMatches()}
-            activeMatch={activeMatch()}
             selectionQuoteId={props.selectionQuoteId}
           />
           <Show when={previewKind() === "text" && text().truncated}>
@@ -673,7 +530,12 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
             <strong>{tooLarge() ? t("preview.tooLarge.title") : t("preview.unsupported.title")}</strong>
             <Show when={props.allowExternalOpen !== false}>
               <span>{tooLarge() ? t("preview.tooLarge.description") : t("preview.unsupported.description")}</span>
-              <Button variant="outline" type="button" onClick={props.onOpenExternally}>
+              <Button
+                variant="outline"
+                type="button"
+                loading={busy("open")}
+                onClick={() => runToolbarAction("open", props.onOpenExternally)}
+              >
                 {t("preview.unsupported.openExternally")}
               </Button>
             </Show>
@@ -684,20 +546,67 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
   );
 }
 
+const MIN_RATE_SECONDS = 0.5;
+const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
+
+function timeLeftParts(seconds: number): { value: number; unit: "second" | "minute" | "hour" } {
+  if (seconds < SECONDS_PER_MINUTE) return { value: Math.max(1, Math.ceil(seconds)), unit: "second" };
+  const minutes = Math.ceil(seconds / SECONDS_PER_MINUTE);
+  if (minutes < MINUTES_PER_HOUR) return { value: minutes, unit: "minute" };
+  return { value: Math.ceil(minutes / MINUTES_PER_HOUR), unit: "hour" };
+}
+
+function TransferTooltip(props: { received: number; total: number; percent: number; rate: number | null }) {
+  const { t, format } = useText();
+  const speed = () => (props.rate === null ? undefined : format.fileSize(Math.round(props.rate)));
+  const timeLeft = () => {
+    const rate = props.rate;
+    const remaining = props.total - props.received;
+    if (rate === null || remaining <= 0) return undefined;
+    const { value, unit } = timeLeftParts(remaining / rate);
+    return format.number(value, { style: "unit", unit, unitDisplay: "short" });
+  };
+  return (
+    <div class="file-preview-transfer-card">
+      <div class="file-preview-transfer-head">
+        <span>{t("preview.panel.transfer.title")}</span>
+        <span class="file-preview-transfer-percent">{format.percent(props.percent / 100)}</span>
+      </div>
+      <Progress class="file-preview-transfer-bar" value={props.percent} aria-hidden="true" />
+      <div class="file-preview-transfer-details">
+        <span>
+          {t("attachment.downloadProgress", {
+            received: format.fileSizeAmount(props.received, props.total),
+            total: format.fileSize(props.total),
+          })}
+        </span>
+        <Show when={speed()}>{(size) => <span>{t("preview.panel.transfer.speed", { size: size() })}</span>}</Show>
+        <Show when={timeLeft()}>{(time) => <span>{t("preview.panel.transfer.timeLeft", { time: time() })}</span>}</Show>
+      </div>
+    </div>
+  );
+}
+
 function HeaderButton(props: {
   label: string;
   class?: string;
   pressed?: boolean;
-  expanded?: boolean;
-  controls?: string;
+  busy?: boolean;
+  progress?: number | undefined;
+  tooltip?: JSX.Element | undefined;
   onClick: () => void;
   "data-cuelume-tap"?: string;
   children: JSX.Element;
 }) {
   const pressed = () => (props.pressed === undefined ? undefined : String(props.pressed));
-  const expanded = () => (props.expanded === undefined ? undefined : String(props.expanded));
+  const spinning = () => props.busy === true && props.progress === undefined;
+  const busy = () => (props.busy ? "true" : undefined);
   return (
-    <LabelTooltip content={props.label}>
+    <LabelTooltip
+      content={props.tooltip ?? props.label}
+      class={props.tooltip ? "file-preview-transfer-tooltip" : undefined}
+    >
       <LabelTooltipTrigger
         as={Button}
         variant="ghost"
@@ -705,60 +614,23 @@ function HeaderButton(props: {
         class={["browser-toolbar-button", props.class]}
         aria-label={props.label}
         aria-pressed={pressed()}
-        aria-expanded={expanded()}
-        aria-controls={props.controls}
+        loading={spinning()}
+        aria-busy={busy()}
+        aria-disabled={busy()}
         data-cuelume-tap={props["data-cuelume-tap"]}
         onClick={() => props.onClick()}
       >
-        {props.children}
+        <Show when={props.progress !== undefined} fallback={<Show when={!props.busy}>{props.children}</Show>}>
+          <RadialProgress class="file-preview-transfer" value={props.progress ?? 0} aria-hidden="true" />
+        </Show>
       </LabelTooltipTrigger>
     </LabelTooltip>
   );
 }
 
-function FileSourceText(props: {
-  name: string;
-  text: string;
-  wrap: boolean;
-  selectionQuoteId?: string | undefined;
-  query?: string | undefined;
-  matches?: readonly { start: number; end: number }[] | undefined;
-  activeMatch?: number | undefined;
-}) {
+function FileSourceText(props: { name: string; text: string; wrap: boolean; selectionQuoteId?: string | undefined }) {
   const [tokens, setTokens] = createSignal<CodeToken[] | null>(null);
   let highlightRun = 0;
-  let pre: HTMLPreElement | undefined;
-
-  const segments = createMemo(() => {
-    const matches = props.matches ?? [];
-    if (!props.query || matches.length === 0) return null;
-    const parts: JSX.Element[] = [];
-    let cursor = 0;
-    matches.forEach((match, index) => {
-      if (match.start > cursor) parts.push(props.text.slice(cursor, match.start));
-      parts.push(
-        <mark class="file-preview-search-match" data-current={index === props.activeMatch ? "true" : undefined}>
-          {props.text.slice(match.start, match.end)}
-        </mark>,
-      );
-      cursor = match.end;
-    });
-    if (cursor < props.text.length) parts.push(props.text.slice(cursor));
-    return parts;
-  });
-
-  createEffect(
-    () => ({ index: props.activeMatch, count: props.matches?.length ?? 0, query: props.query }),
-    ({ query }) => {
-      if (!query) return;
-      const current = pre?.querySelector<HTMLElement>('[data-current="true"]');
-      current?.scrollIntoView({
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
-        block: "center",
-        inline: "nearest",
-      });
-    },
-  );
 
   createEffect(
     () => ({ language: fileCodeLanguage(props.name), text: props.text }),
@@ -779,24 +651,14 @@ function FileSourceText(props: {
 
   return (
     <pre
-      ref={(element) => {
-        pre = element;
-      }}
       class={{ "file-preview-text": true, "file-preview-text-wrap": props.wrap }}
       data-selection-file-quote={props.selectionQuoteId}
       data-selection-file-lines={props.selectionQuoteId ? "true" : undefined}
     >
-      <Show
-        when={props.query}
-        fallback={
-          <Show when={tokens()} fallback={props.text}>
-            {(highlighted) => (
-              <For each={highlighted()}>{(token) => <span data-code-token={token.type}>{token.text}</span>}</For>
-            )}
-          </Show>
-        }
-      >
-        {segments() ?? props.text}
+      <Show when={tokens()} fallback={props.text}>
+        {(highlighted) => (
+          <For each={highlighted()}>{(token) => <span data-code-token={token.type}>{token.text}</span>}</For>
+        )}
       </Show>
     </pre>
   );

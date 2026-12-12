@@ -19,8 +19,6 @@ export const messages = {
   "attachment.error.openFile": "تعذّر فتح هذا الملف. حاول مرة أخرى.",
   "attachment.error.fileFallback": "ملف",
   "attachment.error.fileNotFound": "لم يتم العثور على «{name}» في هذا المسار. ربما تم نقله أو حذفه.",
-  "attachment.error.fileOutsideWorkspace":
-    "«{name}» خارج مجلدات هذا الوكيل. أضف مجلده في إعدادات الوكيل ← المجلدات، ثم أعد المحاولة.",
   "attachment.error.linkBesideOriginal":
     "هذا الرابط نسبي إلى الملف الأصلي، والمرفق لا يحتفظ بمجلده. اطلب من الوكيل إرسال الملف المرتبط أيضًا، أو افتح الملف الأصلي من مجلد الوكيل.",
   "attachment.error.previewFile": "تعذّرت معاينة «{name}». حاول مرة أخرى.",

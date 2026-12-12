@@ -20,8 +20,6 @@ export const messages = {
   "attachment.error.fileFallback": "Datei",
   "attachment.error.fileNotFound":
     "„{name}“ wurde unter diesem Pfad nicht gefunden. Die Datei wurde möglicherweise verschoben oder gelöscht.",
-  "attachment.error.fileOutsideWorkspace":
-    "„{name}“ liegt außerhalb der Ordner dieses Agenten. Füge den Ordner in den Agenteneinstellungen → Ordner hinzu und versuche es erneut.",
   "attachment.error.linkBesideOriginal":
     "Dieser Link bezieht sich auf den Ordner der Originaldatei, und ein Anhang speichert diesen Ordner nicht. Bitte den Agenten, auch die verlinkte Datei zu senden, oder öffne die Originaldatei im Ordner des Agenten.",
   "attachment.error.previewFile": "Die Vorschau von „{name}“ konnte nicht angezeigt werden. Versuche es erneut.",

@@ -49,6 +49,7 @@ import {
   isAgentAccess,
   isAgentAdditionalFolders,
   isAgentBackupModels,
+  isAgentMemorySource,
   isAgentModel,
   isAgentPendingRuntime,
   isAgentSessionSettingOverrides,
@@ -66,6 +67,7 @@ import {
   isReasoningEffort,
   isSidebarLayoutSnapshot,
   isSpeechVoice,
+  isWorkflowBuilderAgentId,
   nearestAvatarHue,
   providerForLegacyModel,
   type SaveAgentProfileResult,
@@ -81,7 +83,6 @@ import { ProfileCreationRecovery } from "./agent/profile-creation-recovery";
 import { isEmptyStoredFile, isHeldTargetError, parseStoredJson, writeFileAtomically } from "./atomic-json-file";
 import { automationRoot } from "./automation-command";
 import type { AgentModelChange } from "./database/agent-roster";
-import { type ModelAuditSource, ModelAuditStore } from "./model-audit";
 import { type OpenBotDatabase, type ProviderSession, stableThreadId } from "./openbot-database";
 import { isPathInside } from "./path-containment";
 import { isRecord } from "./protocol";
@@ -257,12 +258,12 @@ export class AgentStore {
   }
 
   agentCount(): number {
-    return this.#state.agents.length;
+    return this.#state.agents.filter((agent) => !isWorkflowBuilderAgentId(agent.id)).length;
   }
 
   #requireRoomForAgent(): void {
     const limit = this.#agentLimit();
-    if (this.#state.agents.length >= limit) throw new AgentHostLimitError(limit);
+    if (this.agentCount() >= limit) throw new AgentHostLimitError(limit);
   }
 
   get database(): OpenBotDatabase {
@@ -717,7 +718,6 @@ export class AgentStore {
       browserProfileId?: string | null;
       additionalFolders?: string[];
       excludedFolders?: string[];
-      changeSource?: ModelAuditSource;
     },
     initiatingAgentId?: string,
   ): Effect.fn.Return<AgentSummary, StoredStateFailure> {
@@ -778,6 +778,11 @@ export class AgentStore {
         if (!isBoolean(input.memory)) throw new Error("Invalid memory value.");
         if (input.memory) delete next.memory;
         else next.memory = false;
+      }
+      if (input.memorySource === null) delete next.memorySource;
+      else if (input.memorySource !== undefined) {
+        if (!isAgentMemorySource(input.memorySource)) throw new Error("Invalid memory source.");
+        next.memorySource = { app: input.memorySource.app, mcpServerId: input.memorySource.mcpServerId };
       }
       if (input.quickAcknowledgement === null) delete next.quickAcknowledgement;
       else if (input.quickAcknowledgement !== undefined) {
@@ -919,6 +924,7 @@ export class AgentStore {
       if (next.allowNewChat === undefined) delete agent.allowNewChat;
       if (next.quickAcknowledgement === undefined) delete agent.quickAcknowledgement;
       if (next.memory === undefined) delete agent.memory;
+      if (next.memorySource === undefined) delete agent.memorySource;
       if (next.ultrafast === undefined) delete agent.ultrafast;
       if (next.avatarColor === undefined) delete agent.avatarColor;
       if (next.chatColor === undefined) delete agent.chatColor;
@@ -942,30 +948,13 @@ export class AgentStore {
         if (previous.allowNewChat === undefined) delete agent.allowNewChat;
         if (previous.quickAcknowledgement === undefined) delete agent.quickAcknowledgement;
         if (previous.memory === undefined) delete agent.memory;
+        if (previous.memorySource === undefined) delete agent.memorySource;
         if (previous.ultrafast === undefined) delete agent.ultrafast;
         if (previous.avatarColor === undefined) delete agent.avatarColor;
         if (previous.chatColor === undefined) delete agent.chatColor;
         if (previous.liveVoice === undefined) delete agent.liveVoice;
         if (previous.spokenVoice === undefined) delete agent.spokenVoice;
         throw error;
-      }
-      if (modelChanged) {
-        try {
-          new ModelAuditStore(this.#database.connection).recordChange({
-            agentId: agent.id,
-            previousProvider: previous.provider,
-            previousModel: previous.model,
-            previousEffort: previous.reasoningEffort,
-            nextProvider: agent.provider,
-            nextModel: agent.model,
-            nextEffort: agent.reasoningEffort,
-            initiatingAgentId: initiatingAgentId ?? null,
-            source: input.changeSource ?? "unknown",
-            occurredAt: agent.updatedAt ?? undefined,
-          });
-        } catch (error) {
-          logger.warn("Could not append model_change_log.", toLogValue(error));
-        }
       }
       return { ...agent };
     } catch (cause) {
@@ -1139,7 +1128,7 @@ export class AgentStore {
         yield* storedIO(() => mkdir(existing.workspacePath, { recursive: true, mode: 0o700 }));
         return { ...existing };
       }
-      this.#requireRoomForAgent();
+      if (!isWorkflowBuilderAgentId(id)) this.#requireRoomForAgent();
 
       const record = this.#createRecord(id, name ?? titleFromId(id), title ?? "Local teammate");
       this.#state.agents.push(record);
@@ -1963,6 +1952,7 @@ function isStoredAgent(value: unknown): value is PersistedStoredAgent {
     (record.allowNewChat === undefined || isBoolean(record.allowNewChat)) &&
     (record.quickAcknowledgement === undefined || isBoolean(record.quickAcknowledgement)) &&
     (record.memory === undefined || record.memory === false) &&
+    (record.memorySource === undefined || isAgentMemorySource(record.memorySource)) &&
     (record.ownBrowserSession === undefined || isBoolean(record.ownBrowserSession)) &&
     (record.browserProfileId === undefined || isBrowserProfileId(record.browserProfileId)) &&
     (record.fastMode === undefined || isBoolean(record.fastMode)) &&
@@ -2039,6 +2029,10 @@ function readStoredAgent(value: unknown): ReadStoredAgent | UnreadableStoredAgen
       ? value.quickAcknowledgement
       : reset("quickAcknowledgement", undefined);
   const memory = value.memory === undefined || value.memory === false ? value.memory : reset("memory", undefined);
+  const memorySource =
+    value.memorySource === undefined || isAgentMemorySource(value.memorySource)
+      ? value.memorySource
+      : reset("memorySource", undefined);
   const ownBrowserSession =
     value.ownBrowserSession === undefined || isBoolean(value.ownBrowserSession)
       ? value.ownBrowserSession
@@ -2145,6 +2139,7 @@ function readStoredAgent(value: unknown): ReadStoredAgent | UnreadableStoredAgen
     ...(allowNewChat === undefined ? {} : { allowNewChat }),
     ...(quickAcknowledgement === undefined ? {} : { quickAcknowledgement }),
     ...(memory === undefined ? {} : { memory }),
+    ...(memorySource === undefined ? {} : { memorySource }),
     ...(ownBrowserSession === undefined ? {} : { ownBrowserSession }),
     ...(browserProfileId === undefined ? {} : { browserProfileId }),
     ...(fastMode === undefined ? {} : { fastMode }),

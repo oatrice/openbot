@@ -7,8 +7,6 @@ import {
   chatMathStart,
   inlineChatMath,
 } from "@openbot/contracts/chat-math";
-import { parseConversationLink } from "@openbot/contracts/conversation-links";
-
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { markdownImageName } from "@openbot/contracts/markdown-preview-text";
 import { Button, Checkbox, Image as ImageIcon } from "@openbot/ui";
@@ -17,7 +15,7 @@ import { Marked, type Token, type Tokens, type TokensList } from "marked";
 import markedCjkFriendly from "marked-cjk-friendly";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { ScrollEdges } from "../../components/ScrollEdges";
-import { textDirection } from "../../content-direction";
+import { blockDirectionOverride, textDirection } from "../../content-direction";
 import { useText } from "../../text";
 import { AttachmentReferenceVisual, attachmentReferenceTone } from "./AttachmentReference";
 import { CodeBlock } from "./CodeBlock";
@@ -72,7 +70,6 @@ interface MarkdownTokenByType {
   escape: Tokens.Escape;
   blockMath: MathToken;
   inlineMath: MathToken;
-  conversationLink: ConversationLinkToken;
   attachmentTag: AttachmentTagToken;
 }
 
@@ -80,12 +77,6 @@ interface AttachmentTagToken extends Tokens.Generic {
   type: "attachmentTag";
   text: string;
   attachmentId: string;
-}
-
-interface ConversationLinkToken extends Tokens.Generic {
-  type: "conversationLink";
-  text: string;
-  href: string;
 }
 
 interface MathToken extends Tokens.Generic {
@@ -120,17 +111,6 @@ const markdown = new Marked({
       tokenizer(source): MathToken | undefined {
         const math = inlineChatMath(source);
         if (math) return { type: "inlineMath", raw: math.raw, text: math.tex, display: math.display };
-      },
-    },
-    {
-      name: "conversationLink",
-      level: "inline",
-      start: (source) => source.indexOf("openbot://"),
-      tokenizer(source): ConversationLinkToken | undefined {
-        const match = /^openbot:\/\/(?:chat|thread|channel|agent|message)\/[^\s<>()\]]+/u.exec(source);
-        const raw = match?.[0]?.replace(/[.,;:!?]+$/u, "") ?? "";
-        if (!raw || !parseConversationLink(raw)) return undefined;
-        return { type: "conversationLink", raw, text: raw, href: raw };
       },
     },
     {
@@ -287,11 +267,8 @@ export function MarkdownMessageText(props: MarkdownMessageTextProps) {
       citations: props.citations,
       onSelectAgent: props.onSelectAgent,
       onOpenLink: props.onOpenLink,
-      onOpenLinkExternally: props.onOpenLinkExternally,
       onOpenAttachment: props.onOpenAttachment,
       onOpenSharedFile: props.onOpenSharedFile,
-      onOpenAttachmentFile: props.onOpenAttachmentFile,
-      onOpenLibraryFile: props.onOpenLibraryFile,
       onOpenWorkspaceFile: props.onOpenWorkspaceFile,
       onOpenQuote: props.onOpenQuote,
       onOpenTag: props.onOpenTag,
@@ -330,11 +307,8 @@ export function MarkdownInlineText(
     citations: props.citations,
     onSelectAgent: props.onSelectAgent,
     onOpenLink: props.onOpenLink,
-    onOpenLinkExternally: props.onOpenLinkExternally,
     onOpenAttachment: props.onOpenAttachment,
     onOpenSharedFile: props.onOpenSharedFile,
-    onOpenAttachmentFile: props.onOpenAttachmentFile,
-    onOpenLibraryFile: props.onOpenLibraryFile,
     onOpenWorkspaceFile: props.onOpenWorkspaceFile,
     onOpenQuote: props.onOpenQuote,
     onOpenTag: props.onOpenTag,
@@ -420,7 +394,12 @@ function MarkdownBlock(props: {
       if (!tokenIs(token, "heading")) return token.raw;
       const level = headingLevel(token.depth);
       return (
-        <Dynamic component={`h${level}`} class="message-markdown-heading" data-level={level} dir="auto">
+        <Dynamic
+          component={`h${level}`}
+          class="message-markdown-heading"
+          data-level={level}
+          dir={proseDirection(token.tokens)}
+        >
           <MarkdownInline
             tokens={token.tokens}
             content={props.content}
@@ -433,7 +412,7 @@ function MarkdownBlock(props: {
     case "paragraph": {
       if (!tokenIs(token, "paragraph")) return token.raw;
       return (
-        <p dir="auto">
+        <p dir={proseDirection(token.tokens)}>
           <MarkdownInline
             tokens={token.tokens}
             content={props.content}
@@ -572,7 +551,7 @@ function MarkdownList(props: {
         return (
           <li
             class={renderedItem.item.task ? "message-markdown-task" : undefined}
-            dir="auto"
+            dir={blockDirectionOverride(blocksProseText(renderedItem.item.tokens)) ?? "auto"}
             data-holds-table={holdsTableAttribute(renderedItem.item.tokens)}
           >
             <Show when={renderedItem.item.task}>
@@ -628,13 +607,13 @@ function MarkdownTable(props: { token: Tokens.Table; content: MarkdownContentPro
       <table
         class="message-markdown-table"
         style={`--message-markdown-table-columns: ${headers().length}`}
-        dir={tokensDirection([...headers(), ...rows().flat()].flatMap((cell) => cell.tokens))}
+        dir={cellsDirection([...headers(), ...rows().flat()])}
       >
         <thead>
           <tr>
             <For each={headers()}>
               {(cell) => (
-                <th scope="col" data-align={cell.align ?? "left"}>
+                <th scope="col" data-align={cell.align ?? "left"} dir={cellDirectionOverride(cell)}>
                   <MarkdownInline tokens={cell.tokens} content={props.content} />
                 </th>
               )}
@@ -647,7 +626,7 @@ function MarkdownTable(props: { token: Tokens.Table; content: MarkdownContentPro
               <tr>
                 <For each={row}>
                   {(cell, cellIndex) => (
-                    <td data-align={cell.align ?? "left"}>
+                    <td data-align={cell.align ?? "left"} dir={cellDirectionOverride(cell)}>
                       <MarkdownInline
                         tokens={cell.tokens}
                         content={props.content}
@@ -752,40 +731,25 @@ function MarkdownInline(props: {
           case "inlineMath":
             if (!tokenIs(token, "inlineMath")) return token.raw;
             return <MathFormula tex={token.text} raw={token.raw} display={token.display} />;
-          case "conversationLink":
-            if (!tokenIs(token, "conversationLink")) return token.raw;
-            return (
-              <MessageLink url={token.href} title={token.href} favicon={false} onOpenLink={props.content.onOpenLink}>
-                {token.text}
-              </MessageLink>
-            );
           case "link": {
             if (!tokenIs(token, "link")) return token.raw;
             if (item.semanticTag) {
               return <RichText body={item.semanticTag} content={props.content} streamingTailAfter={after()} />;
             }
-            const conversationUrl = parseConversationLink(token.href) ? token.href : null;
-            const url = conversationUrl ?? safeBrowserUrl(token.href);
+            const url = safeBrowserUrl(token.href);
             const written = writtenLinkTarget(token);
             const linked = withoutLinkFragment(written);
             const linkedAsWritten = linked === written ? undefined : written;
             const { shared: sharedPath, workspace: workspacePath } = linkFileTargets(linked);
             const openShared = props.content.onOpenSharedFile;
-            const openAttachment = props.content.onOpenAttachmentFile;
-            const openLibrary = props.content.onOpenLibraryFile;
             const openWorkspace = props.content.onOpenWorkspaceFile;
             return url ? (
               <MessageLink
                 url={url}
                 title={token.title || linkTitle(token.text, url)}
                 isolate={linkTitle(token.text, token.href) === undefined}
-                favicon={
-                  conversationUrl === null &&
-                  props.content.linkFavicons !== false &&
-                  props.content.remoteContent === true
-                }
+                favicon={props.content.linkFavicons !== false && props.content.remoteContent === true}
                 onOpenLink={props.content.onOpenLink}
-                onOpenLinkExternally={props.content.onOpenLinkExternally}
               >
                 {token.text === token.href ? (
                   token.text
@@ -803,20 +767,6 @@ function MarkdownInline(props: {
                 label={markdownInlinePlainText(token.tokens) || token.text}
                 kind="shared"
                 onOpen={(path) => openShared(path, linkedAsWritten)}
-              />
-            ) : workspacePath && openAttachment ? (
-              <LocalFileLink
-                path={workspacePath}
-                label={markdownInlinePlainText(token.tokens) || token.text}
-                kind="attachment"
-                onOpen={openAttachment}
-              />
-            ) : workspacePath && openLibrary ? (
-              <LocalFileLink
-                path={workspacePath}
-                label={markdownInlinePlainText(token.tokens) || token.text}
-                kind="library"
-                onOpen={openLibrary}
               />
             ) : workspacePath && openWorkspace ? (
               <LocalFileLink
@@ -839,7 +789,6 @@ function MarkdownInline(props: {
                   title={url}
                   favicon={props.content.linkFavicons !== false && props.content.remoteContent === true}
                   onOpenLink={props.content.onOpenLink}
-                  onOpenLinkExternally={props.content.onOpenLinkExternally}
                 >
                   {token.text || t("chat.image.view")}
                 </MessageLink>
@@ -908,6 +857,18 @@ function tokensDirection(tokens: readonly Token[]): "ltr" | "rtl" | undefined {
 }
 
 function tokenDirection(token: Token): "ltr" | "rtl" | undefined {
+  if (!isProseToken(token)) return undefined;
+  if ((tokenIs(token, "paragraph") || tokenIs(token, "heading") || tokenIs(token, "text")) && token.tokens) {
+    const override = blockDirectionOverride(proseText(token.tokens));
+    if (override) return override;
+  }
+  if (tokenIs(token, "list")) return tokensDirection(token.items);
+  if (tokenIs(token, "table")) return cellsDirection([...token.header, ...token.rows.flat()]);
+  if ("tokens" in token && token.tokens) return tokensDirection(token.tokens);
+  return "text" in token && typeof token.text === "string" ? textDirection(token.text) : undefined;
+}
+
+function isProseToken(token: Token): boolean {
   switch (token.type) {
     case "code":
     case "codespan":
@@ -916,14 +877,43 @@ function tokenDirection(token: Token): "ltr" | "rtl" | undefined {
     case "html":
     case "image":
     case "checkbox":
-      return undefined;
+      return false;
   }
-  if (tokenIs(token, "list")) return tokensDirection(token.items);
-  if (tokenIs(token, "table"))
-    return tokensDirection([...token.header, ...token.rows.flat()].flatMap((cell) => cell.tokens));
-  if (tokenIs(token, "link") && linkTitle(token.text, token.href) === undefined) return undefined;
-  if ("tokens" in token && token.tokens) return tokensDirection(token.tokens);
-  return "text" in token && typeof token.text === "string" ? textDirection(token.text) : undefined;
+  return !(tokenIs(token, "link") && linkTitle(token.text, token.href) === undefined);
+}
+
+function proseText(tokens: readonly Token[]): string {
+  return tokens
+    .map((token) => {
+      if (token.type === "br") return "\n";
+      if (!isProseToken(token)) return " ";
+      if ("tokens" in token && token.tokens) return proseText(token.tokens);
+      return "text" in token && typeof token.text === "string" ? token.text : " ";
+    })
+    .join("");
+}
+
+function blocksProseText(tokens: readonly Token[]): string {
+  return tokens
+    .filter((token) => tokenIs(token, "paragraph") || tokenIs(token, "text"))
+    .map((token) => ("tokens" in token && token.tokens ? proseText(token.tokens) : token.raw))
+    .join("\n");
+}
+
+function proseDirection(tokens: readonly Token[]): "rtl" | "auto" {
+  return blockDirectionOverride(proseText(tokens)) ?? "auto";
+}
+
+function cellDirectionOverride(cell: Tokens.TableCell): "rtl" | undefined {
+  return blockDirectionOverride(proseText(cell.tokens));
+}
+
+function cellsDirection(cells: readonly Tokens.TableCell[]): "ltr" | "rtl" | undefined {
+  for (const cell of cells) {
+    const direction = cellDirectionOverride(cell) ?? tokensDirection(cell.tokens);
+    if (direction) return direction;
+  }
+  return undefined;
 }
 
 function textTokenEndsWithTagMarker(token: Token | undefined): boolean {
@@ -1234,7 +1224,7 @@ function markdownInlinePlainText(tokens: Token[]): string {
 function LocalFileLink(props: {
   path: string;
   label: string;
-  kind: "shared" | "workspace" | "library" | "attachment";
+  kind: "shared" | "workspace";
   onOpen: (path: string) => void;
 }) {
   const { t } = useText();
@@ -1242,8 +1232,6 @@ function LocalFileLink(props: {
   const name = fileReferenceName(folder ? props.path.replace(/[/\\]+$/u, "") : props.path);
   const label = () => {
     if (props.kind === "shared") return t("chat.file.openShared", { name });
-    if (props.kind === "library") return t("chat.file.openLibrary", { name });
-    if (props.kind === "attachment") return t("chat.file.openAttached", { name });
     return folder ? t("chat.file.openWorkspaceFolder", { name }) : t("chat.file.openWorkspace", { name });
   };
   return (
@@ -1382,6 +1370,12 @@ function fileUrlPath(value: string): string | null {
   return /^\/[A-Za-z]:\//u.test(match[1]) ? match[1].slice(1) : match[1];
 }
 
+function sandboxFilePath(value: string): string | null {
+  const path = /^sandbox:((?:[/\\]?[A-Za-z]:[/\\]|\/).*)$/iu.exec(value.trim())?.[1];
+  if (!path || /^[/\\]{2}|[\0\r\n]/u.test(decodedFileUrlPath(path))) return null;
+  return /^[/\\][A-Za-z]:[/\\]/u.test(path) ? path.slice(1) : path;
+}
+
 function decodedFileUrlPath(path: string): string {
   try {
     return decodeURIComponent(path);
@@ -1492,10 +1486,11 @@ function withoutLinkFragment(href: string): string {
 }
 
 function linkFileTargets(href: string): { shared: string | null; workspace: string | null } {
-  const fileUrl = fileUrlPath(href);
+  const localPath = /^\s*sandbox:/iu.test(href) ? sandboxFilePath(href) : (fileUrlPath(href) ?? href);
+  if (localPath === null) return { shared: null, workspace: null };
   return {
-    shared: sharedFileTarget(decodedFileUrlPath(fileUrl ?? href)),
-    workspace: workspaceFileTarget(fileUrl ?? href),
+    shared: sharedFileTarget(decodedFileUrlPath(localPath)),
+    workspace: workspaceFileTarget(localPath),
   };
 }
 

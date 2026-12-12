@@ -49,7 +49,6 @@ import {
   type ListChannelRoutineRunsInput,
   type ListRoutineRunsInput,
   type MarkAgentTaskReadInput,
-  type MarkAgentTaskUnreadInput,
   type MarkConversationReadInput,
   type MarkConversationUnreadInput,
   type OpenAttachmentInput,
@@ -340,6 +339,10 @@ export function parseUpdateRoutine(value: unknown): UpdateRoutineInput {
     optionalMissedPolicy(value.missedPolicy),
     optionalRunPlace(value.runIn),
   );
+  if (value.checkScript !== undefined) {
+    if (value.checkScript !== null) throw new Error("checkScript can only be removed.");
+    parsed.checkScript = null;
+  }
   if (Object.keys(parsed).length === 2) throw new Error("A routine update is required.");
   return parsed;
 }
@@ -688,15 +691,6 @@ export function parseMarkAgentTaskRead(value: unknown): MarkAgentTaskReadInput {
   const task = parseAgentTask(value);
   if (!isObject(value)) throw new Error("Invalid task request.");
   return { ...task, throughMessageId: requireString(value.throughMessageId, "throughMessageId") };
-}
-
-export function parseMarkAgentTaskUnread(value: unknown): MarkAgentTaskUnreadInput {
-  const task = parseAgentTask(value);
-  if (!isObject(value)) throw new Error("Invalid task request.");
-  const fromMessageId = value.fromMessageId;
-  if (fromMessageId !== null && fromMessageId !== undefined && !isString(fromMessageId))
-    throw new Error("Invalid message id.");
-  return { ...task, fromMessageId: fromMessageId ?? null };
 }
 
 export function parseMessageReaction(value: unknown): SetMessageReactionInput {

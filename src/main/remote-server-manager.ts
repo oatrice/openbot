@@ -110,20 +110,13 @@ import {
 } from "@openbot/contracts/team-protocol/channel-picture-v1";
 import { CHAT_COLORS_CAPABILITY, CHAT_COLORS_ROUTES } from "@openbot/contracts/team-protocol/chat-colors-v1";
 import {
-  COMPOSER_DRAFTS_CAPABILITY,
-  COMPOSER_DRAFTS_ROUTES,
-  type ComposerDraftRecord,
-  type ComposerDraftTarget,
-  type DeleteComposerDraftInput,
-  isComposerDraftRecord,
-} from "@openbot/contracts/team-protocol/composer-drafts-v1";
-import {
   COMPUTER_ACTIVITY_CAPABILITY,
   COMPUTER_ACTIVITY_ROUTES,
 } from "@openbot/contracts/team-protocol/computer-activity-v1";
 import { TEAM_MEMBER_LEAVE_CAPABILITY, type TeamCurrentCapability } from "@openbot/contracts/team-protocol/current";
 import { EMAIL_ROUTES } from "@openbot/contracts/team-protocol/email-v1";
 import { FOCUS_USE_CAPABILITY, FOCUS_USE_ROUTES } from "@openbot/contracts/team-protocol/focus-use-v1";
+import type { GeminiLiveVoiceEvent } from "@openbot/contracts/team-protocol/gemini-live-voice-v1";
 import type { HostAppearanceEvent, ServerAppearance } from "@openbot/contracts/team-protocol/host-appearance-v1";
 import type { HostRestartEvent } from "@openbot/contracts/team-protocol/host-update-v1";
 import { INSTANCE_TRANSFER_CHUNKS_ROUTES } from "@openbot/contracts/team-protocol/instance-transfer-chunks-v1";
@@ -258,6 +251,7 @@ interface RemoteServerEvents {
   directTyping: [serverId: string, event: DirectTypingRealtimeEvent];
   machineAlert: [serverId: string, event: MachineAlertEvent];
   liveVoice: [serverId: string, event: LiveVoiceEvent];
+  geminiLive: [serverId: string, event: GeminiLiveVoiceEvent];
   syncChanged: [serverId: string, name: string];
   remoteChatContent: [serverId: string, enabled: boolean];
   attachmentDownload: [progress: AttachmentDownloadProgress];
@@ -357,7 +351,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
   readonly #attachmentPreviews = new RemoteAttachmentCache(Date.now, REMOTE_ATTACHMENT_PREVIEW_LIMITS);
   readonly #attachmentPieces = new RemoteAttachmentPieces();
   readonly #pictures: RemotePictureCache;
-  readonly #attachmentStops = new Map<string, Deferred.Deferred<never, RemoteWorkflowError>>();
+  readonly #attachmentStops = new Map<string, Set<Deferred.Deferred<never, RemoteWorkflowError>>>();
   readonly #localLevels: LocalNotificationLevels | null;
   readonly #syncedLevels = new Map<string, AgentNotificationLevelsSnapshot>();
   readonly #localRules: LocalNotificationRules | null;
@@ -545,6 +539,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
       onRemoteChatContent: (serverId, enabled) => this.emit("remoteChatContent", serverId, enabled),
       onMachineAlert: (serverId, event) => this.emit("machineAlert", serverId, event),
       onLiveVoice: (serverId, event) => this.emit("liveVoice", serverId, event),
+      onGeminiLive: (serverId, event) => this.emit("geminiLive", serverId, event),
       onOffline: (serverId) => this.#presence.markOffline(serverId),
       onChanged: () => this.#emitChanged(),
       onEventsOpen: (serverId) => this.#syncOnline(serverId),
@@ -859,60 +854,6 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
       }));
     this.#rememberLevels(serverId, snapshot);
     return snapshot;
-  }).bind(this);
-
-  readonly composerDrafts = Effect.fn("RemoteManager.composerDrafts")(function* (
-    this: RemoteServerManager,
-    serverId: string,
-  ) {
-    if (serverId === LOCAL_SERVER_ID || !this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY)) return [];
-    return yield* this.request(serverId, COMPOSER_DRAFTS_ROUTES.read, decodeComposerDraftsFromHost, {
-      method: "POST",
-      body: {},
-    });
-  }).bind(this);
-
-  readonly setComposerDraft = Effect.fn("RemoteManager.setComposerDraft")(function* (
-    this: RemoteServerManager,
-    serverId: string,
-    draft: ComposerDraftRecord,
-  ) {
-    if (!this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY))
-      return yield* Effect.fail(new RemoteWorkflowError({ cause: new Error("Composer drafts are unsupported.") }));
-    return yield* this.request(serverId, COMPOSER_DRAFTS_ROUTES.set, decodeComposerDraftFromHost, {
-      method: "POST",
-      body: { draft: composerDraftJson(draft) },
-    });
-  }).bind(this);
-
-  readonly deleteComposerDraft = Effect.fn("RemoteManager.deleteComposerDraft")(function* (
-    this: RemoteServerManager,
-    serverId: string,
-    selector: DeleteComposerDraftInput,
-  ) {
-    if (!this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY))
-      return yield* Effect.fail(new RemoteWorkflowError({ cause: new Error("Composer drafts are unsupported.") }));
-    return yield* this.request(serverId, COMPOSER_DRAFTS_ROUTES.delete, decodeDeletedFromHost, {
-      method: "POST",
-      body:
-        "id" in selector
-          ? { id: selector.id }
-          : "target" in selector && selector.target !== undefined
-            ? { target: composerTargetJson(selector.target) }
-            : {},
-    });
-  }).bind(this);
-
-  readonly deleteAllComposerDrafts = Effect.fn("RemoteManager.deleteAllComposerDrafts")(function* (
-    this: RemoteServerManager,
-    serverId: string,
-  ) {
-    if (!this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY))
-      return yield* Effect.fail(new RemoteWorkflowError({ cause: new Error("Composer drafts are unsupported.") }));
-    return yield* this.request(serverId, COMPOSER_DRAFTS_ROUTES.deleteAll, decodeCountFromHost, {
-      method: "POST",
-      body: {},
-    });
   }).bind(this);
 
   readonly setAgentNotificationLevel = Effect.fn("RemoteManager.setAgentNotificationLevel")(function* (
@@ -2930,8 +2871,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
   ).bind(this);
 
   stopAttachmentDownload(attachmentId: string, serverId: string): void {
-    const stop = this.#attachmentStops.get(JSON.stringify([serverId, attachmentId]));
-    if (stop)
+    for (const stop of this.#attachmentStops.get(JSON.stringify([serverId, attachmentId])) ?? [])
       Deferred.doneUnsafe(stop, Effect.fail(new RemoteWorkflowError({ cause: new AttachmentDownloadStopped() })));
   }
 
@@ -2943,11 +2883,14 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     return Effect.suspend(() => {
       const key = JSON.stringify([serverId, attachmentId]);
       const stop = Deferred.makeUnsafe<never, RemoteWorkflowError>();
-      this.#attachmentStops.set(key, stop);
+      const stops = this.#attachmentStops.get(key) ?? new Set();
+      stops.add(stop);
+      this.#attachmentStops.set(key, stops);
       return Effect.raceFirst(download, Deferred.await(stop)).pipe(
         Effect.ensuring(
           Effect.sync(() => {
-            if (this.#attachmentStops.get(key) === stop) this.#attachmentStops.delete(key);
+            stops.delete(stop);
+            if (stops.size === 0 && this.#attachmentStops.get(key) === stops) this.#attachmentStops.delete(key);
           }),
         ),
       );
@@ -3169,6 +3112,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     else if (event.type === "remote-chat-content") this.emit("remoteChatContent", serverId, event.enabled);
     else if (event.type === "machine-alert") this.emit("machineAlert", serverId, event);
     else if (event.type === "live-voice") this.emit("liveVoice", serverId, event);
+    else if (event.type === "gemini-live-voice") this.emit("geminiLive", serverId, event);
     else if (event.type === "client-browser-command") return;
     else this.#background(this.#owned(this.#refresh.forward(serverId, event)));
   }
@@ -3298,48 +3242,4 @@ async function fileResponseBytes(response: Response, maxBytes: number | undefine
   if (maxBytes !== undefined && bytes.byteLength > maxBytes)
     throw new Error(sourceText("error.attachment.previewTooLarge"));
   return bytes;
-}
-
-function composerDraftJson(draft: ComposerDraftRecord) {
-  return {
-    id: draft.id,
-    kind: draft.kind,
-    serverId: draft.serverId,
-    targetId: draft.targetId,
-    threadId: draft.threadId,
-    text: draft.text,
-    attachments: draft.attachments.map((attachment) => ({ ...attachment })),
-    replyToMessageId: draft.replyToMessageId,
-    updatedAt: draft.updatedAt,
-    writerId: draft.writerId,
-    deleted: draft.deleted,
-  };
-}
-
-function composerTargetJson(target: ComposerDraftTarget) {
-  return { kind: target.kind, serverId: target.serverId, targetId: target.targetId, threadId: target.threadId };
-}
-
-function decodeComposerDraftFromHost(value: unknown): ComposerDraftRecord {
-  if (!isDynamicRecord(value) || !isComposerDraftRecord(value.draft))
-    throw new Error("Invalid composer draft response.");
-  return value.draft;
-}
-
-function decodeComposerDraftsFromHost(value: unknown): ComposerDraftRecord[] {
-  if (!isDynamicRecord(value) || !Array.isArray(value.drafts) || !value.drafts.every(isComposerDraftRecord))
-    throw new Error("Invalid composer drafts response.");
-  return value.drafts;
-}
-
-function decodeDeletedFromHost(value: unknown): boolean {
-  if (!isDynamicRecord(value) || typeof value.deleted !== "boolean")
-    throw new Error("Invalid composer draft delete response.");
-  return value.deleted;
-}
-
-function decodeCountFromHost(value: unknown): number {
-  if (!isDynamicRecord(value) || typeof value.deleted !== "number")
-    throw new Error("Invalid composer draft delete response.");
-  return value.deleted;
 }

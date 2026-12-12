@@ -15,6 +15,7 @@ import {
   type TeamCurrentCapability,
   teamCapabilitiesForProtocol,
 } from "@openbot/contracts/team-protocol/current";
+import type { GeminiLiveVoiceEvent } from "@openbot/contracts/team-protocol/gemini-live-voice-v1";
 import type { HostAppearanceEvent } from "@openbot/contracts/team-protocol/host-appearance-v1";
 import type { HostRestartEvent } from "@openbot/contracts/team-protocol/host-update-v1";
 import type { LiveVoiceEvent } from "@openbot/contracts/team-protocol/live-voice-v1";
@@ -24,6 +25,7 @@ import {
   addPromptQuestionDetails,
   TEAM_PROMPT_DETAIL_CAPABILITY,
 } from "@openbot/contracts/team-protocol/prompt-detail-v1";
+import { supportsQueueWelcome, withQueueEventWelcome } from "@openbot/contracts/team-protocol/queue-welcome-v1";
 import { addSkillSuggestionNames, SKILL_LEARNING_CAPABILITY } from "@openbot/contracts/team-protocol/skill-learning-v1";
 import {
   decodeSyncServerMessage,
@@ -111,6 +113,7 @@ export interface RemoteEventStreamOptions {
   onRemoteChatContent: (serverId: string, enabled: boolean) => void;
   onMachineAlert: (serverId: string, event: MachineAlertEvent) => void;
   onLiveVoice: (serverId: string, event: LiveVoiceEvent) => void;
+  onGeminiLive: (serverId: string, event: GeminiLiveVoiceEvent) => void;
   onOffline: (serverId: string) => void;
   onChanged: () => void;
   onEventsOpen: (serverId: string) => void;
@@ -136,6 +139,7 @@ export class RemoteEventStream {
   readonly #onRemoteChatContent: RemoteEventStreamOptions["onRemoteChatContent"];
   readonly #onMachineAlert: RemoteEventStreamOptions["onMachineAlert"];
   readonly #onLiveVoice: RemoteEventStreamOptions["onLiveVoice"];
+  readonly #onGeminiLive: RemoteEventStreamOptions["onGeminiLive"];
   readonly #onOffline: RemoteEventStreamOptions["onOffline"];
   readonly #onChanged: RemoteEventStreamOptions["onChanged"];
   readonly #onEventsOpen: RemoteEventStreamOptions["onEventsOpen"];
@@ -172,6 +176,7 @@ export class RemoteEventStream {
     this.#onRemoteChatContent = options.onRemoteChatContent;
     this.#onMachineAlert = options.onMachineAlert;
     this.#onLiveVoice = options.onLiveVoice;
+    this.#onGeminiLive = options.onGeminiLive;
     this.#onOffline = options.onOffline;
     this.#onChanged = options.onChanged;
     this.#onEventsOpen = options.onEventsOpen;
@@ -562,6 +567,8 @@ export class RemoteEventStream {
       const socketProtocols = this.#appVersion
         ? [TEAM_PROTOCOL_V1_WEBSOCKET, `openbot-token.${this.#servers.token(server)}`]
         : [REMOTE_EVENT_SNAPSHOT_PROTOCOL, REMOTE_EVENT_PROTOCOL, `openbot-token.${this.#servers.token(server)}`];
+      const queueWelcome =
+        !!this.#appVersion && supportsQueueWelcome(compatibility.negotiatedProtocol, compatibility.capabilities);
       const socket = yield* remoteDecode(() => new WebSocket(eventsUrl, socketProtocols));
       let agentEventsReady = false;
       const bufferedAgentEvents: AgentEvent[] = [];
@@ -631,7 +638,11 @@ export class RemoteEventStream {
               this.#onSync(serverId, sync);
               return;
             }
-            const optional = optionalTeamEvent(value, { agentTaskUiBlocks: true, promptMultiSelect: true });
+            const optional = optionalTeamEvent(value, {
+              agentTaskUiBlocks: true,
+              promptMultiSelect: true,
+              deltaItemType: true,
+            });
             const decoded = optional
               ? { kind: "known" as const, event: optionalTeamEventToCurrent(optional) }
               : decodeTeamProtocolV8BaseCurrentEvent(value);
@@ -645,7 +656,7 @@ export class RemoteEventStream {
               socket.close(1000, "Invalid known event payload");
               return;
             }
-            const event = decoded.event;
+            const event = queueWelcome ? withQueueEventWelcome(decoded.event, value) : decoded.event;
             if (this.#advertises(serverId, SKILL_LEARNING_CAPABILITY)) addSkillSuggestionNames(event, value);
             if (this.#advertises(serverId, TEAM_PROMPT_DETAIL_CAPABILITY)) addPromptQuestionDetails(event, value);
             addAttachmentDimensions(event, value);
@@ -667,6 +678,8 @@ export class RemoteEventStream {
               this.#onMachineAlert(serverId, event);
             } else if (event.type === "live-voice") {
               this.#onLiveVoice(serverId, event);
+            } else if (event.type === "gemini-live-voice") {
+              this.#onGeminiLive(serverId, event);
             } else if (event.type === "client-browser-command") {
             } else {
               if (!agentEventsReady) {

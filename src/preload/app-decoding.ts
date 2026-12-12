@@ -1,3 +1,4 @@
+import { type AccountDeletionStatus, parseAccountDeletionStatus } from "@openbot/contracts/account-deletion";
 import { isAgentTemplateId } from "@openbot/contracts/agent-template-links";
 import {
   type BillingPlanChangePreview,
@@ -6,12 +7,6 @@ import {
   parseBillingState,
 } from "@openbot/contracts/billing";
 import { type BillingDetails, parseBillingDetails } from "@openbot/contracts/billing-details";
-import {
-  type ConversationDeepLink,
-  conversationDeepLinkUrl,
-  isConversationDeepLinkKind,
-  parseConversationLink,
-} from "@openbot/contracts/conversation-links";
 import { type CreditMediaCatalog, parseCreditMediaCatalog } from "@openbot/contracts/credit-media";
 import {
   type CreditActivity,
@@ -77,6 +72,9 @@ import {
   type ExternalLinkBrowsers,
   type ExternalLinkFallback,
   type ExternalLinkPreference,
+  type GeminiLiveEvent,
+  type GeminiLiveSession,
+  type GeminiLiveStatus,
   type GitHubConnectorRepositories,
   type GitHubConnectorStatus,
   type HostedSiteList,
@@ -418,12 +416,14 @@ function optionalAnalyticsEnabled(user: DynamicRecord): Pick<CentralAuthUser, "a
 
 function decodeCentralAuthIssue(value: unknown): CentralAuthIssue {
   const issue = decodeRecord(value, "account issue");
-  const { retryAfterSeconds, reference } = issue;
+  const { suggestion, retryAfterSeconds, reference } = issue;
+  if (suggestion !== undefined && !isString(suggestion)) throw new Error("Invalid suggestion.");
   if (retryAfterSeconds !== undefined && !isNumber(retryAfterSeconds)) throw new Error("Invalid retryAfterSeconds.");
   if (reference !== undefined && !isString(reference)) throw new Error("Invalid reference.");
   return {
     code: requiredString(issue, "code"),
     message: requiredString(issue, "message"),
+    ...(suggestion === undefined ? {} : { suggestion }),
     ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
     ...(reference === undefined ? {} : { reference }),
   };
@@ -679,6 +679,7 @@ export function decodeSpeechSettings(value: unknown): SpeechSettings {
     speed,
     codexLive: requiredBoolean(settings, "codexLive"),
     codexLiveVoice,
+    geminiLive: requiredBoolean(settings, "geminiLive"),
     turnPauseMs,
   };
 }
@@ -686,6 +687,34 @@ export function decodeSpeechSettings(value: unknown): SpeechSettings {
 export function decodeVoiceLiveSession(value: unknown): VoiceLiveSession {
   const session = decodeRecord(value, "live voice session");
   return { sessionId: requiredString(session, "sessionId"), sdp: requiredString(session, "sdp") };
+}
+
+export function decodeGeminiLiveStatus(value: unknown): GeminiLiveStatus {
+  const status = decodeRecord(value, "Gemini live voice status");
+  return { available: requiredBoolean(status, "available") };
+}
+
+export function decodeGeminiLiveSession(value: unknown): GeminiLiveSession {
+  const session = decodeRecord(value, "Gemini live voice session");
+  return {
+    sessionId: requiredString(session, "sessionId"),
+    token: requiredString(session, "token"),
+    setup: requiredString(session, "setup"),
+  };
+}
+
+export function decodeGeminiLiveEvent(value: unknown): GeminiLiveEvent {
+  const event = decodeRecord(value, "Gemini live voice event");
+  const sessionId = requiredString(event, "sessionId");
+  if (event.type === "ended") return { type: "ended", sessionId, error: nullableString(event, "error") };
+  if (event.type !== "answer") throw new Error("Invalid Gemini live voice event.");
+  return {
+    type: "answer",
+    sessionId,
+    callId: requiredString(event, "callId"),
+    success: requiredBoolean(event, "success"),
+    text: requiredString(event, "text"),
+  };
 }
 
 export function decodeVoiceLiveEvent(value: unknown): VoiceLiveEvent {
@@ -738,45 +767,6 @@ export function decodePendingListing(value: unknown): string | null {
 
 export function decodePendingAgentTemplate(value: unknown): string | null {
   return typeof value === "string" && isAgentTemplateId(value) ? value : null;
-}
-
-export function decodeConversationDeepLink(value: unknown): ConversationDeepLink | null {
-  if (!isDynamicRecord(value) || !isString(value.kind) || !isConversationDeepLinkKind(value.kind)) return null;
-  const text = (candidate: unknown) => (isString(candidate) && candidate ? candidate : undefined);
-  const agentId = text(value.agentId);
-  const serverId = text(value.serverId);
-  const threadKey = text(value.threadKey);
-  switch (value.kind) {
-    case "chat":
-      return agentId ? validatedConversationDeepLink({ kind: "chat", agentId, serverId, threadKey }) : null;
-    case "thread":
-      return threadKey ? validatedConversationDeepLink({ kind: "thread", threadKey, agentId, serverId }) : null;
-    case "channel":
-      return text(value.channelId)
-        ? validatedConversationDeepLink({ kind: "channel", channelId: `${value.channelId}`, serverId })
-        : null;
-    case "agent":
-      return agentId ? validatedConversationDeepLink({ kind: "agent", agentId, serverId }) : null;
-    case "message":
-      return text(value.messageId)
-        ? validatedConversationDeepLink({
-            kind: "message",
-            messageId: `${value.messageId}`,
-            agentId,
-            serverId,
-            threadKey,
-          })
-        : null;
-  }
-  return null;
-}
-
-function validatedConversationDeepLink(link: ConversationDeepLink): ConversationDeepLink | null {
-  try {
-    return parseConversationLink(conversationDeepLinkUrl(link));
-  } catch {
-    return null;
-  }
 }
 
 export function decodePendingMarketplaceListing(value: unknown): MarketplaceListingLink | null {
@@ -857,6 +847,12 @@ export function decodeBillingDetails(value: unknown): BillingDetails {
   const details = parseBillingDetails(value);
   if (!details) throw new Error("Invalid billing details response.");
   return details;
+}
+
+export function decodeAccountDeletionStatus(value: unknown): AccountDeletionStatus {
+  const status = parseAccountDeletionStatus(value);
+  if (!status) throw new Error("Invalid account deletion response.");
+  return status;
 }
 
 export function decodeReferralState(value: unknown): ReferralState {

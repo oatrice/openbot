@@ -1,4 +1,5 @@
 import type { AgentProviderId, AgentProviderRef } from "@openbot/contracts/agent-providers";
+import type { GoogleApp, GoogleAppsStop } from "@openbot/contracts/google-apps-usage";
 import type {
   AgentAccess,
   AgentExchangeSummary,
@@ -12,7 +13,6 @@ import type {
   BrowserTab,
   ChannelRoutingConversationEvent,
   ClientAgentSummary,
-  ConversationFileChanges,
   ConversationMemoryChange,
   ConversationMessageSender,
   ConversationNearPayment,
@@ -147,6 +147,7 @@ export type ChatActionMarkerModel =
     }
   | { kind: "marketplace-suggestion"; appId: string; timestamp: string }
   | { kind: "setting-link"; settingId: SettingLinkId; timestamp: string }
+  | { kind: "google-apps-stop"; stop: GoogleAppsStop; app: GoogleApp; timestamp: string }
   | (SkillSuggestionEvent & { kind: "skill-suggestion"; timestamp: string })
   | { kind: "mcp-sign-in"; mcpServerId: string; timestamp: string }
   | { kind: "server-install"; name: string | null; expiresAt: number; timestamp: string }
@@ -236,7 +237,6 @@ export interface AgentMessage {
   subagents?: ConversationSubagent[] | undefined;
   memoryChanges?: ConversationMemoryChange[] | undefined;
   trace?: ConversationTurnTrace | undefined;
-  fileChanges?: ConversationFileChanges | undefined;
 }
 
 export interface AgentProfile {

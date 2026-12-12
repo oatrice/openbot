@@ -1,5 +1,4 @@
 import { CHROME_EXTENSION_URL } from "@openbot/contracts/browser-extension";
-import type { ConversationDeepLink } from "@openbot/contracts/conversation-links";
 import { bugReportFormUrl } from "@openbot/contracts/feedback";
 import { HOSTED_SERVER_CONTACT_URL } from "@openbot/contracts/hosted-servers";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
@@ -149,7 +148,6 @@ export interface AppIpcDependencies {
   openEmailWindow: (target: EmailWindowTarget) => void;
   openDashboardWindow: (target: DashboardWindowTarget) => void;
   chatWindowTargets: () => ChatWindowTarget[];
-  takePendingConversationLink: () => ConversationDeepLink | null;
   trace: TraceFile;
   resources: ResourceMonitor;
   startup: StartupTiming | null;
@@ -189,7 +187,6 @@ export function appIpcHandlers({
   openEmailWindow,
   openDashboardWindow,
   chatWindowTargets,
-  takePendingConversationLink,
   trace,
   resources,
   startup,
@@ -321,7 +318,6 @@ export function appIpcHandlers({
         return path ? { name: externalLinkAppName(path), path } : null;
       }),
       openChatWindow: payloadHandler(parseChatWindowTarget, openChatWindow),
-      takePendingDeepLink: handler(takePendingConversationLink),
       getChatWindows: handler(chatWindowTargets),
       openEmailWindow: payloadHandler(parseEmailWindowTarget, openEmailWindow),
       openDashboardWindow: payloadHandler(parseDashboardWindowTarget, openDashboardWindow),

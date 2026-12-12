@@ -51,7 +51,6 @@ import {
   BranchIcon,
   CheckIcon,
   CopyIcon,
-  LinkIcon,
   MoreIcon,
   PlusIcon,
   ReactionIcon,
@@ -315,7 +314,6 @@ export function MessageBody(props: {
   skills?: InstalledSkill[] | undefined;
   onSelectAgent: (agentId: string) => void;
   onOpenLink: (url: string) => void;
-  onOpenLinkExternally?: ((url: string) => void) | undefined;
   onPreview: (attachment: AttachmentSummary) => void;
   onAttachmentAction: (attachment: AttachmentSummary, action: "open" | "reveal" | "download") => void;
   onOpenSharedFile?: ((path: string, asWritten?: string) => void) | undefined;
@@ -684,7 +682,6 @@ export function MessageBody(props: {
       citations={props.message.citations}
       onSelectAgent={props.onSelectAgent}
       onOpenLink={props.onOpenLink}
-      onOpenLinkExternally={props.onOpenLinkExternally}
       onOpenAttachment={openAttachment}
       onOpenImage={openMarkdownImage}
       onOpenSharedFile={props.onOpenSharedFile}
@@ -863,7 +860,6 @@ export function MessageBody(props: {
                             citations={props.message.citations}
                             onSelectAgent={props.onSelectAgent}
                             onOpenLink={props.onOpenLink}
-                            onOpenLinkExternally={props.onOpenLinkExternally}
                             onOpenAttachment={openAttachment}
                             onOpenImage={openMarkdownImage}
                             onOpenSharedFile={props.onOpenSharedFile}
@@ -1201,7 +1197,6 @@ export interface MessageMenuItemsProps {
   onReact: (emoji: MessageReaction | null) => void;
   onReply?: (() => void) | undefined;
   onCopy: () => void;
-  onCopyLink?: (() => void) | undefined;
   readAloud?: { reading: boolean; onToggle: () => void } | undefined;
   onMarkUnread?: (() => void) | undefined;
   onBranch?: (() => void) | undefined;
@@ -1230,14 +1225,6 @@ export function MessageMenuItems(props: MessageMenuItemsProps) {
         <CopyIcon />
         <span>{t("chat.menu.copy")}</span>
       </ContextMenu.Item>
-      <Show when={props.onCopyLink}>
-        {(onCopyLink) => (
-          <ContextMenu.Item onSelect={onCopyLink()}>
-            <LinkIcon />
-            <span>{t("chat.menu.copyLink")}</span>
-          </ContextMenu.Item>
-        )}
-      </Show>
       <Show when={props.reactions !== false}>
         <ContextMenu.Sub>
           <ContextMenu.SubTrigger>

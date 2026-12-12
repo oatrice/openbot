@@ -36,7 +36,6 @@ export interface ConversationThreadsInput {
   contextStates?: (() => Readonly<Record<string, AgentContextState>>) | undefined;
   onCompactContext?: ((taskId: string) => Promise<void>) | undefined;
   onOpenMainMessage?: ((messageId: string) => Promise<boolean>) | undefined;
-  onCopyThreadLink?: ((threadId: string) => void) | undefined;
 }
 
 export function conversationThreads(input: ConversationThreadsInput): ConversationThreads {
@@ -78,8 +77,6 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
     return {
       task,
       conversation: tasks.conversation(task.id),
-      loadStatus: tasks.loadState(task.id),
-      onRetryLoad: () => tasks.retryRead(agentId, task.id),
       olderMessages: olderMessages(task.id),
       newerMessages: newerMessages(task.id),
       focusMessage: focus?.taskId === task.id ? focus : undefined,
@@ -130,14 +127,11 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
       onCloseToTheRight: (id) => tabs.closeToTheRight(agentId, id),
       onMove: (id, index) => tabs.move(agentId, id, index),
       onArchive: (id) => void tabs.archive(agentId, id),
-      onMarkUnread: (id) => void tasks.markTaskUnread(agentId, id),
-      canMarkUnread: (thread) => tasks.canMarkUnread(thread.id),
       onRestore: (id) => void tabs.restore(agentId, id),
       olderArchived: tasks.olderArchived(agentId),
       onShowOlderArchived: () => tasks.loadArchivedPage(agentId),
       onRename: editable ? (id, title) => void tabs.rename(agentId, id, title) : undefined,
       onDelete: editable ? (id) => void tabs.remove(agentId, id) : undefined,
-      onCopyLink: input.onCopyThreadLink,
     },
     side: {
       tabs: threadLists({ ...listInput, open: tabs.sideIds(agentId), draft: false }).tabs,
@@ -152,8 +146,6 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
     limit: snapshot?.limit ?? 1,
     running: list.filter(isAgentTaskActive).length,
     conversation: open ? tasks.conversation(open.id) : undefined,
-    loadStatus: (taskId) => tasks.loadState(taskId),
-    onRetryLoad: (taskId) => tasks.retryRead(agentId, taskId),
     olderMessages: open ? olderMessages(open.id) : undefined,
     newerMessages: open ? newerMessages(open.id) : undefined,
     approval,

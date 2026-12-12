@@ -2,7 +2,6 @@ import { NotificationObserver, Toaster } from "@openbot/ui";
 import { AppAccessGate } from "./AppView";
 import { type AppProps, AppProviders } from "./app-providers";
 import { reportNotification } from "./error-reports";
-import { ProviderUpdateStackAction } from "./features/provider-updates/provider-update-toast";
 import { nativeBrowserPageShown, nativeBrowserPageToastOffset } from "./native-browser-page";
 import { WindowAmbientMotion } from "./window-ambient-motion";
 
@@ -24,7 +23,6 @@ export function App(props: AppProps = {}) {
         hidden={nativeBrowserPageShown()}
         offset={nativeBrowserPageToastOffset()}
         onToastShown={reportNotification}
-        stackAction={() => <ProviderUpdateStackAction />}
       />
     </NotificationObserver>
   );
