@@ -55,7 +55,7 @@ const sender = variant({
     scheduledFor: time,
   }),
 });
-const delivery = fields(
+export const queueDelivery = fields(
   {
     id: identifier,
     messageId: identifier,
@@ -76,7 +76,7 @@ const delivery = fields(
     steerFallback: oneOf("provider-unsupported", "steer-failed"),
   },
 );
-const thread = fields({ taskId: identifier, deliveries: list(delivery, AGENT_THREAD_QUEUE_LIMIT) });
+const thread = fields({ taskId: identifier, deliveries: list(queueDelivery, AGENT_THREAD_QUEUE_LIMIT) });
 
 export const AGENT_THREAD_QUEUE_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   [
