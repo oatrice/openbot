@@ -1,6 +1,8 @@
 import { defineMessages } from "../../message";
 
 export const messages = defineMessages("attachment", {
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}” is outside this agent’s folders. Add its folder in Agent Settings → Folders, then try again.",
   "attachment.openFile": "Open file",
   "attachment.preview": "Preview {name}",
   "attachment.notFound": "File not found",

@@ -31,6 +31,7 @@ export * from "./ipc-agent-voices";
 export * from "./ipc-agent-waits";
 export * from "./ipc-agents";
 export * from "./ipc-app-auth";
+export * from "./ipc-conversation-file-changes";
 export * from "./ipc-app-behavior";
 export * from "./ipc-approvals";
 export * from "./ipc-attachments";

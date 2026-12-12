@@ -126,8 +126,7 @@ export class AgentTasks implements TaskLanes {
   readonly #conversation: ConversationRuntime;
   readonly #hooks: AgentTasksHooks;
   readonly #progress = new Map<string, string>();
-  /** Threads that a person's own action archived to make room, reported once on its new task. */
-  readonly #roomArchived = new Map<string, AgentThreadRecord[]>();
+  readonly #naming = new Set<string>();
   readonly #stoppedTurns = new Map<string, string>();
   readonly #userStops = new Map<string, string>();
   readonly #progressPublish = new Map<string, NodeJS.Timeout>();
@@ -225,13 +224,8 @@ export class AgentTasks implements TaskLanes {
   create(agentId: string, text: string, origin: AgentThreadOrigin): AgentThreadRecord {
     const title = taskTitle(text);
     if (!title) throw new Error(sourceText("error.backend.threadTitleRequired"));
-    const archived = origin === "user" ? this.#archiveForPerson(agentId) : [];
-    if (origin !== "user") this.#requireRoom(agentId);
+    this.#requireRoom(agentId);
     const task = this.#store.create({ agentId, origin, title, titleSource: origin === "agent" ? "agent" : "auto" });
-    if (archived.length > 0) {
-      this.#roomArchived.set(task.taskId, archived);
-      this.#hooks.fork(this.#hooks.archived(agentId, archived));
-    }
     this.#conversation.registerTaskThread(agentId, task.threadId);
     return task;
   }
@@ -249,6 +243,54 @@ export class AgentTasks implements TaskLanes {
     this.#conversation.registerTaskThread(agentId, task.threadId);
     this.changed(agentId);
     return task;
+  }
+
+  workflowThreadOf(agentId: string, workflowId: string): AgentThreadRecord | null {
+    return this.#store.threadForWorkflow(agentId, workflowId);
+  }
+
+  readonly workflowThread = Effect.fn("AgentTasks.workflowThread")(function* (
+    this: AgentTasks,
+    agentId: string,
+    workflowId: string,
+    workflowTitle: string,
+  ): Effect.fn.Return<AgentThreadRecord, AgentThreadLimitError> {
+    const title = taskTitle(workflowTitle) || workflowId;
+    const existing = this.#store.threadForWorkflow(agentId, workflowId);
+    if (existing && existing.closedAt === null) {
+      this.#conversation.registerTaskThread(agentId, existing.threadId);
+      return this.#followRoutineName(existing, title);
+    }
+    const archived = this.#idleWorkflowThreadsToFreeAPlace(agentId);
+    if (this.#store.openTaskIds(agentId).length - archived.length >= INPUT_LIMITS.agentTasks)
+      return yield* Effect.fail(new AgentThreadLimitError());
+    for (const task of archived) this.#closeQuietly(task);
+    if (archived.length > 0) yield* this.#hooks.archived(agentId, archived);
+    const current = this.#store.threadForWorkflow(agentId, workflowId);
+    if (current) {
+      if (current.closedAt === null) this.#conversation.registerTaskThread(agentId, current.threadId);
+      else this.reopen(current);
+      return this.#followRoutineName(this.#store.task(current.taskId) ?? current, title);
+    }
+    const task = this.#store.create({ agentId, origin: "user", title, titleSource: "agent", workflowId });
+    this.#conversation.registerTaskThread(agentId, task.threadId);
+    this.changed(agentId);
+    return task;
+  });
+
+  #idleWorkflowThreadsToFreeAPlace(agentId: string): AgentThreadRecord[] {
+    const open = this.#store.openTaskIds(agentId).flatMap((taskId) => this.#store.task(taskId) ?? []);
+    const placesToFree = open.length + 1 - INPUT_LIMITS.agentTasks;
+    if (placesToFree <= 0) return [];
+    return open
+      .filter(
+        (task) =>
+          task.workflowId !== null &&
+          this.#finished(task) &&
+          this.#mailbox.openRequestsHeldByTask(task.agentId, task.taskId).length === 0,
+      )
+      .sort((left, right) => left.updatedAt.localeCompare(right.updatedAt))
+      .slice(0, placesToFree);
   }
 
   isSideThread(agentId: string, taskId: string): boolean {
@@ -317,14 +359,12 @@ export class AgentTasks implements TaskLanes {
     yield* branchStep("source-busy", () => {
       if (source.running) throw new Error(sourceText("error.backend.branchSourceBusy"));
     });
+    yield* branchStep("thread-limit", () => this.#requireRoom(input.agentId));
     const messages = yield* branchStep("message-not-found", () => {
       const rows = this.#store.branchSource(source.threadId, input.messageId);
       if (!rows) throw new Error(sourceText("error.backend.branchMessageNotFound"));
       return rows;
     });
-    // Room is made only once the branch is known to be possible, so a bad message id
-    // never archives a thread without a new one.
-    const archived = yield* branchStep("thread-limit", () => this.#archiveForPerson(input.agentId));
     const title =
       source.title === null
         ? taskTitle(messages.findLast((message) => message.author === "user")?.text ?? "") ||
@@ -367,18 +407,8 @@ export class AgentTasks implements TaskLanes {
           ? failure
           : new AgentTaskBranchFailed({ reason: "storage", cause: failure.cause }),
       ),
-      Effect.onError(() =>
-        Effect.all([
-          this.#mailbox.discardStagedGeneratedAttachments(staged).pipe(Effect.ignore),
-          // A failed insert must not leave the person's threads archived for nothing.
-          Effect.sync(() => {
-            for (const closed of archived) this.reopen(closed);
-          }),
-        ]).pipe(Effect.ignore),
-      ),
+      Effect.onError(() => this.#mailbox.discardStagedGeneratedAttachments(staged).pipe(Effect.ignore)),
     );
-    if (archived.length > 0) yield* this.#hooks.archived(input.agentId, archived);
-    if (archived.length > 0) this.#roomArchived.set(record.taskId, archived);
     this.#conversation.registerTaskThread(record.agentId, record.threadId);
     return record;
   });
@@ -408,51 +438,43 @@ export class AgentTasks implements TaskLanes {
     if (this.#store.openTaskIds(agentId).length >= INPUT_LIMITS.agentTasks) throw new AgentThreadLimitError();
   }
 
-  /**
-   * Makes room for a thread a person asked for (the "+" button or a branch).
-   * Below the limit nothing moves. At the limit it closes the threads that
-   * `#archivedToKeepAFreePlace` already treats as safe (the same rule the agent's
-   * `start_task` uses), oldest first, and leaves one free place after the new
-   * thread. When no thread qualifies it keeps the limit error and archives nothing.
-   */
-  #archiveForPerson(agentId: string): AgentThreadRecord[] {
-    const open = this.#store.openTaskIds(agentId).flatMap((taskId) => this.#store.task(taskId) ?? []);
-    if (open.length < INPUT_LIMITS.agentTasks) return [];
-    const archived = this.#archivedToKeepAFreePlace(open);
-    if (archived.length === 0) throw new AgentThreadLimitError();
-    for (const task of archived) this.#closeQuietly(task);
-    return archived;
-  }
-
-  /** The threads a person's own action archived for the given task; reported once. */
-  archivedFor(taskId: string): AgentThreadRecord[] {
-    const archived = this.#roomArchived.get(taskId) ?? [];
-    if (archived.length > 0) this.#roomArchived.delete(taskId);
-    return archived;
-  }
-
   discard(task: AgentThreadRecord): void {
+    this.#naming.delete(task.taskId);
     this.#conversation.forgetExecutionThread(task.threadId);
     this.#store.delete(task.taskId);
-  }
-
-  /** Drops a thread that could not be used, and gives back the threads it archived for room. */
-  discardWithRoom(task: AgentThreadRecord): void {
-    const archived = this.archivedFor(task.taskId);
-    this.discard(task);
-    for (const closed of archived) this.reopen(this.require(task.agentId, closed.taskId));
-    this.changed(task.agentId);
   }
 
   rename(task: AgentThreadRecord, title: string): void {
     const trimmed = title.trim();
     if (!trimmed || trimmed.length > INPUT_LIMITS.agentTaskTitle)
       throw new Error(sourceText("error.backend.threadTitleRequired"));
+    this.#naming.delete(task.taskId);
     this.#store.rename(task.threadId, trimmed);
     this.changed(task.agentId);
   }
 
+  startNaming(task: AgentThreadRecord, text: string): string | null {
+    if (task.origin !== "user" || task.titleSource !== "auto" || task.branch || task.routineId !== null) return null;
+    const request = expandAttachmentReferences(text).trim();
+    if (!request) return null;
+    this.#naming.add(task.taskId);
+    return request;
+  }
+
+  isNaming(taskId: string): boolean {
+    return this.#naming.has(taskId);
+  }
+
+  finishNaming(taskId: string, title: string | null): void {
+    const pending = this.#naming.delete(taskId);
+    const task = this.#store.task(taskId);
+    if (!task) return;
+    if (title && task.titleSource === "auto") this.#store.nameAutomatically(task.threadId, title);
+    if (pending || title) this.changed(task.agentId);
+  }
+
   delete(task: AgentThreadRecord): void {
+    this.#naming.delete(task.taskId);
     this.#progress.delete(task.taskId);
     this.#stoppedTurns.delete(task.taskId);
     this.#userStops.delete(task.taskId);
@@ -462,13 +484,7 @@ export class AgentTasks implements TaskLanes {
   }
 
   publicTask(task: AgentThreadRecord): AgentTask {
-    const archived = this.archivedFor(task.taskId);
-    return this.#publicTask(
-      task,
-      task.closedAt === null ? this.#mailbox.taskWork(task.agentId) : new Map(),
-      undefined,
-      archived,
-    );
+    return this.#publicTask(task, task.closedAt === null ? this.#mailbox.taskWork(task.agentId) : new Map());
   }
 
   close(task: AgentThreadRecord): void {
@@ -1058,7 +1074,6 @@ export class AgentTasks implements TaskLanes {
     task: AgentThreadRecord,
     work: ReadonlyMap<string, TaskWork>,
     awaited = this.#mailbox.awaitedThreadRequests(),
-    archived: readonly AgentThreadRecord[] = [],
   ): AgentTask {
     const snapshot = this.#conversation.loadedExecutionSnapshot(task.threadId);
     const taskWork = task.closedAt === null ? work.get(task.taskId) : undefined;
@@ -1094,9 +1109,7 @@ export class AgentTasks implements TaskLanes {
       closedAt: task.closedAt,
       branch: this.#publicBranch(task),
       routineId: task.routineId,
-      ...(archived.length > 0
-        ? { archived: archived.map((closed) => ({ taskId: closed.taskId, title: closed.title ?? "" })) }
-        : {}),
+      ...(this.#naming.has(task.taskId) && task.closedAt === null ? { naming: true } : {}),
     };
   }
 

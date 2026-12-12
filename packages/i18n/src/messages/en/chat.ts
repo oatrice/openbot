@@ -1,6 +1,11 @@
 import { defineMessages } from "../../message";
 
 export const messages = defineMessages("chat", {
+  "chat.files.open": "Open {path}",
+  "chat.files.more": "+{count} more",
+  "chat.files.lines": "{additions} added, {deletions} removed",
+  "chat.files.changed": "Changed files: {count}",
+  "chat.file.openLibrary": "Open Library file {name}",
   "chat.activity.workingOnIt": "Working on it…",
   "chat.activity.thinking": "Thinking it through…",
   "chat.activity.connectingDots": "Connecting the dots…",

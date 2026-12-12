@@ -15,6 +15,7 @@ import { isSidebarLayoutSnapshot, type SidebarLayoutSnapshot } from "../ipc-side
 import { isSidebarPinsSnapshot, type SidebarPinsSnapshot } from "../ipc-sidebar-pins";
 import { decodeWorkflowSummary, type WorkflowSummary } from "../ipc-workflows";
 import { isBoolean, isDynamicRecord, isNumber, isString } from "../runtime-values";
+import { type ComposerDraftRecord, isComposerDraftRecord } from "./composer-drafts-v1";
 import { toCurrentAgentKeys, toWireAgentKeysObjectForPath } from "./current-agent-keys";
 import type { TeamProtocolV1JsonObject, TeamProtocolV1JsonValue } from "./v1";
 
@@ -151,4 +152,10 @@ export const QUEUE_SYNC_COLLECTION: SyncCollectionSpec<QueueSnapshot> = {
   scoped: true,
   key: () => SYNC_SNAPSHOT_KEY,
   decode: wireDecoder(isQueueSnapshot, "queue response"),
+};
+
+export const COMPOSER_DRAFTS_SYNC_COLLECTION: SyncCollectionSpec<ComposerDraftRecord> = {
+  name: "composer-drafts.v1",
+  key: (draft) => draft.id,
+  decode: guardedDecoder(isComposerDraftRecord, "composer drafts response"),
 };

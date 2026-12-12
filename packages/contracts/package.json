@@ -457,7 +457,9 @@
     "./team-protocol/v10-webrtc-adapter": "./src/team-protocol/v10-webrtc-adapter.ts",
     "./watch-protocol": "./src/watch-protocol.ts",
     "./signal-protocol/watch-relay": "./src/signal-protocol/watch-relay.ts",
-    "./team-protocol/watch-relay-v1": "./src/team-protocol/watch-relay-v1.ts"
+    "./team-protocol/watch-relay-v1": "./src/team-protocol/watch-relay-v1.ts",
+    "./conversation-links": "./src/conversation-links.ts",
+    "./team-protocol/composer-drafts-v1": "./src/team-protocol/composer-drafts-v1.ts"
   },
   "scripts": {
     "typecheck": "bun ../../scripts/type-checker.ts --noEmit -p tsconfig.json"

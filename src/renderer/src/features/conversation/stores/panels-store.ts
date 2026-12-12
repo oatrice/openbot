@@ -9,6 +9,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { ATTACHMENT_PREVIEW_CAPABILITY } from "@openbot/contracts/team-protocol/attachment-preview-v1";
 import { matchingSourceKeys } from "@openbot/i18n";
+import { classifyFailure } from "@openbot/telemetry";
 import type { AgentSettingLinkId, AgentSettingReveal } from "@openbot/ui/features/conversation/agent-setting-links";
 import type { ImageCopies } from "@openbot/ui/features/conversation/ImageLightbox";
 import type { MessageImageFile } from "@openbot/ui/features/conversation/MarkdownMessageText";
@@ -20,6 +21,7 @@ import { actionToast } from "../../../action-toast";
 import { createScopeGuard } from "../../../scope-lifetime";
 import { serverSupportsCapability } from "../../servers/server-capabilities";
 import { createAttachmentDownloads } from "../attachment-downloads";
+import { matchAttachmentLink } from "../attachment-links";
 import { attachmentFilePreview, localAttachmentCopyUrl, remoteAttachmentUrlWith } from "../attachment-preview";
 import { BROWSER_PIP_STORAGE_KEY, BROWSER_WINDOW_STORAGE_KEY, storeBounds } from "../browser-bounds-storage";
 import { releaseFilePreviewPage } from "../conversation-port";
@@ -29,6 +31,7 @@ import type {
   ConversationTarget,
   RightPanelMode,
   SidebarFilePreview,
+  SidebarFilePreviewSource,
   SidePanelPane,
 } from "../conversation-types";
 import { agentSkillsMode } from "../installed-skills-source";
@@ -105,6 +108,16 @@ export function isSidePanelMode(mode: RightPanelMode | undefined): boolean {
     mode === "file-preview" ||
     (mode !== undefined && isSidePanelPane(mode))
   );
+}
+
+/**
+ * The right panel mode to show after Close all tabs clears a group. A pane, its file, and the file
+ * preview each render an empty column once their tabs are gone, so the panel returns to its
+ * launcher. An open side thread keeps its panel because this action never closes side-thread tabs.
+ */
+export function sidePanelModeAfterCloseAll(mode: RightPanelMode, panelThreadId: string | null): RightPanelMode {
+  if (mode === "thread" && panelThreadId !== null) return "thread";
+  return isSidePanelMode(mode) ? "side-panel" : mode;
 }
 
 const SIDE_PANEL_EMPTY: SidePanelState = { panes: [], selected: null, files: [], file: null, maximized: false };
@@ -185,6 +198,22 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   function setSidePanelMaximized(maximized: boolean) {
     const agentId = conversationOwnerId(deps.props);
     if (agentId) updateSidePanel(agentId, (state) => ({ ...state, maximized }));
+  }
+  function clearSidePanelTabs(): void {
+    const agentId = conversationOwnerId(deps.props);
+    if (!agentId) return;
+    const current = activeRightPanel();
+    const next = sidePanelModeAfterCloseAll(current, panelThreadId());
+    if (deps.sidebarFilePreview()?.ownerAgentId === agentId) clearSidebarFilePreview();
+    updateSidePanel(agentId, (state) => ({
+      ...state,
+      panes: [],
+      selected: null,
+      files: [],
+      file: null,
+      maximized: false,
+    }));
+    if (next !== current) setActiveRightPanel(next, agentId);
   }
   function removeSidePanelPane(pane: SidePanelPane): SidePanelPane | null {
     const agentId = conversationOwnerId(deps.props);
@@ -471,6 +500,16 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       void conversationRuntime(deps.props).browser.setVisible({ visible: false, target: "main" });
   }
 
+  function showSidebarFileError(message: string, error?: unknown): void {
+    actionToast.error(message, {
+      closeButton: true,
+      duration: 10_000,
+      ...(error === undefined
+        ? {}
+        : { report: { operation: "other", source: "action", cause_code: classifyFailure(error) } }),
+    });
+  }
+
   let openingThreadId: string | undefined;
   function openFileFromThread(threadId: string | undefined, open: () => void): void {
     const previous = openingThreadId;
@@ -496,7 +535,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       showSidebarFile({ ownerAgentId, threadId, source: { kind: "attachment", attachment }, preview }, place);
     } catch (error) {
       if (generation !== deps.currentFilePreviewGeneration()) return;
-      deps.setComposerError(errorMessage(error, t("attachment.error.preview", { name: attachment.name })), target);
+      showSidebarFileError(errorMessage(error, t("attachment.error.preview", { name: attachment.name })), error);
       fileTabReadFailed(place);
     }
   }
@@ -516,7 +555,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       const agentId = conversationOwnerId(deps.props);
       return agentId ? { agentId, serverId: deps.props.server?.id ?? "local" } : undefined;
     },
-    onError: (error, target) => deps.setComposerError(errorMessage(error, t("attachment.error.open")), target),
+    onError: (error) => showSidebarFileError(errorMessage(error, t("attachment.error.open")), error),
   });
   const attachmentDownloads = attachmentFiles.downloads;
   const remoteImageCopies: ImageCopies = {
@@ -540,23 +579,19 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       void previewAttachment(attachment);
       return;
     }
-    void attachmentFileAction(attachment, action);
+    attachmentFileAction(attachment, action);
   }
 
   function previewsInsteadOfReveal(attachment: AttachmentSummary) {
     return canPreviewAttachment(attachment) && !isOpenableAttachmentName(attachment.name);
   }
 
-  function attachmentFileAction(
-    attachment: AttachmentSummary,
-    action: FileAction,
-    onError?: (error: unknown) => void,
-  ): Promise<void> | undefined {
+  function attachmentFileAction(attachment: AttachmentSummary, action: FileAction) {
     if (action === "open" && deps.props.runtime && canPreviewAttachment(attachment)) {
       void previewAttachment(attachment);
       return;
     }
-    return attachmentFiles.open(attachment, action, onError);
+    attachmentFiles.open(attachment, action);
   }
 
   function openAttachedCopy(attachment: AttachmentSummary, place: FileTabPlace) {
@@ -572,6 +607,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const target = { agentId: ownerAgentId, serverId };
     const generation = deps.nextFilePreviewGeneration();
     deps.setComposerError(null, target);
+    showPendingSidebarFile(ownerAgentId, threadId, { kind: "shared", path }, fileNameFromPath(path), place);
     void conversationRuntime(deps.props)
       .agent.previewSharedFile({ path })
       .then(
@@ -588,12 +624,14 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
         },
         (error) => {
           if (!scopeActive() || generation !== deps.currentFilePreviewGeneration()) return;
+          const clearPending = () => clearPendingSidebarFile(ownerAgentId, generation);
           const showError = () => {
             if (!scopeActive() || generation !== deps.currentFilePreviewGeneration()) return;
+            clearPending();
             if (fallback) {
               if (conversationOwnerId(deps.props) === ownerAgentId) openFileFromThread(threadId, fallback);
             } else {
-              deps.setComposerError(filePreviewError(error, path), target);
+              showSidebarFileError(filePreviewError(error, path), error);
               fileTabReadFailed(place);
             }
           };
@@ -601,7 +639,9 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
             showError();
             return;
           }
-          void conversationRuntime(deps.props).agent.openSharedFile({ path, action: "reveal" }).catch(showError);
+          void conversationRuntime(deps.props)
+            .agent.openSharedFile({ path, action: "reveal" })
+            .then(clearPending, showError);
         },
       );
   }
@@ -630,6 +670,13 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       conversationOwnerId(deps.props) === ownerAgentId;
     const agent = conversationRuntime(deps.props).agent;
     deps.setComposerError(null, target);
+    showPendingSidebarFile(
+      ownerAgentId,
+      threadId,
+      { kind: "workspace", agentId, path, folder },
+      fileNameFromPath(path),
+      place,
+    );
     void agent.previewWorkspaceFile({ agentId, path, ...(lookup.exactPath ? { exactPath: true } : {}) }).then(
       (preview) => {
         if (!current()) {
@@ -649,10 +696,16 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
           },
           () => {
             if (!scopeActive() || generation !== deps.currentFilePreviewGeneration()) return;
-            if (next && (!lookup.exactPath || linkTargetMissing(error))) {
+            clearPendingSidebarFile(ownerAgentId, generation);
+            const canOpenNext = !attachment || canPreviewAttachment(attachment);
+            if (canOpenNext && next && (!lookup.exactPath || linkTargetMissing(error))) {
               if (current()) openFileFromThread(threadId, next);
               return;
             }
+            showSidebarFileError(
+              lookup.missingText && linkTargetMissing(error) ? lookup.missingText : filePreviewError(error, path),
+              error,
+            );
             deps.setComposerError(
               lookup.missingText && linkTargetMissing(error) ? lookup.missingText : filePreviewError(error, path),
               target,
@@ -690,7 +743,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
         },
         (error) => {
           if (generation !== deps.currentFilePreviewGeneration()) return;
-          deps.setComposerError(filePreviewError(error, path), target);
+          showSidebarFileError(filePreviewError(error, path), error);
           fileTabReadFailed(place);
         },
       );
@@ -710,6 +763,26 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     );
   }
 
+  function showPendingSidebarFile(
+    ownerAgentId: string,
+    threadId: string | undefined,
+    source: SidebarFilePreviewSource,
+    name: string,
+    place: FileTabPlace,
+  ) {
+    showSidebarFile({ ownerAgentId, threadId, source, preview: null, pending: true, name }, place);
+  }
+
+  /**
+   * Drops a loading placeholder only while it still belongs to the request that started it. A newer
+   * open replaces the placeholder first, so this cannot clear a newer preview.
+   */
+  function clearPendingSidebarFile(ownerAgentId: string, generation: number) {
+    if (!scopeActive() || generation !== deps.currentFilePreviewGeneration()) return;
+    const shown = deps.sidebarFilePreview();
+    if (shown?.ownerAgentId === ownerAgentId && shown.pending) deps.setSidebarFilePreview(null);
+  }
+
   function showSidebarFile(file: SidebarFilePreview, place: FileTabPlace) {
     const { ownerAgentId, source } = file;
     const key = filePreviewKey(source);
@@ -723,7 +796,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const threadId = file.threadId ?? (place === "tab" ? undefined : (existing ?? replaced)?.threadId);
     const tab: SidePanelFile = {
       key,
-      name: file.directory?.name ?? file.preview?.name ?? key,
+      name: file.pending ? file.name : (file.directory?.name ?? file.preview?.name ?? key),
       folder: source.kind === "workspace-folder",
       source,
       unavailable: false,
@@ -759,7 +832,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const tab = sidePanel().files.find((item) => item.key === key);
     if (!ownerAgentId || !tab) return;
     const shown = deps.sidebarFilePreview();
-    if (shown?.ownerAgentId === ownerAgentId && filePreviewKey(shown.source) === key) {
+    if (shown?.ownerAgentId === ownerAgentId && filePreviewKey(shown.source) === key && !shown.pending) {
       deps.invalidateFilePreviewGeneration();
       updateSidePanel(ownerAgentId, (state) => ({ ...state, file: key, selected: null }));
       setActiveRightPanel("file-preview", ownerAgentId);
@@ -792,6 +865,36 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const sibling = source?.kind === "workspace" && !rootedLink(path) ? pageLinkPath(source.path, path) : null;
     if (sibling === null || sibling === path) openInWorkspace();
     else openWorkspaceFile(sibling, undefined, agentId, "here", undefined, openInWorkspace, { exactPath: true });
+  }
+
+  function openAttachmentLink(path: string): void {
+    const shown = deps.sidebarFilePreview();
+    const source = shown?.source;
+    if (!shown || source?.kind !== "attachment") return;
+    const raw = path.split(/[?#]/u, 1)[0] ?? "";
+    const name = decodedPath(raw.trim());
+    if (!name || /[/\\]/u.test(raw) || name === "." || name === "..") {
+      openWorkspaceFolderEntry(path);
+      return;
+    }
+    const match = matchAttachmentLink({
+      name,
+      messages: deps.props.messages,
+      references: deps.props.messageReferences,
+    });
+    if (match.kind === "file") {
+      if (match.attachment.id === source.attachment.id) return;
+      void previewAttachment(match.attachment, "tab");
+      return;
+    }
+    if (match.kind === "ambiguous") {
+      actionToast.warning(t("attachment.error.linkAmbiguous", { name }), {
+        closeButton: true,
+        duration: 10_000,
+      });
+      return;
+    }
+    openWorkspaceFolderEntry(path);
   }
 
   function openPreviewPageFile(link: string) {
@@ -890,36 +993,51 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   }
 
   function openSidebarFileExternally() {
-    return sidebarFileAction("open");
+    sidebarFileAction("open");
   }
 
   function downloadSidebarFile() {
-    return sidebarFileAction("download");
+    sidebarFileAction("download");
   }
 
   function revealSidebarFile() {
-    return sidebarFileAction("reveal");
+    sidebarFileAction("reveal");
   }
 
-  function sidebarFileAction(action: FileAction): Promise<void> | undefined {
+  function revealWorkspaceEntry(path: string) {
+    const file = deps.sidebarFilePreview();
+    const source = file?.source;
+    if (!file || source?.kind !== "workspace-folder") return;
+    const agent = conversationRuntime(deps.props).agent;
+    void agent
+      .openWorkspaceFile({ agentId: source.agentId, path, action: "reveal" })
+      .catch((error) => showSidebarFileError(errorMessage(error, t("attachment.error.openFile")), error));
+  }
+
+  const sidebarFileSourcePath = createMemo(() => {
+    const source = deps.sidebarFilePreview()?.source;
+    if (!source) return undefined;
+    return source.kind === "workspace" || source.kind === "workspace-folder" || source.kind === "shared"
+      ? source.path
+      : undefined;
+  });
+
+  function sidebarFileAction(action: FileAction) {
     const file = deps.sidebarFilePreview();
     if (!file) return;
     const source = file.source;
+    if (source.kind === "attachment") {
+      attachmentFileAction(source.attachment, action);
+      return;
+    }
     if (source.kind === "workspace-folder") return;
-    const fallback = action === "download" ? t("attachment.error.download") : t("attachment.error.openFile");
-    const showError = (error: unknown) => {
-      actionToast.error(errorMessage(error, fallback));
-    };
     const agent = conversationRuntime(deps.props).agent;
     const request =
-      source.kind === "attachment"
-        ? attachmentFileAction(source.attachment, action, showError)
-        : (source.kind === "shared"
-            ? agent.openSharedFile({ path: source.path, action })
-            : agent.openWorkspaceFile({ agentId: source.agentId, path: source.path, action })
-          ).catch(showError);
-    const fromServer = deps.props.runtime !== undefined || deps.props.server?.kind === "remote";
-    return fromServer ? request : undefined;
+      source.kind === "shared"
+        ? agent.openSharedFile({ path: source.path, action })
+        : agent.openWorkspaceFile({ agentId: source.agentId, path: source.path, action });
+    const fallback = action === "download" ? t("attachment.error.download") : t("attachment.error.openFile");
+    void request.catch((error) => showSidebarFileError(errorMessage(error, fallback), error));
   }
 
   function downloadMessageImageFile(file: MessageImageFile, agentId: string | undefined) {
@@ -964,6 +1082,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     sidePanel,
     sidePanelOpen,
     setSidePanelMaximized,
+    clearSidePanelTabs,
     removeSidePanelPane,
     removeSidePanelFile,
     moveSidePanelFile,
@@ -991,6 +1110,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     openWorkspaceFile,
     openWorkspaceFolder,
     openWorkspaceFolderEntry,
+    openAttachmentLink,
     openPreviewPageFile,
     previewQuoteId,
     previewFileKey,
@@ -1001,6 +1121,8 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     downloadSidebarFile,
     downloadMessageImageFile,
     revealSidebarFile,
+    revealWorkspaceEntry,
+    sidebarFileSourcePath,
     clearSidebarFilePreview,
   };
 }
@@ -1009,6 +1131,11 @@ export function filePreviewKey(source: SidebarFilePreview["source"]): string {
   if (source.kind === "attachment") return `attachment\u0000${source.attachment.id}`;
   if (source.kind === "shared") return `shared\u0000${source.path}`;
   return `${source.kind}\u0000${source.agentId}\u0000${source.path}`;
+}
+
+function fileNameFromPath(path: string): string {
+  const decoded = decodedPath(path);
+  return decoded.replaceAll("\\", "/").split("/").pop() || decoded || path;
 }
 
 function filePreviewError(error: unknown, path: string): string {
