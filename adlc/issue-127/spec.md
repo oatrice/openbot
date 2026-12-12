@@ -1,0 +1,12 @@
+# Spec (#127)
+- Side-thread awaiting rows are derived from the conversation outgoing exchanges (same source as main-thread agentAwaitingReplies) merged with task.awaitedReplies from the snapshot.
+- Merge semantics (per delivery key messageId:recipientAgentId, union; no duplicate rows):
+  - awaitedReplies undefined + exchange active: show exchange row.
+  - awaitedReplies undefined + exchange ended/superseded: show nothing (main-thread ended rules).
+  - awaitedReplies [] from a snapshot older than enqueue + exchange active: show exchange row (the late-block case this fix targets).
+  - awaitedReplies [] from a fresher snapshot + exchange still active: KNOWN GAP (ghost-row risk until exchange ends); accepted only if owner confirms, otherwise needs snapshot/exchange freshness comparison.
+  - snapshot has key (any of undefined/[] cases excluded) + exchange active: one row, snapshot state authoritative.
+  - snapshot has key + exchange ended: PROPOSED exchange-ended wins (hide row) to avoid stale box; owner-confirm item.
+  - snapshot has key + no exchange entry: show snapshot row.
+- No server, wire, IPC, or schema change. No new capability. Mark precedence and titles remain #116 scope.
+- Rollback: revert the renderer derivation change; snapshot-only rendering returns (previous behaviour, late block).
