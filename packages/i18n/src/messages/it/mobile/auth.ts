@@ -125,4 +125,9 @@ export const messages = {
     "OpenBot non ha raggiunto il servizio account. L’estensione è ancora in attesa.",
   "mobile.auth.extensionSignIn.expiredTitle": "Richiesta scaduta",
   "mobile.auth.extensionSignIn.expiredBody": "L’estensione ha smesso di attendere. Ricomincia dall’estensione.",
+  "mobile.auth.camera.allow": "Consenti l'accesso alla fotocamera",
+  "mobile.auth.camera.blocked":
+    "L'accesso alla fotocamera è bloccato. Attivalo per OpenBot nelle impostazioni del dispositivo, poi torna qui per scansionare il codice.",
+  "mobile.auth.camera.openSettings": "Apri le impostazioni",
+  "mobile.auth.camera.title": "Serve l'accesso alla fotocamera",
 } as const satisfies PartialTranslation<typeof source>;

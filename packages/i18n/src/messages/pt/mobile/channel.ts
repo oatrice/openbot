@@ -149,4 +149,8 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "Não foi possível carregar as ações da tarefa.",
   "mobile.channel.actions.refreshFailedTitle": "Não foi possível atualizar o histórico",
   "mobile.channel.actions.changeFailedTitle": "Não foi possível alterar a tarefa",
+  "mobile.channel.form.unavailable":
+    "Conecte-se a um servidor de computador compatível com canais para fazer alterações.",
+  "mobile.channel.loadFailed": "Não foi possível carregar os canais. Tente novamente.",
+  "mobile.channel.records.connect": "Conecte-se ao servidor para editar este canal.",
 } as const satisfies PartialTranslation<typeof source>;

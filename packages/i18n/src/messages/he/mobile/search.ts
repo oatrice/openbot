@@ -46,4 +46,5 @@ export const messages = {
   "mobile.search.authorText": "{author}: {text}",
   "mobile.search.fileDetail": "{name} · {size}",
   "mobile.search.routinePaused": "מושהה",
+  "mobile.search.retry": "ניסיון חוזר",
 } as const satisfies PartialTranslation<typeof source>;

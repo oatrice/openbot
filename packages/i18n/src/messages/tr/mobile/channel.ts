@@ -149,4 +149,7 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "Görev işlemleri yüklenemedi.",
   "mobile.channel.actions.refreshFailedTitle": "Geçmiş yenilenemedi",
   "mobile.channel.actions.changeFailedTitle": "Görev değiştirilemedi",
+  "mobile.channel.form.unavailable": "Değişiklik yapmak için kanalları destekleyen bir masaüstü sunucusuna bağlanın.",
+  "mobile.channel.loadFailed": "Kanallar yüklenemedi. Tekrar deneyin.",
+  "mobile.channel.records.connect": "Bu kanalı düzenlemek için sunucuya bağlanın.",
 } as const satisfies PartialTranslation<typeof source>;

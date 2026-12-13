@@ -773,4 +773,9 @@ export const messages = {
   "mobile.settings.voice.carPlay.connect":
     "차 마이크로 녹음하려면 이 휴대폰을 {car}에 연결하세요. 차가 주차된 상태에서 하세요.",
   "mobile.settings.voice.carPlay.deleteBody": "차에서 목소리를 다시 녹음할 때까지 {car} 음성 대화는 꺼져 있어요.",
+  "mobile.settings.conversations.fullScreenCamera": "전체 화면 카메라 사용",
+  "mobile.settings.conversations.fullScreenCameraFooter":
+    "켜면 카메라가 확대/축소와 모든 렌즈를 쓸 수 있는 시스템 카메라로 열립니다. 끄면 채팅 안에 작은 카메라가 열립니다.",
+  "mobile.settings.notificationRules.retry": "다시 시도",
+  "mobile.settings.sessions.updateFailed": "계정 세션을 업데이트할 수 없었어요. 새로 고친 후 다시 시도해 주세요.",
 } as const satisfies PartialTranslation<typeof source>;

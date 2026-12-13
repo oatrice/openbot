@@ -78,8 +78,8 @@ function GoogleAppsSettings({ serverId }: { serverId: string }) {
   if (!usage)
     return (
       <SettingsContent>
-        <HostSettingSection failure={null} query={setting.query} loadFailed={setting.loadFailed}>
-          {setting.query.isError ? null : (
+        <HostSettingSection failure={null} error={setting.error}>
+          {setting.error ? null : (
             <SettingsRow disclosure={false}>
               <Typography.Paragraph className="text-grouped-secondary">
                 {text.t("mobile.server.googleApps.loading")}
@@ -248,9 +248,8 @@ function LimitSection({
     <HostSettingSection
       title={t("mobile.server.googleApps.limitSection")}
       footer={footer}
-      failure={setting.failure}
-      query={setting.query}
-      loadFailed={setting.loadFailed}
+      failure={null}
+      error={setting.error}
     >
       <SettingsRow leading={<RowIcon icon={Gauge} />}>
         <SettingsSwitch

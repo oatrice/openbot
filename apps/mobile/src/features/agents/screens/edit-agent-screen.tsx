@@ -112,6 +112,7 @@ type AgentPage =
   | "folder-browser"
   | "advanced"
   | "memory"
+  | "voice"
   | "routine";
 
 export function EditAgentScreen({ page = "info" }: { page?: AgentPage }) {

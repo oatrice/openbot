@@ -151,4 +151,7 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "تعذّر تحميل إجراءات المهمة.",
   "mobile.channel.actions.refreshFailedTitle": "تعذّر تحديث السجل",
   "mobile.channel.actions.changeFailedTitle": "تعذّر تغيير المهمة",
+  "mobile.channel.form.unavailable": "اتصل بخادم سطح مكتب يدعم القنوات لإجراء تغييرات.",
+  "mobile.channel.loadFailed": "تعذّر تحميل القنوات. حاول مرة أخرى.",
+  "mobile.channel.records.connect": "اتصل بالخادم لتعديل هذه القناة.",
 } as const satisfies PartialTranslation<typeof source>;

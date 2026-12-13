@@ -1,24 +1,96 @@
+import type { MobileTranslate } from "@openbot/i18n/mobile";
 import CircleX from "lucide-react-native/icons/circle-x";
 import Layers from "lucide-react-native/icons/layers";
 import { useContext } from "react";
 import { View } from "react-native";
-import {
-  type ActivityGroup,
-  type ActivityItem,
-  activityExchanges,
-  activityRuns,
+import { BloubAvatarThumbnail } from "@/features/agents/components/bloub-avatar";
+import type {
+  ChatMessage,
+  ExchangeGroup,
+  ExchangeMarker,
+  RoutineMarker,
+  RoutineRunGroup,
 } from "@/features/chat/model/chat-messages";
+import type { MobileAgent } from "@/features/workspace/context/mobile-workspace-context";
 import { useText } from "@/shared/lib/text";
 import { ACTIVITY_ICON_SIZE, ChatActivityLine, ExpandChevron, useActivityColors } from "./chat-activity-line";
-import {
-  AgentStack,
-  ChatExchangeGroup,
-  ChatExchangeMarker,
-  exchangeParticipants,
-  type MarkerContext,
-} from "./chat-exchange-marker";
+import { ChatExchangeGroup, ChatExchangeMarker } from "./chat-exchange-marker";
 import { RoutineGroupsContext, RoutineMarkerRow, RoutineRunGroupRow } from "./chat-routine-marker";
 import { useKeptOpen } from "./use-kept-open";
+
+// `chat-messages` and `chat-exchange-marker` in this tree do not export the
+// activity-group model, so it is kept local to this component.
+type MarkerContext = {
+  agents: MobileAgent[];
+  agentsById: ReadonlyMap<string, MobileAgent>;
+};
+
+type RoutingMarker = Extract<ChatMessage, { kind: "channel-routing" }>;
+
+type ActivityItem = RoutineMarker | RoutineRunGroup | ExchangeGroup | ExchangeMarker | RoutingMarker;
+
+interface ActivityGroup {
+  id: string;
+  items: ActivityItem[];
+}
+
+const AVATAR_SIZE = 16;
+
+function activityRuns(group: ActivityGroup): RoutineMarker[] {
+  return group.items.flatMap((item) =>
+    item.kind === "routine" ? [item] : item.kind === "routine-run-group" ? [...item.runs] : [],
+  );
+}
+
+function activityExchanges(group: ActivityGroup): ExchangeMarker[] {
+  return group.items.flatMap((item) =>
+    item.kind === "exchange" ? [item] : item.kind === "exchange-group" ? [...item.exchanges] : [],
+  );
+}
+
+function exchangeParticipants(
+  exchanges: readonly ExchangeMarker[],
+  agentsById: ReadonlyMap<string, MobileAgent>,
+  t: MobileTranslate,
+) {
+  const ids = [
+    ...new Set(
+      exchanges.flatMap(({ exchange }) =>
+        exchange.direction === "incoming" ? [exchange.senderAgentId] : exchange.recipientAgentIds,
+      ),
+    ),
+  ];
+  const participants = ids.map((id) => agentsById.get(id));
+  return {
+    count: ids.length,
+    agents: participants,
+    label:
+      ids.length === 1
+        ? (participants[0]?.name ?? t("mobile.chat.exchange.unknownAgent"))
+        : t("mobile.chat.exchange.agentCount", { count: ids.length }),
+  };
+}
+
+function AgentStack({ agents }: { agents: (MobileAgent | undefined)[] }) {
+  const shown = agents.filter((agent): agent is MobileAgent => agent !== undefined).slice(0, 3);
+  if (!shown.length) return null;
+  return (
+    <View className="flex-row">
+      {shown.map((agent, index) => (
+        <View key={agent.id} style={index ? { marginLeft: -6 } : undefined}>
+          <BloubAvatarThumbnail
+            agentId={agent.id}
+            serverId={agent.serverId}
+            hue={agent.avatarHue}
+            color={agent.avatarColor}
+            seed={agent.avatarSeed}
+            size={AVATAR_SIZE}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export function ChatActivityGroup({ group, agents, agentsById }: MarkerContext & { group: ActivityGroup }) {
   const { t, format } = useText();

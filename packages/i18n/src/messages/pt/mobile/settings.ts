@@ -800,4 +800,10 @@ export const messages = {
     "Conecte este telefone ao {car} para gravar com o microfone do carro. Faça isso com o carro parado.",
   "mobile.settings.voice.carPlay.deleteBody":
     "As conversas por voz no {car} ficam desativadas até você gravar sua voz no carro de novo.",
+  "mobile.settings.conversations.fullScreenCamera": "Usar a câmera em tela cheia",
+  "mobile.settings.conversations.fullScreenCameraFooter":
+    "Quando ativado, Câmera abre a câmera do sistema, com zoom e todas as lentes. Quando desativado, uma câmera pequena abre no chat.",
+  "mobile.settings.notificationRules.retry": "Tentar de novo",
+  "mobile.settings.sessions.updateFailed":
+    "Não foi possível atualizar as sessões da conta. Atualize e tente novamente.",
 } as const satisfies PartialTranslation<typeof source>;

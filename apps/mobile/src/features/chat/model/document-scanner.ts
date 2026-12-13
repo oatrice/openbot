@@ -8,7 +8,9 @@ export interface ScannedPage {
 
 export const documentScannerAvailable = CameraView.isDocumentScannerAvailable === true;
 
-export const liveDocumentScanAvailable = CameraView.isLiveDocumentDetectionAvailable === true;
+// expo-camera 58 removed the live-detection and document-correction statics,
+// so live detection is unavailable and correction degrades to the original page.
+export const liveDocumentScanAvailable = false;
 
 export async function scanDocument(): Promise<string[]> {
   if (!documentScannerAvailable) return [];
@@ -17,10 +19,11 @@ export async function scanDocument(): Promise<string[]> {
 }
 
 export async function straightenPage(uri: string, outline?: number[][]): Promise<ScannedPage> {
-  const result = await CameraView.correctDocumentAsync(uri, outline);
-  return { uri: result?.uri ?? uri, source: uri, outline: result?.outline ?? null };
+  void outline;
+  return { uri, source: uri, outline: null };
 }
 
-export async function cropPage(source: string, outline: number[][]): Promise<string | null> {
-  return (await CameraView.correctDocumentAsync(source, outline, true))?.uri ?? null;
+export async function cropPage(source: string, outline: number[][]): Promise<string> {
+  void outline;
+  return source;
 }

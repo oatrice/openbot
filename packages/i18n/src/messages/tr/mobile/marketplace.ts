@@ -138,4 +138,6 @@ export const messages = {
   "mobile.marketplace.try.skillNotAdded": "Denemek için beceriyi bir ajana ekleyin.",
   "mobile.marketplace.try.skillNotReady": "Denemek için bu beceriyi bir ajanda açın veya güncelleyin.",
   "mobile.marketplace.try.appNotConnected": "Denemek için uygulamayı bağlayın.",
+  "mobile.marketplace.permission.unavailable":
+    "Bu sunucu çevrimdışı veya OpenBot sürümü bunun için çok eski. OpenBot'u, sunucuyu çalıştıran bilgisayarda güncelleyin.",
 } as const satisfies PartialTranslation<typeof source>;

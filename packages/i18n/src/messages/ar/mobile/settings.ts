@@ -811,4 +811,9 @@ export const messages = {
   "mobile.settings.voice.carPlay.connect": "صِل هذا الهاتف بـ {car} لتسجّل بميكروفون السيارة. افعل ذلك والسيارة متوقفة.",
   "mobile.settings.voice.carPlay.deleteBody":
     "تبقى المحادثات الصوتية في {car} متوقفة حتى تسجّل صوتك في السيارة مرة أخرى.",
+  "mobile.settings.conversations.fullScreenCamera": "استخدام الكاميرا بملء الشاشة",
+  "mobile.settings.conversations.fullScreenCameraFooter":
+    "عند التشغيل، يفتح زر الكاميرا كاميرا النظام مع التكبير وجميع العدسات. عند الإيقاف، تفتح كاميرا صغيرة داخل المحادثة.",
+  "mobile.settings.notificationRules.retry": "إعادة المحاولة",
+  "mobile.settings.sessions.updateFailed": "تعذّر تحديث جلسات الحساب. حدّث الصفحة وأعد المحاولة.",
 } as const satisfies PartialTranslation<typeof source>;

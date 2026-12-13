@@ -1942,4 +1942,18 @@ export const messages = {
   "mobile.server.googleApps.app.gmail": "Gmail",
   "mobile.server.googleApps.app.calendar": "Google Calendar",
   "mobile.server.googleApps.app.drive": "Google Drive",
+  "mobile.server.audit.unavailable": "온라인 서버의 소유자나 관리자만 감사 로그를 볼 수 있어요.",
+  "mobile.server.mcp.access.unavailable":
+    "온라인 서버의 소유자나 관리자만 이 MCP 서버를 받을 대상을 선택할 수 있습니다.",
+  "mobile.server.mcp.unavailable": "MCP 서버를 관리하려면 소유자나 관리자로 이 서버에 연결하세요.",
+  "mobile.server.members.invitationsLoadFailed": "초대를 불러오지 못했어요. 새로 고침 후 다시 시도해 주세요.",
+  "mobile.server.members.loadFailed": "멤버를 불러오지 못했어요. 새로 고침 후 다시 시도해 주세요.",
+  "mobile.server.members.retry": "다시 시도",
+  "mobile.server.roles.unavailable": "온라인 서버의 소유자나 관리자만 역할을 관리할 수 있어요.",
+  "mobile.server.settings.agentsUnavailable": "에이전트 설정을 변경하려면 소유자나 관리자로 이 서버에 연결하세요.",
+  "mobile.server.settings.signalHomeUnavailable": "Signal 서버를 변경하려면 소유자나 관리자로 이 서버에 연결하세요.",
+  "mobile.server.settings.timezoneUnavailable": "시간대를 변경하려면 소유자나 관리자로 이 서버에 연결하세요.",
+  "mobile.server.sites.retry": "다시 시도",
+  "mobile.server.storage.retry": "다시 시도",
+  "mobile.server.transfer.retry": "다시 시도",
 } as const satisfies PartialTranslation<typeof source>;

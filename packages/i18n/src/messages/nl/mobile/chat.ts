@@ -837,4 +837,21 @@ export const messages = {
   "mobile.chat.context.lastCompaction": "Laatste compressie: {before} → {after} tokens",
   "mobile.chat.context.unavailable": "Deze chat meldt zijn context nu niet.",
   "mobile.chat.liveVoice.sendNow": "Nu versturen",
+  "mobile.chat.attachment.photosPermission":
+    "Sta OpenBot in Instellingen toe foto’s toe te voegen om deze afbeelding te bewaren.",
+  "mobile.chat.camera.fullScreenTipBody":
+    "Gebruik de camera op volledig scherm, met zoom en alle lenzen. Je kunt dit wijzigen in Instellingen > Gesprekken.",
+  "mobile.chat.camera.fullScreenTipDismiss": "Tip verbergen",
+  "mobile.chat.camera.fullScreenTipTitle": "Groter beeld nodig?",
+  "mobile.chat.camera.fullScreenTipUse": "Volledig scherm gebruiken",
+  "mobile.chat.dictation.openSettings": "Open Instellingen",
+  "mobile.chat.history.retryOlder": "Probeer oudere berichten opnieuw te laden",
+  "mobile.chat.imageGallery.photosPermission":
+    "Sta OpenBot in Instellingen toe foto’s toe te voegen om deze afbeeldingen te bewaren.",
+  "mobile.chat.locationRequest.deniedTitle": "Locatietoegang staat uit",
+  "mobile.chat.locationRequest.openSettings": "Open Instellingen",
+  "mobile.chat.outbox.failedHold": "Niet verstuurd. Houd het bericht ingedrukt om het opnieuw te proberen.",
+  "mobile.chat.video.photosPermission":
+    "Sta OpenBot in Instellingen toe foto’s toe te voegen om deze video te bewaren.",
+  "mobile.chat.providerSignIn.open": "{label}. Providerinstellingen openen",
 } as const satisfies PartialTranslation<typeof source>;

@@ -132,4 +132,6 @@ export const messages = {
   "mobile.marketplace.try.skillNotAdded": "请先把该技能添加到助手，再试用。",
   "mobile.marketplace.try.skillNotReady": "请在助手上启用或更新该技能，再试用。",
   "mobile.marketplace.try.appNotConnected": "请先连接该应用，再试用。",
+  "mobile.marketplace.permission.unavailable":
+    "该服务器已离线，或其 OpenBot 版本过旧。请更新运行它的电脑上的 OpenBot。",
 } as const satisfies PartialTranslation<typeof source>;

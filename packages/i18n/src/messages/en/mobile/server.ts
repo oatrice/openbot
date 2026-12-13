@@ -2287,4 +2287,21 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.googleApps.app.gmail": "Gmail",
   "mobile.server.googleApps.app.calendar": "Google Calendar",
   "mobile.server.googleApps.app.drive": "Google Drive",
+  "mobile.server.audit.unavailable": "Only an owner or admin of an online server can see the audit log.",
+  "mobile.server.mcp.access.unavailable":
+    "Only an owner or admin of an online server can choose who gets this MCP server.",
+  "mobile.server.mcp.unavailable": "Connect to this server as an owner or admin to manage its MCP servers.",
+  "mobile.server.members.invitationsLoadFailed": "Could not load invitations. Refresh to try again.",
+  "mobile.server.members.loadFailed": "Could not load members. Refresh to try again.",
+  "mobile.server.members.retry": "Try again",
+  "mobile.server.roles.unavailable": "Only an owner or admin of an online server can manage roles.",
+  "mobile.server.settings.agentsUnavailable":
+    "Connect to this server as an owner or admin to change its agent settings.",
+  "mobile.server.settings.signalHomeUnavailable":
+    "Connect to this server as an owner or admin to change its Signal server.",
+  "mobile.server.settings.timezoneUnavailable": "Connect to this server as an owner or admin to change its timezone.",
+  "mobile.server.sites.retry": "Try again",
+  "mobile.server.storage.retry": "Try again",
+  "mobile.server.transfer.retry": "Try again",
+  "mobile.server.vault.retry": "Try again",
 });

@@ -144,4 +144,7 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "작업 동작을 불러올 수 없어요.",
   "mobile.channel.actions.refreshFailedTitle": "기록을 새로 고칠 수 없어요",
   "mobile.channel.actions.changeFailedTitle": "작업을 변경할 수 없어요",
+  "mobile.channel.form.unavailable": "변경하려면 채널을 지원하는 데스크톱 서버에 연결해 주세요.",
+  "mobile.channel.loadFailed": "채널을 불러올 수 없어요. 다시 시도해 주세요.",
+  "mobile.channel.records.connect": "이 채널을 편집하려면 서버에 연결해 주세요.",
 } as const satisfies PartialTranslation<typeof source>;

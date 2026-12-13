@@ -696,4 +696,9 @@ export const messages = {
     "Verbind deze telefoon met {car} om op te nemen met de automicrofoon. Doe dit als de auto stilstaat.",
   "mobile.settings.voice.carPlay.deleteBody":
     "Spraakgesprekken in {car} blijven uit tot je je stem opnieuw opneemt in de auto.",
+  "mobile.settings.conversations.fullScreenCamera": "Camera op volledig scherm gebruiken",
+  "mobile.settings.conversations.fullScreenCameraFooter":
+    "Als dit aan staat, opent Camera de systeemcamera, met zoom en alle lenzen. Als dit uit staat, opent een kleine camera in de chat.",
+  "mobile.settings.notificationRules.retry": "Opnieuw",
+  "mobile.settings.sessions.updateFailed": "Kan de accountsessies niet bijwerken. Vernieuw en probeer het opnieuw.",
 } as const satisfies PartialTranslation<typeof source>;

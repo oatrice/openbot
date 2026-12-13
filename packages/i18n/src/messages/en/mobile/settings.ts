@@ -888,4 +888,9 @@ export const messages = defineMessages("mobile.settings", {
     "Connect this phone to {car} to record with the car microphone. Do it while the car is parked.",
   "mobile.settings.voice.carPlay.deleteBody":
     "Voice conversations in {car} stay off until you record your voice in the car again.",
+  "mobile.settings.conversations.fullScreenCamera": "Use the full-screen camera",
+  "mobile.settings.conversations.fullScreenCameraFooter":
+    "When this is on, Camera opens the system camera, with zoom and all lenses. When this is off, a small camera opens in the chat.",
+  "mobile.settings.notificationRules.retry": "Retry",
+  "mobile.settings.sessions.updateFailed": "Could not update account sessions. Refresh and try again.",
 });

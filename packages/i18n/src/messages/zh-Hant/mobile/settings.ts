@@ -747,4 +747,9 @@ export const messages = {
     "在你用車載麥克風錄製聲音之前，{car} 中的語音對話保持關閉。車載麥克風聽到的聲音與手機不同，所以 OpenBot 會為車輛單獨儲存一份錄音。",
   "mobile.settings.voice.carPlay.connect": "將這部手機連線到 {car}，即可用車載麥克風錄製。請在停車時進行。",
   "mobile.settings.voice.carPlay.deleteBody": "在你重新在車內錄製聲音之前，{car} 中的語音對話保持關閉。",
+  "mobile.settings.conversations.fullScreenCamera": "使用全螢幕相機",
+  "mobile.settings.conversations.fullScreenCameraFooter":
+    "開啟後，「相機」會開啟系統相機，可使用變焦和所有鏡頭。關閉後，會在聊天中開啟一個小相機。",
+  "mobile.settings.notificationRules.retry": "重試",
+  "mobile.settings.sessions.updateFailed": "無法更新帳號會話，請重新整理後重試。",
 } as const satisfies PartialTranslation<typeof source>;

@@ -151,4 +151,8 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "Не удалось загрузить действия задачи.",
   "mobile.channel.actions.refreshFailedTitle": "Не удалось обновить историю",
   "mobile.channel.actions.changeFailedTitle": "Не удалось изменить задачу",
+  "mobile.channel.form.unavailable":
+    "Чтобы вносить изменения, подключитесь к настольному серверу с поддержкой каналов.",
+  "mobile.channel.loadFailed": "Не удалось загрузить каналы. Повторите попытку.",
+  "mobile.channel.records.connect": "Подключитесь к серверу, чтобы изменять этот канал.",
 } as const satisfies PartialTranslation<typeof source>;

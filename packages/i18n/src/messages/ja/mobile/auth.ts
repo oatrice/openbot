@@ -128,4 +128,9 @@ export const messages = {
     "OpenBot がアカウントサービスに接続できませんでした。拡張機能はまだ待機しています。",
   "mobile.auth.extensionSignIn.expiredTitle": "リクエストの期限が切れました",
   "mobile.auth.extensionSignIn.expiredBody": "拡張機能は待機を終了しました。拡張機能でもう一度始めてください。",
+  "mobile.auth.camera.allow": "カメラへのアクセスを許可",
+  "mobile.auth.camera.blocked":
+    "カメラへのアクセスがブロックされています。端末の設定で OpenBot のカメラを許可してから、ここに戻ってコードをスキャンしてください。",
+  "mobile.auth.camera.openSettings": "設定を開く",
+  "mobile.auth.camera.title": "カメラへのアクセスが必要です",
 } as const satisfies PartialTranslation<typeof source>;

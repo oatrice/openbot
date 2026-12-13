@@ -124,4 +124,9 @@ export const messages = defineMessages("mobile.auth", {
   "mobile.auth.extensionSignIn.failedBody": "OpenBot could not reach the account service. The extension still waits.",
   "mobile.auth.extensionSignIn.expiredTitle": "Request expired",
   "mobile.auth.extensionSignIn.expiredBody": "The extension stopped waiting. Start again in the extension.",
+  "mobile.auth.camera.allow": "Allow camera access",
+  "mobile.auth.camera.blocked":
+    "Camera access is blocked. Enable it for OpenBot in device settings, then return here to scan the code.",
+  "mobile.auth.camera.openSettings": "Open settings",
+  "mobile.auth.camera.title": "Camera access required",
 });

@@ -1,4 +1,5 @@
 import type { AttachmentSupport } from "@openbot/contracts/attachment-files";
+import type { GoogleAppsLimitUpdate, GoogleAppsUsage } from "@openbot/contracts/google-apps-usage";
 import type {
   AddAgentFolderInput,
   AddedAgent,
@@ -22,6 +23,7 @@ import type {
   AgentInstructionsFile,
   AgentMemory,
   AgentMemorySelectionState,
+  AgentMemorySourceSettings,
   AgentModelId,
   AgentModelOption,
   AgentNewChatSettings,
@@ -35,10 +37,12 @@ import type {
   AgentTask,
   AgentTaskInput,
   AgentTaskLimitSettings,
+  AgentTaskPage,
   AgentTaskReadState,
   AgentTasksSnapshot,
   AgentTemplatePreview,
   AgentTemplatePublication,
+  AgentVoiceEntry,
   AnswerWhatsAppRequestInput,
   ApplyAgentImportInput,
   ApplyInstanceTransferInput,
@@ -61,12 +65,15 @@ import type {
   ChannelFolderList,
   ClearableStorageCategory,
   ClearBrowserDataInput,
+  CodexLiveVoice,
   ConnectorMessagingPlatform,
   ConversationFileSearchPage,
   ConversationSearchPage,
   ConversationSnapshot,
   CreateRoutineInput,
   CreateWorkflowInput,
+  DashboardAction,
+  DashboardSnapshot,
   DecideWorkflowStepInput,
   DeleteBrowserProxyInput,
   DraftAttachment,
@@ -90,6 +97,7 @@ import type {
   HostReleaseStatus,
   HostRemoteChatContent,
   HostSetMessagingEnabledInput,
+  HostSharedInstructions,
   HostSignalHomeSettings,
   HostSkillLearning,
   HostTimezoneSettings,
@@ -126,6 +134,7 @@ import type {
   PinnedMessagesSnapshot,
   QueuedMessageReceipt,
   QueueSnapshot,
+  ReadAgentTaskPageInput,
   RemoteAgentImportResult,
   RemoteInstanceTransferResult,
   RemoveNotificationExceptionInput,
@@ -182,6 +191,7 @@ import type {
   UpdateAgentDefaultsInput,
   UpdateAgentHostSettingsInput,
   UpdateAgentInput,
+  UpdateAgentMemorySourceInput,
   UpdateAgentNewChatInput,
   UpdateAgentPlanCardInput,
   UpdateAgentSpeedInput,
@@ -249,6 +259,7 @@ import type { MessageFileTarget } from "@/features/chat/model/message-file-targe
 import type { ProviderAdmin } from "@/features/servers/model/provider-admin";
 import type { RemoteDesktopConnection } from "@/features/workspace/components/remote-team-transport";
 import type { WorkspaceSyncCollections } from "@/features/workspace/sync/workspace-sync";
+import type { AgentRecordStore } from "./agent-records";
 import type { MobileConversationStore } from "./conversation-store";
 import type { LiveWorkspaceStore } from "./live-workspace-store";
 import type { PendingApproval } from "./pending-approvals";
@@ -911,6 +922,32 @@ export interface MobileWorkspaceContextValue {
   markAgentUnreadFrom: (agentId: string, fromMessageId: string, serverId: string) => Promise<void>;
   markAllRead: () => Promise<void>;
   toggleAgentPin: (agentId: string) => ToggleAgentPinResult;
+
+  loadDashboard: (serverId: string) => Promise<DashboardSnapshot>;
+  changeDashboard: (action: DashboardAction, serverId: string) => Promise<DashboardSnapshot>;
+  canUseDashboard: (serverId: string) => boolean;
+  loadAgentVoices: (serverId: string) => Promise<AgentVoiceEntry[]>;
+  canUseAgentVoices: (serverId: string) => boolean;
+  setAgentLiveVoice: (agentId: string, live: CodexLiveVoice | null, serverId: string) => Promise<AgentVoiceEntry[]>;
+  loadAgentMemorySource: (agentId: string, serverId: string) => Promise<AgentMemorySourceSettings | null>;
+  updateAgentMemorySource: (
+    input: UpdateAgentMemorySourceInput,
+    serverId: string,
+  ) => Promise<AgentMemorySourceSettings>;
+  loadServerSharedInstructions: (serverId: string) => Promise<HostSharedInstructions>;
+  setServerSharedInstructions: (
+    instructions: HostSharedInstructions,
+    serverId: string,
+  ) => Promise<HostSharedInstructions>;
+  loadGoogleAppsUsage: (serverId: string) => Promise<GoogleAppsUsage>;
+  setGoogleAppsLimit: (update: GoogleAppsLimitUpdate, serverId: string) => Promise<GoogleAppsUsage>;
+  canManageGoogleAppsUsage: (serverId: string) => boolean;
+  loadOlderAgentTaskMessages: (input: ReadAgentTaskPageInput, serverId: string) => Promise<AgentTaskPage>;
+  canPageThreads: (serverId: string) => boolean;
+  agentRecords: AgentRecordStore<MobileAgent>;
+  canPinChatsInFolders: (serverId: string) => boolean;
+  folderPinsByServer: Readonly<Record<string, readonly SidebarPin[]>>;
+  toggleChatFolderPin: (serverId: string, pin: SidebarPin) => ToggleAgentPinResult;
 }
 
 interface McpSignInRelay {
@@ -958,6 +995,7 @@ export type MobileWorkspaceCapabilityCheck =
   | "canPauseWorkflows"
   | "canReadServerStorage"
   | "canOrganizeLibrary"
+  | "canUseDashboard"
   | "canControlComputer"
   | "canSetAgentNotificationLevel"
   | "canSetNotificationRules";
@@ -979,6 +1017,8 @@ type ServerCheckKey =
   | "canReadMachineMetrics"
   | "canManageAgentMemoryLimit"
   | "canManageMediaApprovalCredits"
+  | "canManageGoogleAppsUsage"
+  | "canPinChatsInFolders"
   | "canChooseCreditAsks"
   | "canRetryTurn"
   | "canRetryTurnOnModel"

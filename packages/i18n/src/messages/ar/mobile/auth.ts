@@ -122,4 +122,9 @@ export const messages = {
   "mobile.auth.extensionSignIn.failedBody": "تعذّر على OpenBot الوصول إلى خدمة الحساب. لا تزال الإضافة تنتظر.",
   "mobile.auth.extensionSignIn.expiredTitle": "انتهت صلاحية الطلب",
   "mobile.auth.extensionSignIn.expiredBody": "توقفت الإضافة عن الانتظار. ابدأ من جديد في الإضافة.",
+  "mobile.auth.camera.allow": "السماح بالوصول إلى الكاميرا",
+  "mobile.auth.camera.blocked":
+    "الوصول إلى الكاميرا محظور. فعّله لـ OpenBot في إعدادات الجهاز، ثم ارجع إلى هنا لمسح الرمز.",
+  "mobile.auth.camera.openSettings": "فتح الإعدادات",
+  "mobile.auth.camera.title": "يلزم الوصول إلى الكاميرا",
 } as const satisfies PartialTranslation<typeof source>;

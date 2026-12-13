@@ -137,4 +137,6 @@ export const messages = {
   "mobile.marketplace.try.skillNotAdded": "Добавьте навык агенту, чтобы попробовать его.",
   "mobile.marketplace.try.skillNotReady": "Включите или обновите этот навык у агента, чтобы попробовать его.",
   "mobile.marketplace.try.appNotConnected": "Подключите приложение, чтобы попробовать его.",
+  "mobile.marketplace.permission.unavailable":
+    "Этот сервер не в сети, или его версия OpenBot слишком старая для этого. Обновите OpenBot на компьютере, где он работает.",
 } as const satisfies PartialTranslation<typeof source>;

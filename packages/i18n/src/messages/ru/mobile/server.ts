@@ -2214,4 +2214,23 @@ export const messages = {
   "mobile.server.googleApps.app.gmail": "Gmail",
   "mobile.server.googleApps.app.calendar": "Google Calendar",
   "mobile.server.googleApps.app.drive": "Google Drive",
+  "mobile.server.audit.unavailable": "Журнал аудита видит только владелец или администратор сервера в сети.",
+  "mobile.server.mcp.access.unavailable":
+    "Выбрать, кто получает этот сервер MCP, может только владелец или администратор сервера в сети.",
+  "mobile.server.mcp.unavailable":
+    "Подключитесь к этому серверу как владелец или администратор, чтобы управлять его серверами MCP.",
+  "mobile.server.members.invitationsLoadFailed":
+    "Не удалось загрузить приглашения. Обновите экран и повторите попытку.",
+  "mobile.server.members.loadFailed": "Не удалось загрузить участников. Обновите экран и повторите попытку.",
+  "mobile.server.members.retry": "Повторить",
+  "mobile.server.roles.unavailable": "Управлять ролями может только владелец или администратор сервера в сети.",
+  "mobile.server.settings.agentsUnavailable":
+    "Подключитесь к этому серверу как владелец или администратор, чтобы изменить настройки агентов.",
+  "mobile.server.settings.signalHomeUnavailable":
+    "Подключитесь к этому серверу как владелец или администратор, чтобы сменить его сервер Signal.",
+  "mobile.server.settings.timezoneUnavailable":
+    "Подключитесь к этому серверу как владелец или администратор, чтобы изменить его часовой пояс.",
+  "mobile.server.sites.retry": "Повторить",
+  "mobile.server.storage.retry": "Повторить",
+  "mobile.server.transfer.retry": "Повторить",
 } as const satisfies PartialTranslation<typeof source>;

@@ -11,7 +11,6 @@ export function ProviderSettingSection({
   retrying,
   onRetry,
   saveError,
-  saveFailure,
   children,
 }: PropsWithChildren<{
   title?: string;
@@ -32,7 +31,9 @@ export function ProviderSettingSection({
           </SettingsRow>
         ) : null}
       </SettingsSection>
-      <SaveError error={saveError} cause={saveFailure} className="px-4" />
+      <View className="px-4">
+        <SaveError error={saveError} />
+      </View>
     </View>
   );
 }

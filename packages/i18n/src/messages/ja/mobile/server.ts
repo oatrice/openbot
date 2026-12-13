@@ -1992,4 +1992,22 @@ export const messages = {
   "mobile.server.googleApps.app.gmail": "Gmail",
   "mobile.server.googleApps.app.calendar": "Google Calendar",
   "mobile.server.googleApps.app.drive": "Google Drive",
+  "mobile.server.audit.unavailable": "監査ログを見られるのは、オンラインのサーバーのオーナーか管理者だけです。",
+  "mobile.server.mcp.access.unavailable":
+    "この MCP サーバーを受け取る相手を選べるのは、オンラインのサーバーのオーナーまたは管理者だけです。",
+  "mobile.server.mcp.unavailable":
+    "MCP サーバーを管理するには、オーナーまたは管理者としてこのサーバーに接続してください。",
+  "mobile.server.members.invitationsLoadFailed": "招待を読み込めませんでした。更新してもう一度お試しください。",
+  "mobile.server.members.loadFailed": "メンバーを読み込めませんでした。更新してもう一度お試しください。",
+  "mobile.server.members.retry": "再試行",
+  "mobile.server.roles.unavailable": "ロールを管理できるのは、オンラインのサーバーのオーナーまたは管理者だけです。",
+  "mobile.server.settings.agentsUnavailable":
+    "エージェントの設定を変更するには、オーナーまたは管理者としてこのサーバーに接続してください。",
+  "mobile.server.settings.signalHomeUnavailable":
+    "Signal サーバーを変更するには、オーナーまたは管理者としてこのサーバーに接続してください。",
+  "mobile.server.settings.timezoneUnavailable":
+    "タイムゾーンを変更するには、オーナーまたは管理者としてこのサーバーに接続してください。",
+  "mobile.server.sites.retry": "再試行",
+  "mobile.server.storage.retry": "もう一度試す",
+  "mobile.server.transfer.retry": "もう一度試す",
 } as const satisfies PartialTranslation<typeof source>;

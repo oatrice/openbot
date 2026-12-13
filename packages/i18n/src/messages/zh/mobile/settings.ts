@@ -746,4 +746,9 @@ export const messages = {
     "在你用车载麦克风录制声音之前，{car} 中的语音对话保持关闭。车载麦克风听到的声音与手机不同，所以 OpenBot 会为车辆单独保存一份录音。",
   "mobile.settings.voice.carPlay.connect": "将这部手机连接到 {car}，即可用车载麦克风录制。请在停车时进行。",
   "mobile.settings.voice.carPlay.deleteBody": "在你重新在车内录制声音之前，{car} 中的语音对话保持关闭。",
+  "mobile.settings.conversations.fullScreenCamera": "使用全屏相机",
+  "mobile.settings.conversations.fullScreenCameraFooter":
+    "开启后，“相机”会打开系统相机，可使用变焦和所有镜头。关闭后，会在聊天中打开一个小相机。",
+  "mobile.settings.notificationRules.retry": "重试",
+  "mobile.settings.sessions.updateFailed": "无法更新账号会话，请刷新后重试。",
 } as const satisfies PartialTranslation<typeof source>;

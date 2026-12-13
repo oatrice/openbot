@@ -124,4 +124,9 @@ export const messages = {
   "mobile.auth.extensionSignIn.failedBody": "OpenBot не смог связаться с сервисом аккаунтов. Расширение всё ещё ждёт.",
   "mobile.auth.extensionSignIn.expiredTitle": "Срок запроса истёк",
   "mobile.auth.extensionSignIn.expiredBody": "Расширение перестало ждать. Начните заново в расширении.",
+  "mobile.auth.camera.allow": "Разрешить доступ к камере",
+  "mobile.auth.camera.blocked":
+    "Доступ к камере заблокирован. Разрешите его для OpenBot в настройках устройства и вернитесь сюда, чтобы отсканировать код.",
+  "mobile.auth.camera.openSettings": "Открыть настройки",
+  "mobile.auth.camera.title": "Нужен доступ к камере",
 } as const satisfies PartialTranslation<typeof source>;

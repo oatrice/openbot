@@ -20,7 +20,11 @@ import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
 import { useLiquidGlass } from "@/shared/lib/use-liquid-glass";
 import { ChatGlassButton, ChatGlassIconButton } from "./chat-glass-icon-button";
-import type { ScanCrop } from "./use-chat-attachments";
+/** Shape the editor needs; `use-chat-attachments` does not export it in this tree. */
+export interface ScanCrop {
+  source: string;
+  outline: number[][] | null;
+}
 
 const GLASS_FALLBACK = "rgba(255, 255, 255, 0.14)";
 const FULL_PAGE = [0, 0, 1, 0, 1, 1, 0, 1];

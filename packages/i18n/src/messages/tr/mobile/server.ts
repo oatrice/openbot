@@ -2002,4 +2002,22 @@ export const messages = {
   "mobile.server.googleApps.app.gmail": "Gmail",
   "mobile.server.googleApps.app.calendar": "Google Calendar",
   "mobile.server.googleApps.app.drive": "Google Drive",
+  "mobile.server.audit.unavailable":
+    "Denetim günlüğünü yalnızca çevrim içi bir sunucunun sahibi veya yöneticisi görebilir.",
+  "mobile.server.mcp.access.unavailable":
+    "Bu MCP sunucusunu kimin alacağını yalnızca çevrimiçi bir sunucunun sahibi veya yöneticisi seçebilir.",
+  "mobile.server.mcp.unavailable": "MCP sunucularını yönetmek için bu sunucuya sahip veya yönetici olarak bağlanın.",
+  "mobile.server.members.invitationsLoadFailed": "Davetler yüklenemedi. Yenileyip tekrar deneyin.",
+  "mobile.server.members.loadFailed": "Üyeler yüklenemedi. Yenileyip tekrar deneyin.",
+  "mobile.server.members.retry": "Tekrar dene",
+  "mobile.server.roles.unavailable": "Rolleri yalnızca çevrimiçi bir sunucunun sahibi veya yöneticisi yönetebilir.",
+  "mobile.server.settings.agentsUnavailable":
+    "Ajan ayarlarını değiştirmek için bu sunucuya sahip veya yönetici olarak bağlanın.",
+  "mobile.server.settings.signalHomeUnavailable":
+    "Signal sunucusunu değiştirmek için bu sunucuya sahip veya yönetici olarak bağlanın.",
+  "mobile.server.settings.timezoneUnavailable":
+    "Saat dilimini değiştirmek için bu sunucuya sahip veya yönetici olarak bağlanın.",
+  "mobile.server.sites.retry": "Tekrar dene",
+  "mobile.server.storage.retry": "Tekrar dene",
+  "mobile.server.transfer.retry": "Tekrar dene",
 } as const satisfies PartialTranslation<typeof source>;

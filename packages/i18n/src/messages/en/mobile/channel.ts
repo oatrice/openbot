@@ -144,4 +144,7 @@ export const messages = defineMessages("mobile.channel", {
   "mobile.channel.actions.loadFailed": "Could not load task actions.",
   "mobile.channel.actions.refreshFailedTitle": "Could not refresh history",
   "mobile.channel.actions.changeFailedTitle": "Could not change the task",
+  "mobile.channel.form.unavailable": "Connect to a desktop server that supports channels to make changes.",
+  "mobile.channel.loadFailed": "Could not load channels. Try again.",
+  "mobile.channel.records.connect": "Connect to the server to edit this channel.",
 });

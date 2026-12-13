@@ -118,4 +118,8 @@ export const messages = {
   "mobile.auth.extensionSignIn.failedBody": "OpenBot 無法連線帳號服務。擴充功能仍在等待。",
   "mobile.auth.extensionSignIn.expiredTitle": "請求已過期",
   "mobile.auth.extensionSignIn.expiredBody": "擴充功能已停止等待。請在擴充功能中重新開始。",
+  "mobile.auth.camera.allow": "允許使用相機",
+  "mobile.auth.camera.blocked": "相機權限已被阻止。請在系統設定中為 OpenBot 開啟，然後回到這裡掃碼。",
+  "mobile.auth.camera.openSettings": "開啟系統設定",
+  "mobile.auth.camera.title": "需要相機權限",
 } as const satisfies PartialTranslation<typeof source>;
