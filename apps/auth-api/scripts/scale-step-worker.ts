@@ -28,7 +28,6 @@ import { setBillingD1Defer } from "../src/server/billing-d1";
 import { HostCopySink } from "../src/server/host-copy-sink-object";
 import { HostState } from "../src/server/host-state-object";
 import { SessionCache } from "../src/server/session-cache";
-import { forgetIsolateSessionTokenOwners } from "../src/server/session-directory";
 import { TruthCounterSink } from "../src/server/truth-counter-sink-object";
 import { requireWorkerBindings, type WorkerBindings } from "../src/server/types";
 import { createWorkerHandler } from "../src/server/worker-handler";
@@ -497,7 +496,6 @@ function control(path: string): Response {
 
 async function forgetOwners(request: Request, source: ScaleBindings): Promise<Response> {
   const body: { tokenHashes: string[] } = await request.json();
-  forgetIsolateSessionTokenOwners();
   await Effect.runPromise(
     new SessionCache(source.DB).forget(
       { keys: body.tokenHashes.map((hash) => `token:${hash}` as const), subjects: [] },
