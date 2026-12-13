@@ -1,4 +1,4 @@
-import { Archive, ArrowRightToLine, CircleX, ContextMenu, PanelRight, PencilLine, Trash2, X } from "@openbot/ui";
+import { Archive, ArrowRightToLine, CircleX, ContextMenu, Mail, PanelRight, PencilLine, Trash2, X } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { Show } from "solid-js";
 import { type ThreadHeaderProps, threadBusy } from "./thread-types";
@@ -21,6 +21,17 @@ export function ThreadTabMenuItems(props: {
   };
   const canDelete = () => isSide() && props.header.onDelete !== undefined;
   const canMoveToSide = () => isSide() && props.header.onMoveToSide !== undefined;
+  const canMarkUnread = () => {
+    const thread = target();
+    return (
+      isSide() &&
+      props.header.onMarkUnread !== undefined &&
+      thread !== undefined &&
+      props.header.canMarkUnread?.(thread) === true &&
+      !busy() &&
+      thread.status.kind !== "queued"
+    );
+  };
   return (
     <>
       <Show when={props.onRename}>
@@ -33,6 +44,13 @@ export function ThreadTabMenuItems(props: {
             <ContextMenu.Separator />
           </>
         )}
+      </Show>
+      <Show when={isSide() && props.header.onMarkUnread !== undefined}>
+        <ContextMenu.Item disabled={!canMarkUnread()} onSelect={() => props.header.onMarkUnread?.(props.threadId)}>
+          <Mail class="agent-context-icon size-4" aria-hidden="true" />
+          <span>{t("conversation.threads.markUnread")}</span>
+        </ContextMenu.Item>
+        <ContextMenu.Separator />
       </Show>
       <Show when={canMoveToSide()}>
         <ContextMenu.Item onSelect={() => props.header.onMoveToSide?.(props.threadId)}>

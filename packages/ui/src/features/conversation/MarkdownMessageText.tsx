@@ -7,6 +7,7 @@ import {
   chatMathStart,
   inlineChatMath,
 } from "@openbot/contracts/chat-math";
+import { parseConversationLink } from "@openbot/contracts/conversation-links";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { markdownImageName } from "@openbot/contracts/markdown-preview-text";
 import { Button, Checkbox, Image as ImageIcon } from "@openbot/ui";
@@ -71,6 +72,13 @@ interface MarkdownTokenByType {
   blockMath: MathToken;
   inlineMath: MathToken;
   attachmentTag: AttachmentTagToken;
+  conversationLink: ConversationLinkToken;
+}
+
+interface ConversationLinkToken extends Tokens.Generic {
+  type: "conversationLink";
+  text: string;
+  href: string;
 }
 
 interface AttachmentTagToken extends Tokens.Generic {
@@ -111,6 +119,17 @@ const markdown = new Marked({
       tokenizer(source): MathToken | undefined {
         const math = inlineChatMath(source);
         if (math) return { type: "inlineMath", raw: math.raw, text: math.tex, display: math.display };
+      },
+    },
+    {
+      name: "conversationLink",
+      level: "inline",
+      start: (source) => source.indexOf("openbot://"),
+      tokenizer(source): ConversationLinkToken | undefined {
+        const match = /^openbot:\/\/(?:chat|thread|channel|agent|message)\/[^\s<>()\]]+/u.exec(source);
+        const raw = match?.[0]?.replace(/[.,;:!?]+$/u, "") ?? "";
+        if (!raw || !parseConversationLink(raw)) return undefined;
+        return { type: "conversationLink", raw, text: raw, href: raw };
       },
     },
     {
@@ -267,8 +286,11 @@ export function MarkdownMessageText(props: MarkdownMessageTextProps) {
       citations: props.citations,
       onSelectAgent: props.onSelectAgent,
       onOpenLink: props.onOpenLink,
+      onOpenLinkExternally: props.onOpenLinkExternally,
       onOpenAttachment: props.onOpenAttachment,
       onOpenSharedFile: props.onOpenSharedFile,
+      onOpenAttachmentFile: props.onOpenAttachmentFile,
+      onOpenLibraryFile: props.onOpenLibraryFile,
       onOpenWorkspaceFile: props.onOpenWorkspaceFile,
       onOpenQuote: props.onOpenQuote,
       onOpenTag: props.onOpenTag,
@@ -307,8 +329,11 @@ export function MarkdownInlineText(
     citations: props.citations,
     onSelectAgent: props.onSelectAgent,
     onOpenLink: props.onOpenLink,
+    onOpenLinkExternally: props.onOpenLinkExternally,
     onOpenAttachment: props.onOpenAttachment,
     onOpenSharedFile: props.onOpenSharedFile,
+    onOpenAttachmentFile: props.onOpenAttachmentFile,
+    onOpenLibraryFile: props.onOpenLibraryFile,
     onOpenWorkspaceFile: props.onOpenWorkspaceFile,
     onOpenQuote: props.onOpenQuote,
     onOpenTag: props.onOpenTag,
@@ -731,25 +756,40 @@ function MarkdownInline(props: {
           case "inlineMath":
             if (!tokenIs(token, "inlineMath")) return token.raw;
             return <MathFormula tex={token.text} raw={token.raw} display={token.display} />;
+          case "conversationLink":
+            if (!tokenIs(token, "conversationLink")) return token.raw;
+            return (
+              <MessageLink url={token.href} title={token.href} favicon={false} onOpenLink={props.content.onOpenLink}>
+                {token.text}
+              </MessageLink>
+            );
           case "link": {
             if (!tokenIs(token, "link")) return token.raw;
             if (item.semanticTag) {
               return <RichText body={item.semanticTag} content={props.content} streamingTailAfter={after()} />;
             }
-            const url = safeBrowserUrl(token.href);
+            const conversationUrl = parseConversationLink(token.href) ? token.href : null;
+            const url = conversationUrl ?? safeBrowserUrl(token.href);
             const written = writtenLinkTarget(token);
             const linked = withoutLinkFragment(written);
             const linkedAsWritten = linked === written ? undefined : written;
             const { shared: sharedPath, workspace: workspacePath } = linkFileTargets(linked);
             const openShared = props.content.onOpenSharedFile;
+            const openAttachment = props.content.onOpenAttachmentFile;
+            const openLibrary = props.content.onOpenLibraryFile;
             const openWorkspace = props.content.onOpenWorkspaceFile;
             return url ? (
               <MessageLink
                 url={url}
                 title={token.title || linkTitle(token.text, url)}
                 isolate={linkTitle(token.text, token.href) === undefined}
-                favicon={props.content.linkFavicons !== false && props.content.remoteContent === true}
+                favicon={
+                  conversationUrl === null &&
+                  props.content.linkFavicons !== false &&
+                  props.content.remoteContent === true
+                }
                 onOpenLink={props.content.onOpenLink}
+                onOpenLinkExternally={props.content.onOpenLinkExternally}
               >
                 {token.text === token.href ? (
                   token.text
@@ -767,6 +807,20 @@ function MarkdownInline(props: {
                 label={markdownInlinePlainText(token.tokens) || token.text}
                 kind="shared"
                 onOpen={(path) => openShared(path, linkedAsWritten)}
+              />
+            ) : workspacePath && openAttachment ? (
+              <LocalFileLink
+                path={workspacePath}
+                label={markdownInlinePlainText(token.tokens) || token.text}
+                kind="attachment"
+                onOpen={openAttachment}
+              />
+            ) : workspacePath && openLibrary ? (
+              <LocalFileLink
+                path={workspacePath}
+                label={markdownInlinePlainText(token.tokens) || token.text}
+                kind="library"
+                onOpen={openLibrary}
               />
             ) : workspacePath && openWorkspace ? (
               <LocalFileLink
@@ -789,6 +843,7 @@ function MarkdownInline(props: {
                   title={url}
                   favicon={props.content.linkFavicons !== false && props.content.remoteContent === true}
                   onOpenLink={props.content.onOpenLink}
+                  onOpenLinkExternally={props.content.onOpenLinkExternally}
                 >
                   {token.text || t("chat.image.view")}
                 </MessageLink>
@@ -1224,7 +1279,7 @@ function markdownInlinePlainText(tokens: Token[]): string {
 function LocalFileLink(props: {
   path: string;
   label: string;
-  kind: "shared" | "workspace";
+  kind: "shared" | "workspace" | "library" | "attachment";
   onOpen: (path: string) => void;
 }) {
   const { t } = useText();
@@ -1232,6 +1287,8 @@ function LocalFileLink(props: {
   const name = fileReferenceName(folder ? props.path.replace(/[/\\]+$/u, "") : props.path);
   const label = () => {
     if (props.kind === "shared") return t("chat.file.openShared", { name });
+    if (props.kind === "library") return t("chat.file.openLibrary", { name });
+    if (props.kind === "attachment") return t("chat.file.openAttached", { name });
     return folder ? t("chat.file.openWorkspaceFolder", { name }) : t("chat.file.openWorkspace", { name });
   };
   return (

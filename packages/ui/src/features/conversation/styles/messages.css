@@ -42,6 +42,15 @@
   grid-row: 3;
 }
 
+.message-entry-with-author .message-time-caption {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.message-entry-with-author:has(.message-time-caption) .message-file-changes {
+  grid-row: 5;
+}
+
 .message-author-avatar {
   width: var(--message-author-column);
   height: var(--message-author-column);
@@ -176,6 +185,16 @@
   white-space: nowrap;
   opacity: 0;
   transition: opacity var(--openbot-duration-hover) ease;
+}
+
+.message-time-caption {
+  align-self: flex-start;
+  margin-top: calc(-1 * var(--openbot-space-1));
+}
+
+.message-entry-user .message-time-caption {
+  align-self: flex-end;
+  text-align: end;
 }
 
 .message-author-name > .message-time {
