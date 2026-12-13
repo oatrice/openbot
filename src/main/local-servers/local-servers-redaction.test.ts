@@ -35,9 +35,12 @@ class ReadyChild extends ChildProcess {
     super();
     this.#stdin.on("data", (chunk: Buffer) => this.input.stdin.push(chunk.toString()));
     this.#control.on("data", (chunk: Buffer) => this.input.control.push(chunk.toString()));
-    this.stdin = this.#stdin;
-    this.stdout = this.#stdout;
-    this.stderr = this.#stderr;
+    // ChildProcess exposes these as read-only accessors on the base class.
+    Object.defineProperties(this, {
+      stdin: { value: this.#stdin },
+      stdout: { value: this.#stdout },
+      stderr: { value: this.#stderr },
+    });
     setImmediate(() => this.#stdout.write(`${formatLocalServerReady(READY)}\n`));
   }
 
