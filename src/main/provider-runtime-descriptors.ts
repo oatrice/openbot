@@ -657,14 +657,19 @@ const PROVIDER_RUNTIME_DESCRIPTORS: Record<ManagedRuntimeId, ProviderRuntimeDesc
           sha256File(join(root, "bin", spec.executableName)).pipe(
             Effect.mapError(({ cause }) => new ProviderRuntimeFailure({ cause })),
           ),
-          sha256File(join(root, "THIRD_PARTY_NOTICES.txt")).pipe(
-            Effect.mapError(({ cause }) => new ProviderRuntimeFailure({ cause })),
-          ),
+          artifact.noticesSha256 === undefined
+            ? Effect.succeed(undefined)
+            : sha256File(join(root, "THIRD_PARTY_NOTICES.txt")).pipe(
+                Effect.mapError(({ cause }) => new ProviderRuntimeFailure({ cause })),
+              ),
           sha256File(join(root, "LICENSE")).pipe(Effect.mapError(({ cause }) => new ProviderRuntimeFailure({ cause }))),
         ],
         { concurrency: "unbounded" },
       );
-      if (executable !== artifact.binarySha256 || notices !== artifact.noticesSha256) {
+      if (
+        executable !== artifact.binarySha256 ||
+        (artifact.noticesSha256 !== undefined && notices !== artifact.noticesSha256)
+      ) {
         return yield* new ProviderRuntimeFailure({ cause: new Error(sourceText("error.provider.clineChecksum")) });
       }
       if (license !== lock.cline.licenseSha256)
