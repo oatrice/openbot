@@ -17,13 +17,8 @@ function dayDifference(from: Date, to: Date): number {
   return Math.round((startOfDay(to) - startOfDay(from)) / 86_400_000);
 }
 
-function timeOf(value: Date, options: DayMarkerOptions): string {
-  const time = { hour: "numeric", minute: "2-digit" } as const;
-  return options.format ? options.format.date(value, time) : value.toLocaleTimeString(options.locale, time);
-}
-
 function dateOf(value: Date, options: DayMarkerOptions): string {
-  const date = { weekday: "short", month: "short", day: "numeric" } as const;
+  const date = { weekday: "short", month: "short", day: "numeric", year: "numeric" } as const;
   return options.format ? options.format.date(value, date) : value.toLocaleDateString(options.locale, date);
 }
 
@@ -43,8 +38,8 @@ export function dayMarkerLabel(
   const now = options.now ?? new Date();
   const age = dayDifference(current, now);
   const t = options.t ?? currentText().t;
-  const time = timeOf(current, options);
-  if (age === 0) return t("chat.day.today", { time });
-  if (age === 1) return t("chat.day.yesterday", { time });
-  return t("chat.day.date", { date: dateOf(current, options), time });
+  const date = dateOf(current, options);
+  if (age === 0) return t("chat.day.today", { date });
+  if (age === 1) return t("chat.day.yesterday", { date });
+  return t("chat.day.date", { date });
 }

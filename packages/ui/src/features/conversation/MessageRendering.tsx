@@ -51,6 +51,7 @@ import {
   BranchIcon,
   CheckIcon,
   CopyIcon,
+  LinkIcon,
   MoreIcon,
   PlusIcon,
   ReactionIcon,
@@ -1226,6 +1227,14 @@ export function MessageMenuItems(props: MessageMenuItemsProps) {
         <CopyIcon />
         <span>{t("chat.menu.copy")}</span>
       </ContextMenu.Item>
+      <Show when={props.onCopyLink}>
+        {(onCopyLink) => (
+          <ContextMenu.Item onSelect={onCopyLink()}>
+            <LinkIcon />
+            <span>{t("chat.menu.copyLink")}</span>
+          </ContextMenu.Item>
+        )}
+      </Show>
       <Show when={props.reactions !== false}>
         <ContextMenu.Sub>
           <ContextMenu.SubTrigger>

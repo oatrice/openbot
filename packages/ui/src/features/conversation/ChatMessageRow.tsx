@@ -257,6 +257,11 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
     </Bubble>
   );
   const beside = () => props.actionsBeside === true && !member();
+  const captionTimeVisible = () =>
+    props.timeVisible === true &&
+    props.actionTime !== false &&
+    props.actionRow !== false &&
+    !(props.showAuthor === true && props.showTime === true);
   const pinnedMark = (): JSX.Element => (
     <Show when={props.pinned}>
       <span class="message-pinned">
@@ -269,7 +274,13 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
   const actionRow = (): JSX.Element => (
     <div class="message-action-row">
       {props.actions}
-      <Show when={props.actionTime !== false && (!props.showAuthor || own())}>
+      <Show
+        when={
+          props.actionTime !== false &&
+          !captionTimeVisible() &&
+          (!props.showAuthor || own() || (props.timeVisible === true && props.showTime !== true))
+        }
+      >
         <time class="message-time" datetime={props.message.createdAt}>
           {props.message.time}
         </time>
@@ -335,6 +346,15 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
           </Show>
           <Show when={props.actionRow !== false && beside()}>{actionRow()}</Show>
         </div>
+        <Show when={captionTimeVisible()}>
+          <time
+            class="message-time message-time-visible message-time-caption"
+            data-message-time="caption"
+            datetime={props.message.createdAt}
+          >
+            {props.message.time}
+          </time>
+        </Show>
         <Show when={markBelowBubble()}>{pinnedMark()}</Show>
         <Show when={props.actionRow !== false && !beside()}>{actionRow()}</Show>
       </MessageContent>

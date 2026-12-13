@@ -33,7 +33,6 @@ describe("dayMarkerLabel", () => {
     expect(label).toBe(
       t("chat.day.date", {
         date: format.date(current, { weekday: "short", month: "short", day: "numeric", year: "numeric" }),
-        time: format.date(current, { hour: "numeric", minute: "2-digit" }),
       }),
     );
     expect(label).toContain("2025");

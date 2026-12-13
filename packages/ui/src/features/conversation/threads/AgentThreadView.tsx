@@ -66,6 +66,7 @@ import type { MediaApprovalControls } from "@openbot/ui/features/conversation/Me
 import {
   preferredMessageScrollBehavior,
   ScrollToLatestButton,
+  scrollToLatestMessage,
 } from "@openbot/ui/features/conversation/MessageNavigation";
 import {
   DeleteMessageDialog,
@@ -74,15 +75,22 @@ import {
   MessageMenuItems,
   type MessageMenuItemsProps,
 } from "@openbot/ui/features/conversation/MessageRendering";
-import { emptyEndedAnswerLabel } from "@openbot/ui/features/conversation/new-message-tally";
+import {
+  anchorNewMessages,
+  countableAgentThreadReply,
+  emptyEndedAnswerLabel,
+  tallyNewMessages,
+} from "@openbot/ui/features/conversation/new-message-tally";
 import { type ChatBubbleStyle, ownMessageAuthor } from "@openbot/ui/features/conversation/own-bubble";
 import { QueuePanel } from "@openbot/ui/features/conversation/QueuePanel";
 import { countOpenRequests, RequestsInbox } from "@openbot/ui/features/conversation/requests/RequestsInbox";
+import { ScrollEndpoints } from "@openbot/ui/features/conversation/ScrollEndpoints";
 import {
   MessageSelectionActions,
   type QuoteShortcutModifier,
 } from "@openbot/ui/features/conversation/SelectionActions";
 import { SubagentGroup } from "@openbot/ui/features/conversation/Subagents";
+import { nextAtLatest, readScrollNavigationFlag } from "@openbot/ui/features/conversation/scroll-navigation";
 import type { SendShortcut } from "@openbot/ui/features/conversation/send-shortcut";
 import { ComposerVoiceControls, type VoicePhase } from "@openbot/ui/features/conversation/VoiceRecordingMorph";
 import { type TextValue, useText } from "@openbot/ui/text";
@@ -100,6 +108,7 @@ import {
   Show,
   untrack,
 } from "solid-js";
+import { ConversationLoadStatus } from "../ConversationLoadStatus";
 import { createComposerRowsResize } from "../createComposerRowsResize";
 import { type AgentThreadBranchSource, BranchDivider } from "./BranchDivider";
 import { MAIN_THREAD_ID } from "./thread-types";
@@ -319,6 +328,31 @@ export interface AgentThreadSelectionActions {
 
 export function AgentThreadView(props: AgentThreadViewProps) {
   const { t, format, errorMessage } = useText();
+  const timestamps = () => props.chatTimestamps !== false;
+  const flagEnabled = props.scrollNavigation ?? readScrollNavigationFlag();
+  const [lastScroll, setLastScroll] = createSignal(0);
+  const [atLatest, setAtLatest] = createSignal(true);
+  const [following, setFollowing] = createSignal(true);
+  const threadRows = () =>
+    props.messages.map((message) => ({ id: message.id, countable: countableAgentThreadReply(message) }));
+  let threadTally = anchorNewMessages(threadRows());
+  let tallyTaskId = untrack(() => props.task?.id);
+  const [threadNewCount, setThreadNewCount] = createSignal(0);
+  createEffect(
+    // The badge uses the 80/120 band, so the tally must stop accumulating inside that
+    // band too; otherwise a count collected between 48 and 80 px reappears later.
+    () => ({ rows: threadRows(), taskId: props.task?.id, following: following() || atLatest() }),
+    ({ rows, taskId, following: isFollowing }) => {
+      if (taskId !== tallyTaskId) {
+        tallyTaskId = taskId;
+        threadTally = anchorNewMessages(rows);
+        setThreadNewCount(0);
+        return;
+      }
+      threadTally = tallyNewMessages(threadTally, rows, isFollowing);
+      setThreadNewCount(threadTally.count);
+    },
+  );
   const attention = children(() => props.attention);
   const [sending, setSending] = createSignal(false);
   const [addMenuOpen, setAddMenuOpen] = createSignal(false);
@@ -376,7 +410,30 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   );
   function loadLatest(newer: AgentThreadOlderMessages): void {
     atEnd = true;
+    setFollowing(true);
     newer.onLoad();
+  }
+  function jumpToThreadLatest(): void {
+    const newer = untrack(() => props.newerMessages);
+    if (newer) loadLatest(newer);
+    else {
+      atEnd = true;
+      setFollowing(true);
+    }
+    if (scroller) scrollToLatestMessage(scroller);
+    props.onJumpToLatest?.();
+  }
+  function jumpToThreadOldest(): void {
+    atEnd = false;
+    setFollowing(false);
+    const older = untrack(() => props.olderMessages);
+    if (older) loadOlder(older);
+    // The reader asked for the top, so do not restore the previous anchor position
+    // when the prepended page arrives.
+    olderAnchor = undefined;
+    autoLoadedFirstId = untrack(() => props.messages[0]?.id);
+    if (scroller) scroller.scrollTo({ top: 0, behavior: preferredMessageScrollBehavior() });
+    props.onJumpToOldest?.();
   }
   let leaveRequestAt = Number.NEGATIVE_INFINITY;
   const shownLeaveRequest = untrack(() => props.leaveLatestRequest);
@@ -397,6 +454,8 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       if (taskId === shownTaskId) return;
       shownTaskId = taskId;
       atEnd = true;
+      setFollowing(true);
+      setAtLatest(true);
       olderAnchor = undefined;
       autoLoadedFirstId = null;
       if (scroller) scroller.scrollTop = scroller.scrollHeight;
@@ -459,12 +518,22 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     const endDrag = () => {
       readerDragging = false;
     };
+    const measureEndpoints = () => {
+      const last = Math.max(0, element.scrollHeight - element.clientHeight);
+      setLastScroll(last);
+      setAtLatest((previous) => nextAtLatest(previous, Math.max(0, last - element.scrollTop)));
+    };
     const onScroll = () => {
       const { scrollTop } = element;
-      if (element.scrollHeight - scrollTop - element.clientHeight < STICK_DISTANCE) atEnd = true;
-      else if (scrollTop < lastTop && readerMovesUp()) atEnd = false;
-      else if (scrollTop < lastTop && atEnd) element.scrollTop = element.scrollHeight;
+      if (element.scrollHeight - scrollTop - element.clientHeight < STICK_DISTANCE) {
+        atEnd = true;
+        setFollowing(true);
+      } else if (scrollTop < lastTop && readerMovesUp()) {
+        atEnd = false;
+        setFollowing(false);
+      } else if (scrollTop < lastTop && atEnd) element.scrollTop = element.scrollHeight;
       lastTop = scrollTop;
+      measureEndpoints();
       loadOlderNearTop(element);
     };
     const follow = new ResizeObserver(() => {
@@ -476,7 +545,11 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       loadOlderNearTop(element);
     });
     follow.observe(list);
+    const endpointsResize = new ResizeObserver(measureEndpoints);
+    endpointsResize.observe(element);
+    endpointsResize.observe(list);
     if (atEnd) element.scrollTop = element.scrollHeight;
+    measureEndpoints();
     loadOlderNearTop(element);
     element.addEventListener("scroll", onScroll, { passive: true });
     element.addEventListener("wheel", onWheel, { passive: true });
@@ -492,6 +565,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     window.addEventListener("blur", endDrag);
     return () => {
       follow.disconnect();
+      endpointsResize.disconnect();
       element.removeEventListener("scroll", onScroll);
       element.removeEventListener("wheel", onWheel);
       element.removeEventListener("touchmove", onTouchMove);
@@ -906,7 +980,15 @@ export function AgentThreadView(props: AgentThreadViewProps) {
         aria-label={t("conversation.threads.view.label", { title: title() })}
         onScroll={fades.measure}
       >
-        <Show when={props.newerMessages}>
+        <ScrollEndpoints
+          enabled={flagEnabled}
+          lastScroll={lastScroll()}
+          atLatest={atLatest()}
+          newMessageCount={flagEnabled ? threadNewCount() : 0}
+          onJumpToLatest={jumpToThreadLatest}
+          onJumpToOldest={jumpToThreadOldest}
+        />
+        <Show when={flagEnabled ? undefined : props.newerMessages}>
           {(newer) => <ScrollToLatestButton onClick={() => loadLatest(newer())} />}
         </Show>
         <div
@@ -916,6 +998,14 @@ export function AgentThreadView(props: AgentThreadViewProps) {
             fades.watch(element);
           }}
         >
+          <Show when={props.loading || props.loadError}>
+            <ConversationLoadStatus
+              loading={props.loading === true}
+              error={props.loadError}
+              onRetry={props.onRetryLoad}
+              class="agent-thread-initial-status"
+            />
+          </Show>
           <Show when={props.olderMessages}>
             {(older) => (
               <div class="conversation-history-status">
@@ -989,7 +1079,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                   data-grouped={!card() && continuesRunIds().has(message().id) ? "sender" : undefined}
                   data-next-grouped={nextOpensRun()}
                 >
-                  <Show when={timeMarkers().get(message().id)}>
+                  <Show when={timestamps() && timeMarkers().get(message().id)}>
                     {(label) => (
                       <div class="time-marker">
                         <span>{label()}</span>
@@ -1082,7 +1172,8 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                           }}
                           actions={messageActions(message())}
                           pinned={pinAction(message())?.pinned}
-                          actionTime={props.compactMessageActions === false}
+                          actionTime={timestamps()}
+                          timeVisible={timestamps()}
                           actionsBeside={actionsBeside()}
                           menu={messageMenu(message())}
                           textAtOnce={plainActivity()}
