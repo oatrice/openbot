@@ -32,7 +32,6 @@ export const messages = {
   "update.provider.startFailed": "Не удалось начать обновление. Повторите попытку.",
   "update.provider.showDetails": "Показать подробности",
   "update.provider.hideDetails": "Скрыть подробности",
-  "update.provider.closeAll": "Закрыть все",
 
   "update.scheduled.title": "{name} запланировал(а) обновление OpenBot",
   "update.scheduled.automaticTitle": "OpenBot устанавливает обновление",
@@ -43,7 +42,7 @@ export const messages = {
 
   "update.idleRestart.relaunchTitle": "OpenBot перезапустится, когда агенты освободятся",
   "update.idleRestart.updateTitle": "OpenBot установит обновление, когда агенты освободятся",
-  "update.idleRestart.description": "Новые запуски регулярных задач ждут перезапуска.",
+  "update.idleRestart.description": "Регулярные задачи продолжают выполняться до этого момента.",
   "update.idleRestart.waitingFor": "Ожидание: {reasons}.",
   "update.idleRestart.cancel": "Отменить перезапуск",
   "update.idleRestart.openSettings": "Настройки обновлений",

@@ -25,7 +25,6 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show
 import { ChatScrollRail, createChatScrollRail, type UnloadedHistory } from "./ChatScrollRail";
 import { calculateChatScrollMargin, chatHistoryBoundaryReached, createChatVirtualizer } from "./createChatVirtualizer";
 import { anchorNewMessages, type NewMessageTally, tallyNewMessages } from "./new-message-tally";
-import { NEAR_ENTER_PX, scrollNavigationEnabled, showsFloatingScrollButton } from "./scroll-navigation";
 import { isSendShortcutKey, type SendShortcut, sendShortcutAriaKey, sendShortcutHintKey } from "./send-shortcut";
 
 interface DirectConversationProps {
@@ -58,9 +57,7 @@ export function DirectConversation(props: DirectConversationProps) {
   const [unreadDividerVisible, setUnreadDividerVisible] = createSignal(false);
   const [virtualScrollMargin, setVirtualScrollMargin] = createSignal(0);
   const [newMessageCount, setNewMessageCount] = createSignal(0);
-  const scrollNavigation = () => scrollNavigationEnabled();
   let messageList: HTMLDivElement | undefined;
-  let root: HTMLElement | undefined;
   let virtualRoot: HTMLDivElement | undefined;
   let unreadMessagesDivider: HTMLDivElement | undefined;
   let unreadVisibilityFrame: number | undefined;
@@ -104,12 +101,6 @@ export function DirectConversation(props: DirectConversationProps) {
     onLoadOlder: () => props.onLoadOlder?.(),
     onJump: () => {
       stickToLatest = false;
-    },
-    enabled: scrollNavigation,
-    newMessageCount,
-    onJumpToLatest: () => {
-      jumpToLatestMessage();
-      focusComposer();
     },
   });
   const unreadBannerReady = (): boolean => {
@@ -182,12 +173,8 @@ export function DirectConversation(props: DirectConversationProps) {
 
   function updateScrollState(element: HTMLElement): void {
     const remaining = element.scrollHeight - element.scrollTop - element.clientHeight;
-    setShowScrollToLatest(remaining > NEAR_ENTER_PX);
-    if (remaining <= NEAR_ENTER_PX) clearNewMessages();
-  }
-
-  function focusComposer(): void {
-    root?.querySelector<HTMLElement>("textarea")?.focus();
+    setShowScrollToLatest(remaining > 80);
+    if (remaining <= 80) clearNewMessages();
   }
 
   function updateVirtualScrollMargin(): void {
@@ -274,9 +261,6 @@ export function DirectConversation(props: DirectConversationProps) {
 
   return (
     <main
-      ref={(element) => {
-        root = element;
-      }}
       class="direct-conversation"
       aria-label={t("conversation.direct.label", { name: teamMemberName(props.member) })}
     >
@@ -315,23 +299,17 @@ export function DirectConversation(props: DirectConversationProps) {
         role="log"
         onScroll={(event) => {
           const element = event.currentTarget;
-          stickToLatest = element.scrollHeight - element.scrollTop - element.clientHeight <= NEAR_ENTER_PX;
+          stickToLatest = element.scrollHeight - element.scrollTop - element.clientHeight <= 80;
           updateScrollState(element);
           updateUnreadDividerVisibility();
         }}
       >
         <ChatScrollRail {...rail.props} />
-        <Show
-          when={showsFloatingScrollButton({
-            flagEnabled: scrollNavigation(),
-            showScrollToLatest: showScrollToLatest(),
-            discontinuous: false,
-          })}
-        >
+        <Show when={showScrollToLatest()}>
           <ScrollToLatestButton
             onClick={jumpToLatestMessage}
-            newMessageCount={scrollNavigation() ? 0 : newMessageCount()}
-            onDismiss={scrollNavigation() ? undefined : clearNewMessages}
+            newMessageCount={newMessageCount()}
+            onDismiss={clearNewMessages}
           />
         </Show>
         <Show

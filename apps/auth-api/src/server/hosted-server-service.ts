@@ -136,6 +136,7 @@ export type HostedServerBindings = Pick<
   WorkerBindings,
   | "DB"
   | "HOSTED_SERVERS_ENABLED"
+  | "HOSTED_SERVER_D1_CUTS"
   | "HOSTED_SERVERS_ALLOWED_USER_IDS"
   | "HOSTED_SERVERS_DEVELOPER_KEY"
   | "HOSTED_SERVER_TEMPLATE"

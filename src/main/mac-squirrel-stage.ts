@@ -11,6 +11,7 @@ const SQUIRREL_STAGE_TIMEOUT_MS = 240_000;
 
 export function stageSquirrelUpdate(
   nativeUpdater: SquirrelUpdater,
+  expectedVersion?: string,
   timeoutMs = SQUIRREL_STAGE_TIMEOUT_MS,
 ): Effect.Effect<void, SquirrelStageFailed> {
   return Effect.callback<void, SquirrelStageFailed>((resume) => {
@@ -24,7 +25,22 @@ export function stageSquirrelUpdate(
       removeListeners();
       resume(Effect.fail(new SquirrelStageFailed({ message })));
     };
-    const staged = () => {
+    const staged = (
+      _event: unknown,
+      _releaseNotes: string,
+      releaseName: string,
+      _releaseDate: Date,
+      updateURL: string,
+    ) => {
+      if (expectedVersion !== undefined) {
+        const candidate = `${releaseName ?? ""} ${updateURL ?? ""}`;
+        const escaped = expectedVersion.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+        // Do not let 0.86.0-oat.1 match a staged 0.86.0-oat.10.
+        if (!new RegExp(`${escaped}(?![0-9])`, "u").test(candidate)) {
+          fail(`Squirrel staged a release that does not match ${expectedVersion}.`);
+          return;
+        }
+      }
       removeListeners();
       resume(Effect.void);
     };

@@ -3,6 +3,11 @@ import type { messages as source } from "../../en/error/voice";
 
 export const messages = {
   "error.voice.downloadFailed": "无法下载语音模型，请重试。",
+  "error.voice.downloadUnreachable":
+    "OpenBot 无法连接 huggingface.co 下载语音模型。请检查网络连接和代理设置，然后重试。",
+  "error.voice.downloadDiskSpace": "磁盘可用空间不足，无法保存语音模型。请释放空间后重试。",
+  "error.voice.downloadDamaged": "下载的语音模型已损坏，请重试。",
+  "error.voice.downloadUnavailable": "huggingface.co 暂时无法发送语音模型，请稍后重试。",
   "error.voice.downloadStopped": "语音模型下载已停止。",
   "error.voice.removeBusy": "请等语音转写结束后再移除该模型。",
   "error.voice.removeFailed": "无法移除语音模型，请重试。",
@@ -40,6 +45,15 @@ export const messages = {
   "error.voice.live.unavailable": "OpenAI 无法启动实时语音。问题出在 OpenAI 一方。请稍后重试。",
   "error.voice.live.refused": "OpenAI 拒绝启动实时语音。请稍后重试，或在 设置 中关闭实时语音以用语音对话。",
   "error.voice.live.off": "Codex 实时语音已关闭。请在 设置 → 语音 中打开。",
+  "error.voice.geminiLive.off": "Gemini 实时语音已关闭。请在 设置 → 语音 中打开。",
+  "error.voice.geminiLive.serverKeyRequired":
+    "该服务器没有 Gemini API 密钥。服务器所有者或管理员可以在 服务器设置 → 助手默认值 中添加。",
+  "error.voice.geminiLive.serverKeyRejected":
+    "Google 未接受该服务器的 Gemini API 密钥。服务器所有者或管理员可以在 服务器设置 → 助手默认值 中更改。",
+  "error.voice.geminiLive.unavailable": "该 Gemini API 密钥无法使用 Gemini 4 Live。",
+  "error.voice.geminiLive.failed": "无法启动 Gemini 实时语音：{reason}",
+  "error.voice.geminiLive.badAnswer": "Google 发送了 OpenBot 无法读取的回复。请重试。",
+  "error.voice.geminiLive.connectionLost": "Gemini 实时语音连接已中断。取消麦克风静音以重新开始。",
   "error.voice.server.modelUnsupported":
     "{host} 无法使用 {model} 转写。请在 设置 → 语音 中为语音服务器选择其他听写模型。",
 } as const satisfies PartialTranslation<typeof source>;

@@ -13,6 +13,7 @@ import {
   decodeAgentFastModeSettings,
   decodeAgentHostSettings,
   decodeAgentInstructionsFileFromMain,
+  decodeAgentMemorySourceSettings,
   decodeAgentNewChatSettings,
   decodeAgentPlanCardSettings,
   decodeAgentSpeedSettings,
@@ -22,6 +23,7 @@ import {
   decodeChannelRoutines,
   decodeChannelSummaries,
   decodeCreditsAskMuted,
+  decodeDashboardSnapshot,
   decodeInstalledSkills,
   decodeLibraryFoldersSnapshot,
   decodeMachineMetrics,
@@ -87,6 +89,10 @@ import {
 } from "@openbot/contracts/team-protocol/agent-instructions-v1";
 import { AGENT_MEMORIES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-memories-v1";
 import { AGENT_MEMORY_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-memory-limit-v1";
+import {
+  AGENT_MEMORY_SOURCE_CAPABILITY,
+  AGENT_MEMORY_SOURCE_ROUTES,
+} from "@openbot/contracts/team-protocol/agent-memory-source-v1";
 import { AGENT_NEW_CHAT_CAPABILITY, AGENT_NEW_CHAT_ROUTES } from "@openbot/contracts/team-protocol/agent-new-chat-v1";
 import { AGENT_NOTIFICATION_LEVELS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
 import {
@@ -107,6 +113,7 @@ import {
   withAgentThreadBranches,
 } from "@openbot/contracts/team-protocol/agent-thread-branches-v1";
 import { AGENT_THREAD_FILES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-files-v1";
+import { AGENT_THREAD_PAGES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-pages-v1";
 import { AGENT_THREAD_READS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-reads-v1";
 import { AGENT_THREADS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-threads-v1";
 import { AGENT_UPDATE_CAPABILITY } from "@openbot/contracts/team-protocol/agent-update-v1";
@@ -115,6 +122,7 @@ import {
   AGENT_USAGE_LIMIT_ROUTES,
   isAgentUsageLimits,
 } from "@openbot/contracts/team-protocol/agent-usage-limit-v1";
+import { AGENT_VOICES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-voices-v1";
 import { ATTACHMENT_PREVIEW_CAPABILITY } from "@openbot/contracts/team-protocol/attachment-preview-v1";
 import { ATTENTION_QUEUE_CAPABILITY } from "@openbot/contracts/team-protocol/attention-queue-v1";
 import {
@@ -154,12 +162,15 @@ import {
   TEAM_SVG_ATTACHMENTS_CAPABILITY,
   TEAM_ZIP_ATTACHMENTS_CAPABILITY,
 } from "@openbot/contracts/team-protocol/current";
+import { DASHBOARD_CAPABILITY, DASHBOARD_ROUTES } from "@openbot/contracts/team-protocol/dashboard-v1";
 import { EVENTS_CAPABILITY } from "@openbot/contracts/team-protocol/events-v1";
+import { GOOGLE_APPS_USAGE_CAPABILITY } from "@openbot/contracts/team-protocol/google-apps-usage-v1";
 import { HOST_AGENT_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/host-agent-limit-v1";
 import { HOST_MEMBER_UPDATE_CAPABILITY } from "@openbot/contracts/team-protocol/host-member-update-v1";
 import { HOST_PERSONALITY_CAPABILITY } from "@openbot/contracts/team-protocol/host-personality-v1";
 import { HOST_RELEASE_CAPABILITY } from "@openbot/contracts/team-protocol/host-release-v1";
 import { HOST_RESTART_CAPABILITY } from "@openbot/contracts/team-protocol/host-restart-v1";
+import { HOST_SHARED_INSTRUCTIONS_CAPABILITY } from "@openbot/contracts/team-protocol/host-shared-instructions-v1";
 import { HOST_SIGNAL_HOME_CAPABILITY } from "@openbot/contracts/team-protocol/host-signal-home-v1";
 import { HOST_TIMEZONE_CAPABILITY } from "@openbot/contracts/team-protocol/host-timezone-v1";
 import { HOST_TURN_LIMITS_CAPABILITY } from "@openbot/contracts/team-protocol/host-turn-limits-v1";
@@ -286,12 +297,14 @@ import {
   getHostAgentMemoryLimit,
   getHostAuditLog,
   getHostBrowsingMemory,
+  getHostGoogleAppsUsage,
   getHostMcpAccess,
   getHostMediaApprovalCredits,
   getHostMemoryReview,
   getHostPersonality,
   getHostReleaseStatus,
   getHostRemoteChatContent,
+  getHostSharedInstructions,
   getHostSignalHome,
   getHostSkillLearning,
   getHostTimezone,
@@ -337,6 +350,7 @@ import {
   publishAgentTemplate,
   readAgentFolders,
   readAgentSessionSettings,
+  readAgentVoices,
   readChannelFolders,
   readNotificationRules,
   removeAgentFolder,
@@ -355,12 +369,14 @@ import {
   setAgentProviderAccount,
   setAgentSessionSetting,
   setAgentSkillEnabled,
+  setAgentVoices,
   setComposerDraft,
   setHostAgentAccess,
   setHostAgentLimit,
   setHostAgentMemoryLimit,
   setHostBrowserProfileProxy,
   setHostBrowsingMemory,
+  setHostGoogleAppsLimit,
   setHostMcpAccess,
   setHostMediaApprovalCredits,
   setHostMemoryReview,
@@ -368,6 +384,7 @@ import {
   setNotificationException as setHostNotificationException,
   setHostPersonality,
   setHostRemoteChatContent,
+  setHostSharedInstructions,
   setHostSignalHome,
   setHostSkillLearning,
   setHostTimezone,
@@ -428,6 +445,7 @@ import {
   readAgentMemories,
   readAgentMemorySelection,
   readAgentTask,
+  readAgentThreadPage,
   renameAgentThread,
   runQueuedMessageAsAgentTask,
   sendAgentTaskMessage,
@@ -493,6 +511,19 @@ export type HostRequestChecks = Pick<
 
 type HostRequestActions = Pick<
   MobileWorkspaceActions,
+  | "loadDashboard"
+  | "changeDashboard"
+  | "loadAgentVoices"
+  | "canUseAgentVoices"
+  | "setAgentLiveVoice"
+  | "loadAgentMemorySource"
+  | "updateAgentMemorySource"
+  | "loadServerSharedInstructions"
+  | "setServerSharedInstructions"
+  | "loadGoogleAppsUsage"
+  | "setGoogleAppsLimit"
+  | "loadOlderAgentTaskMessages"
+  | "canPageThreads"
   | "saveAgentMemory"
   | "deleteAgentMemory"
   | "createAgentRoutine"
@@ -793,6 +824,7 @@ export async function writeHostAgentColor(
 export function createHostRequestChecks(capabilities: ServerCapabilities): HostRequestChecks {
   const has = (serverId: string, capability: string) => hasCapability(capabilities, serverId, capability);
   return {
+    canUseDashboard: (serverId) => has(serverId, DASHBOARD_CAPABILITY),
     canSearchFiles: (serverId) => has(serverId, CONVERSATION_FILE_SEARCH_CAPABILITY),
     canUseTasks: (serverId) => has(serverId, AGENT_TASKS_CAPABILITY),
     canUseAttentionQueue: (serverId) => has(serverId, ATTENTION_QUEUE_CAPABILITY),
@@ -951,6 +983,14 @@ export function createHostRequestActions({
     capabilityApi(serverId, REMOTE_CHAT_CONTENT_CAPABILITY, "mobile.server.settings.learningUnsupported");
   const personalityApi = (serverId: string) =>
     capabilityApi(serverId, HOST_PERSONALITY_CAPABILITY, "mobile.server.settings.personalityUnsupported");
+  const sharedInstructionsApi = (serverId: string) =>
+    capabilityApi(
+      serverId,
+      HOST_SHARED_INSTRUCTIONS_CAPABILITY,
+      "mobile.server.settings.sharedInstructionsUnsupported",
+    );
+  const googleAppsAdmin = (serverId: string) =>
+    capabilityApi(serverId, GOOGLE_APPS_USAGE_CAPABILITY, "mobile.server.googleApps.unsupported");
   const rolesAdmin = (serverId: string) =>
     capabilityApi(serverId, AGENT_ACCESS_CAPABILITY, "mobile.server.roles.unsupported");
   const mcpAccessAdmin = (serverId: string) =>
@@ -1038,6 +1078,64 @@ export function createHostRequestActions({
       runTeamRequest(getHostMediaApprovalCredits(mediaApprovalCreditsAdmin(serverId))),
     setMediaApprovalCredits: async (update, serverId) =>
       runTeamRequest(setHostMediaApprovalCredits(mediaApprovalCreditsAdmin(serverId), update)),
+    loadDashboard: async (serverId) => {
+      requireCapability(capabilities, serverId, DASHBOARD_CAPABILITY, "mobile.server.dashboard.unsupported");
+      return request("POST", DASHBOARD_ROUTES.read, decodeDashboardSnapshot, {}, serverId);
+    },
+    changeDashboard: async (action, serverId) => {
+      requireCapability(capabilities, serverId, DASHBOARD_CAPABILITY, "mobile.server.dashboard.unsupported");
+      return request(
+        "POST",
+        DASHBOARD_ROUTES.actions,
+        decodeDashboardSnapshot,
+        decodeTeamProtocolV2Json(action),
+        serverId,
+      );
+    },
+    loadAgentVoices: async (serverId) =>
+      (
+        await runTeamRequest(
+          readAgentVoices(capabilityApi(serverId, AGENT_VOICES_CAPABILITY, "mobile.agent.voice.unsupported")),
+        )
+      ).agents,
+    canUseAgentVoices: (serverId) => has(serverId, AGENT_VOICES_CAPABILITY),
+    setAgentLiveVoice: async (agentId, live, serverId) =>
+      (
+        await runTeamRequest(
+          setAgentVoices(capabilityApi(serverId, AGENT_VOICES_CAPABILITY, "mobile.agent.voice.unsupported"), {
+            agents: [{ agentId, live }],
+          }),
+        )
+      ).agents,
+    loadAgentMemorySource: async (agentId, serverId) =>
+      has(serverId, AGENT_MEMORY_SOURCE_CAPABILITY)
+        ? request("POST", AGENT_MEMORY_SOURCE_ROUTES.settings, decodeAgentMemorySourceSettings, { agentId }, serverId)
+        : null,
+    updateAgentMemorySource: async (input, serverId) => {
+      requireCapability(capabilities, serverId, AGENT_MEMORY_SOURCE_CAPABILITY, "mobile.agent.host.unsupported");
+      return request(
+        "POST",
+        AGENT_MEMORY_SOURCE_ROUTES.update,
+        decodeAgentMemorySourceSettings,
+        { ...input },
+        serverId,
+      );
+    },
+    loadServerSharedInstructions: async (serverId) =>
+      runTeamRequest(getHostSharedInstructions(sharedInstructionsApi(serverId))),
+    setServerSharedInstructions: async (instructions, serverId) =>
+      runTeamRequest(setHostSharedInstructions(sharedInstructionsApi(serverId), instructions)),
+    loadGoogleAppsUsage: async (serverId) => runTeamRequest(getHostGoogleAppsUsage(googleAppsAdmin(serverId))),
+    setGoogleAppsLimit: async (update, serverId) =>
+      runTeamRequest(setHostGoogleAppsLimit(googleAppsAdmin(serverId), update)),
+    loadOlderAgentTaskMessages: async (input, serverId) =>
+      runTeamRequest(
+        readAgentThreadPage(
+          capabilityApi(serverId, AGENT_THREAD_PAGES_CAPABILITY, "mobile.chat.threads.unsupported"),
+          input,
+        ),
+      ),
+    canPageThreads: (serverId) => has(serverId, AGENT_THREAD_PAGES_CAPABILITY),
     loadCreditAsksMuted: async (serverId) =>
       creditAsksApi(serverId)("POST", MEDIA_APPROVAL_CHOICE_ROUTES.mutedRead, decodeCreditsAskMuted, {}),
     setCreditAsksMuted: async (muted, serverId) => {

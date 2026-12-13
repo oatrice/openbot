@@ -51,6 +51,7 @@ import { withD1ReplicaReads } from "./d1-request-session";
 import { runApiEffect } from "./effect-runtime";
 import { outboxRetriesSpent, outboxRetryAt } from "./host-truth-outbox";
 import { OBJECT_RESTORE_RESTART, type ObjectRestorePoint, objectRestorePoint } from "./object-restore-point";
+import { d1FailureClass } from "./observed-d1";
 import { RemoteControlPlane, RemoteControlPlaneError, type SignedInAccount } from "./remote-control-plane";
 import { sessionActivity } from "./session-truth";
 import {
@@ -65,7 +66,7 @@ import {
   type SessionTruthTouch,
   type SessionTruthWatchRead,
 } from "./session-truth-store";
-import { requireWorkerBindings, type WorkerBindings } from "./types";
+import { type AuthUser, requireWorkerBindings, type WorkerBindings } from "./types";
 
 const ACCOUNT_LIVE_SOCKET_MAX_AGE_MS = 24 * 60 * 60_000;
 const ACCOUNT_LIVE_TICKETS_IN_FLIGHT = 8;
@@ -297,6 +298,33 @@ export class AccountLive extends DurableObject<WorkerBindings> {
       if (error instanceof RemoteControlPlaneError) return hostsError(request.id, error.status, error.code);
       console.error("Account live server list failed.");
       return hostsError(request.id, 503, "service_unavailable");
+    } finally {
+      this.#hostsInFlight -= 1;
+    }
+  }
+
+  async hostList(
+    user: AuthUser,
+    bookmark: string | null,
+  ): Promise<
+    | { kind: "list"; text: string }
+    | { kind: "refused"; status: number; code: string; message: string; overloaded: boolean }
+    | { kind: "failed"; overloaded: boolean }
+  > {
+    if (this.#hostsInFlight >= ACCOUNT_LIVE_HOSTS_IN_FLIGHT)
+      return { kind: "refused", status: 429, code: "rate_limited", message: "Too many requests", overloaded: false };
+    this.#hostsInFlight += 1;
+    try {
+      const listed = await withD1ReplicaReads(this.env.DB, newerAccountBookmark(this.#bookmark, bookmark), () =>
+        runApiEffect(this.#remoteControlPlane().listHostsWithTransfers(user)),
+      );
+      return { kind: "list", text: JSON.stringify(listed) };
+    } catch (error) {
+      const overloaded = d1FailureClass(error) === "overloaded";
+      if (error instanceof RemoteControlPlaneError)
+        return { kind: "refused", status: error.status, code: error.code, message: error.message, overloaded };
+      console.error("Account live host list copy failed.");
+      return { kind: "failed", overloaded };
     } finally {
       this.#hostsInFlight -= 1;
     }

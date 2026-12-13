@@ -1583,6 +1583,9 @@ export class RemoteControlPlane {
       | "TRUTH_COUNTER_SINK"
       | "TRUTH_LOCAL_CACHE"
       | "TRUTH_LOCAL_CACHE_TTL_S"
+      | "MEMBERSHIP_TRUTH_MODE"
+      | "SIGNAL_ROUTE_CACHE"
+      | "HOSTED_SERVER_D1_CUTS"
       | "AUTH_EVENT_PUSH"
     >,
     options: {

@@ -7,9 +7,6 @@ export interface ConversationPort {
     | "addPreviewPage"
     | "readAgentSessionSettings"
     | "listAgentNotificationLevels"
-    | "listComposerDrafts"
-    | "setComposerDraft"
-    | "deleteComposerDraft"
     | "askSideQuestion"
     | "saveSkillSuggestion"
     | "retryTurn"
@@ -30,6 +27,9 @@ export interface ConversationPort {
     | "sendMessage"
     | "setMessagePinned"
     | "withdrawFeedback"
+    | "deleteComposerDraft"
+    | "listComposerDrafts"
+    | "setComposerDraft"
   >;
   browser: Pick<
     OpenBotDesktopApi["browser"],

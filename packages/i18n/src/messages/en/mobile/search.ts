@@ -39,11 +39,11 @@ export const messages = defineMessages("mobile.search", {
   "mobile.search.loading": "Searching…",
   "mobile.search.failedTitle": "Could not load all results",
   "mobile.search.errorBody": "Check the connection to this computer, then try again.",
-  "mobile.search.retry": "Try again",
   "mobile.search.showMore": "Show more messages",
   "mobile.search.showMoreFiles": "Show more files",
   "mobile.search.youWrote": "You: {text}",
   "mobile.search.authorText": "{author}: {text}",
   "mobile.search.fileDetail": "{name} · {size}",
   "mobile.search.routinePaused": "Paused",
+  "mobile.search.retry": "Try again",
 });

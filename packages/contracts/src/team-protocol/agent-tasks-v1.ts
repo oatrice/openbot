@@ -4,6 +4,7 @@ import { isDynamicRecord } from "../runtime-values";
 import {
   type AdminDecoder,
   adminRoute,
+  boolean,
   empty,
   fields,
   identifier,
@@ -13,6 +14,8 @@ import {
   oneOf,
   string,
 } from "./admin-wire";
+import { AGENT_THREAD_QUEUE_LIMIT, queueDelivery } from "./agent-thread-queue-v1";
+import { AGENT_THREAD_REQUESTS_LIMIT } from "./agent-thread-requests-v1";
 import { withExchangeExpectsReply } from "./conversation-exchange-v7";
 import { withConversationPlans } from "./conversation-plan-v4";
 import { withConversationSenders } from "./conversation-sender-v5";
@@ -54,26 +57,47 @@ const queuedMessages: AdminDecoder = (input) => {
   if (!Array.isArray(input)) throw new Error("Invalid agent task queue.");
   return input.slice(0, 1_000).map(queuedMessage);
 };
-const task = fields({
-  id: identifier,
-  agentId: identifier,
-  threadId: identifier,
-  origin: oneOf("user", "agent"),
-  title: string(120),
-  state: oneOf("running", "queued", "idle", "closed"),
-  outcome: nullable(oneOf("completed", "failed", "interrupted")),
-  hold: nullable(
-    oneOf("task-limit", "agent-restarting", "usage-limit", "server-busy", "agent-busy", "one-turn", "sign-in"),
-  ),
-  activeTurnId: nullable(identifier),
-  progress: nullable(string(500)),
-  error: nullable(string(2_000)),
-  queuedMessages,
-  createdAt: time,
-  updatedAt: time,
-  closedAt: nullable(time),
+const archivedTask = fields({ taskId: identifier, title: string(120) });
+const archivedTasks: AdminDecoder = (input) => {
+  if (!Array.isArray(input)) throw new Error("Invalid archived thread list.");
+  return input.slice(0, 50).map(archivedTask);
+};
+const awaitedReply = fields({
+  messageId: identifier,
+  recipientAgentId: identifier,
+  status: oneOf("queued", "starting", "running"),
 });
-const snapshot = fields({ agentId: identifier, tasks: list(task, 50), limit: taskLimit });
+const awaitedReplies: AdminDecoder = (input) => {
+  if (!Array.isArray(input)) throw new Error("Invalid awaited replies list.");
+  return input.slice(0, AGENT_THREAD_REQUESTS_LIMIT).map(awaitedReply);
+};
+const queue: AdminDecoder = (input) => {
+  if (!Array.isArray(input)) throw new Error("Invalid task queue.");
+  return input.slice(0, AGENT_THREAD_QUEUE_LIMIT).map(queueDelivery);
+};
+export const agentTaskCodec = fields(
+  {
+    id: identifier,
+    agentId: identifier,
+    threadId: identifier,
+    origin: oneOf("user", "agent"),
+    title: string(120),
+    state: oneOf("running", "queued", "idle", "closed"),
+    outcome: nullable(oneOf("completed", "failed", "interrupted")),
+    hold: nullable(
+      oneOf("task-limit", "agent-restarting", "usage-limit", "server-busy", "agent-busy", "one-turn", "sign-in"),
+    ),
+    activeTurnId: nullable(identifier),
+    progress: nullable(string(500)),
+    error: nullable(string(2_000)),
+    queuedMessages,
+    createdAt: time,
+    updatedAt: time,
+    closedAt: nullable(time),
+  },
+  { naming: boolean, archived: archivedTasks, awaitedReplies, queue },
+);
+const snapshot = fields({ agentId: identifier, tasks: list(agentTaskCodec, 50), limit: taskLimit });
 const conversation: AdminDecoder = (input) => {
   if (!isDynamicRecord(input)) throw new Error("Invalid agent task conversation.");
   const copy: TeamProtocolV2Json = JSON.parse(JSON.stringify(input));
@@ -111,7 +135,7 @@ const send = exact(
 export const AGENT_TASKS_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   [AGENT_TASKS_ROUTES.list, adminRoute(agent, snapshot)],
   [AGENT_TASKS_ROUTES.read, adminRoute(agentTask, conversation)],
-  [AGENT_TASKS_ROUTES.start, adminRoute(start, task)],
+  [AGENT_TASKS_ROUTES.start, adminRoute(start, agentTaskCodec)],
   [AGENT_TASKS_ROUTES.send, adminRoute(send, receipt)],
   [AGENT_TASKS_ROUTES.stop, adminRoute(agentTask, empty)],
   [AGENT_TASKS_ROUTES.close, adminRoute(agentTask, empty)],
@@ -131,6 +155,7 @@ export type AgentTasksEvent =
       delta: string;
       createdAt: string;
       revision: number;
+      itemType?: string;
     };
 
 const delta = fields({

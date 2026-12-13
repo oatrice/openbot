@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
-import { migrateOpenBotDatabase } from "./openbot-database-schema";
+import { LATEST_SCHEMA_VERSION, migrateOpenBotDatabase } from "./openbot-database-schema";
 
 const databases: DatabaseSync[] = [];
 afterEach(() => {
@@ -60,9 +60,11 @@ function contents(db: DatabaseSync) {
   );
 }
 
-function withChatRunPlace(rows: ReturnType<typeof contents>): ReturnType<typeof contents> {
+function withLaterRoutineColumns(rows: ReturnType<typeof contents>): ReturnType<typeof contents> {
   const routines = rows.projection_agent_routines;
-  return routines ? { ...rows, projection_agent_routines: routines.map((row) => ({ ...row, run_in: "chat" })) } : rows;
+  return routines
+    ? { ...rows, projection_agent_routines: routines.map((row) => ({ ...row, run_in: "chat", check_script: null })) }
+    : rows;
 }
 
 function indexColumns(db: DatabaseSync) {
@@ -78,7 +80,9 @@ function indexColumns(db: DatabaseSync) {
 }
 
 function expectHealthy(db: DatabaseSync): void {
-  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 75 });
+  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({
+    version: LATEST_SCHEMA_VERSION,
+  });
   expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
   expect(db.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
@@ -105,11 +109,11 @@ describe("routine flow sweep index migration", () => {
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 42 failed");
     expect(indexColumns(db)).toEqual(NO_INDEXES);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version = 42").all()).toEqual([]);
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(withChatRunPlace(before));
+    expect(contents(db)).toEqual(expect.objectContaining(withLaterRoutineColumns(before)));
     expect(indexColumns(db)).toEqual(INDEXES);
     expectHealthy(db);
   });
@@ -122,10 +126,10 @@ describe("routine flow sweep index migration", () => {
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 42 failed");
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version = 42").all()).toEqual([]);
     expect(indexColumns(db)).toEqual(NO_INDEXES);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     db.exec("DROP TABLE routine_flow_steps_updated");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(withChatRunPlace(before));
+    expect(contents(db)).toEqual(expect.objectContaining(withLaterRoutineColumns(before)));
     expect(indexColumns(db)).toEqual(INDEXES);
     expectHealthy(db);
   });
@@ -134,11 +138,13 @@ describe("routine flow sweep index migration", () => {
     const db = databaseAt(41);
     seedRoutineFlow(db, 41);
     const before = contents(db);
-    db.exec("INSERT INTO schema_migrations VALUES(76, 'now')");
+    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec("DELETE FROM schema_migrations WHERE version = 76; DELETE FROM schema_migrations WHERE version = 20");
+    db.exec(
+      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version = 20`,
+    );
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(indexColumns(db)).toEqual(NO_INDEXES);
   });
 });

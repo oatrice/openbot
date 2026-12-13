@@ -14,6 +14,7 @@ type AgentRecordPart =
   | "new-chat"
   | "plan-card"
   | "builtin-memory"
+  | "memory-source"
   | "fast-mode"
   | "instructions"
   | "publish"
@@ -307,4 +308,10 @@ export const queryKeys = {
   chatAttachmentCopy: (serverId: string, attachmentId: string) => ["chat-attachment-copy", serverId, attachmentId],
   chatMediaFile: (serverId: string, attachmentId: string) => ["chat-media-file", serverId, attachmentId],
   chatMediaFiles: (serverId: string) => ["chat-media-file", serverId],
+  agentVoices: (scope: QueryScope, serverId: string) => ["agent-voices", ...scope, serverId],
+  googleAppsUsage: (scope: QueryScope, serverId: string) => ["google-apps-usage", ...scope, serverId],
+  serverSharedInstructions: (scope: QueryScope, serverId: string) => ["server-shared-instructions", ...scope, serverId],
+  serverDashboard: (scope: QueryScope, serverId: string) => ["server-dashboard", ...scope, serverId],
+  chatAttachments: (serverId: string) => ["chat-attachment", serverId],
+  chatAttachmentCopies: (serverId: string) => ["chat-attachment-copy", serverId],
 };

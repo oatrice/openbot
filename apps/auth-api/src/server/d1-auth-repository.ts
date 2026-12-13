@@ -224,6 +224,22 @@ function writeSessionActivity(
   );
 }
 
+export const STOP_CLOSED_ACCOUNT_EVENTS_SQL = `UPDATE billing_analytics_events
+  SET status = 'rejected', next_attempt_at = 0, last_error = 'profile_deleted', updated_at = ?2
+  WHERE profile_id = ?1 AND status = 'pending'`;
+
+export const CLEAR_CLOSED_ACCOUNT_EVENTS_SQL =
+  "UPDATE billing_analytics_events SET profile_id = NULL WHERE profile_id = ?1";
+
+export const CLOSE_ACCOUNT_USER_SQL = `UPDATE users
+  SET identity_key = ?4, email = ?3, name = NULL, avatar_url = NULL, analytics_enabled = 0, chat_color = NULL,
+  deletion_scheduled_at = NULL, deletion_lease_until = NULL, deleted_at = ?2, updated_at = ?2
+  WHERE id = ?1 AND deleted_at IS NULL AND deletion_scheduled_at IS NOT NULL`;
+
+export function deletedAccountEmail(userId: string): string {
+  return `deleted-${userId}@deleted.openbot.invalid`;
+}
+
 export const updateSessionActivity = Effect.fn("D1AuthRepository.updateSessionActivity")(function* (
   database: D1Database,
   tokenHash: string,
@@ -251,6 +267,24 @@ export class D1AuthRepository implements AuthRepository {
     this.#activity = options.activity ?? options.sessionTruth?.activity ?? null;
     this.#remoteSessionEnds = options.remoteSessionEnds ?? null;
   }
+
+  readonly closeAccount = Effect.fn("D1AuthRepository.closeAccount")(
+    function* (
+      this: D1AuthRepository,
+      userId: string,
+      now: number,
+    ): Effect.fn.Return<void, AuthStoreError, AuthDatabase> {
+      const database = yield* AuthDatabase;
+      yield* storeCall(() =>
+        database.batch([
+          database.prepare(STOP_CLOSED_ACCOUNT_EVENTS_SQL).bind(userId, now),
+          database.prepare(CLEAR_CLOSED_ACCOUNT_EVENTS_SQL).bind(userId),
+          database.prepare(CLOSE_ACCOUNT_USER_SQL).bind(userId, now, deletedAccountEmail(userId), `deleted:${userId}`),
+        ]),
+      );
+    },
+    (operation) => operation.pipe(Effect.provide(this.#layer)),
+  ).bind(this);
 
   readonly #revokeEndingRemoteSessions = Effect.fn("D1AuthRepository.revokeEndingRemoteSessions")(function* (
     this: D1AuthRepository,

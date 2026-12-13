@@ -118,3 +118,21 @@ export function withPhoneSidebarPins(
     ...(current.pinOrder ? { pinOrder: items.map(({ kind, id }) => ({ kind, id })) } : {}),
   };
 }
+
+export function phoneFolderPins(current: RemoteWorkspacePreferences): SidebarPin[] {
+  return (current.folderPins ?? []).map(({ kind, id }) => ({ kind, id }));
+}
+
+export function withFolderPinToggled(current: RemoteWorkspacePreferences, pin: SidebarPin): RemoteWorkspacePreferences {
+  const key = sidebarPinKey(pin);
+  const pins = current.folderPins ?? [];
+  const folderPins = pins.some((candidate) => sidebarPinKey(candidate) === key)
+    ? pins.filter((candidate) => sidebarPinKey(candidate) !== key)
+    : [...pins, { kind: pin.kind, id: pin.id }];
+  return { ...current, folderPins };
+}
+
+export function chatIsFolderPinned(folderPins: readonly SidebarPin[] | undefined, pin: SidebarPin): boolean {
+  const key = sidebarPinKey(pin);
+  return folderPins?.some((candidate) => sidebarPinKey(candidate) === key) ?? false;
+}

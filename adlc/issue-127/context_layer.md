@@ -1,0 +1,5 @@
+# Context (#127)
+- Measured on mr77 (build 36c11fc6) + web client: server emits snapshot with awaitedReplies 6 ms after enqueue; event reaches browser RTCDataChannel +86 ms; block renders +3.1 to +6.1 s after enqueue in short turns (R2 +3.33 s, R3 +6.13 s, R9 arrival-to-render +5.15 s). Main-thread derivation rendered in +0.12 s (R1).
+- Side-thread block derives solely from task.awaitedReplies (threadAwaitingReplies in awaiting-replies.ts, used by ConversationThread/ConversationSideThread). Main-thread derivation (agentAwaitingReplies) derives from conversation outgoing exchange deliveries + queue snapshot and was prompt.
+- Renderer state applies agent-tasks-changed synchronously (agent-tasks-state applySnapshot); the measured gap is between channel arrival and DOM render in the hosted web client. Hosted shell dispatch queue is not in this repo.
+- Compat: renderer-only change; no wire/IPC/schema change; older snapshots with undefined awaitedReplies keep held-value merge behaviour already in applySnapshot.

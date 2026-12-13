@@ -12,9 +12,8 @@ import { createEffect, createMemo, createProjection, createSignal, Show, untrack
 import { actionToast } from "../../action-toast";
 import { useShowAgentSteps } from "../../agent-steps-preference";
 import { toAgentMessages } from "../../app-message-projection";
-import { threadAwaitingReplies } from "../../awaiting-replies";
+import { threadAwaitingReplies, threadAwaitingRepliesWithConversation } from "../../awaiting-replies";
 import { useChatBubbleStyle } from "../../chat-bubble-style-preference";
-import { useChatTimestamps } from "../../chat-timestamps-preference";
 import { useCompactMessageActions } from "../../compact-message-actions-preference";
 import { usePlatform } from "../../platform";
 import { deviceQuoteShortcut, deviceSendShortcut } from "../../send-shortcut-preference";
@@ -33,7 +32,7 @@ import { useThreadMarketplaceSuggestionCard } from "./MarketplaceSuggestionChatC
 import { useThreadMcpSignInCard } from "./McpSignInChatCard";
 import { useMessageBackdropAction } from "./message-backdrop";
 import { useThreadNearPaymentCard } from "./NearPaymentThreadCard";
-import { naturalThreadRows, questionContextRows } from "./narration-rows";
+import { classicThreadRows, naturalThreadRows, questionContextRows } from "./narration-rows";
 import { nearWalletApi, useNearPaymentApproval } from "./near-payment-approval";
 import { useThreadSettingLinkCard } from "./SettingLinkChatCard";
 import { withQuestionContext } from "./stores/scroll-store";
@@ -75,8 +74,6 @@ export function ConversationThread() {
     setThreadScrollElement,
     threadSearchReveal,
     copyMessage,
-    copyMessageLink,
-    messageLink,
     copiedMessageId,
     branchThread,
     changeMarkerActions,
@@ -113,7 +110,9 @@ export function ConversationThread() {
   const streamHeld = createTurnStreamHold(() => props.threads?.open?.activeTurnId);
   const shownMessages = createMemo(() =>
     withQuestionContext(
-      props.responseStyle === "natural" ? naturalThreadRows(messages, props.agent?.provider, streamHeld) : messages,
+      props.responseStyle === "natural"
+        ? naturalThreadRows(messages, props.agent?.provider, streamHeld)
+        : classicThreadRows(messages, props.agent?.provider),
       messages,
       props.prompt?.turnId,
       (thinking) => questionContextRows(thinking, props.agent?.provider),
@@ -131,7 +130,6 @@ export function ConversationThread() {
   });
   const showAgentSteps = useShowAgentSteps();
   const compactMessageActions = useCompactMessageActions();
-  const chatTimestamps = useChatTimestamps();
   const bubbleStyle = useChatBubbleStyle();
   const { appFocused } = usePlatform();
   createEffect(
@@ -144,7 +142,17 @@ export function ConversationThread() {
       if (taskId && messageId && read) read(messageId);
     },
   );
-  const awaiting = createMemo(() => threadAwaitingReplies(props.threads?.open, props.agents, props.agentWaits));
+  const awaiting = createMemo(() =>
+    props.threads?.open
+      ? threadAwaitingRepliesWithConversation(props.threads.open, {
+          messages,
+          queue: props.queue,
+          agents: props.agents,
+          self: props.agent,
+          waits: props.agentWaits,
+        })
+      : threadAwaitingReplies(props.threads?.open, props.agents, props.agentWaits),
+  );
   const view = () => {
     const agent = props.agent;
     const threads = props.threads;
@@ -182,14 +190,6 @@ export function ConversationThread() {
   const focusRequest = () => {
     const request = threadFocusRequest();
     return request > shownAt ? request : undefined;
-  };
-  const openLoad = () => {
-    const taskId = props.threads?.open?.id;
-    return taskId ? props.threads?.loadStatus(taskId) : undefined;
-  };
-  const retryOpenLoad = () => {
-    const taskId = props.threads?.open?.id;
-    if (taskId) props.threads?.onRetryLoad(taskId);
   };
   const branch = (threads: ConversationThreads) => {
     const taskId = threads.open?.id;
@@ -301,9 +301,6 @@ export function ConversationThread() {
             agent={current().agent}
             agents={props.agents}
             messages={shownMessages()}
-            loading={openLoad()?.loading === true}
-            loadError={openLoad()?.error ?? null}
-            onRetryLoad={retryOpenLoad}
             skills={installedSkills()}
             skillsLoadFailed={installedSkillsLoadFailed()}
             mcpServers={mcpServers()}
@@ -336,7 +333,6 @@ export function ConversationThread() {
             }}
             onStop={() => current().threads.onStop()}
             onOpenLink={(url) => void openExternalMessageUrl(url)}
-            onOpenLinkExternally={(url) => void openExternalMessageUrl(url, { ownBrowser: true })}
             onOpenFile={openThreadFile}
             onSelectAgent={props.onSelectAgent}
             changeMarkerActions={changeMarkerActions}
@@ -381,13 +377,8 @@ export function ConversationThread() {
             stepsOpenByDefault={showAgentSteps()}
             sendShortcut={deviceSendShortcut(props.platform)}
             onCopyMessage={(message) => void copyMessage(message)}
-            copyLinkAction={(message) => {
-              const link = messageLink(message);
-              return link ? () => void copyMessageLink(message) : null;
-            }}
             copiedMessageId={copiedMessageId()}
             compactMessageActions={compactMessageActions()}
-            chatTimestamps={chatTimestamps()}
             bubbleStyle={bubbleStyle()}
             responseStyle={props.responseStyle}
             onBranch={branch(current().threads)}

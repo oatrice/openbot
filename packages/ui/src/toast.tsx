@@ -1,6 +1,7 @@
 import { classifyFailure, type FailureProperties, type NotificationMetadata } from "@openbot/telemetry";
 import { errorReference } from "@openbot/user-errors";
-import { type ComponentProps, type JSX, Portal } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import { Portal } from "@solidjs/web";
 import { createEffect, createSignal, omit, onSettled, Show } from "solid-js";
 import {
   Toaster as Sonner,
@@ -17,12 +18,7 @@ import { cx } from "./utils";
 export type ToasterProps = ComponentProps<typeof Sonner> & {
   onToastShown?: (metadata: FailureProperties) => void;
   hidden?: boolean;
-  /**
-   * Rendered as a direct child of the sonner list, so a stack-wide control (such as
-   * "Close all") can sit on the stack and shift it. Omitted by default, which keeps
-   * every other host byte-identical.
-   */
-  stackAction?: () => JSX.Element | undefined;
+  stackAction?: (() => JSX.Element) | undefined;
 };
 export type ExternalToast = SonnerExternalToast & {
   report?: NotificationMetadata;

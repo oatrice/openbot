@@ -178,7 +178,9 @@ function ChannelChat({
           return t("mobile.channel.chat.waitFolder", { name, folder: wait.folderName, holder });
         return t("mobile.channel.chat.waitFull", { name });
       }
-      const working = (wait.workingAgentIds ?? []).flatMap((id) => agentName(id) ?? []);
+      const working = (wait.reason === "channel-full" ? (wait.workingAgentIds ?? []) : []).flatMap(
+        (id) => agentName(id) ?? [],
+      );
       return working.length
         ? t("mobile.channel.chat.waitPlace", { name, working: format.list(working) })
         : t("mobile.channel.chat.waitFull", { name });

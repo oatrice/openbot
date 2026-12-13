@@ -13,9 +13,8 @@ import { createEffect, createMemo, createProjection, createSignal, onSettled, Sh
 import { actionToast } from "../../action-toast";
 import { useShowAgentSteps } from "../../agent-steps-preference";
 import { toAgentMessages } from "../../app-message-projection";
-import { threadAwaitingReplies } from "../../awaiting-replies";
+import { threadAwaitingRepliesWithConversation } from "../../awaiting-replies";
 import { useChatBubbleStyle } from "../../chat-bubble-style-preference";
-import { useChatTimestamps } from "../../chat-timestamps-preference";
 import { useCompactMessageActions } from "../../compact-message-actions-preference";
 import { usePlatform } from "../../platform";
 import { deviceQuoteShortcut } from "../../send-shortcut-preference";
@@ -30,7 +29,7 @@ import { useThreadMarketplaceSuggestionCard } from "./MarketplaceSuggestionChatC
 import { useThreadMcpSignInCard } from "./McpSignInChatCard";
 import { useMessageBackdropAction } from "./message-backdrop";
 import { useThreadNearPaymentCard } from "./NearPaymentThreadCard";
-import { naturalThreadRows } from "./narration-rows";
+import { classicThreadRows, naturalThreadRows } from "./narration-rows";
 import { nearWalletApi, useNearPaymentApproval } from "./near-payment-approval";
 import { useThreadSettingLinkCard } from "./SettingLinkChatCard";
 import { createThreadQuestionCard } from "./ThreadQuestionCard";
@@ -60,8 +59,6 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
     besideFocusRequest,
     movePanelThreadToChat,
     copyMessage,
-    copyMessageLink,
-    messageLink,
     copiedMessageId,
     branchThread,
     messagePins,
@@ -85,7 +82,6 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
   });
   const thread = (): SideThread | undefined => view.threads?.side.thread(props.threadId);
   const item = () => view.threads?.side.tabs.find((tab) => tab.id === props.threadId);
-  const awaiting = createMemo(() => threadAwaitingReplies(thread()?.task, view.agents, view.agentWaits));
   const messages = createProjection<AgentMessage[]>(
     () => {
       const messages = thread()?.conversation?.messages.filter(
@@ -96,9 +92,20 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
     [],
     { key: "id" },
   );
+  const awaiting = createMemo(() =>
+    threadAwaitingRepliesWithConversation(thread()?.task, {
+      messages,
+      queue: view.queue,
+      agents: view.agents,
+      self: view.agent,
+      waits: view.agentWaits,
+    }),
+  );
   const streamHeld = createTurnStreamHold(() => thread()?.task.activeTurnId);
   const shownMessages = createMemo(() =>
-    view.responseStyle === "natural" ? naturalThreadRows(messages, view.agent?.provider, streamHeld) : messages,
+    view.responseStyle === "natural"
+      ? naturalThreadRows(messages, view.agent?.provider, streamHeld)
+      : classicThreadRows(messages, view.agent?.provider),
   );
   const turnSteps = createTurnSteps({
     messages: () => messages,
@@ -112,7 +119,6 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
   });
   const showAgentSteps = useShowAgentSteps();
   const compactMessageActions = useCompactMessageActions();
-  const chatTimestamps = useChatTimestamps();
   const bubbleStyle = useChatBubbleStyle();
   const { appFocused } = usePlatform();
   createEffect(
@@ -262,9 +268,6 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             agent={current().agent}
             agents={view.agents}
             messages={shownMessages()}
-            loading={current().thread.loadStatus?.loading === true}
-            loadError={current().thread.loadStatus?.error ?? null}
-            onRetryLoad={current().thread.onRetryLoad}
             skills={installedSkills()}
             skillsLoadFailed={installedSkillsLoadFailed()}
             mcpServers={mcpServers()}
@@ -294,7 +297,6 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             onSend={(text) => sendSide(current().thread, text)}
             onStop={() => current().thread.onStop()}
             onOpenLink={(url) => void openExternalMessageUrl(url)}
-            onOpenLinkExternally={(url) => void openExternalMessageUrl(url, { ownBrowser: true })}
             onOpenFile={(kind, agentId, path, asWritten) =>
               fromThread(() => openThreadFile(kind, agentId, path, asWritten))
             }
@@ -339,13 +341,8 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             backgroundWorkSince={threadBackgroundWorkSince(current().thread.task?.id)}
             stepsOpenByDefault={showAgentSteps()}
             onCopyMessage={(message) => void copyMessage(message)}
-            copyLinkAction={(message) => {
-              const link = messageLink(message);
-              return link ? () => void copyMessageLink(message) : null;
-            }}
             copiedMessageId={copiedMessageId()}
             compactMessageActions={compactMessageActions()}
-            chatTimestamps={chatTimestamps()}
             bubbleStyle={bubbleStyle()}
             responseStyle={view.responseStyle}
             onBranch={branch()}

@@ -46,11 +46,6 @@ export function tallyNewMessages(
   return { count: previous.count + arrived, anchorId: lastCountableId(rows) };
 }
 
-/** Threads count a reply once it is appended as a completed row, never a streaming delta. */
-export function countableAgentThreadReply(message: AgentMessage): boolean {
-  return !message.streaming && countableTimelineMessage(message);
-}
-
 export function countableTimelineMessage(message: AgentMessage): boolean {
   if (message.author === "you") return false;
   if (
@@ -64,6 +59,11 @@ export function countableTimelineMessage(message: AgentMessage): boolean {
   if (message.itemType === ROUTINE_QUIET_ANSWER_ITEM_TYPE) return false;
   if (message.actionMarker && !message.exchange) return false;
   return true;
+}
+
+/** Threads count a reply once it is appended as a completed row, never a streaming delta. */
+export function countableAgentThreadReply(message: AgentMessage): boolean {
+  return !message.streaming && countableTimelineMessage(message);
 }
 
 const EMPTY_ENDED_ANSWER_LABEL: Readonly<Record<string, AppTextKey>> = {

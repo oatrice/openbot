@@ -145,9 +145,6 @@ export const messages = {
   "settings.compactMessageActions.title": "Kompakt mesaj işlemleri",
   "settings.compactMessageActions.description":
     "Bir mesajın yanında Tepki ver, Yanıtla ve Daha fazla seçeneklerini, mesajların arasında da saati gösterir. Kapalıyken tüm işlemler ve saat her mesajın altında görünür.",
-  "settings.chatTimestamps.title": "Mesaj zaman damgaları",
-  "settings.chatTimestamps.description":
-    "Her mesajda tarih ayırıcısını ve saati göster. Varsayılan olarak açık; daha temiz bir görünüm için kapat.",
   "settings.busyMessage.title": "Ajanları çalışırken yönlendir",
   "settings.busyMessage.description":
     "Yeni mesajlar kuyruğa değil, ajanın mevcut işine eklenir. Bunu desteklemeyen ajanlarda kuyrukta bekler.",
@@ -568,6 +565,7 @@ export const messages = {
   "settings.profile.share.fileName": "openbot-activity.png",
   "settings.profile.share.caption": "OpenBot ile son altı ayım",
   "settings.profile.activity.title": "Bu bilgisayardaki etkinlik",
+  "settings.profile.activity.serverTitle": "{server} üzerindeki etkinlik",
   "settings.profile.activity.activeDays": {
     one: "Son bir yılda {count} etkin gün",
     other: "Son bir yılda {count} etkin gün",
@@ -605,6 +603,52 @@ export const messages = {
   "settings.profile.account.title": "Hesap",
   "settings.profile.email.title": "E-posta",
   "settings.profile.email.description": "OpenBot'ta oturum açmak için kullanılır.",
+  "settings.profile.deletion.title": "Hesabı sil",
+  "settings.profile.deletion.description":
+    "OpenBot, siz onayladıktan {days} gün sonra hesabınızı siler. O zamana kadar iptal edebilirsiniz.",
+  "settings.profile.deletion.paidPlans": {
+    one: "{count} plan için ödeme yapıyorsunuz. Bunu Faturalandırma'da iptal edin ve ödenmiş sürenin bitmesini bekleyin.",
+    other:
+      "{count} plan için ödeme yapıyorsunuz. Bunları Faturalandırma'da iptal edin ve ödenmiş sürelerin bitmesini bekleyin.",
+  },
+  "settings.profile.deletion.sharedServers": {
+    one: "Başka kişilerin kullandığı {count} sunucunun sahibisiniz. Diğer kişileri çıkarın veya sunucuyu yeni bir sahibe devredin.",
+    other:
+      "Başka kişilerin kullandığı {count} sunucunun sahibisiniz. Diğer kişileri çıkarın veya sunucuları yeni sahiplere devredin.",
+  },
+  "settings.profile.deletion.openBilling": "Faturalandırma'yı aç",
+  "settings.profile.deletion.action": "Hesabı sil",
+  "settings.profile.deletion.scheduledTitle": "Silme planlandı",
+  "settings.profile.deletion.daysLeft": { one: "{count} gün içinde", other: "{count} gün içinde" },
+  "settings.profile.deletion.scheduledDescription": "OpenBot hesabınızı {date} tarihinde siler.",
+  "settings.profile.deletion.scheduledBlocked":
+    "O tarihte hâlâ bir plan için ödeme yapıyorsanız veya başka kişilerin kullandığı bir sunucunun sahibiyseniz OpenBot silme işlemini iptal eder.",
+  "settings.profile.deletion.cancel": "Silmeyi iptal et",
+  "settings.profile.deletion.cancelled": "Hesap silme işlemi iptal edildi. Hesabınız kalıyor.",
+  "settings.profile.deletion.loadFailed": "Hesap silme durumu yüklenemedi.",
+  "settings.profile.deletion.scheduleFailed": "Hesap silme işlemi planlanamadı. Lütfen tekrar deneyin.",
+  "settings.profile.deletion.scheduleBlocked":
+    "Hesabı şu anda silemezsiniz. Bir plan için ödeme yapıyorsunuz veya başka kişilerin kullandığı bir sunucunun sahibisiniz.",
+  "settings.profile.deletion.cancelFailed": "Hesap silme işlemi iptal edilemedi. Lütfen tekrar deneyin.",
+  "settings.profile.deletion.dialog.title": "Hesabınız silinsin mi?",
+  "settings.profile.deletion.dialog.description":
+    "OpenBot, siz onayladıktan {days} gün sonra hesabınızı siler. O zamana kadar iptal edebilirsiniz.",
+  "settings.profile.deletion.dialog.timeline": "Neler olur",
+  "settings.profile.deletion.dialog.today": "Bugün",
+  "settings.profile.deletion.dialog.todayDetail":
+    "Silme işlemi planlanır. Oturumunuz açık kalır ve Ayarlar'da iptal edebilirsiniz.",
+  "settings.profile.deletion.dialog.endDetail": "OpenBot hesabı siler. Bu tarihten sonra hesabı geri alamazsınız.",
+  "settings.profile.deletion.dialog.deleted": "Silinenler",
+  "settings.profile.deletion.dialog.deletedProfile": "Profiliniz, adınız ve resminiz",
+  "settings.profile.deletion.dialog.deletedSessions": "Tüm bilgisayar ve telefonlardaki oturumlarınız",
+  "settings.profile.deletion.dialog.deletedServers":
+    "Sunucularınızın OpenBot bağlantısı, üyelikleriniz ve açık davetleriniz",
+  "settings.profile.deletion.dialog.kept": "Kalanlar",
+  "settings.profile.deletion.dialog.keptLocal":
+    "Bilgisayarlarınızdaki ve sunucularınızdaki ajanlar, sohbetler ve dosyalar. Bunlar oradan hiç ayrılmadı.",
+  "settings.profile.deletion.dialog.keptInvoices": "Faturalar, çünkü yasa bunları gerektirir.",
+  "settings.profile.deletion.dialog.hold": "Hesabı silmek için basılı tutun",
+  "settings.profile.deletion.dialog.holdHint": "Düğmeyi 2 saniye basılı tutun.",
   "settings.profile.sessions.title": "Hesap oturumları",
   "settings.profile.sessions.description":
     "Oturumlar siz oturumu kapatana veya bağlantılarını kesene kadar açık kalır. Bağlantıyı kesmek bu hesabın etkin uzak bağlantılarını da sonlandırır.",
@@ -663,9 +707,9 @@ export const messages = {
     "Ajanlar boştayken OpenBot yeniden başlar ve indirilen güncellemeyi yükler. Sunucularınızın üyelerinin bağlantısı kısa bir süre kesilir.",
   "settings.updates.idleRestart.title": "OpenBot'u yeniden başlat",
   "settings.updates.idleRestart.relaunchDescription":
-    "OpenBot hiçbir ajan çalışmadığında yeniden başlatılır. Yeni rutin çalıştırmaları o zamana kadar bekler.",
+    "OpenBot hiçbir ajan çalışmadığında yeniden başlatılır. Rutinler o zamana kadar çalışmaya devam eder.",
   "settings.updates.idleRestart.updateDescription":
-    "OpenBot hiçbir ajan çalışmadığında {target} sürümünü yükler. Yeni rutin çalıştırmaları o zamana kadar bekler.",
+    "OpenBot hiçbir ajan çalışmadığında {target} sürümünü yükler. Rutinler o zamana kadar çalışmaya devam eder.",
   "settings.updates.idleRestart.relaunch": "Boştayken yeniden başlat",
   "settings.updates.idleRestart.update": "Boştayken yükle",
   "settings.updates.allowRemote.title": "Sunucu üyelerinin güncelleme yapmasına izin ver",
@@ -782,8 +826,8 @@ export const messages = {
   "settings.voice.language.description": "Konuştuğunuz dil. Otomatik, dili kayıttan bulur.",
   "settings.voice.language.modelLanguages":
     "Konuştuğunuz dil. Bu model yalnızca bu dilleri bilir ve dili kendisi bulmaz.",
-  "settings.voice.language.modelDetects":
-    "Parakeet konuşulan dili kendisi bulur. Bir dil belirlemek için Whisper, Cohere veya ElevenLabs kullanın.",
+  "settings.voice.language.parakeetChoose":
+    "Parakeet konuşulan dili kendisi bulur. Yanlış dilde yazarsa dilinizi buradan seçin. Dikte bundan sonra Whisper large-v3 turbo ({size}) kullanır ve metin yalnızca durduktan sonra görünür.",
   "settings.voice.language.englishOnly":
     "Bark yalnızca İngilizceyi tanır. Bir dil belirlemek için Whisper, Cohere veya ElevenLabs kullanın.",
   "settings.voice.language.parakeetUnifiedEnglishOnly":
@@ -819,8 +863,15 @@ export const messages = {
     "Herhangi bir ajanla sesli konuşmalar, Codex oturumunla OpenAI canlı sesini kullanır. Sesin, isteklerin ve ajanın yanıtları OpenAI'ye gider.",
   "settings.voice.speech.codexLive.serverDescription":
     "Herhangi bir ajanla sesli konuşmalar, sunucunun Codex oturumuyla OpenAI canlı sesini kullanır. Sesin, isteklerin ve ajanın yanıtları OpenAI'ye gider.",
+  "settings.voice.geminiLive.title": "Gemini canlı ses",
+  "settings.voice.geminiLive.description":
+    "Herhangi bir ajanla sesli konuşmalar, Gemini API anahtarınla Gemini 4 Live'ı kullanır. Sesin, isteklerin ve ajanın yanıtları Google'a gider.",
+  "settings.voice.geminiLive.serverDescription":
+    "Herhangi bir ajanla sesli konuşmalar, sunucunun Gemini API anahtarıyla Gemini 4 Live'ı kullanır. Sesin, isteklerin ve ajanın yanıtları Google'a gider.",
   "settings.voice.speech.speed.title": "Hız",
   "settings.voice.speech.voice.title": "Ses",
+  "settings.voice.speech.voice.description":
+    "Bir sonraki sesli konuşmanızda geçerli olur. Kendi sesi olan bir ajan onu korur.",
   "settings.voice.speech.voice.female": "Kadın sesi {number}",
   "settings.voice.speech.voice.male": "Erkek sesi {number}",
   "settings.voice.speech.voice.listen": "Dinle",
@@ -1025,6 +1076,8 @@ export const messages = {
   "settings.transfer.copy.new": "Yeni",
   "settings.transfer.copy.notCopied":
     "Kanalları, rutin akışları, iş akışları ve paylaşılan klasör de kopyalanır. API anahtarları, oturum açma bilgileri, bağlayıcılar ve sohbet geçmişi kopyalanmaz. Bunları diğer sunucuda yeniden kurun.",
+  "settings.transfer.copy.notCopiedNoFiles":
+    "Kanalları, rutin akışları ve iş akışları da kopyalanır. API anahtarları, oturum açma bilgileri, bağlayıcılar ve sohbet geçmişi kopyalanmaz. Bunları diğer sunucuda yeniden kurun.",
   "settings.transfer.copy.submit": { one: "{count} ajanı kopyala", other: "{count} ajanı kopyala" },
   "settings.transfer.copy.duplicatesTitle": "Yinelenen ajanlar kopyalansın mı?",
   "settings.transfer.copy.duplicatesDescription":
@@ -1043,4 +1096,44 @@ export const messages = {
   "settings.profile.extensionSignIn.snoozedOff": "Siz tekrar açana kadar gizli.",
   "settings.profile.extensionSignIn.turnOn": "Tekrar aç",
   "settings.profile.extensionSignIn.failed": "Oturum açma istekleri tekrar açılamadı.",
+  "settings.googleApps.title": "Google uygulamaları",
+  "settings.googleApps.description": "Ajanların Gmail, Google Takvim ve Google Drive'a yaptığı çağrılar.",
+  "settings.googleApps.loadFailed": "Google uygulamaları kullanımı yüklenemedi.",
+  "settings.googleApps.month.title": "Bu ay",
+  "settings.googleApps.month.description":
+    "Bu sunucudaki tüm Google uygulamaları ayda {free} ücretsiz çağrıyı paylaşır. Sonrasında 1 kredi = {perCredit} çağrı. Bir arama {search} çağrı sayılır.",
+  "settings.googleApps.month.calls": "Çağrılar: {month}",
+  "settings.googleApps.calls": { one: "{amount} çağrı", other: "{amount} çağrı" },
+  "settings.googleApps.credits": { one: "{amount} kredi", other: "{amount} kredi" },
+  "settings.googleApps.bar.pace": "şu ana kadar · {date} tarihine kadar yaklaşık {amount}",
+  "settings.googleApps.bar.summary": "Şu ana kadar {used}, {date} tarihine kadar yaklaşık {paced}",
+  "settings.googleApps.bar.need": "{month} için yaklaşık {credits}",
+  "settings.googleApps.bar.freeEnough": "Ücretsiz çağrılar {month} için yeterli",
+  "settings.googleApps.bar.free": "Ücretsiz",
+  "settings.googleApps.bar.credits": "Krediler",
+  "settings.googleApps.bar.expected": "Beklenen",
+  "settings.googleApps.bar.overLimit": "Limit aşıldı",
+  "settings.googleApps.bar.noCredits": "Kredi yok",
+  "settings.googleApps.bar.limit": "Limit",
+  "settings.googleApps.bar.of": "{used} / {total}",
+  "settings.googleApps.bar.setLimit": "Limiti {amount} yap",
+  "settings.googleApps.balance.title": "Sunucu kredileri",
+  "settings.googleApps.balance.empty": "Kredi kalmadı. Google uygulama çağrıları durdu.",
+  "settings.googleApps.balance.enough": "Bu hızla {month} için yeterli.",
+  "settings.googleApps.balance.runsOut": "Bu hızla yaklaşık {date} tarihinde biter.",
+  "settings.googleApps.limit.title": "Aylık kredi limiti",
+  "settings.googleApps.limit.description":
+    "Sunucu limite ulaşınca Google uygulama çağrıları {date} tarihine kadar durur.",
+  "settings.googleApps.limit.value": "Limit",
+  "settings.googleApps.limit.valueDescription":
+    "1 kredi = {perCredit} çağrı, yani ücretsiz çağrılardan sonra {credits} = {calls}.",
+  "settings.googleApps.limit.unit": "kredi / ay",
+  "settings.googleApps.stopped.limitTitle": "Google uygulamaları bu ay için durdu",
+  "settings.googleApps.stopped.limit": "Sunucu {credits} limitine ulaştı. Limiti yükselt veya {date} tarihini bekle.",
+  "settings.googleApps.stopped.creditsTitle": "Google uygulamaları durdu",
+  "settings.googleApps.stopped.credits":
+    "Sunucunun kredisi kalmadı. Kredi satın al veya yeni ücretsiz çağrılar için {date} tarihini bekle.",
+  "settings.googleApps.apps.title": "Uygulamaya göre",
+  "settings.googleApps.apps.description": "Bu sunucudaki tüm Google hesapları ve üyeler.",
+  "settings.googleApps.apps.bar": "{app}: {calls} ({month})",
 } as const satisfies PartialTranslation<typeof source>;

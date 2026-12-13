@@ -32,7 +32,6 @@ export const messages = {
   "update.provider.startFailed": "Güncelleme başlatılamadı. Tekrar deneyin.",
   "update.provider.showDetails": "Ayrıntıları göster",
   "update.provider.hideDetails": "Ayrıntıları gizle",
-  "update.provider.closeAll": "Tümünü kapat",
 
   "update.scheduled.title": "{name} bir OpenBot güncellemesi zamanladı",
   "update.scheduled.automaticTitle": "OpenBot bir güncelleme yüklüyor",
@@ -43,7 +42,7 @@ export const messages = {
 
   "update.idleRestart.relaunchTitle": "Ajanlar boştayken OpenBot yeniden başlatılır",
   "update.idleRestart.updateTitle": "Ajanlar boştayken OpenBot güncellemeyi yükler",
-  "update.idleRestart.description": "Yeni rutin çalıştırmaları yeniden başlatmaya kadar bekler.",
+  "update.idleRestart.description": "Rutinler o zamana kadar çalışmaya devam eder.",
   "update.idleRestart.waitingFor": "{reasons} bekleniyor.",
   "update.idleRestart.cancel": "Yeniden başlatmayı iptal et",
   "update.idleRestart.openSettings": "Güncelleme ayarları",

@@ -40,11 +40,11 @@ export const messages = {
   "mobile.search.loading": "正在搜索…",
   "mobile.search.failedTitle": "无法加载全部结果",
   "mobile.search.errorBody": "请检查与这台电脑的连接后重试。",
-  "mobile.search.retry": "重试",
   "mobile.search.showMore": "显示更多消息",
   "mobile.search.showMoreFiles": "显示更多文件",
   "mobile.search.youWrote": "你：{text}",
   "mobile.search.authorText": "{author}：{text}",
   "mobile.search.fileDetail": "{name} · {size}",
   "mobile.search.routinePaused": "已暂停",
+  "mobile.search.retry": "重试",
 } as const satisfies PartialTranslation<typeof source>;

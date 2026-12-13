@@ -103,6 +103,65 @@ export function threadAwaitingReplies(
   });
 }
 
+export interface ThreadAwaitingConversationInput {
+  messages: readonly AgentMessage[];
+  queue?: QueueSnapshot | undefined;
+  agents: readonly AgentProfile[];
+  self?: AgentProfile | undefined;
+  waits?: Record<string, SidebarAgentWait> | undefined;
+}
+
+/**
+ * Side-thread awaiting rows derived from the conversation outgoing exchanges
+ * (the prompt main-thread path) merged with the task snapshot rows.
+ * The snapshot row wins for an active delivery present in both sources;
+ * an ended exchange row wins over a stale snapshot row so a finished or
+ * superseded delivery never resurrects as still-waiting.
+ */
+export function threadAwaitingRepliesWithConversation(
+  task: AgentTask | null | undefined,
+  input: ThreadAwaitingConversationInput,
+): AwaitingReplyItem[] {
+  const snapshotRows = threadAwaitingReplies(task, input.agents, input.waits);
+  const exchangeRows = agentAwaitingReplies({
+    messages: input.messages,
+    queue: input.queue,
+    agents: input.agents,
+    self: input.self,
+    waits: input.waits,
+  });
+  const snapshotById = new Map(snapshotRows.map((row) => [row.id, row]));
+  const endedIds = endedExchangeIds(input.messages);
+  const merged: AwaitingReplyItem[] = [];
+  const seen = new Set<string>();
+  for (const row of exchangeRows) {
+    seen.add(row.id);
+    const snapshotRow = snapshotById.get(row.id);
+    merged.push(snapshotRow && !awaitingReplyEnded(row.state) ? snapshotRow : row);
+  }
+  for (const row of snapshotRows) {
+    if (seen.has(row.id) || endedIds.has(row.id)) continue;
+    seen.add(row.id);
+    merged.push(row);
+  }
+  return merged;
+}
+
+function endedExchangeIds(messages: readonly AgentMessage[]): Set<string> {
+  const ended = new Set<string>();
+  for (const message of messages) {
+    const exchange = message.exchange;
+    if (exchange?.direction !== "outgoing" || exchange.expectsReply === false) continue;
+    for (const delivery of exchange.deliveries) {
+      const state = deliveryState(delivery.status);
+      if (delivery.status === "completed" || (state !== null && awaitingReplyEnded(state))) {
+        ended.add(`${exchange.messageId}:${delivery.recipientAgentId}`);
+      }
+    }
+  }
+  return ended;
+}
+
 function lastRequestIndexByRecipient(messages: readonly AgentMessage[]): Map<string, number> {
   const last = new Map<string, number>();
   messages.forEach((message, index) => {

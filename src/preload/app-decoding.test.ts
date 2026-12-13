@@ -1,4 +1,5 @@
 import type {
+  AccountDeletionStatus,
   AccountSession,
   AppAppearancePreference,
   AppInfo,
@@ -13,6 +14,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import { describe, expect, it } from "vitest";
 import {
+  decodeAccountDeletionStatus,
   decodeAccountSessions,
   decodeAnalyticsPreference,
   decodeAppAppearancePreference,
@@ -25,7 +27,6 @@ import {
   decodeBillingState,
   decodeCentralAuthState,
   decodeChatWindowTargets,
-  decodeConversationDeepLink,
   decodeCustomAgentResult,
   decodeCustomAgents,
   decodeCustomAgentUsage,
@@ -343,6 +344,14 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
     decodeCentralAuthState,
     { status: "error", issue: { code: "offline", message: "No network." } } satisfies CentralAuthState,
   ],
+  [
+    "account error with an email suggestion",
+    decodeCentralAuthState,
+    {
+      status: "error",
+      issue: { code: "invalid_email", message: "Enter a valid email address.", suggestion: "ada@gmail.com" },
+    } satisfies CentralAuthState,
+  ],
   ["Mobile Connect ticket", decodeMobileConnectTicket, { qrData: "openbot://mobile-connect", expiresAt: 1 }],
   [
     "connected devices",
@@ -357,6 +366,16 @@ const valid: [string, (value: unknown) => unknown, unknown][] = [
     [
       { sessionId: "session-1", name: "Mac", kind: "desktop", current: true, connectedAt: 1, lastActiveAt: 2 },
     ] satisfies AccountSession[],
+  ],
+  [
+    "an account deletion that is not scheduled",
+    decodeAccountDeletionStatus,
+    { scheduledAt: null, blockers: { paidPlans: 1, sharedServers: 0 } } satisfies AccountDeletionStatus,
+  ],
+  [
+    "a scheduled account deletion",
+    decodeAccountDeletionStatus,
+    { scheduledAt: 1_800_000_000_000, blockers: { paidPlans: 0, sharedServers: 0 } } satisfies AccountDeletionStatus,
   ],
   ["update status", decodeUpdateStatus, updateStatus],
   ["host-managed update status", decodeUpdateStatus, { ...updateStatus, managedByHost: true } satisfies UpdateStatus],
@@ -627,6 +646,17 @@ const malformed: [string, (value: unknown) => unknown, unknown][] = [
   ["a custom agent with a two-line usage prompt", decodeCustomAgents, [{ ...customAgent, usagePrompt: "/usage\nrm" }]],
   ["custom agent usage of an invalid id", decodeCustomAgentUsage, [{ id: "Not An Id", text: "42%" }]],
   ["custom agent usage with no text", decodeCustomAgentUsage, [{ id: "devin", text: null }]],
+  ["an account deletion with no blockers", decodeAccountDeletionStatus, { scheduledAt: null }],
+  [
+    "an account deletion with a negative blocker count",
+    decodeAccountDeletionStatus,
+    { scheduledAt: null, blockers: { paidPlans: -1, sharedServers: 0 } },
+  ],
+  [
+    "an account deletion with a text date",
+    decodeAccountDeletionStatus,
+    { scheduledAt: "2027-01-07", blockers: { paidPlans: 0, sharedServers: 0 } },
+  ],
   [
     "an account analytics answer that is not a yes or a no",
     decodeCentralAuthState,
@@ -702,48 +732,6 @@ describe("pending Marketplace listing", () => {
     ["an id that is not text", { kind: "agent", id: 42 }],
   ])("refuses %s", (_name, value) => {
     expect(decodePendingMarketplaceListing(value)).toBeNull();
-  });
-});
-
-describe("conversation deep link", () => {
-  const SERVER_ID = "srv-1";
-  const THREAD_KEY = "task-7f3d";
-  const CHANNEL_ID = "channel-9";
-  const MESSAGE_ID = "0f8a1f9e-7c1b-4b74-9a51-2b8f1f0f9a11";
-
-  it.each([
-    ["a chat", { kind: "chat", agentId: AGENT_ID, serverId: SERVER_ID, threadKey: THREAD_KEY }],
-    ["a thread", { kind: "thread", threadKey: THREAD_KEY, agentId: AGENT_ID, serverId: SERVER_ID }],
-    ["a channel", { kind: "channel", channelId: CHANNEL_ID, serverId: SERVER_ID }],
-    ["an agent", { kind: "agent", agentId: AGENT_ID, serverId: SERVER_ID }],
-    [
-      "a message",
-      { kind: "message", messageId: MESSAGE_ID, agentId: AGENT_ID, serverId: SERVER_ID, threadKey: THREAD_KEY },
-    ],
-  ])("keeps %s", (_name, value) => {
-    expect(decodeConversationDeepLink(value)).toEqual(value);
-  });
-
-  it("drops context main did not name", () => {
-    expect(decodeConversationDeepLink({ kind: "agent", agentId: AGENT_ID, install: true })).toEqual({
-      kind: "agent",
-      agentId: AGENT_ID,
-    });
-  });
-
-  it.each([
-    ["no link", null],
-    ["a bare string", "openbot://agent/a"],
-    ["an unknown kind", { kind: "plugin", slug: "read-the-docs" }],
-    ["a chat without an agent", { kind: "chat" }],
-    ["a thread without a key", { kind: "thread", agentId: AGENT_ID }],
-    ["a channel without an id", { kind: "channel", serverId: SERVER_ID }],
-    ["a message without an id", { kind: "message", agentId: AGENT_ID }],
-    ["an id with a path", { kind: "agent", agentId: "../account" }],
-    ["an empty id", { kind: "agent", agentId: "" }],
-    ["an id that is not text", { kind: "agent", agentId: 42 }],
-  ])("refuses %s", (_name, value) => {
-    expect(decodeConversationDeepLink(value)).toBeNull();
   });
 });
 

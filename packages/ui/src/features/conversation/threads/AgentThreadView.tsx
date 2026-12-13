@@ -60,7 +60,7 @@ import { ComposerStackCard } from "@openbot/ui/features/conversation/ComposerSta
 import { ContextUsageMeter, type ContextUsageView } from "@openbot/ui/features/conversation/ContextUsage";
 import { ApprovalCard } from "@openbot/ui/features/conversation/ConversationPrompts";
 import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
-import { continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
+import { CHAT_TIME_GAP_MS, continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
 import type { ImageCopies } from "@openbot/ui/features/conversation/ImageLightbox";
 import type { MediaApprovalControls } from "@openbot/ui/features/conversation/MediaApprovalCard";
 import {
@@ -90,7 +90,7 @@ import {
   type QuoteShortcutModifier,
 } from "@openbot/ui/features/conversation/SelectionActions";
 import { SubagentGroup } from "@openbot/ui/features/conversation/Subagents";
-import { nextAtLatest, scrollNavigationEnabled } from "@openbot/ui/features/conversation/scroll-navigation";
+import { nextAtLatest, readScrollNavigationFlag } from "@openbot/ui/features/conversation/scroll-navigation";
 import type { SendShortcut } from "@openbot/ui/features/conversation/send-shortcut";
 import { ComposerVoiceControls, type VoicePhase } from "@openbot/ui/features/conversation/VoiceRecordingMorph";
 import { type TextValue, useText } from "@openbot/ui/text";
@@ -222,11 +222,15 @@ export interface AgentThreadViewProps {
   agent: AgentProfile;
   agents: AgentProfile[];
   messages: readonly AgentMessage[];
+  skills?: InstalledSkill[] | undefined;
+  skillsLoadFailed?: boolean | undefined;
   loading?: boolean | undefined;
   loadError?: string | null | undefined;
   onRetryLoad?: (() => void) | undefined;
-  skills?: InstalledSkill[] | undefined;
-  skillsLoadFailed?: boolean | undefined;
+  onJumpToLatest?: (() => void) | undefined;
+  onJumpToOldest?: (() => void) | undefined;
+  scrollNavigation?: boolean | undefined;
+  chatTimestamps?: boolean | undefined;
   mcpServers?: ComposerMcpServer[] | undefined;
   browserTabs?: ComposerBrowserTab[] | undefined;
   threads?: ComposerThread[] | undefined;
@@ -255,7 +259,6 @@ export interface AgentThreadViewProps {
   onSend: (text: string) => Promise<boolean>;
   onStop: () => void;
   onOpenLink: (url: string) => void;
-  onOpenLinkExternally?: ((url: string) => void) | undefined;
   onOpenFile?:
     | ((kind: "shared" | "workspace", agentId: string | undefined, path: string, asWritten?: string) => void)
     | undefined;
@@ -285,18 +288,12 @@ export interface AgentThreadViewProps {
   backgroundWorkSince?: number | undefined;
   stepsOpenByDefault?: boolean | undefined;
   scrollRef?: ((element: HTMLElement) => void) | undefined;
-  /** Defaults to the shared localStorage flag; pass explicitly for tests and previews. */
-  scrollNavigation?: boolean | undefined;
-  onJumpToLatest?: (() => void) | undefined;
-  onJumpToOldest?: (() => void) | undefined;
   leaveLatestRequest?: number | undefined;
   showFullMessage?: ((message: AgentMessage) => boolean) | undefined;
   sendShortcut?: SendShortcut | undefined;
   onCopyMessage?: ((message: AgentMessage) => void) | undefined;
-  copyLinkAction?: ((message: AgentMessage) => (() => void) | null) | undefined;
   copiedMessageId?: string | null | undefined;
   compactMessageActions?: boolean | undefined;
-  chatTimestamps?: boolean | undefined;
   bubbleStyle?: ChatBubbleStyle | undefined;
   responseStyle?: ResponseStyle | undefined;
   onBranch?: ((messageId: string) => void) | undefined;
@@ -332,7 +329,7 @@ export interface AgentThreadSelectionActions {
 export function AgentThreadView(props: AgentThreadViewProps) {
   const { t, format, errorMessage } = useText();
   const timestamps = () => props.chatTimestamps !== false;
-  const flagEnabled = () => props.scrollNavigation ?? scrollNavigationEnabled();
+  const flagEnabled = props.scrollNavigation ?? readScrollNavigationFlag();
   const [lastScroll, setLastScroll] = createSignal(0);
   const [atLatest, setAtLatest] = createSignal(true);
   const [following, setFollowing] = createSignal(true);
@@ -369,7 +366,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   let messageList: HTMLDivElement | undefined;
   let atEnd = true;
   let olderAnchor: { firstId: string | undefined; content: HTMLElement; top: number } | undefined;
-  let jumpToOldestPending = false;
   let autoLoadedFirstId: string | undefined | null = null;
   function firstVisibleRow(element: HTMLElement): HTMLElement | undefined {
     const viewTop = element.getBoundingClientRect().top;
@@ -383,8 +379,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   function loadOlder(older: AgentThreadOlderMessages): void {
     const row = scroller && firstVisibleRow(scroller);
     const content = row?.lastElementChild instanceof HTMLElement ? row.lastElementChild : row;
-    // A jump to the top must not be re-anchored to the message that was on screen.
-    if (scroller && content && !jumpToOldestPending)
+    if (scroller && content)
       olderAnchor = { firstId: props.messages[0]?.id, content, top: contentTop(content, scroller) };
     older.onLoad();
   }
@@ -403,14 +398,8 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   createEffect(
     () => props.olderMessages?.loading === true,
     (loading) => {
-      if (loading) return;
-      if (jumpToOldestPending) {
-        jumpToOldestPending = false;
-        requestAnimationFrame(() => {
-          if (scroller) scroller.scrollTop = 0;
-        });
-      }
-      if (olderAnchor && untrack(() => props.messages[0]?.id) === olderAnchor.firstId) olderAnchor = undefined;
+      if (!loading && olderAnchor && untrack(() => props.messages[0]?.id) === olderAnchor.firstId)
+        olderAnchor = undefined;
     },
   );
   createEffect(
@@ -438,7 +427,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     atEnd = false;
     setFollowing(false);
     const older = untrack(() => props.olderMessages);
-    jumpToOldestPending = older !== undefined && !older.loading;
     if (older) loadOlder(older);
     // The reader asked for the top, so do not restore the previous anchor position
     // when the prepended page arrives.
@@ -478,12 +466,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     const list = messageList;
     if (!element || !list) return fades.stop;
     let lastTop = element.scrollTop;
-    const measureEndpoints = () => {
-      const last = Math.max(0, element.scrollHeight - element.clientHeight);
-      setLastScroll(last);
-      setAtLatest((previous) => nextAtLatest(previous, Math.max(0, last - element.scrollTop)));
-    };
-
     let readerUpAt = Number.NEGATIVE_INFINITY;
     let userActionAt = Number.NEGATIVE_INFINITY;
     let readerDragging = false;
@@ -536,17 +518,20 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     const endDrag = () => {
       readerDragging = false;
     };
+    const measureEndpoints = () => {
+      const last = Math.max(0, element.scrollHeight - element.clientHeight);
+      setLastScroll(last);
+      setAtLatest((previous) => nextAtLatest(previous, Math.max(0, last - element.scrollTop)));
+    };
     const onScroll = () => {
-      const { scrollTop, scrollHeight } = element;
-      if (scrollHeight - scrollTop - element.clientHeight < STICK_DISTANCE) {
+      const { scrollTop } = element;
+      if (element.scrollHeight - scrollTop - element.clientHeight < STICK_DISTANCE) {
         atEnd = true;
         setFollowing(true);
       } else if (scrollTop < lastTop && readerMovesUp()) {
         atEnd = false;
         setFollowing(false);
-      } else if (scrollTop < lastTop && atEnd) {
-        element.scrollTop = element.scrollHeight;
-      }
+      } else if (scrollTop < lastTop && atEnd) element.scrollTop = element.scrollHeight;
       lastTop = scrollTop;
       measureEndpoints();
       loadOlderNearTop(element);
@@ -753,6 +738,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
             }}
             author={author(current())}
             showAuthor
+            showTime
             agents={props.agents}
             skills={props.skills}
             onSelectAgent={(agentId) =>
@@ -762,7 +748,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
             }
             onOpenTag={props.onOpenTag}
             onOpenLink={props.onOpenLink}
-            onOpenLinkExternally={props.onOpenLinkExternally}
             onPreview={props.onPreview}
             onAttachmentAction={props.onAttachmentAction}
             onOpenSharedFile={sharedFileOpener(current().exchange?.senderAgentId)}
@@ -787,7 +772,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       onReact: () => undefined,
       onReply: replyAction(message),
       onCopy: () => onCopy(message),
-      onCopyLink: props.copyLinkAction?.(message) ?? undefined,
       onBranch: branchAction(message),
       branchDisabled: branchBusy(),
       pin: pinAction(message),
@@ -863,6 +847,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   });
   const timeMarkers = createMemo(() => {
     const labels = new Map<string, string>();
+    const gap = props.compactMessageActions === false ? {} : { gapMs: CHAT_TIME_GAP_MS };
     let previous: AgentMessage | undefined;
     for (const message of shownRows()) {
       const label =
@@ -870,7 +855,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
           ? previous === undefined
             ? (message.time ?? t("chat.day.now"))
             : null
-          : dayMarkerLabel(previous?.createdAt, message.createdAt, { t, format });
+          : dayMarkerLabel(previous?.createdAt, message.createdAt, { t, format, ...gap });
       if (label !== null) labels.set(message.id, label);
       previous = message;
     }
@@ -893,40 +878,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     }
     return ids;
   });
-  const daySections = createMemo(() => {
-    const markers = timeMarkers();
-    return shownRows().flatMap((message, index) => {
-      const label = markers.get(message.id);
-      return label === undefined ? [] : [{ index, label }];
-    });
-  });
-  const [stickyDay, setStickyDay] = createSignal<string | null>(null);
-  const updateStickyDay = () => {
-    const element = scroller;
-    if (!element) return;
-    const top = element.getBoundingClientRect().top;
-    let firstIndex: number | undefined;
-    for (const row of element.querySelectorAll<HTMLElement>(".virtual-chat-row[data-thread-index]")) {
-      if (row.getBoundingClientRect().bottom <= top + 4) continue;
-      const index = Number(row.dataset.threadIndex);
-      if (Number.isInteger(index)) firstIndex = index;
-      break;
-    }
-    if (firstIndex === undefined) {
-      setStickyDay(null);
-      return;
-    }
-    let current: { index: number; label: string } | undefined;
-    for (const section of daySections()) {
-      if (section.index > firstIndex) break;
-      current = section;
-    }
-    setStickyDay(current !== undefined && firstIndex > current.index ? current.label : null);
-  };
-  createEffect(
-    () => ({ rows: shownRows(), markers: timeMarkers() }),
-    () => queueMicrotask(updateStickyDay),
-  );
   const [runOpeners, setRunOpeners] = createStore<Record<string, "agent" | "user">>({});
   const branchDividerId = createMemo(() => {
     const source = props.branchSource;
@@ -1027,27 +978,17 @@ export function AgentThreadView(props: AgentThreadViewProps) {
         class={["conversation-scroll agent-thread-scroll", fades.classes()]}
         data-selection-scope=""
         aria-label={t("conversation.threads.view.label", { title: title() })}
-        onScroll={() => {
-          fades.measure();
-          updateStickyDay();
-        }}
+        onScroll={fades.measure}
       >
-        <Show when={stickyDay()}>
-          {(label) => (
-            <div class="chat-sticky-day" aria-hidden="true">
-              <span>{label()}</span>
-            </div>
-          )}
-        </Show>
         <ScrollEndpoints
-          enabled={flagEnabled()}
+          enabled={flagEnabled}
           lastScroll={lastScroll()}
           atLatest={atLatest()}
-          newMessageCount={flagEnabled() ? threadNewCount() : 0}
+          newMessageCount={flagEnabled ? threadNewCount() : 0}
           onJumpToLatest={jumpToThreadLatest}
           onJumpToOldest={jumpToThreadOldest}
         />
-        <Show when={flagEnabled() ? undefined : props.newerMessages}>
+        <Show when={flagEnabled ? undefined : props.newerMessages}>
           {(newer) => <ScrollToLatestButton onClick={() => loadLatest(newer())} />}
         </Show>
         <div
@@ -1090,23 +1031,19 @@ export function AgentThreadView(props: AgentThreadViewProps) {
               const card = createMemo(() => props.messageCard?.(message(), quoteSelection));
               const subagentGroup = () =>
                 props.subagents && message().kind === "subagents" ? message().subagents : undefined;
-              const stepsInRow = () =>
-                props.traceAbove !== undefined &&
-                !props.stepsOpenByDefault &&
-                message().kind !== "thinking" &&
-                message().questionPrompt === undefined &&
-                !agentMessageMarker(message()) &&
-                !changeMarker(message()) &&
-                !card() &&
-                !subagentGroup() &&
-                author(message()).kind === "agent";
+              const actionsBeside = () =>
+                author(message()).kind === "you" ||
+                (props.traceAbove !== undefined &&
+                  !props.stepsOpenByDefault &&
+                  message().questionPrompt === undefined &&
+                  author(message()).kind === "agent");
               const stepsDisclosure = () => (
                 <Show when={props.stepsAbove?.(message().id)}>
                   {(steps) => (
                     <AgentStepsDisclosure
                       steps={steps()}
                       defaultOpen={props.stepsOpenByDefault ?? false}
-                      list={!stepsInRow()}
+                      list
                       trace={message().kind === "thinking" ? undefined : props.traceAbove?.(message().id)}
                       facts={props.factsAbove?.(message().id)}
                     />
@@ -1116,7 +1053,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
               const opensRun = createMemo((): "agent" | "user" | undefined => {
                 const current = message();
                 if (card() || !continuesRunIds().has(current.id)) return undefined;
-                if (!stepsInRow() && props.stepsAbove?.(current.id)) return undefined;
+                if (props.stepsAbove?.(current.id)) return undefined;
                 return author(current).kind === "agent" ? "agent" : "user";
               });
               createEffect(
@@ -1139,7 +1076,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
               return (
                 <div
                   class="virtual-chat-row"
-                  data-thread-index={index()}
                   data-grouped={!card() && continuesRunIds().has(message().id) ? "sender" : undefined}
                   data-next-grouped={nextOpensRun()}
                 >
@@ -1150,7 +1086,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                       </div>
                     )}
                   </Show>
-                  <Show when={!stepsInRow()}>{stepsDisclosure()}</Show>
+                  {stepsDisclosure()}
                   <Show when={message().kind !== "thinking" && agentMessageMarker(message())}>
                     {(marker) => (
                       <article data-chat-search-message={message().id}>
@@ -1219,7 +1155,6 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                           onSelectAgent={() => undefined}
                           onOpenTag={props.onOpenTag}
                           onOpenLink={props.onOpenLink}
-                          onOpenLinkExternally={props.onOpenLinkExternally}
                           onPreview={props.onPreview}
                           onAttachmentAction={props.onAttachmentAction}
                           onOpenSharedFile={sharedFileOpener(props.agent.id)}
@@ -1237,10 +1172,9 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                           }}
                           actions={messageActions(message())}
                           pinned={pinAction(message())?.pinned}
-                          steps={stepsInRow() ? stepsDisclosure() : undefined}
                           actionTime={timestamps()}
                           timeVisible={timestamps()}
-                          actionsBeside={stepsInRow() || author(message()).kind === "you"}
+                          actionsBeside={actionsBeside()}
                           menu={messageMenu(message())}
                           textAtOnce={plainActivity()}
                           data-chat-search-message={message().id}

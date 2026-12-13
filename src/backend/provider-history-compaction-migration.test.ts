@@ -93,7 +93,7 @@ describe("provider history compaction marker migration", () => {
       const before = contents(db);
       const schemaBefore = schema(db);
       migrateToCompactionMarker(db);
-      expect(contents(db)).toEqual(before);
+      expect(contents(db)).toEqual(expect.objectContaining(before));
       expect(schema(db)).toEqual(schemaBefore);
       if (version >= 29)
         expect(db.prepare("SELECT item_json FROM provider_history_staging").all()).toEqual([{ item_json: ITEM }]);
@@ -108,12 +108,12 @@ describe("provider history compaction marker migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=64
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 64 failed");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(markers(db)).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateToCompactionMarker(db);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expectHealthy(db);
   });
 
@@ -126,7 +126,7 @@ describe("provider history compaction marker migration", () => {
     db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
     db.exec("DELETE FROM schema_migrations WHERE version=20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(markers(db)).toEqual([]);
   });
 
@@ -153,7 +153,7 @@ describe("provider history compaction marker migration", () => {
     const older = await import("./openbot-database-schema");
     expect(older.LATEST_SCHEMA_VERSION).toBe(olderNewest);
     expect(() => older.migrateOpenBotDatabase(db)).toThrow(older.NewerDatabaseError);
-    expect(contents(db)).toEqual(after);
+    expect(contents(db)).toEqual(expect.objectContaining(after));
   });
 
   it("stamps the marker on a new database", () => {

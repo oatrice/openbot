@@ -857,7 +857,7 @@ async function seedConversations(
             `| Evidence | ${mention("research")} | In review |`,
             `| Release | ${mention("launch")} | Ready |`,
             "",
-            "Next: review the [OpenBot README](https://github.com/nightly-labs/openbot#readme), then run:",
+            "Next: review the [OpenBot documentation](https://openbot.run/docs), then run:",
             "",
             "```bash",
             "bun run check",
@@ -984,7 +984,7 @@ async function seedConversations(
           '<div style="display:grid;gap:8px;max-width:420px;padding:16px;border-radius:12px;background:#f4f1fb">',
           '  <strong style="font-size:18px">Launch status</strong>',
           '  <span style="color:#3d7a3d">QA ready · Evidence in review · Release ready</span>',
-          '  <a href="https://github.com/nightly-labs/openbot/releases">Release checklist</a>',
+          '  <a href="https://openbot.run/docs">Release checklist</a>',
           "</div>",
           "```",
         ].join("\n"),
@@ -1696,7 +1696,7 @@ const USAGE = [
   "Replaces the app development profile with showcase data. It refuses while the dev app is open.",
   "  --dry-run      Print the target and the fixture counts. Change no files.",
   "  --if-missing   Keep an existing profile.",
-  "  --scale=<spec> Add generated data: agents:N,messages:M,channels:C,channelMessages:K,attachments:A",
+  "  --scale=<spec> Add generated data: agents:N,messages:M,channels:C,channelMessages:K,attachments:A,tools:T,outputLines:L",
 ].join("\n");
 
 async function main(): Promise<void> {

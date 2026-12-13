@@ -11,7 +11,7 @@ import type {
   UpdateStatus,
 } from "@openbot/contracts/ipc";
 import { isUpdateBusyPhase } from "@openbot/contracts/ipc";
-import { isNewerRelease } from "@openbot/contracts/release-version";
+import { isForkRelease, isNewerRelease } from "@openbot/contracts/release-version";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Cause, Deferred, Effect, Exit, Fiber, Result, Schema, Scope, Semaphore } from "effect";
@@ -107,7 +107,7 @@ interface UpdateServiceOptions {
   autoDownload: boolean;
   earlyAccess?: boolean;
   beforeInstall: (install: UpdateInstallPreparation) => Promise<void>;
-  stageInstall?: (() => Effect.Effect<void, UpdateOperationFailure>) | undefined;
+  stageInstall?: ((version: string) => Effect.Effect<void, UpdateOperationFailure>) | undefined;
   checkSiblingInstances?: (() => Effect.Effect<readonly OpenBotSiblingInstance[], SiblingScanFailed>) | undefined;
   currentUid?: number | undefined;
   platform?: NodeJS.Platform;
@@ -283,7 +283,8 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
         if (percentage !== 0 && info.version === this.#requestedVersion) return true;
         if (this.#earlyAccess && percentage !== null && percentage > 0) return true;
         const within = await stagedRollout(info);
-        if (!within && percentage !== null && percentage > 0) this.#rolloutMiss = info.version;
+        if (!within && percentage !== null && percentage > 0 && !this.#rejectsUpstream(info.version))
+          this.#rolloutMiss = info.version;
         return within;
       };
     }
@@ -484,13 +485,18 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       if (Result.isFailure(checked)) this.#setError("check_failed", describeCheckFailure(checked.failure.cause));
       else {
         const result = checked.success;
-        this.#cancellationToken = result?.cancellationToken ?? null;
-        if (result?.isUpdateAvailable) {
+        const rejectedUpstream = result?.isUpdateAvailable === true && this.#rejectsUpstream(result.updateInfo.version);
+        this.#cancellationToken = rejectedUpstream ? null : (result?.cancellationToken ?? null);
+        if (result?.isUpdateAvailable && !rejectedUpstream) {
           if (result.updateInfo.version !== this.#downloadedVersion) this.#downloadedVersion = null;
           this.#markAvailable(result.updateInfo.version);
         } else {
           this.#downloadedVersion = null;
-          if (this.#rolloutMiss && isNewerRelease(this.#rolloutMiss, this.#status.currentVersion))
+          if (
+            this.#rolloutMiss &&
+            !this.#rejectsUpstream(this.#rolloutMiss) &&
+            isNewerRelease(this.#rolloutMiss, this.#status.currentVersion)
+          )
             this.#stagedVersion = this.#rolloutMiss;
           this.#setStatus({
             phase: "up-to-date",
@@ -525,6 +531,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
         this.#teardownCommitted ||
         !this.#autoDownload ||
         !result?.isUpdateAvailable ||
+        this.#rejectsUpstream(result.updateInfo.version) ||
         downloaded === null ||
         !isNewerRelease(result.updateInfo.version, downloaded)
       ) {
@@ -541,6 +548,10 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
   downloadUpdate(): Effect.Effect<UpdateStatus, UpdateOperationFailure> {
     return Effect.gen({ self: this }, function* () {
       if (this.#managedByHost) return this.getStatus();
+      if (this.#rejectsUpstream(this.#status.availableVersion) || this.#rejectsUpstream(this.#downloadedVersion)) {
+        this.#markUpToDate();
+        return this.getStatus();
+      }
       if (!this.#options.enabled || this.#teardownCommitted || !this.#canDownload()) return this.getStatus();
       if (this.#downloadInFlight) return this.getStatus();
       this.#downloadInFlight = true;
@@ -580,6 +591,12 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
 
   installUpdate(): Effect.Effect<void, UpdateOperationFailure> {
     return Effect.gen({ self: this }, function* () {
+      if (this.#rejectsUpstream(this.#downloadedVersion)) {
+        this.#markUpToDate();
+        return yield* new UpdateOperationFailure({
+          cause: new Error("Fork builds do not install upstream releases."),
+        });
+      }
       if (!this.#canInstall() || this.#installStarted)
         return yield* new UpdateOperationFailure({ cause: new Error(sourceText("error.update.notReady")) });
       if (this.#managedByHost) return yield* new UpdateOperationFailure({ cause: new Error(MANAGED_HOST_MESSAGE) });
@@ -612,6 +629,12 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
 
   stageUpdate(): Effect.Effect<void, UpdateOperationFailure> {
     return Effect.gen({ self: this }, function* () {
+      if (this.#rejectsUpstream(this.#downloadedVersion)) {
+        this.#markUpToDate();
+        return yield* new UpdateOperationFailure({
+          cause: new Error("Fork builds do not stage upstream releases."),
+        });
+      }
       if (!this.#canInstall() || this.#installStarted)
         return yield* new UpdateOperationFailure({ cause: new Error(sourceText("error.update.notReady")) });
       if (this.#managedByHost) return yield* new UpdateOperationFailure({ cause: new Error(MANAGED_HOST_MESSAGE) });
@@ -654,9 +677,12 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       const result = Deferred.makeUnsafe<void, UpdateOperationFailure>();
       const staging = { version, result };
       this.#staging = staging;
-      return yield* Effect.suspend(stageInstall).pipe(
+      return yield* Effect.suspend(() => stageInstall(version)).pipe(
         Effect.tapError(({ cause }) =>
-          Effect.sync(() => logUpdateFailure("OpenBot could not stage the update.", cause)),
+          Effect.gen({ self: this }, function* () {
+            logUpdateFailure("OpenBot could not stage the update.", cause);
+            if (this.#options.shipItDirectory) yield* discardShipItUpdate(this.#options.shipItDirectory);
+          }),
         ),
         Effect.onExit((exit) =>
           Effect.gen({ self: this }, function* () {
@@ -891,6 +917,28 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     return this.#activeInstall !== null && this.#activeInstall === this.#installGeneration;
   }
 
+  #rejectsUpstream(version: string | null | undefined): boolean {
+    return (
+      version !== null &&
+      version !== undefined &&
+      isForkRelease(this.#options.currentVersion) &&
+      !isForkRelease(version)
+    );
+  }
+
+  #markUpToDate(): void {
+    this.#downloadedVersion = null;
+    this.#cancellationToken = null;
+    this.#setStatus({
+      phase: "up-to-date",
+      availableVersion: null,
+      progress: null,
+      message: null,
+      errorCode: null,
+      checkedAt: new Date().toISOString(),
+    });
+  }
+
   #canDownload(): boolean {
     if (this.#status.phase === "available") return true;
     return (
@@ -915,6 +963,10 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
   }
 
   #markAvailable(version: string): void {
+    if (this.#rejectsUpstream(version)) {
+      this.#markUpToDate();
+      return;
+    }
     this.#setStatus({
       phase: "available",
       availableVersion: version,

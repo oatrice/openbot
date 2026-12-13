@@ -40,11 +40,11 @@ export const messages = {
   "mobile.search.loading": "Zoeken…",
   "mobile.search.failedTitle": "Kan niet alle resultaten laden",
   "mobile.search.errorBody": "Controleer de verbinding met deze computer en probeer opnieuw.",
-  "mobile.search.retry": "Probeer opnieuw",
   "mobile.search.showMore": "Toon meer berichten",
   "mobile.search.showMoreFiles": "Toon meer bestanden",
   "mobile.search.youWrote": "Jij: {text}",
   "mobile.search.authorText": "{author}: {text}",
   "mobile.search.fileDetail": "{name} · {size}",
   "mobile.search.routinePaused": "Gepauzeerd",
+  "mobile.search.retry": "Probeer opnieuw",
 } as const satisfies PartialTranslation<typeof source>;

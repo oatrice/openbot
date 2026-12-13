@@ -7,6 +7,8 @@ import { Effect } from "effect";
 import { accessTokenLifetimeMs, isAccessToken } from "./access-tokens";
 import { type AccountAnalytics, createAccountAnalytics } from "./account-analytics";
 import { AccountAttribution } from "./account-attribution";
+import type { AccountDeletion } from "./account-deletion";
+import { createAccountDeletion } from "./account-deletion-runtime";
 import { accountLiveStore, withAccountLiveCredits } from "./account-live";
 import { adminTokenMatches } from "./admin-token";
 import { AgentMarketplace, AgentMarketplaceError } from "./agent-marketplace";
@@ -45,6 +47,7 @@ import {
 } from "./feedback-daily-counts";
 import { feedbackOwner } from "./feedback-owner";
 import { GitHubInstallationTokens, GitHubInstallationTokensError } from "./github-installation-tokens";
+import { type GoogleAppsCreditsRoute, GoogleAppsCreditsService } from "./google-apps-credits";
 import { createHostedBilling } from "./hosted-billing";
 import { type HostedServerService, HostedServerServiceError } from "./hosted-server-service";
 import { HostedSiteInputError } from "./hosted-site-contract";
@@ -103,6 +106,34 @@ function accountAnalytics(bindings: WorkerBindings): AccountAnalytics {
     database: bindings.DB,
   });
   return withAccountLiveCredits(analytics, bindings, schedule);
+}
+
+export function requestAccountDeletion(): AccountDeletion {
+  const bindings = requireWorkerBindings(env);
+  return createAccountDeletion({
+    database: bindings.DB,
+    repository: new D1AuthRepository(bindings.DB),
+    remote: lazyRemoteControlPlane(bindings),
+    avatars: bindings.AVATARS,
+    profileChanged: (userId) => notifyAccountProfileChanged(bindings, userId, schedule),
+  });
+}
+
+export function requestGoogleAppsCredits(): GoogleAppsCreditsRoute {
+  const bindings = requireWorkerBindings(env);
+  const remote = lazyRemoteControlPlane(bindings);
+  return {
+    authenticateHost: (hostId, machineToken) => remote().authenticateHost(hostId, machineToken),
+    credits: new GoogleAppsCreditsService({
+      database: bindings.DB,
+      billing: billingD1(bindings),
+      now: () => Date.now(),
+      receipt: () =>
+        Effect.fail(
+          new RemoteControlPlaneError(503, "google_apps_receipt_unavailable", "Google Apps receipts are not issued."),
+        ),
+    }),
+  };
 }
 
 export function requestAccountAnalytics(): AccountAnalytics {
