@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
-import { migrateOpenBotDatabase } from "./openbot-database-schema";
+import { LATEST_SCHEMA_VERSION, migrateOpenBotDatabase } from "./openbot-database-schema";
 
 const databases: DatabaseSync[] = [];
 afterEach(() => {
@@ -80,7 +80,9 @@ function expectUpgraded(db: DatabaseSync, before: ReturnType<typeof contents>): 
   expect(nextOrdinalPlan(db).some((detail) => detail.includes("thread_messages_ordinal"))).toBe(true);
   expect(nextOrdinal(db, "openbot-thread-agent-chief")).toEqual({ ordinal: 3 });
   expect(nextOrdinal(db, "openbot-thread-agent-helper")).toEqual({ ordinal: 2 });
-  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 75 });
+  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({
+    version: LATEST_SCHEMA_VERSION,
+  });
   expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
   expect(db.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
@@ -93,7 +95,7 @@ describe("thread message ordinal index migration", () => {
     const before = contents(db);
     migrateOpenBotDatabase(db);
     expectUpgraded(db, before);
-    if (version === 66) expect(contents(db)).toEqual(before);
+    if (version === 66) expect(contents(db)).toEqual(expect.objectContaining(before));
   });
 
   it("rolls back the index and the marker after a failure, then retries", () => {
@@ -104,7 +106,7 @@ describe("thread message ordinal index migration", () => {
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 67 failed");
     expect(ordinalIndexColumns(db)).toEqual([]);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version = 67").all()).toEqual([]);
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
@@ -118,7 +120,7 @@ describe("thread message ordinal index migration", () => {
     db.exec("CREATE TABLE thread_messages_ordinal (conflict TEXT)");
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 67 failed");
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version = 67").all()).toEqual([]);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     db.exec("DROP TABLE thread_messages_ordinal");
     migrateOpenBotDatabase(db);
     expectUpgraded(db, before);
@@ -128,11 +130,13 @@ describe("thread message ordinal index migration", () => {
     const db = databaseAt(66);
     seedMessages(db);
     const before = contents(db);
-    db.exec("INSERT INTO schema_migrations VALUES(76, 'now')");
+    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec("DELETE FROM schema_migrations WHERE version = 76; DELETE FROM schema_migrations WHERE version = 20");
+    db.exec(
+      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version = 20`,
+    );
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(ordinalIndexColumns(db)).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { AGENT_TASKS_CAPABILITY, AGENT_TASKS_ROUTES } from "@openbot/contracts/team-protocol/agent-tasks-v1";
+import { AGENT_THREAD_NAMING_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-naming-v1";
 import { AGENT_THREAD_QUEUE_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-queue-v1";
 import { AGENT_THREAD_REQUESTS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-requests-v1";
 import { QUEUE_HOLD_SIGN_IN_CAPABILITY } from "@openbot/contracts/team-protocol/queue-hold-v1";
@@ -25,14 +26,15 @@ import {
 } from "./request-helpers";
 
 export function agentTaskWire(task: AgentTask, capabilities: ReadonlySet<string>): AgentTask {
-  const { awaitedReplies, queue, ...rest } = task;
+  const { naming, awaitedReplies, queue, ...rest } = task;
+  const held = task.hold === "sign-in" && !capabilities.has(QUEUE_HOLD_SIGN_IN_CAPABILITY);
+  const named = naming === true && capabilities.has(AGENT_THREAD_NAMING_CAPABILITY);
   return {
     ...rest,
     ...(capabilities.has(AGENT_THREAD_REQUESTS_CAPABILITY) && awaitedReplies !== undefined ? { awaitedReplies } : {}),
     ...(capabilities.has(AGENT_THREAD_QUEUE_CAPABILITY) && queue !== undefined ? { queue } : {}),
-    ...(task.hold === "sign-in" && !capabilities.has(QUEUE_HOLD_SIGN_IN_CAPABILITY)
-      ? { hold: "agent-busy" as const }
-      : {}),
+    ...(held ? { hold: "agent-busy" as const } : {}),
+    ...(named ? { naming } : {}),
   };
 }
 

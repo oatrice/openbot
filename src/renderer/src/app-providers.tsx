@@ -20,8 +20,6 @@ import { BrowserTabsProvider } from "./features/browser/browser-context";
 import { ServerBrowserWindowBridge } from "./features/browser/ServerBrowserWindowBridge";
 import { ChannelsProvider } from "./features/channels/channels-context";
 import { ChatChartProvider } from "./features/conversation/chat-chart";
-import { ComposerDraftHostSync } from "./features/conversation/composer-draft-host-sync";
-
 import { readStoredComposerDrafts } from "./features/conversation/composer-draft-storage";
 import { ConversationProvider } from "./features/conversation/conversation-context";
 import {
@@ -31,7 +29,6 @@ import {
   followBrowserWindowEvents,
 } from "./features/conversation/conversation-controller";
 import { ConversationControllerProvider } from "./features/conversation/conversation-controller-context";
-import { DeepLinkBridge } from "./features/conversation/deep-link-navigation";
 import { DirectMessagesProvider } from "./features/conversation/direct-messages-context";
 import { CreditModelsProvider, createCreditModels } from "./features/credits/credits-context";
 import { CustomAgentsProvider } from "./features/custom-agents/custom-agents-context";
@@ -54,6 +51,7 @@ import { UpdatesProvider } from "./features/updates/updates-context";
 import { WhatsNewProvider } from "./features/updates/whats-new-context";
 import { UsageProvider } from "./features/usage/usage-context";
 import { WindowPageProvider } from "./features/window/window-page-context";
+import { WrappedProvider } from "./features/wrapped/wrapped-context";
 import { I18nProvider } from "./i18n-context";
 import { LayoutProvider } from "./layout";
 import { NavigationProvider } from "./navigation";
@@ -181,16 +179,11 @@ function ScopedProviders(props: ParentProps<ScopedConversationProps>): JSX.Eleme
                                 <AgentActionsProvider>
                                   <ServerScopeProvider>
                                     <AgentEventBridge />
-                                    <DeepLinkBridge />
-                                    <ComposerDraftHostSync
-                                      serverId={activeServerId()}
-                                      controller={conversationController}
-                                    />
                                     <Show when={!platform.secondaryWindow}>
                                       <DynamicIslandBridge />
                                       <ServerBrowserWindowBridge />
                                     </Show>
-                                    {props.children}
+                                    <WrappedProvider>{props.children}</WrappedProvider>
                                   </ServerScopeProvider>
                                 </AgentActionsProvider>
                               </ServerSelectionProvider>

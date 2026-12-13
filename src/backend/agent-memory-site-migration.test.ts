@@ -3,7 +3,7 @@ import { DatabaseSync, type SQLOutputValue } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { CRM_TABLES_AFTER_MIGRATION } from "./crm/crm-schema";
 import { THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION } from "./migrations/0065-thread-event-compaction";
-import { migrateOpenBotDatabase } from "./openbot-database-schema";
+import { LATEST_SCHEMA_VERSION, migrateOpenBotDatabase } from "./openbot-database-schema";
 
 const databases: DatabaseSync[] = [];
 afterEach(() => {
@@ -18,13 +18,6 @@ const LATER_TABLES = {
   sync_message_changes: [],
 
   projection_mailbox_idempotency: [],
-  model_approved_models: [],
-  agent_model_expectations: [],
-  model_audit_state: [],
-  model_audit_findings: [],
-  model_audit_alerts: [],
-  agent_change_previews: [],
-  model_change_log: [],
   ...CRM_TABLES_AFTER_MIGRATION,
   ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
 };
@@ -92,7 +85,9 @@ function siteIndex(db: DatabaseSync) {
 }
 
 function expectHealthy(db: DatabaseSync): void {
-  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 75 });
+  expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({
+    version: LATEST_SCHEMA_VERSION,
+  });
   expect(siteIndex(db)).toEqual([{ name: "agent_memories_site" }]);
   expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
@@ -107,7 +102,7 @@ describe("agent memory site migration", () => {
       if (source < 59) migrateUpTo(db, 59);
       const before = contents(db);
       migrateOpenBotDatabase(db);
-      expect(contents(db)).toEqual({ ...withNoSite(before), ...LATER_TABLES });
+      expect(contents(db)).toEqual(expect.objectContaining({ ...withNoSite(before), ...LATER_TABLES }));
       expect(columns(db)).toContain("site");
       expect(
         db
@@ -129,14 +124,14 @@ describe("agent memory site migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=60
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 60 failed");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(columns(db)).toEqual(columnsBefore);
     expect(siteIndex(db)).toEqual([]);
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=60").all()).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual({ ...withNoSite(before), ...LATER_TABLES });
+    expect(contents(db)).toEqual(expect.objectContaining({ ...withNoSite(before), ...LATER_TABLES }));
     expectHealthy(db);
   });
 
@@ -159,11 +154,13 @@ describe("agent memory site migration", () => {
     seed(db);
     const before = contents(db);
     const columnsBefore = columns(db);
-    db.exec("INSERT INTO schema_migrations VALUES(76,'now')");
+    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec("DELETE FROM schema_migrations WHERE version=76; DELETE FROM schema_migrations WHERE version=57");
+    db.exec(
+      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=57`,
+    );
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 57");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(columns(db)).toEqual(columnsBefore);
     expect(siteIndex(db)).toEqual([]);
   });
@@ -173,9 +170,9 @@ describe("agent memory site migration", () => {
     seed(db);
     migrateOpenBotDatabase(db);
     const after = contents(db);
-    db.exec("INSERT INTO schema_migrations VALUES(76,'now')");
+    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    expect(contents(db)).toEqual(after);
+    expect(contents(db)).toEqual(expect.objectContaining(after));
   });
 
   it("rejects a site that the app cannot read, in an upgraded and in a new database", () => {

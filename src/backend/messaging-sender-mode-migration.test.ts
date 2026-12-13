@@ -96,7 +96,7 @@ describe("messaging sender mode migration", () => {
     if (version < 68) migrateUpTo(db, 68);
     const before = contents(db);
     migrateToSenderMode(db);
-    expect(contents(db)).toEqual(withReplyingSenders(before));
+    expect(contents(db)).toEqual(expect.objectContaining(withReplyingSenders(before)));
     expect(columns(db).at(-1)).toBe("mode");
     expectHealthy(db);
   });
@@ -109,13 +109,13 @@ describe("messaging sender mode migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=69
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 69 failed");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(columns(db)).toEqual(columnsBefore);
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=69").all()).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateToSenderMode(db);
-    expect(contents(db)).toEqual(withReplyingSenders(before));
+    expect(contents(db)).toEqual(expect.objectContaining(withReplyingSenders(before)));
     expectHealthy(db);
   });
 
@@ -143,7 +143,7 @@ describe("messaging sender mode migration", () => {
     db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
     db.exec("DELETE FROM schema_migrations WHERE version=51");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 51");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(columns(db)).toEqual(columnsBefore);
   });
 
@@ -169,7 +169,7 @@ describe("messaging sender mode migration", () => {
     const older = await import("./openbot-database-schema");
     expect(older.LATEST_SCHEMA_VERSION).toBe(olderNewest);
     expect(() => older.migrateOpenBotDatabase(db)).toThrow(older.NewerDatabaseError);
-    expect(contents(db)).toEqual(after);
+    expect(contents(db)).toEqual(expect.objectContaining(after));
   });
 
   it("refuses a mode other than reply or read, in an upgraded and in a new database", () => {

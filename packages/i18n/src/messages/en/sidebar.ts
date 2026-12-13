@@ -1,6 +1,7 @@
 import { defineMessages } from "../../message";
 
 export const messages = defineMessages("sidebar", {
+  "sidebar.order.workingFirst": "Working first",
   "sidebar.frame.label": "Agent navigation",
   "sidebar.nav.label": "Chat list",
   "sidebar.nav.freeArea": "Sidebar free area",
@@ -34,7 +35,6 @@ export const messages = defineMessages("sidebar", {
   "sidebar.order.recent": "Recent activity",
   "sidebar.order.unreadGroup": "Unread in a group",
   "sidebar.order.unreadFirst": "Unread first in folders",
-  "sidebar.order.workingFirst": "Working first",
   "sidebar.topbar.openSettings": "Open settings for {name}",
   "sidebar.topbar.localServer": "Local",
   "sidebar.resizer.compactWidth": "Compact ({width}px)",
@@ -72,6 +72,9 @@ export const messages = defineMessages("sidebar", {
   "sidebar.moveTo": "Move to",
   "sidebar.pin": "Pin",
   "sidebar.unpin": "Unpin",
+  "sidebar.pinInFolder": "Pin in folder",
+  "sidebar.unpinFromFolder": "Unpin from folder",
+  "sidebar.pinnedInFolder": "Pinned in folder",
   "sidebar.pinned.label": "Pinned chats",
   "sidebar.pinned.dropHint": "Drag here to pin",
   "sidebar.pinned.agent": "{name}, pinned agent",
@@ -111,7 +114,7 @@ export const messages = defineMessages("sidebar", {
   "sidebar.state.working": "Thinking",
   "sidebar.state.responded": "Responded",
   "sidebar.state.unread": { one: "{count} new reply", other: "{count} new replies" },
-  "sidebar.state.unreadThreads": "New replies in threads",
+  "sidebar.state.unreadThreads": { one: "{count} new reply in a thread", other: "{count} new replies in threads" },
   "sidebar.state.waitingQuestion": "Waiting for your answer",
   "sidebar.state.waitingApproval": "Waiting for your approval",
   "sidebar.state.waitingTakeover": "Waiting for you in the browser",

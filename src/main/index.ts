@@ -1,13 +1,14 @@
-import { uptime } from "node:os";
-import { join, resolve } from "node:path";
 import type { ConversationDeepLink } from "@openbot/contracts/conversation-links";
 import { isConversationDeepLinkKind } from "@openbot/contracts/conversation-links";
+import { uptime } from "node:os";
+import { join, resolve } from "node:path";
 import { parseInviteUrl, selfHostedApiOrigin } from "@openbot/contracts/invite-links";
 import {
   type AgentEvent,
   type AgentSummary,
   type AppLogoColor,
   type CentralAuthState,
+  DEFAULT_APP_LOGO_COLOR,
   DEFAULT_QUIT_GUARD,
   type HostStatus,
   IPC_ENDPOINTS,
@@ -50,6 +51,7 @@ import { OWNER_NOTIFICATION_KEY } from "./agent-notification-level-store";
 import { watchAppArchive } from "./app-archive-watch";
 import { readAppVariant, resolveAppIconPath, resolveLogoColorIconPath, resolveMenuBarIconPath } from "./app-icon";
 import { readSavedAppearance, readSavedTransparentWindow } from "./appearance-service";
+import { removeAppImageLaunchEnvironment } from "./appimage-runtime-environment";
 import {
   APPEARANCE_PREFERENCE_FILE,
   type ApplicationServices,
@@ -176,6 +178,7 @@ import { watchRemoteHostDirectory } from "./remote-server-host-directory";
 import { predatesRemoteChatContent } from "./remote-server-summaries";
 import { createRendererForwarders } from "./renderer-forwarders";
 import { sendToRenderer } from "./renderer-ipc";
+import { holdRoutinesOverRestart, ROUTINE_HOLD_FILE } from "./routine-hold-file";
 import { RoutineWake } from "./routine-wake";
 import { RunMarker, type UncleanExitProperties } from "./run-marker";
 import { memberAuditName } from "./server-audit-store";
@@ -194,7 +197,12 @@ import { applyServerTimezone, SERVER_TIMEZONE_PREFERENCE_FILE } from "./server-t
 import { configureContentSecurityPolicy, configureRendererPermissions } from "./session-configuration";
 import { OWNER_PIN_KEY } from "./sidebar-pin-store";
 import { singleInstanceExitMessage, singleInstanceOwnerPid } from "./single-instance-owner";
-import { StartAttempts, takeForcedRendererStop, takeForcedStartFailure } from "./start-attempts";
+import {
+  StartAttempts,
+  takeForcedRendererStop,
+  takeForcedShutdownHang,
+  takeForcedStartFailure,
+} from "./start-attempts";
 import { compatiblePreviousRelease, readDatabaseSchemaVersion } from "./start-recovery-release";
 import { openStartRecoveryWindow, type StartRecovery } from "./start-recovery-window";
 import {
@@ -215,6 +223,7 @@ import { placeWindowButtons } from "./window-buttons";
 import { configureWindowsGpu, windowsGpuRelaunchArguments } from "./windows-gpu-recovery";
 import { clearWindowsNotifications } from "./windows-notification-history";
 import { restartOutsideWindowsPackage } from "./windows-package-restart";
+import { applyWindowsTaskbarIcon, setWindowTaskbarIdentity, type WindowsTaskbarIdentity } from "./windows-taskbar-icon";
 
 guardConsoleOutput([process.stdout, process.stderr], () => {
   if (!app.isPackaged) app.quit();
@@ -293,6 +302,7 @@ const developmentRemoteRole =
 const developmentTestClientEnabled = !app.isPackaged && process.env.OPENBOT_DEV_TEST_CLIENT_ENABLED === "1";
 removeClaudeCodeSessionEnvironment(process.env);
 removeOrcaPaneEnvironment(process.env);
+removeAppImageLaunchEnvironment(process.env, process.platform);
 const hostedServer = takeHostedServerEnvironment(process.env, app.isPackaged, process.platform);
 if (hostedServer) setDiskRestoreProbe(hostedDiskRestoreProbe());
 const hostingDeveloperKey = takeHostingDeveloperKey(process.env, app.isPackaged);
@@ -301,6 +311,7 @@ const localServerChildEnvironment = takeLocalServerChildEnvironment(process.env,
 const localServerChild = serverMode || hostedServer ? null : localServerChildEnvironment;
 const forcedStartFailure = takeForcedStartFailure(process.env, app.isPackaged);
 const forcedRendererStop = takeForcedRendererStop(process.env, app.isPackaged);
+const forcedShutdownHang = takeForcedShutdownHang(process.env, app.isPackaged);
 const serverStartGuard =
   serverMode !== null || hostedServer !== null || takeServerStartGuardTest(process.env, app.isPackaged);
 const localServerControl = localServerChild
@@ -563,6 +574,7 @@ const {
   forwardVoiceModelStatus,
   forwardVoiceStreamTranscript,
   forwardVoiceLiveEvent,
+  forwardGeminiLiveEvent,
   forwardSpeechModelStatus,
   forwardVoiceServerSettings,
   forwardProviderRuntimeStatus,
@@ -600,7 +612,10 @@ const {
     return createFormat(locale, withHourCycle(locale, systemHourCycle()));
   },
   desktopNotificationsEnabled: () =>
-    !localServerChild && (services?.notificationPreference.get().desktopNotifications ?? true),
+    !localServerChild &&
+    !serverMode &&
+    !hostedServer &&
+    (services?.notificationPreference.get().desktopNotifications ?? true),
   notificationPreviewEnabled: () => services?.notificationPreference.get().messagePreview ?? true,
   ownAgentNotificationLevels: () => services?.agentNotificationLevels.levels(OWNER_NOTIFICATION_KEY) ?? new Map(),
   ownNotificationRules: () => services?.notificationRules.savedRules(OWNER_NOTIFICATION_KEY) ?? null,
@@ -672,6 +687,37 @@ function applyAppIconColor(color: AppLogoColor, chosen: boolean): void {
   );
   if (icon.isEmpty()) return;
   showAppIcon(icon);
+  if (process.platform === "win32" && app.isPackaged)
+    updateWindowsTaskbarIcon(color === DEFAULT_APP_LOGO_COLOR ? null : icon);
+}
+
+const windowsTaskbarIconGate = Semaphore.makeUnsafe(1);
+let windowsTaskbarIdentity: WindowsTaskbarIdentity | null = null;
+
+function updateWindowsTaskbarIcon(icon: NativeImage | null): void {
+  Effect.runFork(
+    windowsTaskbarIconGate.withPermit(
+      applyWindowsTaskbarIcon({
+        icon,
+        appId: WINDOWS_APP_USER_MODEL_ID,
+        executablePath: process.execPath,
+        userDataPath: app.getPath("userData"),
+        appDataPath: app.getPath("appData"),
+        desktopPath: app.getPath("desktop"),
+      }).pipe(Effect.tap((iconPath) => Effect.sync(() => showWindowsTaskbarIdentity(iconPath, icon === null)))),
+    ),
+  );
+}
+
+function showWindowsTaskbarIdentity(iconPath: string | null, defaultIcon: boolean): void {
+  if (iconPath === null || (defaultIcon && !windowsTaskbarIdentity)) return;
+  if (!windowsTaskbarIdentity)
+    app.on("browser-window-created", (_event, window) => {
+      if (windowsTaskbarIdentity) setWindowTaskbarIdentity(window, windowsTaskbarIdentity);
+    });
+  const identity = { appId: WINDOWS_APP_USER_MODEL_ID, executablePath: process.execPath, iconPath };
+  windowsTaskbarIdentity = identity;
+  for (const window of BrowserWindow.getAllWindows()) setWindowTaskbarIdentity(window, identity);
 }
 
 let developmentIcon: NativeImage | null | undefined;
@@ -746,16 +792,16 @@ function attachWindowsSessionEndHandlers(window: BrowserWindow): void {
       void Effect.runPromise(services.providerRuntimes.stop()).catch((error) =>
         logger.warn("Provider runtimes did not stop.", toLogValue(error)),
       );
-    closeDatabaseBeforeSessionEnds();
+    closeDatabaseBeforeExit("The database did not close before Windows ended the session.");
   });
 }
 
-function closeDatabaseBeforeSessionEnds(): void {
+function closeDatabaseBeforeExit(failureMessage: string): void {
   if (!services) return;
   try {
     services.closeDatabase();
   } catch (error) {
-    logger.warn("The database did not close before Windows ended the session.", toLogValue(error));
+    logger.warn(failureMessage, toLogValue(error));
   }
 }
 
@@ -812,12 +858,15 @@ function registerIpcHandlers({
   hostTurnLimits,
   hostAgentLimit,
   serverPersonality,
+  serverSharedInstructions,
   promptCacheTtl,
   claudeUserSetup,
   cacheExpiryCompaction,
   mediaApprovalCredits,
+  googleAppsUsage,
   creditAsks,
   claudeCompactWindow,
+  contextCompactionSizes,
   providerEnvironment,
   modelVisibility,
   remoteSessionReuse,
@@ -867,6 +916,7 @@ function registerIpcHandlers({
   hostSignalHome,
   speech,
   voiceServer,
+  geminiLive,
   dynamicIsland,
   agentDock,
   agentTerminals,
@@ -976,6 +1026,8 @@ function registerIpcHandlers({
       service,
       remoteServers,
       forwardLiveEvent: forwardVoiceLiveEvent,
+      geminiLive,
+      forwardGeminiLiveEvent,
     }),
     ...accountIpcHandlers({ centralAuth, host, refreshServers: () => remoteServers.requestDirectoryRefresh() }),
     ...skillIpcHandlers({ skills, pluginCatalog, getMainWindow: getDialogParent, translate: language.translate }),
@@ -1081,6 +1133,7 @@ function registerIpcHandlers({
     ...routineIpcHandlers({ service, remoteServers }),
     ...workflowIpcHandlers({
       workflows,
+      builder: service,
       host,
       events,
       github: workflowGitHub,
@@ -1114,6 +1167,7 @@ function registerIpcHandlers({
       hostTurnLimits,
       hostAgentLimit,
       serverPersonality,
+      serverSharedInstructions,
       agentMemoryLimit,
       memoryReview,
       skillLearning,
@@ -1122,9 +1176,11 @@ function registerIpcHandlers({
       machineAlerts,
       promptCacheTtl,
       claudeUserSetup,
+      claudeCompactWindow,
       cacheExpiryCompaction,
       mediaApprovalCredits,
-      claudeCompactWindow,
+      googleAppsUsage,
+      contextCompactionSizes,
       providerEnvironment,
       modelVisibility,
       agentAccess,
@@ -1203,6 +1259,7 @@ function registerIpcHandlers({
       modelVisibility,
       closeChatNotifications,
       creditAsks,
+      recapTimeZone: () => serverTimezone.get().timezone ?? "UTC",
     }),
     ...browserIpcHandlers({
       browserPictureInPicture,
@@ -1728,6 +1785,7 @@ if (!hasSingleInstanceLock) {
         updater,
         dynamicIsland,
         agentDock,
+        hyprlandWorkAreas,
         teamStore,
         language,
         logoColor,
@@ -1798,7 +1856,9 @@ if (!hasSingleInstanceLock) {
       service.on("toolUsage", (usage) => built.analytics.handleToolUsage(usage));
       service.on("workflowRun", (end) => built.analytics.handleWorkflowRun(end));
       service.on("creditMedia", (report) => built.analytics.handleCreditMedia(report));
+      service.on("contextCompaction", (report) => built.analytics.handleContextCompaction(report));
       service.on("liveVoice", forwardVoiceLiveEvent);
+      service.on("geminiLive", forwardGeminiLiveEvent);
       built.browser.onSiteVisited((visit) => built.analytics.handleSiteVisit(visit));
       sidebarLayout.on("changed", (layout) => forwardAgentEvent("local", { type: "sidebar-layout-changed", layout }));
       built.sidebarPins.subscribe((key) => {
@@ -2032,6 +2092,14 @@ if (!hasSingleInstanceLock) {
       screen.on("display-added", reconcileAgentDock);
       screen.on("display-removed", reconcileAgentDock);
       screen.on("display-metrics-changed", reconcileAgentDock);
+      hyprlandWorkAreas?.onChange(reconcileDynamicIsland);
+      hyprlandWorkAreas?.onChange(reconcileAgentDock);
+      if (hyprlandWorkAreas) {
+        const refreshWorkAreas = () => hyprlandWorkAreas.refresh();
+        screen.on("display-added", refreshWorkAreas);
+        screen.on("display-removed", refreshWorkAreas);
+        screen.on("display-metrics-changed", refreshWorkAreas);
+      }
       powerMonitor.on("resume", reconcileAgentDock);
       powerMonitor.on("resume", () => void Effect.runPromise(remoteServers.wake()));
       powerMonitor.on("resume", () => built.messaging.resume());
@@ -2239,6 +2307,7 @@ function forceExitAfterShutdownDeadline(deadlineMs: number): void {
   setTimeout(() => {
     logger.error(`OpenBot did not quit within ${deadlineMs} ms and will exit now.`);
     runMarker?.quitTimedOut();
+    closeDatabaseBeforeExit("The database did not close before the forced exit.");
     exitAfterLogFlush();
   }, deadlineMs);
 }
@@ -2253,7 +2322,16 @@ function exitAfterLogFlush(): void {
   ).finally(() => app.exit(startHaltExitCode ?? 0));
 }
 
+function holdRoutinesOverUpdateRestart(): void {
+  try {
+    holdRoutinesOverRestart(join(app.getPath("userData"), ROUTINE_HOLD_FILE), new Date());
+  } catch (error) {
+    logger.warn("The routine hold could not be saved.", toLogValue(error));
+  }
+}
+
 async function prepareForUpdateInstall(deadlineMs = UPDATE_INSTALL_TIMEOUT_MS): Promise<void> {
+  holdRoutinesOverUpdateRestart();
   recordExit("update");
   if (services) await runCauseEffect(services.browser.flushPersistentStorage());
   await prepareForShutdown(deadlineMs);
@@ -2277,6 +2355,7 @@ function prepareForShutdown(deadlineMs = SHUTDOWN_DEADLINE_MS): Promise<void> {
       services?.dynamicIsland.destroy();
       services?.agentDock.destroy();
       macHapticFeedback.destroy();
+      if (forcedShutdownHang) await new Promise<never>(() => {});
       await teardown.runAll();
       if (serverSafeMode) await Effect.runPromise(serverSafeMode.stop);
       runMarker?.clean();

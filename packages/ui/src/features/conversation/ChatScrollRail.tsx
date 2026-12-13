@@ -212,7 +212,10 @@ export function createChatScrollRail<Row extends ChatScrollRow>(options: {
       if (!oldestWait || rows === oldestWait.rows) return;
       clearTimeout(oldestWait.timer);
       oldestWait = undefined;
-      requestAnimationFrame(scrollToOldest);
+      // The effect already runs after the prepended rows render, so a microtask is
+      // soon enough; requestAnimationFrame can stall arbitrarily long in a
+      // backgrounded or busy renderer and would leave the jump unperformed.
+      queueMicrotask(scrollToOldest);
     },
   );
   onSettled(() => () => {

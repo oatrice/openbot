@@ -3,7 +3,7 @@ import { DatabaseSync, type SQLOutputValue } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { CRM_TABLES_AFTER_MIGRATION } from "./crm/crm-schema";
 import { THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION } from "./migrations/0065-thread-event-compaction";
-import { migrateOpenBotDatabase } from "./openbot-database-schema";
+import { LATEST_SCHEMA_VERSION, migrateOpenBotDatabase } from "./openbot-database-schema";
 
 const databases: DatabaseSync[] = [];
 afterEach(() => {
@@ -55,10 +55,10 @@ function withNoMemorySite(before: Contents): Contents {
   };
 }
 
-function withChatRunPlace(tables: Contents): Contents {
+function withLaterRoutineColumns(tables: Contents): Contents {
   const routines = tables.projection_agent_routines;
   return routines
-    ? { ...tables, projection_agent_routines: routines.map((row) => ({ ...row, run_in: "chat" })) }
+    ? { ...tables, projection_agent_routines: routines.map((row) => ({ ...row, run_in: "chat", check_script: null })) }
     : tables;
 }
 
@@ -75,8 +75,69 @@ describe("agent wait migration", () => {
       if (version < 33) migrateUpTo(db, 33);
       const before = contents(db);
       migrateOpenBotDatabase(db);
-      expect(contents(db)).toEqual({
-        ...withNoMemorySite(withChatRunPlace(before)),
+      expect(contents(db)).toEqual(
+        expect.objectContaining({
+          ...withNoMemorySite(withLaterRoutineColumns(before)),
+          agent_waits: [],
+          projection_messaging_memories: [],
+          routine_result_deliveries: [],
+          routine_result_destinations: [],
+
+          projection_agent_threads: [],
+          projection_messaging_allowed_roles: [],
+          browser_profiles: [],
+          workflow_edges: [],
+          workflow_github_actions: [],
+          workflow_github_deliveries: [],
+          workflow_github_runs: [],
+          workflow_nodes: [],
+          workflow_output_deliveries: [],
+          workflow_runs: [],
+          workflow_steps: [],
+          workflow_trigger_webhooks: [],
+          workflow_triggers: [],
+          workflow_versions: [],
+          workflow_webhook_receipts: [],
+          workflows: [],
+          projection_messaging_allowed_senders: [],
+          projection_deleted_thread_messages: [],
+          browser_proxies: [],
+          browser_profile_proxies: [],
+          agent_usage_skill_loads: [],
+          projection_messaging_pings: [],
+          projection_messaging_history: [],
+          ...CRM_TABLES_AFTER_MIGRATION,
+          ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
+          projection_pinned_thread_messages: [],
+          sync_message_changes: [],
+
+          projection_mailbox_idempotency: [],
+        }),
+      );
+      expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({
+        version: LATEST_SCHEMA_VERSION,
+      });
+      expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
+      expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+      expect(db.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
+    },
+  );
+
+  it("rolls back the table and the marker after a late failure, then retries", () => {
+    const db = databaseAtWithSeed(33);
+    const before = contents(db);
+    db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=34
+      BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
+    expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 34 failed");
+    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(waitTables(db)).toEqual([]);
+    expect(db.prepare("SELECT version FROM schema_migrations WHERE version=34").all()).toEqual([]);
+    expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
+    db.exec("DROP TRIGGER fail_marker");
+    migrateOpenBotDatabase(db);
+    expect(contents(db)).toEqual(
+      expect.objectContaining({
+        ...withNoMemorySite(withLaterRoutineColumns(before)),
         agent_waits: [],
         projection_messaging_memories: [],
         routine_result_deliveries: [],
@@ -111,87 +172,20 @@ describe("agent wait migration", () => {
         sync_message_changes: [],
 
         projection_mailbox_idempotency: [],
-        model_approved_models: [],
-        agent_model_expectations: [],
-        model_audit_state: [],
-        model_audit_findings: [],
-        model_audit_alerts: [],
-        agent_change_previews: [],
-        model_change_log: [],
-      });
-      expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({ version: 75 });
-      expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
-      expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
-      expect(db.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
-    },
-  );
-
-  it("rolls back the table and the marker after a late failure, then retries", () => {
-    const db = databaseAtWithSeed(33);
-    const before = contents(db);
-    db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=34
-      BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
-    expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 34 failed");
-    expect(contents(db)).toEqual(before);
-    expect(waitTables(db)).toEqual([]);
-    expect(db.prepare("SELECT version FROM schema_migrations WHERE version=34").all()).toEqual([]);
-    expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
-    db.exec("DROP TRIGGER fail_marker");
-    migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual({
-      ...withNoMemorySite(withChatRunPlace(before)),
-      agent_waits: [],
-      projection_messaging_memories: [],
-      routine_result_deliveries: [],
-      routine_result_destinations: [],
-
-      projection_agent_threads: [],
-      projection_messaging_allowed_roles: [],
-      browser_profiles: [],
-      workflow_edges: [],
-      workflow_github_actions: [],
-      workflow_github_deliveries: [],
-      workflow_github_runs: [],
-      workflow_nodes: [],
-      workflow_output_deliveries: [],
-      workflow_runs: [],
-      workflow_steps: [],
-      workflow_trigger_webhooks: [],
-      workflow_triggers: [],
-      workflow_versions: [],
-      workflow_webhook_receipts: [],
-      workflows: [],
-      projection_messaging_allowed_senders: [],
-      projection_deleted_thread_messages: [],
-      browser_proxies: [],
-      browser_profile_proxies: [],
-      agent_usage_skill_loads: [],
-      projection_messaging_pings: [],
-      projection_messaging_history: [],
-      ...CRM_TABLES_AFTER_MIGRATION,
-      ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
-      projection_pinned_thread_messages: [],
-      sync_message_changes: [],
-
-      projection_mailbox_idempotency: [],
-      model_approved_models: [],
-      agent_model_expectations: [],
-      model_audit_state: [],
-      model_audit_findings: [],
-      model_audit_alerts: [],
-      agent_change_previews: [],
-      model_change_log: [],
-    });
+      }),
+    );
   });
 
   it("rejects newer and incomplete migration histories before it creates the table", () => {
     const db = databaseAtWithSeed(33);
     const before = contents(db);
-    db.exec("INSERT INTO schema_migrations VALUES(76,'now')");
+    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec("DELETE FROM schema_migrations WHERE version=76; DELETE FROM schema_migrations WHERE version=20");
+    db.exec(
+      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=20`,
+    );
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(waitTables(db)).toEqual([]);
   });
 

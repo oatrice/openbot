@@ -98,6 +98,7 @@ export interface AgentTask {
   closedAt: string | null;
   branch?: AgentTaskBranch | null;
   routineId?: string | null;
+  naming?: boolean;
   archived?: AgentTaskArchived[];
 }
 
@@ -244,16 +245,11 @@ export function isAgentTask(value: unknown): value is AgentTask {
     (value.closedAt === null || isBoundedString(value.closedAt, 160)) &&
     (value.branch === undefined || value.branch === null || isAgentTaskBranch(value.branch)) &&
     (value.routineId === undefined || value.routineId === null || isIdentifier(value.routineId)) &&
+    (value.naming === undefined || typeof value.naming === "boolean") &&
     (value.archived === undefined ||
       (Array.isArray(value.archived) &&
         value.archived.length <= INPUT_LIMITS.agentTasks &&
         value.archived.every(isAgentTaskArchived)))
-  );
-}
-
-export function isAgentTaskArchived(value: unknown): value is AgentTaskArchived {
-  return (
-    isDynamicRecord(value) && isIdentifier(value.taskId) && isBoundedString(value.title, INPUT_LIMITS.agentTaskTitle)
   );
 }
 
@@ -289,5 +285,11 @@ export function isAgentTasksSnapshot(value: unknown): value is AgentTasksSnapsho
     value.tasks.length <= INPUT_LIMITS.agentTasks &&
     value.tasks.every(isAgentTask) &&
     isHostAgentTaskLimit(value.limit)
+  );
+}
+
+export function isAgentTaskArchived(value: unknown): value is AgentTaskArchived {
+  return (
+    isDynamicRecord(value) && isIdentifier(value.taskId) && isBoundedString(value.title, INPUT_LIMITS.agentTaskTitle)
   );
 }

@@ -32,7 +32,6 @@ export const messages = {
   "update.provider.startFailed": "Impossibile avviare l'aggiornamento. Riprova.",
   "update.provider.showDetails": "Mostra dettagli",
   "update.provider.hideDetails": "Nascondi dettagli",
-  "update.provider.closeAll": "Chiudi tutto",
 
   "update.scheduled.title": "{name} ha programmato un aggiornamento di OpenBot",
   "update.scheduled.automaticTitle": "OpenBot installa un aggiornamento",
@@ -43,7 +42,7 @@ export const messages = {
 
   "update.idleRestart.relaunchTitle": "OpenBot si riavvia quando gli agenti sono inattivi",
   "update.idleRestart.updateTitle": "OpenBot installa l'aggiornamento quando gli agenti sono inattivi",
-  "update.idleRestart.description": "Le nuove esecuzioni delle routine attendono il riavvio.",
+  "update.idleRestart.description": "Le routine continuano a essere eseguite fino ad allora.",
   "update.idleRestart.waitingFor": "In attesa di {reasons}.",
   "update.idleRestart.cancel": "Annulla riavvio",
   "update.idleRestart.openSettings": "Impostazioni aggiornamenti",

@@ -40,11 +40,11 @@ export const messages = {
   "mobile.search.loading": "검색 중…",
   "mobile.search.failedTitle": "일부 결과를 불러올 수 없어요",
   "mobile.search.errorBody": "이 컴퓨터와의 연결을 확인한 후 다시 시도해 주세요.",
-  "mobile.search.retry": "다시 시도",
   "mobile.search.showMore": "메시지 더 보기",
   "mobile.search.showMoreFiles": "파일 더 보기",
   "mobile.search.youWrote": "나: {text}",
   "mobile.search.authorText": "{author}: {text}",
   "mobile.search.fileDetail": "{name} · {size}",
   "mobile.search.routinePaused": "일시 정지됨",
+  "mobile.search.retry": "다시 시도",
 } as const satisfies PartialTranslation<typeof source>;

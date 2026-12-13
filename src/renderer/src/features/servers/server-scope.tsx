@@ -57,9 +57,6 @@ const ServerScope = createSimpleContext({
       pendingThreadSelection,
       setPendingThreadSelection,
       serverOpenTiming,
-      pendingMessageSelection,
-      setPendingMessageSelection,
-
     } = useServerSwitch();
     const agentThreads = useAgentThreads();
     const channels = useChannels();
@@ -97,7 +94,7 @@ const ServerScope = createSimpleContext({
       reconcileActiveServerPins,
       syncActiveServerPins,
     } = useSidebar();
-    const { globalSearchOpen, setGlobalSearchVisibility, selectAgent, selectGlobalSearchMessage } = useNavigation();
+    const { globalSearchOpen, setGlobalSearchVisibility, selectAgent } = useNavigation();
     const { conversations, clearRecentReplies, requestConversationRead, applyConversationReads, isAgentChatOpen } =
       useConversation();
 
@@ -484,14 +481,6 @@ const ServerScope = createSimpleContext({
         if (!channelId) return;
         setPendingChannelSelection(null);
         void channels.open(channelId);
-      },
-    );
-    createEffect(
-      () => pendingMessageSelection(),
-      (selection) => {
-        if (!selection) return;
-        setPendingMessageSelection(null);
-        selectGlobalSearchMessage(selection.agentId, selection.messageId);
       },
     );
 

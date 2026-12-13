@@ -33,7 +33,6 @@ export const messages = {
   "update.provider.startFailed": "無法開始更新，請重試。",
   "update.provider.showDetails": "顯示詳情",
   "update.provider.hideDetails": "隱藏詳情",
-  "update.provider.closeAll": "全部關閉",
 
   "update.scheduled.title": "{name} 計劃了一次 OpenBot 更新",
   "update.scheduled.automaticTitle": "OpenBot 正在安裝更新",
@@ -44,7 +43,7 @@ export const messages = {
 
   "update.idleRestart.relaunchTitle": "助手空閒時 OpenBot 會重新啟動",
   "update.idleRestart.updateTitle": "助手空閒時 OpenBot 會安裝更新",
-  "update.idleRestart.description": "新的自動化任務執行會等到重新啟動之後。",
+  "update.idleRestart.description": "自動化任務在此之前會照常執行。",
   "update.idleRestart.waitingFor": "正在等待{reasons}。",
   "update.idleRestart.cancel": "取消重新啟動",
   "update.idleRestart.openSettings": "開啟更新設定",

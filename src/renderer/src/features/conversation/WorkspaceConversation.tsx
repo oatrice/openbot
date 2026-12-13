@@ -70,7 +70,6 @@ import { Conversation } from "./Conversation";
 import { useConversation } from "./conversation-context";
 import { useConversationController } from "./conversation-controller-context";
 import { messagePromptRequestKey, promptRequestKey } from "./conversation-keys";
-import { copyThreadDeepLink } from "./conversation-link-actions";
 import type { ConversationThreads } from "./conversation-types";
 import { useDesktopMediaApproval } from "./desktop-media-approval";
 import {
@@ -169,7 +168,6 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   const {
     activeMessages,
     conversations,
-    retryConversation,
     sendMessage,
     markAgentMessagesRead,
     markAgentMessagesUnread,
@@ -177,6 +175,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     messagePins,
     loadOlderAgentMessages,
     loadLatestAgentMessages,
+    releaseOlderAgentMessages,
     readMissingSentMessages,
     searchAgentMessages,
     searchAgentThreadMessages,
@@ -431,9 +430,6 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
       contextStates: threadContextStates,
       onCompactContext: compactTaskContext(),
       onOpenMainMessage: (messageId) => openAgentMessage(agent.id, messageId),
-      onCopyThreadLink: (threadId) => {
-        void copyThreadDeepLink({ agentId: agent.id, serverId: activeServer()?.id, threadId });
-      },
     });
   });
   const openThreadId = () => threads()?.open?.threadId;
@@ -534,6 +530,8 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
           onOpenServer: selectServer,
         }}
         onOpenUsage={(trigger) => usage.openUsage(activeServer()?.id ?? "local", trigger, activeAgent()?.id)}
+        onOpenGoogleAppsSettings={() => openServerSettings(activeServer()?.id ?? "local", null, "google-apps")}
+        googleAppsUsageCalls={window.openbot.hostAdmin}
         agentStatus={panelAgentStatus()}
         agentsConnecting={agentListConnecting() || (remoteLoading() && activeServer()?.state === "online")}
         accountUsage={withHostAccountUsage(auth.accountUsage(), hostAccountLimits())}
@@ -564,9 +562,6 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
           activeAgent() ? (conversations[activeAgent()?.id ?? ""]?.read?.firstUnreadMessageId ?? null) : null
         }
         loaded={activeAgent() ? conversations[activeAgent()?.id ?? ""]?.loaded === true : false}
-        loading={activeAgent() ? conversations[activeAgent()?.id ?? ""]?.loading === true : false}
-        loadError={activeAgent() ? (conversations[activeAgent()?.id ?? ""]?.loadError ?? null) : null}
-        onRetryLoad={activeAgent() ? retryConversation : undefined}
         hasOlder={
           activeServerSupportsCapability("conversation-pagination") && activeAgent()
             ? (conversations[activeAgent()?.id ?? ""]?.page?.hasOlder ?? false)
@@ -651,6 +646,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         sendToChannel={sendToChannel()}
         onLoadOlder={() => void loadOlderAgentMessages()}
         onLoadLatest={() => (activeAgent() ? loadLatestAgentMessages(activeAgent()?.id ?? "") : Promise.resolve())}
+        onRestAtLatest={(stillAtLatest) => void releaseOlderAgentMessages(stillAtLatest)}
         onSentMessageMissing={readMissingSentMessages}
         onSearchMessages={(query) =>
           activeAgent()

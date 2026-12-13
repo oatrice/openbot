@@ -93,7 +93,9 @@ export function ShareScreen() {
   const lastTarget = useLastShareTarget(apiUrl, userId);
 
   const agentFor = (target: ShareTarget | null) =>
-    target ? (agents.find((agent) => agent.serverId === target.serverId && agent.id === target.agentId) ?? null) : null;
+    target && "agentId" in target
+      ? (agents.find((agent) => agent.serverId === target.serverId && agent.id === target.agentId) ?? null)
+      : null;
   const lastAgent = agentFor(lastTarget);
   const selected = chosen ? agentFor(chosen) : lastAgent;
   const selectedKey = chosen ?? lastTarget;
@@ -140,7 +142,7 @@ export function ShareScreen() {
   }
 
   const isSelected = (agent: MobileAgent) =>
-    selectedKey?.serverId === agent.serverId && selectedKey.agentId === agent.id;
+    selectedKey?.serverId === agent.serverId && "agentId" in selectedKey && selectedKey.agentId === agent.id;
 
   const isOpen = (server: MobileServer, index: number) =>
     servers.length === 1 || (folds[server.id] ?? (index === 0 || server.id === selectedKey?.serverId));

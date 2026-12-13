@@ -89,6 +89,14 @@ import {
   AGENT_NOTIFICATION_LEVELS_CAPABILITY,
   AGENT_NOTIFICATION_LEVELS_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
+import {
+  type ComposerDraftRecord,
+  type ComposerDraftTarget,
+  COMPOSER_DRAFTS_CAPABILITY,
+  COMPOSER_DRAFTS_ROUTES,
+  type DeleteComposerDraftInput,
+  isComposerDraftRecord,
+} from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import { AGENT_USAGE_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-usage-limit-v1";
 import {
   AGENT_VOICES_CAPABILITY,
@@ -110,20 +118,13 @@ import {
 } from "@openbot/contracts/team-protocol/channel-picture-v1";
 import { CHAT_COLORS_CAPABILITY, CHAT_COLORS_ROUTES } from "@openbot/contracts/team-protocol/chat-colors-v1";
 import {
-  COMPOSER_DRAFTS_CAPABILITY,
-  COMPOSER_DRAFTS_ROUTES,
-  type ComposerDraftRecord,
-  type ComposerDraftTarget,
-  type DeleteComposerDraftInput,
-  isComposerDraftRecord,
-} from "@openbot/contracts/team-protocol/composer-drafts-v1";
-import {
   COMPUTER_ACTIVITY_CAPABILITY,
   COMPUTER_ACTIVITY_ROUTES,
 } from "@openbot/contracts/team-protocol/computer-activity-v1";
 import { TEAM_MEMBER_LEAVE_CAPABILITY, type TeamCurrentCapability } from "@openbot/contracts/team-protocol/current";
 import { EMAIL_ROUTES } from "@openbot/contracts/team-protocol/email-v1";
 import { FOCUS_USE_CAPABILITY, FOCUS_USE_ROUTES } from "@openbot/contracts/team-protocol/focus-use-v1";
+import type { GeminiLiveVoiceEvent } from "@openbot/contracts/team-protocol/gemini-live-voice-v1";
 import type { HostAppearanceEvent, ServerAppearance } from "@openbot/contracts/team-protocol/host-appearance-v1";
 import type { HostRestartEvent } from "@openbot/contracts/team-protocol/host-update-v1";
 import { INSTANCE_TRANSFER_CHUNKS_ROUTES } from "@openbot/contracts/team-protocol/instance-transfer-chunks-v1";
@@ -258,6 +259,7 @@ interface RemoteServerEvents {
   directTyping: [serverId: string, event: DirectTypingRealtimeEvent];
   machineAlert: [serverId: string, event: MachineAlertEvent];
   liveVoice: [serverId: string, event: LiveVoiceEvent];
+  geminiLive: [serverId: string, event: GeminiLiveVoiceEvent];
   syncChanged: [serverId: string, name: string];
   remoteChatContent: [serverId: string, enabled: boolean];
   attachmentDownload: [progress: AttachmentDownloadProgress];
@@ -357,7 +359,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
   readonly #attachmentPreviews = new RemoteAttachmentCache(Date.now, REMOTE_ATTACHMENT_PREVIEW_LIMITS);
   readonly #attachmentPieces = new RemoteAttachmentPieces();
   readonly #pictures: RemotePictureCache;
-  readonly #attachmentStops = new Map<string, Deferred.Deferred<never, RemoteWorkflowError>>();
+  readonly #attachmentStops = new Map<string, Set<Deferred.Deferred<never, RemoteWorkflowError>>>();
   readonly #localLevels: LocalNotificationLevels | null;
   readonly #syncedLevels = new Map<string, AgentNotificationLevelsSnapshot>();
   readonly #localRules: LocalNotificationRules | null;
@@ -545,6 +547,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
       onRemoteChatContent: (serverId, enabled) => this.emit("remoteChatContent", serverId, enabled),
       onMachineAlert: (serverId, event) => this.emit("machineAlert", serverId, event),
       onLiveVoice: (serverId, event) => this.emit("liveVoice", serverId, event),
+      onGeminiLive: (serverId, event) => this.emit("geminiLive", serverId, event),
       onOffline: (serverId) => this.#presence.markOffline(serverId),
       onChanged: () => this.#emitChanged(),
       onEventsOpen: (serverId) => this.#syncOnline(serverId),
@@ -2930,8 +2933,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
   ).bind(this);
 
   stopAttachmentDownload(attachmentId: string, serverId: string): void {
-    const stop = this.#attachmentStops.get(JSON.stringify([serverId, attachmentId]));
-    if (stop)
+    for (const stop of this.#attachmentStops.get(JSON.stringify([serverId, attachmentId])) ?? [])
       Deferred.doneUnsafe(stop, Effect.fail(new RemoteWorkflowError({ cause: new AttachmentDownloadStopped() })));
   }
 
@@ -2943,11 +2945,14 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     return Effect.suspend(() => {
       const key = JSON.stringify([serverId, attachmentId]);
       const stop = Deferred.makeUnsafe<never, RemoteWorkflowError>();
-      this.#attachmentStops.set(key, stop);
+      const stops = this.#attachmentStops.get(key) ?? new Set();
+      stops.add(stop);
+      this.#attachmentStops.set(key, stops);
       return Effect.raceFirst(download, Deferred.await(stop)).pipe(
         Effect.ensuring(
           Effect.sync(() => {
-            if (this.#attachmentStops.get(key) === stop) this.#attachmentStops.delete(key);
+            stops.delete(stop);
+            if (stops.size === 0 && this.#attachmentStops.get(key) === stops) this.#attachmentStops.delete(key);
           }),
         ),
       );
@@ -3169,6 +3174,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     else if (event.type === "remote-chat-content") this.emit("remoteChatContent", serverId, event.enabled);
     else if (event.type === "machine-alert") this.emit("machineAlert", serverId, event);
     else if (event.type === "live-voice") this.emit("liveVoice", serverId, event);
+    else if (event.type === "gemini-live-voice") this.emit("geminiLive", serverId, event);
     else if (event.type === "client-browser-command") return;
     else this.#background(this.#owned(this.#refresh.forward(serverId, event)));
   }

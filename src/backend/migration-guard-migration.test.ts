@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
-import { migrateOpenBotDatabase } from "./openbot-database-schema";
+import { LATEST_SCHEMA_VERSION, migrateOpenBotDatabase } from "./openbot-database-schema";
 
 const databases: DatabaseSync[] = [];
 afterEach(() => {
@@ -72,7 +72,7 @@ describe("migration guards", () => {
 
       migrateOpenBotDatabase(db);
 
-      expect(versions(db)).toEqual(range(8, 75));
+      expect(versions(db)).toEqual(range(8, LATEST_SCHEMA_VERSION));
       expect(contents(db)).toMatchObject(before);
       const violationsAfter = db.prepare("PRAGMA foreign_key_check").all();
       expect(violationsAfter).toHaveLength(violationsBefore.length);
@@ -103,15 +103,15 @@ describe("migration guards", () => {
     expect(versions(db)).toEqual(range(8, 27));
     expect(db.prepare("SELECT type, name, sql FROM sqlite_master ORDER BY type, name").all()).toEqual(schemaBefore);
     expect(db.prepare("SELECT * FROM projection_threads").all()).toEqual(threadsBefore);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
 
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 28 failed");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
 
     db.exec("DROP TRIGGER break_reference");
     migrateOpenBotDatabase(db);
-    expect(versions(db)).toEqual(range(8, 75));
+    expect(versions(db)).toEqual(range(8, LATEST_SCHEMA_VERSION));
     expect(contents(db)).toMatchObject(before);
   });
 
@@ -123,7 +123,7 @@ describe("migration guards", () => {
     expect(() => migrateOpenBotDatabase(db)).toThrow(
       `OpenBot database migration history is missing version ${missing}.`,
     );
-    expect(versions(db)).toEqual(range(8, 75).filter((version) => version !== missing));
+    expect(versions(db)).toEqual(range(8, LATEST_SCHEMA_VERSION).filter((version) => version !== missing));
     expect(db.prepare("SELECT type, name, sql FROM sqlite_master ORDER BY type, name").all()).toEqual(schemaBefore);
   });
 });

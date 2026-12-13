@@ -148,7 +148,10 @@ function payloadKey(event: RemoteTeamEvent): [PayloadEventType, string] | null {
     case "hidden-agents-changed":
       return [event.type, contentKey(event.agents)];
     case "sidebar-pins-changed":
-      return [event.type, contentKey({ items: event.items, updatedAt: event.updatedAt })];
+      return [
+        event.type,
+        contentKey({ items: event.items, folderItems: event.folderItems, updatedAt: event.updatedAt }),
+      ];
     case "sidebar-layout-changed":
       return [event.type, contentKey(event.layout)];
     case "agent-notification-levels-changed":
@@ -162,8 +165,6 @@ function signalKey(event: RemoteTeamEvent): string | null {
   switch (event.type) {
     case "routines-changed":
       return `${event.type}:${event.agentId}`;
-    case "workflows-changed":
-      return `${event.type}:${event.workflowId}`;
     case "crm-changed":
       return event.type;
     case "queue-invalidated":
@@ -369,6 +370,7 @@ export function createClientSync(options: ClientSyncOptions): ClientSync | null 
     ? snapshotWatch(SIDEBAR_PINS_SYNC_COLLECTION, (value) => ({
         type: "sidebar-pins-changed",
         items: value.items,
+        ...(value.folderItems ? { folderItems: value.folderItems } : {}),
         updatedAt: value.updatedAt,
       }))
     : null;
@@ -547,7 +549,7 @@ export function createClientSync(options: ClientSyncOptions): ClientSync | null 
       if (disposed || !has(WORKFLOWS_CAPABILITY)) return null;
       if (!workflows) {
         workflows = watch(WORKFLOWS_SYNC_COLLECTION, null, (keys) => {
-          for (const workflowId of keys) emit({ type: "workflows-changed", workflowId });
+          for (const workflowId of keys) emit({ type: "workflows-changed", workflowId, fromSync: true });
         });
         return null;
       }

@@ -16,6 +16,7 @@ export interface ThreadItem {
   updatedAt: string;
   status: ThreadStatus;
   unread?: number | undefined;
+  naming?: boolean | undefined;
   stem?: ThreadStem | undefined;
 }
 
@@ -43,6 +44,7 @@ export interface ThreadHeaderProps {
   onCloseToTheRight: (id: string) => void;
   onMove: (id: string, index: number) => void;
   onArchive?: ((id: string) => void) | undefined;
+  onCopyLink?: ((id: string) => void) | undefined;
   onMarkUnread?: ((id: string) => void) | undefined;
   canMarkUnread?: ((thread: ThreadItem) => boolean) | undefined;
   onRestore: (id: string) => void;
@@ -51,7 +53,6 @@ export interface ThreadHeaderProps {
   onRename?: ((id: string, title: string) => void) | undefined;
   onDelete?: ((id: string) => void) | undefined;
   onMoveToSide?: ((id: string) => void) | undefined;
-  onCopyLink?: ((id: string) => void) | undefined;
   tabText?: ThreadTabText | undefined;
   tabIcon?: (() => JSX.Element) | undefined;
 }

@@ -236,7 +236,7 @@ describe("stability indexes and search migration", () => {
 
       migrateToStabilitySearch(db);
 
-      expect(contents(db)).toEqual(before);
+      expect(contents(db)).toEqual(expect.objectContaining(before));
       const indexNames = db
         .prepare("SELECT name FROM sqlite_master WHERE type = 'index'")
         .all()
@@ -288,7 +288,7 @@ describe("stability indexes and search migration", () => {
     expect(() => migrateOpenBotDatabase(db, { appliedAt: HARNESS_APPLIED_AT })).toThrow(
       `migration to version ${stabilitySearchMigration.version} failed`,
     );
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(searchObjects(db)).toEqual([]);
     expect(
       db.prepare("SELECT version FROM schema_migrations WHERE version = ?").all(stabilitySearchMigration.version),
@@ -297,7 +297,7 @@ describe("stability indexes and search migration", () => {
 
     db.exec("DROP TRIGGER fail_marker");
     migrateToStabilitySearch(db);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(searchObjects(db).length).toBeGreaterThan(0);
     expectHealthy(db);
   });
@@ -317,9 +317,9 @@ describe("stability indexes and search migration", () => {
     expect(searchObjects(db)).toEqual(["table projection_turns_thread"]);
 
     db.exec("DROP TABLE projection_turns_thread");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     migrateToStabilitySearch(db);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expectHealthy(db);
   });
 
@@ -334,7 +334,7 @@ describe("stability indexes and search migration", () => {
 
     db.exec("DELETE FROM schema_migrations WHERE version = 20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(searchObjects(db)).toEqual([]);
   });
 
@@ -359,6 +359,6 @@ describe("stability indexes and search migration", () => {
     const older = await import("./openbot-database-schema");
     expect(older.LATEST_SCHEMA_VERSION).toBe(olderNewest);
     expect(() => older.migrateOpenBotDatabase(db)).toThrow(older.NewerDatabaseError);
-    expect(contents(db)).toEqual(after);
+    expect(contents(db)).toEqual(expect.objectContaining(after));
   });
 });

@@ -6,6 +6,7 @@ export interface DayMarkerOptions {
   locale?: string;
   t?: AppTranslate;
   format?: AppFormat;
+  gapMs?: number;
 }
 
 function startOfDay(value: Date): number {
@@ -31,7 +32,8 @@ export function dayMarkerLabel(
   if (previousIso !== undefined) {
     const previous = new Date(previousIso);
     const sameDay = !Number.isNaN(previous.getTime()) && dayDifference(previous, current) === 0;
-    if (sameDay) return null;
+    const longGap = options.gapMs !== undefined && current.getTime() - previous.getTime() >= options.gapMs;
+    if (sameDay && !longGap) return null;
   }
   const now = options.now ?? new Date();
   const age = dayDifference(current, now);

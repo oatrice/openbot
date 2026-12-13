@@ -125,3 +125,86 @@ export function truthLocalCache(bindings: TruthLocalCacheBindings): TruthLocalCa
       ),
   };
 }
+
+export interface LocalAnswerCache<Key extends string> {
+  lookup<T>(key: Key, now: number, purgedBy?: readonly Key[]): Effect.Effect<T | null>;
+  store<T>(key: Key, value: T, cachedAt: number): Effect.Effect<void>;
+  purge(keys: readonly Key[], now: number): Effect.Effect<void>;
+}
+
+export interface LocalAnswerCacheOptions {
+  readonly mode: string | undefined;
+  readonly ttl: string | undefined;
+  readonly cacheName: string;
+  readonly namespace: string;
+  readonly purgeSettleS?: number;
+}
+
+export function localAnswerCache<Key extends string>(options: LocalAnswerCacheOptions): LocalAnswerCache<Key> | null {
+  if (options.mode?.trim() !== "on" || typeof caches === "undefined") return null;
+  const ttl = ttlSeconds(options.ttl);
+  const ttlMs = ttl * 1000;
+  const purgeMs = (options.purgeSettleS ?? ttl) * 1000;
+  const open = Effect.fn("LocalAnswerCache.open")(function* () {
+    return yield* Effect.tryPromise(() => caches.open(options.cacheName)).pipe(Effect.orElseSucceed(() => null));
+  });
+  const entryRequest = Effect.fn("LocalAnswerCache.entryRequest")(function* (kind: "answer" | "purge", key: Key) {
+    const digest = yield* sha256(`openbot-local-answer:v1:${options.namespace}:${kind}:${key}`);
+    return new Request(`${CACHE_ORIGIN}${ENTRY_PATH}${kind}/${digest}`);
+  });
+  const read = <T>(kind: "answer" | "purge", key: Key): Effect.Effect<T | null> =>
+    Effect.gen(function* () {
+      const cache = yield* open();
+      if (!cache) return null;
+      const request = yield* entryRequest(kind, key);
+      const response = yield* Effect.tryPromise(() => cache.match(request));
+      if (!response) return null;
+      return yield* Effect.tryPromise(() => response.json<T>());
+    }).pipe(Effect.orElseSucceed(() => null));
+  const write = (kind: "answer" | "purge", key: Key, value: unknown, ttlSecondsValue: number): Effect.Effect<void> =>
+    Effect.gen(function* () {
+      const cache = yield* open();
+      if (!cache) return;
+      const request = yield* entryRequest(kind, key);
+      yield* Effect.tryPromise(() => cache.put(request, cacheResponse(value, ttlSecondsValue)));
+    }).pipe(Effect.orElseSucceed(() => undefined));
+  const remove = (key: Key): Effect.Effect<void> =>
+    Effect.gen(function* () {
+      const cache = yield* open();
+      if (!cache) return;
+      const request = yield* entryRequest("answer", key);
+      yield* Effect.tryPromise(() => cache.delete(request));
+    }).pipe(Effect.orElseSucceed(() => undefined));
+  return {
+    lookup: <T>(key: Key, now: number, purgedBy: readonly Key[] = []) =>
+      Effect.all(
+        [
+          read<StoredAnswer<T>>("answer", key),
+          Effect.forEach([key, ...purgedBy], (purgeKey) => read<StoredPurge>("purge", purgeKey), {
+            concurrency: "unbounded",
+          }),
+        ],
+        { concurrency: "unbounded" },
+      ).pipe(
+        Effect.map(([entry, purges]) => {
+          if (!entry || now >= entry.cachedUntil || now < entry.cachedAt) return null;
+          return purges.some((purge) => purgedSince(purge, entry.cachedAt, now)) ? null : entry.value;
+        }),
+      ),
+    store: <T>(key: Key, value: T, cachedAt: number) =>
+      write("answer", key, { value, cachedAt, cachedUntil: cachedAt + ttlMs } satisfies StoredAnswer<T>, ttl),
+    purge: (keys, now) =>
+      Effect.forEach(
+        keys,
+        (key) =>
+          Effect.all(
+            [
+              remove(key),
+              write("purge", key, { purgedAt: now, cachedUntil: now + purgeMs } satisfies StoredPurge, ttl),
+            ],
+            { concurrency: "unbounded", discard: true },
+          ),
+        { concurrency: "unbounded", discard: true },
+      ),
+  };
+}

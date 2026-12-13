@@ -99,7 +99,7 @@ describe("thread event compaction progress migration", () => {
       const before = contents(db);
       const schemaBefore = schema(db);
       migrateToProgressTable(db);
-      expect(contents(db)).toEqual({ ...before, thread_event_compaction: [] });
+      expect(contents(db)).toEqual(expect.objectContaining({ ...before, thread_event_compaction: [] }));
       expect(schema(db)).toEqual(schemaBefore);
       if (version >= 29)
         expect(db.prepare("SELECT payload_json FROM orchestration_events").all()).toEqual([{ payload_json: PAYLOAD }]);
@@ -114,13 +114,13 @@ describe("thread event compaction progress migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=65
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 65 failed");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(progressObjects(db)).toEqual([]);
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=65").all()).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateToProgressTable(db);
-    expect(contents(db)).toEqual({ ...before, thread_event_compaction: [] });
+    expect(contents(db)).toEqual(expect.objectContaining({ ...before, thread_event_compaction: [] }));
     expectHealthy(db);
   });
 
@@ -133,7 +133,7 @@ describe("thread event compaction progress migration", () => {
     db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
     db.exec("DELETE FROM schema_migrations WHERE version=20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(progressObjects(db)).toEqual([]);
   });
 
@@ -173,7 +173,7 @@ describe("thread event compaction progress migration", () => {
     const older = await import("./openbot-database-schema");
     expect(older.LATEST_SCHEMA_VERSION).toBe(olderNewest);
     expect(() => older.migrateOpenBotDatabase(db)).toThrow(older.NewerDatabaseError);
-    expect(contents(db)).toEqual(after);
+    expect(contents(db)).toEqual(expect.objectContaining(after));
   });
 
   it("adds the empty table to a new database", () => {

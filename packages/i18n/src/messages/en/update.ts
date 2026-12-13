@@ -12,6 +12,7 @@ export const messages = defineMessages("update", {
   "update.upToDate": "Up to date",
 
   "update.provider.update": "Update",
+  "update.provider.closeAll": "Close all",
   "update.provider.upToDate": "{name} is up to date",
   "update.provider.checking": "Checking for {name} updates",
   "update.provider.available": "{name} update available",
@@ -31,7 +32,6 @@ export const messages = defineMessages("update", {
   "update.provider.startFailed": "The update could not start. Try again.",
   "update.provider.showDetails": "Show details",
   "update.provider.hideDetails": "Hide details",
-  "update.provider.closeAll": "Close all",
 
   "update.scheduled.title": "{name} scheduled an OpenBot update",
   "update.scheduled.automaticTitle": "OpenBot installs an update",
@@ -42,7 +42,7 @@ export const messages = defineMessages("update", {
 
   "update.idleRestart.relaunchTitle": "OpenBot restarts when the agents are idle",
   "update.idleRestart.updateTitle": "OpenBot installs the update when the agents are idle",
-  "update.idleRestart.description": "New routine runs wait until the restart.",
+  "update.idleRestart.description": "Routines continue to run until then.",
   "update.idleRestart.waitingFor": "Waiting for {reasons}.",
   "update.idleRestart.cancel": "Cancel restart",
   "update.idleRestart.openSettings": "Open update settings",

@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [solidPlugin()],
   test: {
     execArgv: ["--disable-warning=ExperimentalWarning"],
+    // zod's ESM entry re-exports its namespace; Vite's externalized interop gave
+    // `import { z } from "zod"` an empty binding in the node project.
+    server: { deps: { inline: ["zod"] } },
     globals: true,
     restoreMocks: true,
     vmMemoryLimit: "1GiB",
@@ -28,7 +31,6 @@ export default defineConfig({
             "src/renderer/**/*.test.ts",
             "scripts/**/*.test.ts",
             "packages/logging/**/*.test.ts",
-            "packages/contracts/**/*.test.ts",
             "apps/mobile/src/**/*.test.ts",
           ],
           exclude: [...configDefaults.exclude, "**/*.dom.test.ts"],

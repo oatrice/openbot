@@ -40,6 +40,11 @@ export function ShareExtensionSync({
   const [saved] = useState(() => readShareExtensionAgents(apiUrl, userId) ?? []);
   const offered = useRef(new Set(saved.map((agent) => shareConversationId(agent.serverId, agent.id))));
   const lastTarget = useLastShareTarget(apiUrl, userId);
+  const lastAgentTarget = useMemo(
+    () =>
+      lastTarget && "agentId" in lastTarget ? { serverId: lastTarget.serverId, agentId: lastTarget.agentId } : null,
+    [lastTarget],
+  );
 
   useEffect(() => {
     setShareExtensionSession({ apiUrl, userId, sessionToken });
@@ -94,11 +99,11 @@ export function ShareExtensionSync({
         hosted: server.hosted === true,
       })),
       agents: offeredAgents,
-      lastTarget,
+      lastTarget: lastAgentTarget,
       text,
       accent,
     };
-  }, [serversReady, servers, agents, saved, apiUrl, userId, locked, lastTarget, text, accent]);
+  }, [serversReady, servers, agents, saved, apiUrl, userId, locked, lastAgentTarget, text, accent]);
 
   useEffect(() => {
     if (!directory) {
