@@ -75,6 +75,14 @@ export type HostTruthSessionAnswer =
   | { state: "unsynced" | "stale" | "deleted" | "missing" | "closed" | "inactive" }
   | { state: "valid"; bookmark: string | null; session: HostTruthTicketSession };
 
+export type HostTruthMembershipAnswer =
+  | { state: "unsynced" | "stale" | "deleted" }
+  | { state: "valid"; membership: { membership_id: string; role: RemoteMemberRole } | null };
+
+export type HostTruthMembersAnswer =
+  | { state: "unsynced" | "stale" | "deleted" }
+  | { state: "valid"; user_ids: readonly string[]; bookmark: string | null };
+
 export type HostTruthStartAnswer =
   | { state: "unsynced" | "stale" | "deleted" | "inactive" }
   | {
@@ -510,6 +518,26 @@ export class HostTruthTables {
         signal_home: answer.host.signal_home,
       },
     };
+  }
+
+  readMembership(userId: string): HostTruthMembershipAnswer {
+    const answer = this.read();
+    if (answer.state !== "valid") return answer;
+    const [membership] = this.#sql
+      .exec<{ membership_id: string; role: RemoteMemberRole }>(ACTIVE_MEMBERSHIP, userId)
+      .toArray();
+    return { state: "valid", membership: membership ?? null };
+  }
+
+  readMembers(): HostTruthMembersAnswer {
+    const answer = this.read();
+    if (answer.state !== "valid") return answer;
+    const user_ids = this.#sql
+      .exec<HostTruthMembership>(MEMBERSHIPS)
+      .toArray()
+      .filter((row) => row.status === "active")
+      .map((row) => row.user_id);
+    return { state: "valid", user_ids, bookmark: this.#appliedBookmark() };
   }
 
   readStart(userId: string, authSessionHash: string, now: number): HostTruthStartAnswer {

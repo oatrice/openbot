@@ -121,3 +121,11 @@ export async function flushHostTruthOutbox(
     return { copied: false };
   }
 }
+
+export async function copyHostTruthGroups(
+  database: D1Database,
+  groups: readonly (readonly HostTruthOutboxRow[])[],
+  now: number,
+): Promise<OutboxFlush[]> {
+  return Promise.all(groups.map((rows) => flushHostTruthOutbox(database, rows, now)));
+}

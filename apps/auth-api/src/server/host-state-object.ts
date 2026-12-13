@@ -40,6 +40,8 @@ import {
   type HostTruthEnded,
   type HostTruthEndInput,
   type HostTruthExpected,
+  type HostTruthMembersAnswer,
+  type HostTruthMembershipAnswer,
   type HostTruthPending,
   type HostTruthSessionAnswer,
   type HostTruthSnapshot,
@@ -616,6 +618,16 @@ export class HostState extends DurableObject<WorkerBindings> {
   async readTruthSession(sessionId: string, now: number): Promise<HostTruthSessionAnswer> {
     await this.#drainOnRead();
     return this.#truth.readSession(sessionId, now);
+  }
+
+  async readTruthMembership(userId: string): Promise<HostTruthMembershipAnswer> {
+    await this.#drainOnRead();
+    return this.#truth.readMembership(userId);
+  }
+
+  async readTruthMembers(): Promise<HostTruthMembersAnswer> {
+    await this.#drainOnRead();
+    return this.#truth.readMembers();
   }
 
   async #drainOnRead(): Promise<void> {

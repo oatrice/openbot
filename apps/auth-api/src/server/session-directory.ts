@@ -3,6 +3,8 @@ import { primaryD1, replicaD1 } from "./observed-d1";
 
 export type SessionTokenKind = "auth" | "watch";
 
+export type SessionOwnerSharing = "isolate" | "shared";
+
 interface SessionTokenOwner {
   readonly userId: string;
   readonly sessionId: string;
@@ -33,6 +35,8 @@ const OWNERS_KEPT = 10_000;
 const owners = new Map<string, SessionTokenOwner>();
 const UNKNOWN_TOKEN_MEMORY_MS = 10 * 60_000;
 const unknownTokens = new Map<string, number>();
+const isolateOwners = new Map<string, SessionTokenOwner>();
+const isolateUnknownTokens = new Map<string, number>();
 
 const DIRECTORY_FILL_BATCH = 500;
 
@@ -89,24 +93,6 @@ export function sessionDirectoryEntry(
   return database.prepare(FILL_FROM_SESSION_SQL[kind]).bind(tokenHash);
 }
 
-function rememberOwner(key: string, owner: SessionTokenOwner): void {
-  if (owners.size >= OWNERS_KEPT) owners.clear();
-  owners.set(key, owner);
-}
-
-function rememberUnknown(key: string, now: number): void {
-  if (unknownTokens.size >= OWNERS_KEPT) unknownTokens.clear();
-  unknownTokens.set(key, now);
-}
-
-function knownUnknown(key: string, now: number): boolean {
-  const seenAt = unknownTokens.get(key);
-  if (seenAt === undefined) return false;
-  if (now - seenAt < UNKNOWN_TOKEN_MEMORY_MS) return true;
-  unknownTokens.delete(key);
-  return false;
-}
-
 function ownerRow(database: D1Database, kind: SessionTokenKind, tokenHash: string) {
   return Effect.tryPromise({
     try: () =>
@@ -118,23 +104,34 @@ function ownerRow(database: D1Database, kind: SessionTokenKind, tokenHash: strin
   });
 }
 
+export function forgetIsolateSessionTokenOwners(): void {
+  isolateOwners.clear();
+  isolateUnknownTokens.clear();
+}
+
 export const sessionTokenOwner = Effect.fn("SessionDirectory.owner")(function* (
   database: D1Database,
   kind: SessionTokenKind,
   tokenHash: string,
+  sharing: SessionOwnerSharing = "shared",
 ) {
   const key = `${kind}:${tokenHash}`;
-  const known = owners.get(key);
+  const knownOwners = sharing === "isolate" ? isolateOwners : owners;
+  const known = knownOwners.get(key);
   if (known) return known;
   const now = Date.now();
-  if (knownUnknown(key, now)) return null;
+  const seenUnknown = sharing === "isolate" ? isolateUnknownTokens : unknownTokens;
+  const seenAt = seenUnknown.get(key);
+  if (seenAt !== undefined && now - seenAt < UNKNOWN_TOKEN_MEMORY_MS) return null;
   const row =
     (yield* ownerRow(replicaD1(database), kind, tokenHash)) ?? (yield* ownerRow(primaryD1(database), kind, tokenHash));
   if (!row) {
-    rememberUnknown(key, now);
+    if (seenUnknown.size >= OWNERS_KEPT) seenUnknown.clear();
+    seenUnknown.set(key, now);
     return null;
   }
   const owner: SessionTokenOwner = { userId: row.user_id, sessionId: row.session_id, createdAt: row.created_at };
-  rememberOwner(key, owner);
+  if (knownOwners.size >= OWNERS_KEPT) knownOwners.clear();
+  knownOwners.set(key, owner);
   return owner;
 });

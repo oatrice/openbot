@@ -167,7 +167,7 @@ async function run(env: ProbeEnv, database: D1Database, options: ProbeOptions, r
   const bindings = { DB: database, SKILLS: env.SKILLS, CATALOG_CACHE: options.catalog };
   const skills = new SkillMarketplace(bindings);
   const agents = new AgentMarketplace(bindings);
-  const sites = new HostedSiteService(database, env.SITES, Date.now, undefined, undefined, options.uploads === "on");
+  const sites = new HostedSiteService(database, env.SITES, Date.now);
   switch (request.op) {
     case "seed-skill":
       return seedOutcome(

@@ -66,7 +66,7 @@ async function withBrokenCache<A>(broken: boolean, operation: () => Promise<A>):
 async function run(request: ProbeRequest, env: ProbeEnv, calls: D1Call[]): Promise<ProbeValue> {
   const failFeed = request.op === "lookup" && request.failFeed === true;
   const database = countedDatabase(failFeed ? failingFeed(env.DB) : env.DB, calls, { rowsRead: 0 }, false);
-  const cache = new SessionCache(database, env.SESSION_FEED_SHARED);
+  const cache = new SessionCache(database);
   switch (request.op) {
     case "lookup": {
       const lookups = Array.from({ length: request.parallel ?? 1 }, () => cache.lookup(request.key, request.now));

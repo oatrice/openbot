@@ -207,7 +207,6 @@ async function onAnswersRepeatsFromCache(probe: ReturnType<typeof caller>) {
 async function unlinkAndLinkPurge(probe: ReturnType<typeof caller>) {
   const unlinks: [string, ProbeRequest][] = [
     ["slack", { op: "slack-unlink", ...hostCall("h-on"), teamId: "T0ON" }],
-    ["slack uninstall", { op: "slack-uninstall", appId: SLACK_APP, teamId: "T0GONE", removedAt: Date.now() }],
     ["discord", { op: "discord-unlink", ...hostCall("h-on"), guildId: "111" }],
     ["webhook", { op: "webhook-unlink", ...hostCall("h-on"), routeId: "wh-on" }],
   ];

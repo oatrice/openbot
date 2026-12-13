@@ -117,6 +117,16 @@ const deletePreviousAvatar = Effect.fn("AvatarStorage.deletePrevious")(function*
     );
 });
 
+export const deleteStoredAvatar = Effect.fn("AvatarStorage.deleteStoredAvatar")(function* (
+  bucket: R2Bucket,
+  userId: string,
+  avatarUrl: string,
+) {
+  const version = avatarVersion(avatarUrl, userId);
+  if (!version) return;
+  yield* avatarCall(() => bucket.delete(avatarObjectKey(userId, version)));
+});
+
 export function avatarObjectKey(userId: string, version: string): string {
   if (!isUuidV4(userId) || !isUuidV4(version)) throw new Error("Invalid avatar identifier.");
   return `users/${userId}/${version}`;
