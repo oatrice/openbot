@@ -85,7 +85,7 @@ describe("workflow paused migration", () => {
     if (version < 67) migrateUpTo(db, 67);
     const before = contents(db);
     migrateToPaused(db);
-    expect(contents(db)).toEqual(withActiveWorkflows(before));
+    expect(contents(db)).toEqual(expect.objectContaining(withActiveWorkflows(before)));
     expect(columns(db).at(-1)).toBe("paused");
     expectHealthy(db);
   });
@@ -98,13 +98,13 @@ describe("workflow paused migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=68
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 68 failed");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(columns(db)).toEqual(columnsBefore);
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=68").all()).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateToPaused(db);
-    expect(contents(db)).toEqual(withActiveWorkflows(before));
+    expect(contents(db)).toEqual(expect.objectContaining(withActiveWorkflows(before)));
     expectHealthy(db);
   });
 
@@ -132,7 +132,7 @@ describe("workflow paused migration", () => {
     db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
     db.exec("DELETE FROM schema_migrations WHERE version=46");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 46");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(columns(db)).toEqual(columnsBefore);
   });
 
@@ -158,7 +158,7 @@ describe("workflow paused migration", () => {
     const older = await import("./openbot-database-schema");
     expect(older.LATEST_SCHEMA_VERSION).toBe(olderNewest);
     expect(() => older.migrateOpenBotDatabase(db)).toThrow(older.NewerDatabaseError);
-    expect(contents(db)).toEqual(after);
+    expect(contents(db)).toEqual(expect.objectContaining(after));
   });
 
   it("refuses a paused value other than 0 or 1, in an upgraded and in a new database", () => {

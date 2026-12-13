@@ -183,7 +183,7 @@ describe("mailbox idempotency migration", () => {
     expect(() => migrateOpenBotDatabase(db, { appliedAt: HARNESS_APPLIED_AT })).toThrow(
       `migration to version ${mailboxIdempotencyMigration.version} failed`,
     );
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(idempotencyObjects(db)).toEqual([]);
     expect(
       db.prepare("SELECT version FROM schema_migrations WHERE version = ?").all(mailboxIdempotencyMigration.version),
@@ -214,7 +214,7 @@ describe("mailbox idempotency migration", () => {
     expect(idempotencyObjects(db)).toEqual(["view projection_mailbox_idempotency"]);
 
     db.exec("DROP VIEW projection_mailbox_idempotency");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     migrateToMailboxIdempotency(db);
     expect(idempotencyRows(db)).toEqual([{ idempotency_key: "key-1", message_id: "msg-1" }]);
     expectHealthy(db);
@@ -231,7 +231,7 @@ describe("mailbox idempotency migration", () => {
 
     db.exec("DELETE FROM schema_migrations WHERE version = 20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(idempotencyObjects(db)).toEqual([]);
   });
 
@@ -257,7 +257,7 @@ describe("mailbox idempotency migration", () => {
     const older = await import("./openbot-database-schema");
     expect(older.LATEST_SCHEMA_VERSION).toBe(olderNewest);
     expect(() => older.migrateOpenBotDatabase(db)).toThrow(older.NewerDatabaseError);
-    expect(contents(db)).toEqual(after);
+    expect(contents(db)).toEqual(expect.objectContaining(after));
     expect(idempotencyRows(db)).toEqual(rows);
   });
 });

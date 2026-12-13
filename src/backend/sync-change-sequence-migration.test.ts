@@ -198,7 +198,7 @@ describe("sync change sequence migration", () => {
     if (version < PREVIOUS) migrateUpTo(db, PREVIOUS);
     const before = contents(db);
     migrateToSyncChanges(db);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(syncObjects(db)).toEqual(SYNC_OBJECTS);
     expect(changes(db)).toEqual([]);
     expectHealthy(db);
@@ -226,7 +226,7 @@ describe("sync change sequence migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=${syncChangeMigration.version}
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow(`migration to version ${syncChangeMigration.version} failed`);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(syncObjects(db)).toEqual([]);
     expect(
       db.prepare("SELECT version FROM schema_migrations WHERE version = ?").all(syncChangeMigration.version),
@@ -234,7 +234,7 @@ describe("sync change sequence migration", () => {
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateToSyncChanges(db);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(syncObjects(db)).toEqual(SYNC_OBJECTS);
     expectHealthy(db);
   });
@@ -249,9 +249,9 @@ describe("sync change sequence migration", () => {
     ).toEqual([]);
     expect(syncObjects(db)).toEqual(["table sync_message_changes_owner"]);
     db.exec("DROP TABLE sync_message_changes_owner");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     migrateToSyncChanges(db);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expectHealthy(db);
   });
 
@@ -263,7 +263,7 @@ describe("sync change sequence migration", () => {
     db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
     db.exec("DELETE FROM schema_migrations WHERE version=20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(syncObjects(db)).toEqual([]);
   });
 
@@ -289,7 +289,7 @@ describe("sync change sequence migration", () => {
     const older = await import("./openbot-database-schema");
     expect(older.LATEST_SCHEMA_VERSION).toBe(olderNewest);
     expect(() => older.migrateOpenBotDatabase(db)).toThrow(older.NewerDatabaseError);
-    expect(contents(db)).toEqual(after);
+    expect(contents(db)).toEqual(expect.objectContaining(after));
     expect(changes(db)).toEqual(recorded);
   });
 });

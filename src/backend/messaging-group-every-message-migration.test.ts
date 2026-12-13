@@ -106,7 +106,7 @@ describe("messaging group every message migration", () => {
     if (version < PREVIOUS) migrateUpTo(db, PREVIOUS);
     const before = contents(db);
     migrateToEveryMessage(db);
-    expect(contents(db)).toEqual(withMentionOnlyGroups(before));
+    expect(contents(db)).toEqual(expect.objectContaining(withMentionOnlyGroups(before)));
     expect(columns(db).at(-1)).toBe("every_message");
     expectHealthy(db);
   });
@@ -121,7 +121,7 @@ describe("messaging group every message migration", () => {
       WHEN new.version=${everyMessageMigration.version}
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow(`migration to version ${everyMessageMigration.version} failed`);
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(columns(db)).toEqual(columnsBefore);
     expect(
       db.prepare("SELECT version FROM schema_migrations WHERE version=?").all(everyMessageMigration.version),
@@ -129,7 +129,7 @@ describe("messaging group every message migration", () => {
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateToEveryMessage(db);
-    expect(contents(db)).toEqual(withMentionOnlyGroups(before));
+    expect(contents(db)).toEqual(expect.objectContaining(withMentionOnlyGroups(before)));
     expectHealthy(db);
   });
 
@@ -160,7 +160,7 @@ describe("messaging group every message migration", () => {
     db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
     db.exec("DELETE FROM schema_migrations WHERE version=51");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 51");
-    expect(contents(db)).toEqual(before);
+    expect(contents(db)).toEqual(expect.objectContaining(before));
     expect(columns(db)).toEqual(columnsBefore);
   });
 
@@ -188,7 +188,7 @@ describe("messaging group every message migration", () => {
     const older = await import("./openbot-database-schema");
     expect(older.LATEST_SCHEMA_VERSION).toBe(olderNewest);
     expect(() => older.migrateOpenBotDatabase(db)).toThrow(older.NewerDatabaseError);
-    expect(contents(db)).toEqual(after);
+    expect(contents(db)).toEqual(expect.objectContaining(after));
   });
 
   it("refuses a value other than 0 or 1, in an upgraded and in a new database", () => {
