@@ -14,6 +14,8 @@ import {
   oneOf,
   string,
 } from "./admin-wire";
+import { AGENT_THREAD_QUEUE_LIMIT, queueDelivery } from "./agent-thread-queue-v1";
+import { AGENT_THREAD_REQUESTS_LIMIT } from "./agent-thread-requests-v1";
 import { withExchangeExpectsReply } from "./conversation-exchange-v7";
 import { withConversationPlans } from "./conversation-plan-v4";
 import { withConversationSenders } from "./conversation-sender-v5";
@@ -55,6 +57,24 @@ const queuedMessages: AdminDecoder = (input) => {
   if (!Array.isArray(input)) throw new Error("Invalid agent task queue.");
   return input.slice(0, 1_000).map(queuedMessage);
 };
+const archivedTask = fields({ taskId: identifier, title: string(120) });
+const archivedTasks: AdminDecoder = (input) => {
+  if (!Array.isArray(input)) throw new Error("Invalid archived thread list.");
+  return input.slice(0, 50).map(archivedTask);
+};
+const awaitedReply = fields({
+  messageId: identifier,
+  recipientAgentId: identifier,
+  status: oneOf("queued", "starting", "running"),
+});
+const awaitedReplies: AdminDecoder = (input) => {
+  if (!Array.isArray(input)) throw new Error("Invalid awaited replies list.");
+  return input.slice(0, AGENT_THREAD_REQUESTS_LIMIT).map(awaitedReply);
+};
+const queue: AdminDecoder = (input) => {
+  if (!Array.isArray(input)) throw new Error("Invalid task queue.");
+  return input.slice(0, AGENT_THREAD_QUEUE_LIMIT).map(queueDelivery);
+};
 export const agentTaskCodec = fields(
   {
     id: identifier,
@@ -75,7 +95,7 @@ export const agentTaskCodec = fields(
     updatedAt: time,
     closedAt: nullable(time),
   },
-  { naming: boolean },
+  { naming: boolean, archived: archivedTasks, awaitedReplies, queue },
 );
 const snapshot = fields({ agentId: identifier, tasks: list(agentTaskCodec, 50), limit: taskLimit });
 const conversation: AdminDecoder = (input) => {

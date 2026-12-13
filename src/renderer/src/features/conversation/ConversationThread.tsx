@@ -12,7 +12,7 @@ import { createEffect, createMemo, createProjection, createSignal, Show, untrack
 import { actionToast } from "../../action-toast";
 import { useShowAgentSteps } from "../../agent-steps-preference";
 import { toAgentMessages } from "../../app-message-projection";
-import { threadAwaitingReplies } from "../../awaiting-replies";
+import { threadAwaitingReplies, threadAwaitingRepliesWithConversation } from "../../awaiting-replies";
 import { useChatBubbleStyle } from "../../chat-bubble-style-preference";
 import { useCompactMessageActions } from "../../compact-message-actions-preference";
 import { usePlatform } from "../../platform";
@@ -142,7 +142,17 @@ export function ConversationThread() {
       if (taskId && messageId && read) read(messageId);
     },
   );
-  const awaiting = createMemo(() => threadAwaitingReplies(props.threads?.open, props.agents, props.agentWaits));
+  const awaiting = createMemo(() =>
+    props.threads?.open
+      ? threadAwaitingRepliesWithConversation(props.threads.open, {
+          messages,
+          queue: props.queue,
+          agents: props.agents,
+          self: props.agent,
+          waits: props.agentWaits,
+        })
+      : threadAwaitingReplies(props.threads?.open, props.agents, props.agentWaits),
+  );
   const view = () => {
     const agent = props.agent;
     const threads = props.threads;

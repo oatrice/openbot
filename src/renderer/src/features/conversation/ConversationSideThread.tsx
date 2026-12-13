@@ -13,7 +13,7 @@ import { createEffect, createMemo, createProjection, createSignal, onSettled, Sh
 import { actionToast } from "../../action-toast";
 import { useShowAgentSteps } from "../../agent-steps-preference";
 import { toAgentMessages } from "../../app-message-projection";
-import { threadAwaitingReplies } from "../../awaiting-replies";
+import { threadAwaitingRepliesWithConversation } from "../../awaiting-replies";
 import { useChatBubbleStyle } from "../../chat-bubble-style-preference";
 import { useCompactMessageActions } from "../../compact-message-actions-preference";
 import { usePlatform } from "../../platform";
@@ -82,7 +82,6 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
   });
   const thread = (): SideThread | undefined => view.threads?.side.thread(props.threadId);
   const item = () => view.threads?.side.tabs.find((tab) => tab.id === props.threadId);
-  const awaiting = createMemo(() => threadAwaitingReplies(thread()?.task, view.agents, view.agentWaits));
   const messages = createProjection<AgentMessage[]>(
     () => {
       const messages = thread()?.conversation?.messages.filter(
@@ -92,6 +91,15 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
     },
     [],
     { key: "id" },
+  );
+  const awaiting = createMemo(() =>
+    threadAwaitingRepliesWithConversation(thread()?.task, {
+      messages,
+      queue: view.queue,
+      agents: view.agents,
+      self: view.agent,
+      waits: view.agentWaits,
+    }),
   );
   const streamHeld = createTurnStreamHold(() => thread()?.task.activeTurnId);
   const shownMessages = createMemo(() =>
