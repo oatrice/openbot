@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildDatabaseAtVersion, HARNESS_APPLIED_AT, latestAppliedVersion } from "./migration-harness";
-import { migration as modelAuditMigration } from "./migrations/0078-model-audit";
+import { migration as modelAuditMigration } from "./migrations/0075-model-audit";
 import { migrateOpenBotDatabase } from "./openbot-database-schema";
 
 const PREVIOUS_VERSION = modelAuditMigration.version - 1;
@@ -48,7 +48,7 @@ function names(db: DatabaseSync, type: "table" | "index"): Set<string> {
   );
 }
 
-describe("0078 model audit migration", () => {
+describe("0074 model audit migration", () => {
   it("adds the seven audit tables and their small indexes", () => {
     const db = databaseAtPrevious();
     migrateOpenBotDatabase(db, { appliedAt: HARNESS_APPLIED_AT });
