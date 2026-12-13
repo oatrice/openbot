@@ -20,3 +20,11 @@ Pre-commit hook typechecks api, so no commit/push until api is green (by design)
 - Scripts RETIRED: truth-add-back-cuts-e2e, mail-bounce-guard-e2e, mail-domain-guard-e2e, extension-sign-in-list-worker+e2e, slack-workspace-release-e2e, wallet-token-reads-worker+e2e, google-apps-credits-e2e, test/mail-guard-migration.test.ts (integration removed upstream; mail-guard module remains unwired).
 - Scripts KEPT+adapted: membership-truth-worker (async override), catalog-site-reads-worker (dropped removed uploads arg), session-feed-shared-worker (SessionCache ctor 1-arg), signal-route-cache-worker+e2e (slack-uninstall op removed), hosted-server-d1-cuts-worker (bindings added).
 - Result: typecheck:api 156 -> 0; typecheck:remote 2 -> 0; auth-api tests 145 passed.
+
+## Approach-2 revision (Tech Lead, 2026-12-12)
+- SessionOwnerSharing dropped: session-directory.ts restored to base; token-owner-reads uses 3-arg sessionTokenOwner; scale-step forget call removed.
+- copyHostTruthGroups dropped: host-copy-sink-object calls flushHostTruthOutbox per group.
+- deleteStoredAvatar dropped: exported existing deletePreviousAvatar (Pick id|avatarUrl); runtime caller adapted.
+- SQL exports + closeAccount kept in d1-auth-repository: no upstream equivalent exists (account-deletion is fork-only, absent in main); listed as added block.
+- readTruthMembership/readTruthMembers + AccountLive.hostList kept as minimal added methods (no alternative API); listed here.
+- LocalAnswerCache generic kept: upstream TruthLocalCache is session/user/host-keyed, no equivalent for fork cache keyspaces.
