@@ -42,9 +42,9 @@ variables:
   GIT_DEPTH: "50"
 
 default:
-  # The lint job below uses the pinned registry image. The remaining jobs still
-  # use the local runner image; pinning them too is a follow-up.
-  image: openbot-ci:node24-bun1.4.2
+  # Every job runs on the pinned registry image (Node 24, Bun 1.4.2, Biome, git);
+  # the local runner image openbot-ci:node24-bun1.4.2 is no longer used.
+  image: registry.gitlab.com/oatricedev/openbot/ci/node24-bun1.4.2@sha256:d027f1871242f44f4b96d21e9fc317f33e1837ab7fe0da1bdbc643c643af49da
   interruptible: true
   timeout: 30 minutes
   cache: []

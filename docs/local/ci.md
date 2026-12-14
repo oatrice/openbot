@@ -29,11 +29,11 @@ pipeline page. `external` means no GitLab job ran. A real pipeline lists the fiv
 finishes instead of waiting for one another's stages. They do not consume lint artifacts, and
 `test:related` runs vitest on source files, not on the `build` bundles.
 
-The lint job uses a pinned registry image
+Every job uses the pinned registry image
 (`registry.gitlab.com/oatricedev/openbot/ci/node24-bun1.4.2@sha256:d027f187…`) containing Node 24,
-Bun 1.4.2, Biome 2.5.13, and git. It runs the preinstalled Biome and does not run `bun install`.
-`typecheck:*`, `build` and `test:related` still use the local runner image `openbot-ci:node24-bun1.4.2`;
-pinning those jobs too is a follow-up. They run
+Bun 1.4.2, Biome 2.5.13, and git; the local runner image `openbot-ci:node24-bun1.4.2` is no longer
+used. The lint job runs the preinstalled Biome and does not run `bun install`.
+The other jobs run
 `bun install --frozen-lockfile --ignore-scripts` for dependencies, the same install mode the GitHub
 typecheck and test jobs use. No job saves a GitLab cache: the `.bun-cache` tree is ~225k small
 files, and archiving it outran the job timeout. Bun keeps that cache in `/builds/.bun-cache`
