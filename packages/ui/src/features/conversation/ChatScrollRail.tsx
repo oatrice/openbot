@@ -7,7 +7,7 @@ import { createEffect, createMemo, createSignal, createStore, For, onSettled, Sh
 import type { DayMarkerOptions } from "./chat-day-markers";
 import type { ChatVirtualizer } from "./createChatVirtualizer";
 import { ScrollEndpoints } from "./ScrollEndpoints";
-import { nextAtLatest } from "./scroll-navigation";
+import { nextAtLatest, nextAtTop } from "./scroll-navigation";
 
 const JUMP_MS = 450;
 
@@ -248,6 +248,7 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
   const [card, setCard] = createSignal<CardPlace>();
   const [scrollableHeight, setScrollableHeight] = createSignal(0);
   const [atLatest, setAtLatest] = createSignal(true);
+  const [atTop, setAtTop] = createSignal(true);
 
   let nav: HTMLElement | undefined;
   let track: HTMLElement | undefined;
@@ -275,6 +276,7 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
       setCard(undefined);
       setScrollableHeight(0);
       setAtLatest(true);
+      setAtTop(true);
       opened = undefined;
       drawn = undefined;
       jump = undefined;
@@ -292,6 +294,7 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
         const lastScroll = Math.max(0, content - height);
         setScrollableHeight(lastScroll);
         setAtLatest((previous) => nextAtLatest(previous, Math.max(0, lastScroll - element.scrollTop)));
+        setAtTop((previous) => nextAtTop(previous, Math.max(0, element.scrollTop)));
         const sections = untrack(props.sections);
         if (lastScroll === 0 || sections.length < MIN_SECTIONS) {
           geometry = undefined;
@@ -361,6 +364,7 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
         if (opened !== undefined && !held() && !nav?.contains(document.activeElement)) opened = undefined;
         const remaining = Math.max(0, element.scrollHeight - element.scrollTop - element.clientHeight);
         setAtLatest((previous) => nextAtLatest(previous, remaining));
+        setAtTop((previous) => nextAtTop(previous, Math.max(0, element.scrollTop)));
         schedule(false);
       };
       const onPointerMove = (event: PointerEvent) => {
@@ -484,6 +488,7 @@ export function ChatScrollRail(props: ChatScrollRailProps) {
         enabled={endpointsEnabled()}
         lastScroll={scrollableHeight()}
         atLatest={atLatest()}
+        atTop={atTop()}
         newMessageCount={props.newMessageCount?.()}
         onJumpToLatest={props.onJumpToLatest}
         onJumpToOldest={props.onJumpToOldest}

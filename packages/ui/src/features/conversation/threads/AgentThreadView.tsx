@@ -90,7 +90,7 @@ import {
   type QuoteShortcutModifier,
 } from "@openbot/ui/features/conversation/SelectionActions";
 import { SubagentGroup } from "@openbot/ui/features/conversation/Subagents";
-import { nextAtLatest, readScrollNavigationFlag } from "@openbot/ui/features/conversation/scroll-navigation";
+import { nextAtLatest, nextAtTop, readScrollNavigationFlag } from "@openbot/ui/features/conversation/scroll-navigation";
 import type { SendShortcut } from "@openbot/ui/features/conversation/send-shortcut";
 import { ComposerVoiceControls, type VoicePhase } from "@openbot/ui/features/conversation/VoiceRecordingMorph";
 import { type TextValue, useText } from "@openbot/ui/text";
@@ -333,6 +333,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   const flagEnabled = props.scrollNavigation ?? readScrollNavigationFlag();
   const [lastScroll, setLastScroll] = createSignal(0);
   const [atLatest, setAtLatest] = createSignal(true);
+  const [atTop, setAtTop] = createSignal(true);
   const [following, setFollowing] = createSignal(true);
   const threadRows = () =>
     props.messages.map((message) => ({ id: message.id, countable: countableAgentThreadReply(message) }));
@@ -523,6 +524,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       const last = Math.max(0, element.scrollHeight - element.clientHeight);
       setLastScroll(last);
       setAtLatest((previous) => nextAtLatest(previous, Math.max(0, last - element.scrollTop)));
+      setAtTop((previous) => nextAtTop(previous, Math.max(0, element.scrollTop)));
     };
     const onScroll = () => {
       const { scrollTop } = element;
@@ -1030,6 +1032,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
           enabled={flagEnabled}
           lastScroll={lastScroll()}
           atLatest={atLatest()}
+          atTop={atTop()}
           newMessageCount={flagEnabled ? threadNewCount() : 0}
           onJumpToLatest={jumpToThreadLatest}
           onJumpToOldest={jumpToThreadOldest}
