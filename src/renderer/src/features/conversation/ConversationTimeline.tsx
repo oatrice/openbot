@@ -45,6 +45,10 @@ import { countableTimelineMessage } from "@openbot/ui/features/conversation/new-
 import { ownMessageAuthor } from "@openbot/ui/features/conversation/own-bubble";
 import { PendingSendStatus } from "@openbot/ui/features/conversation/PendingSendStatus";
 import { SubagentDock, SubagentGroup } from "@openbot/ui/features/conversation/Subagents";
+import {
+  scrollNavigationEnabled,
+  showsFloatingScrollButton,
+} from "@openbot/ui/features/conversation/scroll-navigation";
 import { TaskList } from "@openbot/ui/features/conversation/TaskList";
 import { MAIN_THREAD_ID } from "@openbot/ui/features/conversation/threads/thread-types";
 import { UnreadMessagesBanner, UnreadMessagesDivider } from "@openbot/ui/features/conversation/UnreadMessages";
@@ -250,6 +254,7 @@ export function ConversationTimeline() {
     setUnreadMessagesDividerElement,
     unreadDividerArrives,
     setVirtualRootElement,
+    setComposerFocusRequest,
     shownSubagentId,
     toggleSubagentPanel,
     sideThreadOpen,
@@ -745,6 +750,7 @@ export function ConversationTimeline() {
     header?.scrollIntoView({ block: "nearest" });
     header?.focus({ preventScroll: true });
   };
+  const scrollNavigation = () => scrollNavigationEnabled();
   const rail = createChatScrollRail({
     rows: timelineMessages,
     question: (message) =>
@@ -756,7 +762,19 @@ export function ConversationTimeline() {
     virtualizer: messageVirtualizer,
     onLoadOlder: () => props.onLoadOlder?.(),
     onJump: () => setStickToLatest(false),
+    enabled: scrollNavigation,
+    newMessageCount,
+    onJumpToLatest: () => {
+      void jumpToLatestMessage();
+      setComposerFocusRequest((value) => value + 1);
+    },
   });
+  const floatingScrollButton = () =>
+    showsFloatingScrollButton({
+      flagEnabled: scrollNavigation(),
+      showScrollToLatest: showScrollToLatest(),
+      discontinuous: props.discontinuous === true,
+    });
   const turnSteps = createTurnSteps({
     messages: () => props.messages,
     lines: () => props.turnStepLines,
@@ -922,11 +940,11 @@ export function ConversationTimeline() {
         <Show
           when={replyJump.returnReplyId()}
           fallback={
-            <Show when={showScrollToLatest() || props.discontinuous}>
+            <Show when={floatingScrollButton()}>
               <ScrollToLatestButton
                 onClick={() => void jumpToLatestMessage()}
-                newMessageCount={newMessageCount()}
-                onDismiss={clearNewMessages}
+                newMessageCount={scrollNavigation() ? 0 : newMessageCount()}
+                onDismiss={scrollNavigation() ? undefined : clearNewMessages}
               />
             </Show>
           }
