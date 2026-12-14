@@ -89,14 +89,6 @@ import {
   AGENT_NOTIFICATION_LEVELS_CAPABILITY,
   AGENT_NOTIFICATION_LEVELS_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
-import {
-  type ComposerDraftRecord,
-  type ComposerDraftTarget,
-  COMPOSER_DRAFTS_CAPABILITY,
-  COMPOSER_DRAFTS_ROUTES,
-  type DeleteComposerDraftInput,
-  isComposerDraftRecord,
-} from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import { AGENT_USAGE_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-usage-limit-v1";
 import {
   AGENT_VOICES_CAPABILITY,
@@ -117,6 +109,14 @@ import {
   CHANNEL_PICTURE_ROUTES,
 } from "@openbot/contracts/team-protocol/channel-picture-v1";
 import { CHAT_COLORS_CAPABILITY, CHAT_COLORS_ROUTES } from "@openbot/contracts/team-protocol/chat-colors-v1";
+import {
+  COMPOSER_DRAFTS_CAPABILITY,
+  COMPOSER_DRAFTS_ROUTES,
+  type ComposerDraftRecord,
+  type ComposerDraftTarget,
+  type DeleteComposerDraftInput,
+  isComposerDraftRecord,
+} from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import {
   COMPUTER_ACTIVITY_CAPABILITY,
   COMPUTER_ACTIVITY_ROUTES,

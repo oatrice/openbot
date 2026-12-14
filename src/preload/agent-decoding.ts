@@ -1,4 +1,3 @@
-import { type ComposerDraftRecord, isComposerDraftRecord } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import {
   type AccountUsage,
   type AgentMemory,
@@ -55,6 +54,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { decodeRecord, guardedDecoder, guardedListDecoder } from "@openbot/contracts/ipc-decoding";
 import { isDynamicRecord, isHttpsUrl, isNumber, isOneOf, isString } from "@openbot/contracts/runtime-values";
+import { type ComposerDraftRecord, isComposerDraftRecord } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 
 export const decodeRoutine = guardedDecoder(isRoutine, "routine response");
 export const decodeAgentHostSettingsFromMain = guardedDecoder(isAgentHostSettings, "agent host settings response");

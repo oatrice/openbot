@@ -591,7 +591,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       void previewAttachment(attachment);
       return;
     }
-    attachmentFiles.open(attachment, action);
+    void attachmentFiles.open(attachment, action);
   }
 
   function openAttachedCopy(attachment: AttachmentSummary, place: FileTabPlace) {

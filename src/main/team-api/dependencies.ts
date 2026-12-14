@@ -28,12 +28,11 @@ import type {
   VoiceTranscriptionResult,
 } from "@openbot/contracts/ipc";
 import type { TeamClientUseKind } from "@openbot/contracts/team-protocol/client-kind-v1";
+import type { ComposerDraftRecord, ComposerDraftTarget } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import type { WatchRelaySetup } from "@openbot/contracts/team-protocol/watch-relay-v1";
 import type { WorkflowSpotEvent } from "@openbot/contracts/team-protocol/workflow-presence-v1";
 import type { Logger } from "@openbot/logging";
 import type { Effect } from "effect";
-import type { ComposerDraftRecord, ComposerDraftTarget } from "@openbot/contracts/team-protocol/composer-drafts-v1";
-import type { ComposerDraftStoreFailure } from "../composer-draft-store";
 import type { AgentService } from "../../backend/agent-service";
 import type { BrowserHost } from "../../backend/browser-host";
 import type { ChannelService } from "../../backend/channel-service";
@@ -67,6 +66,7 @@ import type { ChannelFolders } from "../channel-folders";
 import type { ClaudeCompactWindowControl } from "../claude-compact-window-preference-store";
 import type { ClaudeUserSetupControl } from "../claude-user-setup-preference-store";
 import type { ClientBrowserHub } from "../client-browser-hub";
+import type { ComposerDraftStoreFailure } from "../composer-draft-store";
 import type { ContextCompactionSizesControl } from "../context-compaction-sizes-preference-store";
 import type { CustomAgentChanges } from "../custom-agent-changes";
 import type { PeerCustomProviderChanges } from "../custom-provider-changes";
@@ -352,7 +352,6 @@ export interface TeamApiBackgroundProcesses {
 export type TeamApiHostedSites = Pick<HostedSiteDesktopService, "listServerSites" | "deleteServerSite">;
 
 export type TeamApiHiddenAgents = Pick<AgentService, "listHiddenAgents" | "setAgentHidden">;
-
 
 export interface TeamApiComposerDrafts {
   records(memberId: string): readonly ComposerDraftRecord[];
