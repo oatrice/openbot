@@ -440,7 +440,7 @@
 
 .chat-sticky-day {
   position: fixed;
-  z-index: 80;
+  z-index: calc(var(--openbot-layer-popover) - 1);
   display: flex;
   justify-content: center;
   align-items: flex-start;
