@@ -7,6 +7,8 @@ name: Build Android app variants
 
 on:
   workflow_dispatch:
+  push:
+    branches: [feat/android-app-variants]
 
 permissions:
   contents: read
