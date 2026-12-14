@@ -296,6 +296,10 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     this.#updater.on("update-downloaded", (info: UpdateInfo) => {
       if (!this.#isDownloadLive()) return;
       this.#activeDownload = null;
+      if (this.#rejectsUpstream(info.version)) {
+        this.#markUpToDate();
+        return;
+      }
       this.#markReady(info.version);
     });
     this.#updater.on("error", (error: Error) => {
@@ -640,7 +644,11 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       if (this.#managedByHost) return yield* new UpdateOperationFailure({ cause: new Error(MANAGED_HOST_MESSAGE) });
       const stage = this.#stage().pipe(
         Effect.mapError(
-          () => new UpdateOperationFailure({ cause: new Error(sourceText("error.update.restartFailed")) }),
+          (failure) =>
+            new UpdateOperationFailure({
+              cause:
+                failure.cause instanceof Error ? failure.cause : new Error(sourceText("error.update.restartFailed")),
+            }),
         ),
       );
       if (this.#staging?.version === this.#downloadedVersion) return yield* stage;
@@ -753,8 +761,22 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       this.#setStatus({ phase: "installing", progress: 100, message: null, errorCode: null });
       const staged = yield* Effect.result(this.#stage());
       if (Result.isFailure(staged)) {
-        if (this.#installGeneration === generation) this.#reopenInstall();
-        return yield* new UpdateOperationFailure({ cause: new Error(sourceText("error.update.restartFailed")) });
+        const cause =
+          staged.failure.cause instanceof Error
+            ? staged.failure.cause
+            : new Error(sourceText("error.update.restartFailed"));
+        if (this.#installGeneration === generation) {
+          this.#installStarted = false;
+          this.#activeInstall = null;
+          this.#setStatus({
+            phase: "ready",
+            availableVersion: this.#downloadedVersion,
+            progress: 100,
+            message: cause.message,
+            errorCode: "install_failed",
+          });
+        }
+        return yield* new UpdateOperationFailure({ cause });
       }
       if (this.#installGeneration !== generation) return;
       this.#armPhaseTimer();
@@ -792,8 +814,13 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       );
       if (Result.isFailure(installed) && this.#installGeneration === generation) {
         logUpdateFailure("OpenBot update install failed.", installed.failure.cause);
-        this.#setError("install_failed", INSTALL_FAILED_MESSAGE);
-        return yield* new UpdateOperationFailure({ cause: new Error(sourceText("error.update.restartFailed")) });
+        const cause =
+          installed.failure.cause instanceof Error
+            ? installed.failure.cause
+            : new Error(sourceText("error.update.restartFailed"));
+        const specific = cause.message !== sourceText("error.update.restartFailed");
+        this.#setError("install_failed", specific ? cause.message : INSTALL_FAILED_MESSAGE);
+        return yield* new UpdateOperationFailure({ cause });
       }
     }).pipe(Effect.uninterruptible);
   }
@@ -852,12 +879,6 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
           );
       }).pipe(Effect.ensuring(Deferred.succeed(cleared, undefined))),
     );
-  }
-
-  #reopenInstall(): void {
-    this.#installStarted = false;
-    this.#activeInstall = null;
-    this.#markReady(this.#downloadedVersion);
   }
 
   #siblingSessionMessage(siblings: readonly OpenBotSiblingInstance[]): string {

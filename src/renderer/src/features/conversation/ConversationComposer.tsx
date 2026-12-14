@@ -91,6 +91,13 @@ import { voiceStopNoticeText } from "./voice-status";
 const [dismissedCompactions, setDismissedCompactions] = createSignal<Record<string, string>>({});
 const [dismissedUsageLimits, setDismissedUsageLimits] = createStore<Record<string, Record<string, string>>>({});
 
+/**
+ * An outage does not lock typing: the draft is local. Only a missing conversation target locks the editor.
+ */
+export function composerEditorLocked(hasAgent: boolean, hasChannel: boolean): boolean {
+  return !hasAgent && !hasChannel;
+}
+
 export function ConversationComposer() {
   const {
     agentReady,
@@ -243,9 +250,7 @@ export function ConversationComposer() {
     empty: () => currentDraft().text.length === 0,
     conversationKey: () => currentChatConversationKey() ?? "",
   });
-  const editorLocked = () =>
-    !agentReady() &&
-    !((props.agent || channel) && (props.agentStatus.phase === "starting" || props.agentStatus.phase === "restarting"));
+  const editorLocked = () => composerEditorLocked(Boolean(props.agent), Boolean(channel));
   const queueOwner = () => {
     const target = currentConversationTarget(props);
     return target && `${target.serverId}:${target.agentId}`;

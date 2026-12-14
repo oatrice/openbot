@@ -5,6 +5,12 @@ import { Input } from "@openbot/ui";
 import type { AgentMessage } from "@openbot/ui/data";
 import { ChatSearch } from "@openbot/ui/features/conversation/ChatSearch";
 import { contextUsageView } from "@openbot/ui/features/conversation/ContextUsage";
+import {
+  ForwardMessageDialog,
+  type ForwardSelection,
+  forwardedMessageText,
+  forwardGroupsForServer,
+} from "@openbot/ui/features/conversation/ForwardMessageDialog";
 import { AgentThreadView } from "@openbot/ui/features/conversation/threads/AgentThreadView";
 import type { AgentThreadBranchSource } from "@openbot/ui/features/conversation/threads/BranchDivider";
 import { useText } from "@openbot/ui/text";
@@ -80,8 +86,62 @@ export function ConversationThread() {
     shownSubagentId,
     toggleSubagentPanel,
     browserTabs,
+    sendCardMessage,
+    messageText,
   } = useConversationViewScope();
   const remoteChatContent = useRemoteChatContent();
+  const [forwardState, setForwardState] = createSignal<{
+    message: AgentMessage;
+    sourceAgent: string;
+    sourceThread: string;
+  } | null>(null);
+  const forwardServer = () => ({
+    serverId: props.server?.id ?? "local",
+    serverName: props.server?.name ?? t("chat.forward.localServer"),
+  });
+  const openForward = (message: AgentMessage) => {
+    const sender = props.agents.find((agent) => agent.id === message.senderAgentId);
+    setForwardState({
+      message,
+      sourceAgent:
+        message.author === "you" ? t("chat.forward.you") : (sender?.name ?? props.agent?.name ?? t("chat.forward.you")),
+      sourceThread: props.threads?.open?.title?.trim() ? props.threads.open.title : t("chat.forward.mainChat"),
+    });
+  };
+  const forwardGroups = () => {
+    const server = forwardServer();
+    return forwardGroupsForServer(
+      server.serverId,
+      server.serverName,
+      props.agents,
+      props.agent?.id,
+      props.threads?.tasks ?? [],
+    );
+  };
+  const pickForward = async (selection: ForwardSelection) => {
+    const state = forwardState();
+    if (!state) return;
+    setForwardState(null);
+    const text = forwardedMessageText(
+      messageText(state.message),
+      t("chat.forward.attribution", {
+        agent: state.sourceAgent,
+        thread: state.sourceThread,
+        server: forwardServer().serverName,
+      }),
+    );
+    try {
+      if (selection.threadId !== undefined) {
+        const destination = props.threads?.side.thread(selection.threadId);
+        if (!destination || !(await destination.onSend(text, [], null))) throw new Error("forward target unreachable");
+      } else if (!sendCardMessage(text, { agentId: selection.agentId, serverId: selection.serverId })) {
+        throw new Error("forward target unreachable");
+      }
+      actionToast.success(t("chat.forward.sent"));
+    } catch {
+      actionToast.error(t("chat.forward.failed"));
+    }
+  };
   const backdropAction = useMessageBackdropAction(conversationRuntime(props));
   const threadBackgroundWorkSince = (taskId: string | undefined) =>
     taskId === undefined ? undefined : props.backgroundWorkSince?.(taskId);
@@ -377,6 +437,7 @@ export function ConversationThread() {
             stepsOpenByDefault={showAgentSteps()}
             sendShortcut={deviceSendShortcut(props.platform)}
             onCopyMessage={(message) => void copyMessage(message)}
+            onForwardMessage={(message) => openForward(message)}
             copiedMessageId={copiedMessageId()}
             compactMessageActions={compactMessageActions()}
             bubbleStyle={bubbleStyle()}
@@ -395,6 +456,13 @@ export function ConversationThread() {
             awaiting={awaiting()}
             selectionActions={selectionActions(current().threads)}
             subagents={{ selectedId: shownSubagentId(), onOpen: toggleSubagentPanel }}
+          />
+          <ForwardMessageDialog
+            open={forwardState() !== null}
+            hasAttachments={(forwardState()?.message.attachments?.length ?? 0) > 0}
+            groups={forwardGroups()}
+            onPick={(selection) => void pickForward(selection)}
+            onClose={() => setForwardState(null)}
           />
         </>
       )}
