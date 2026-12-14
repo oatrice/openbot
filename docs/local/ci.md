@@ -19,11 +19,15 @@ pipeline page. `external` means no GitLab job ran. A real pipeline lists the fiv
 
 | Job | Stage | Command | What it proves |
 | --- | --- | --- | --- |
-| `lint` | lint | `biome check --max-diagnostics=none .` | Biome accepts the tree |
+| `lint` | lint | `biome check --reporter=summary --max-diagnostics=none .` | Biome accepts the tree and really checked files |
 | `typecheck:renderer` | typecheck | `bun run typecheck:renderer` | `tsconfig.web.json` compiles |
 | `typecheck:node` | typecheck | `bun run typecheck:node` | `tsconfig.node.json` compiles |
 | `build` | build | `bun run build` | the main, preload and renderer bundles compile |
 | `test:related` | test | `bun run test:related -- <changed source files>` | the test files that import a changed source file pass |
+
+`typecheck:*`, `build` and `test:related` declare `needs: [lint]`, so they start as soon as lint
+finishes instead of waiting for one another's stages. They do not consume lint artifacts, and
+`test:related` runs vitest on source files, not on the `build` bundles.
 
 The lint job uses a pinned registry image
 (`registry.gitlab.com/oatricedev/openbot/ci/node24-bun1.4.2@sha256:d027f187…`) containing Node 24,
@@ -39,6 +43,21 @@ It deliberately does not run the full suite, E2E, the macOS package, deploy, or 
 needs a secret. The `build` job compiles the bundles with `electron-vite`; packaging a signed app
 still happens on a Mac, not in a Linux container.
 It does not change deploy configuration or production secrets.
+
+## Lint false pass (issue #147)
+
+On 2026-12-14 the `openbot-local-docker` runner reported `lint` success on a commit that a clean
+checkout rejected with 37 errors. The shared build directory held a 225,444-file `.bun-cache`
+(9.7 GB) from other jobs; over the Docker mount biome's file walk aborted silently with exit 0 and
+no output. Mounting an empty directory over `.bun-cache` made the same container report the errors
+again in 55 s.
+
+Two guards now prevent that:
+
+- `biome.json` lists `!!.bun-cache` in `files.includes`, and the lint job removes a leftover
+  `.bun-cache` before running.
+- The job runs biome with `--reporter=summary` and fails unless the output contains
+  `Checked N files` with N > 0. A silent abort prints no summary line, so it cannot pass.
 
 ## Example pipelines
 
