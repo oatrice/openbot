@@ -381,22 +381,61 @@ export function BackupModelsPage(props: BackupModelsPageProps) {
           </ol>
         </Show>
         <Show when={order().length < AGENT_BACKUP_MODEL_LIMIT && addable().length > 0}>
-          <SearchSelect<BackupModelOption>
-            class="agent-settings-runtime-row"
-            aria-label={t("agentSettings.backupModels.add")}
-            options={addable()}
-            value={null}
-            optionValue={(option) => option.key}
-            label={label}
-            optionTextValue={(option) => `${label(option)} ${option.choice.model}`}
-            itemContent={(option) => <OptionContent option={option} />}
-            onChange={(option) => save({ automatic: automatic(), order: [...order(), option.choice] })}
+          <Show
+            when={props.picker}
+            fallback={
+              <SearchSelect<BackupModelOption>
+                class="agent-settings-runtime-row"
+                aria-label={t("agentSettings.backupModels.add")}
+                options={addable()}
+                value={null}
+                optionValue={(option) => option.key}
+                label={label}
+                optionTextValue={(option) => `${label(option)} ${option.choice.model}`}
+                itemContent={(option) => <OptionContent option={option} />}
+                onChange={(option) => save({ automatic: automatic(), order: [...order(), option.choice] })}
+              >
+                <span class="settings-link-icon">
+                  <Plus aria-hidden="true" />
+                </span>
+                <span class="agent-settings-runtime-label">{t("agentSettings.backupModels.add")}</span>
+              </SearchSelect>
+            }
           >
-            <span class="settings-link-icon">
-              <Plus aria-hidden="true" />
-            </span>
-            <span class="agent-settings-runtime-label">{t("agentSettings.backupModels.add")}</span>
-          </SearchSelect>
+            {(picker) => (
+              <Show when={addable()[0]}>
+                {(first) => (
+                  <ProviderModelPicker
+                    variant="field"
+                    icon={
+                      <span class="settings-link-icon">
+                        <Plus aria-hidden="true" />
+                      </span>
+                    }
+                    ariaLabel={t("agentSettings.backupModels.add")}
+                    label={t("agentSettings.backupModels.add")}
+                    provider={first().choice.provider}
+                    value={first().choice.model}
+                    agentStatus={picker().agentStatus}
+                    modelOptions={picker().modelOptions}
+                    runtimeStatuses={picker().runtimeStatuses}
+                    customProviders={picker().customProviders}
+                    customAgents={picker().customAgents}
+                    workspaceOnly={picker().workspaceOnly}
+                    accountChoice
+                    providerAccountId={first().choice.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID}
+                    excludedChoices={[props.own, ...order()]}
+                    onChange={(model, provider, accountId) =>
+                      save({
+                        automatic: automatic(),
+                        order: [...order(), pickedChoice(first().choice, model, provider, accountId)],
+                      })
+                    }
+                  />
+                )}
+              </Show>
+            )}
+          </Show>
         </Show>
       </SettingsLinkGroup>
       <Text as="p" class="agent-settings-runtime-note" variant="caption" tone="muted">
