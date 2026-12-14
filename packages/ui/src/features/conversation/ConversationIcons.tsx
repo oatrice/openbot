@@ -51,6 +51,21 @@ export function LinkIcon() {
   );
 }
 
+export function ForwardIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      class="ui-glyph-20 fill-none stroke-current"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="m11.5 4 4.5 4.5-4.5 4.5" />
+      <path d="M16 8.5H9a5 5 0 0 0-5 5v2" />
+    </svg>
+  );
+}
+
 export function ReactionIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" class="ui-glyph-20">

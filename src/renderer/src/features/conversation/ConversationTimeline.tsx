@@ -33,6 +33,12 @@ import { ContextCompactionMarker, type ContextCompactionView } from "@openbot/ui
 import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
 import { CHAT_TIME_GAP_MS, continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
 import { formatChatClockTime } from "@openbot/ui/features/conversation/chat-timestamp";
+import {
+  ForwardMessageDialog,
+  type ForwardSelection,
+  forwardedMessageText,
+  forwardGroupsForServer,
+} from "@openbot/ui/features/conversation/ForwardMessageDialog";
 import { type MessageImageFile, markdownPlainText } from "@openbot/ui/features/conversation/MarkdownMessageText";
 import { ReplyReturnButton, ScrollToLatestButton } from "@openbot/ui/features/conversation/MessageNavigation";
 import {
@@ -59,6 +65,7 @@ import { NearPaymentRecordCard } from "@openbot/ui/features/vault/NearPaymentRec
 import { useText } from "@openbot/ui/text";
 import { Portal } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, Loading, onCleanup, onSettled, Show, untrack } from "solid-js";
+import { actionToast } from "../../action-toast";
 import { useShowAgentSteps } from "../../agent-steps-preference";
 import { planItems, planTitle, replacedPlanIds } from "../../app-message-projection";
 import { useChatBubbleStyle } from "../../chat-bubble-style-preference";
@@ -308,6 +315,62 @@ export function ConversationTimeline() {
     if (message.actionMarker) return;
     const pinned = messagePins.isPinned(undefined, message.id);
     return { pinned, onToggle: () => messagePins.set(undefined, message.id, !pinned) };
+  };
+  const [forwardState, setForwardState] = createSignal<{
+    message: AgentMessage;
+    sourceAgent: string;
+    sourceThread: string;
+  } | null>(null);
+  const forwardServer = () => ({
+    serverId: props.server?.id ?? "local",
+    serverName: props.server?.name ?? t("chat.forward.localServer"),
+  });
+  const openForward = (message: AgentMessage) => {
+    const sender = props.agents.find((agent) => agent.id === message.senderAgentId);
+    setForwardState({
+      message,
+      sourceAgent:
+        message.author === "you" ? t("chat.forward.you") : (sender?.name ?? props.agent?.name ?? t("chat.forward.you")),
+      sourceThread: channel ? channel.name() : t("chat.forward.mainChat"),
+    });
+  };
+  const forwardAction = (message: AgentMessage) => {
+    if (message.streaming || !message.body.trim() || message.id.startsWith(PENDING_SEND_ID_PREFIX)) return;
+    return () => openForward(message);
+  };
+  const forwardGroups = () => {
+    const server = forwardServer();
+    return forwardGroupsForServer(
+      server.serverId,
+      server.serverName,
+      props.agents,
+      props.agent?.id,
+      props.threads?.tasks ?? [],
+    );
+  };
+  const pickForward = async (selection: ForwardSelection) => {
+    const state = forwardState();
+    if (!state) return;
+    setForwardState(null);
+    const text = forwardedMessageText(
+      messageText(state.message),
+      t("chat.forward.attribution", {
+        agent: state.sourceAgent,
+        thread: state.sourceThread,
+        server: forwardServer().serverName,
+      }),
+    );
+    try {
+      if (selection.threadId !== undefined) {
+        const destination = props.threads?.side.thread(selection.threadId);
+        if (!destination || !(await destination.onSend(text, [], null))) throw new Error("forward target unreachable");
+      } else if (!sendCardMessage(text, { agentId: selection.agentId, serverId: selection.serverId })) {
+        throw new Error("forward target unreachable");
+      }
+      actionToast.success(t("chat.forward.sent"));
+    } catch {
+      actionToast.error(t("chat.forward.failed"));
+    }
   };
   const sendToChannelAction = (message: AgentMessage) => {
     const target = props.sendToChannel;
@@ -1737,6 +1800,7 @@ export function ConversationTimeline() {
                   readAloud: messageReadAloud(),
                   onMarkUnread: markUnreadAction(message() ?? initialMessage),
                   sendToChannel: sendToChannelAction(message() ?? initialMessage),
+                  onForward: forwardAction(message() ?? initialMessage),
                   onBranch: branchAction(message() ?? initialMessage),
                   branchDisabled: Boolean(props.activeTurnId),
                   pin: pinAction(message() ?? initialMessage),
@@ -2134,6 +2198,13 @@ export function ConversationTimeline() {
         messageId={deleteTargetId()}
         onDelete={deleteMessage}
         onClose={() => setDeleteTargetId(null)}
+      />
+      <ForwardMessageDialog
+        open={forwardState() !== null}
+        hasAttachments={(forwardState()?.message.attachments?.length ?? 0) > 0}
+        groups={forwardGroups()}
+        onPick={(selection) => void pickForward(selection)}
+        onClose={() => setForwardState(null)}
       />
     </>
   );
