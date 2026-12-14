@@ -895,6 +895,38 @@ that link, it opens `/download/android`. Another store app can take the link and
 (not tested on a device); the user then downloads the APK from the site. Notifications use Firebase Cloud Messaging, so a phone with no Google Play services gets none.
 See [Fastlane universal APK download](https://docs.fastlane.tools/actions/download_universal_apk_from_google_play/).
 
+### Three side-by-side builds
+
+One phone can hold three copies of the app, each joined to its own server, so the owner does not
+switch server, agent and thread on every move. Android installs them side by side because each has
+its own package name:
+
+| `OPENBOT_APP_VARIANT` | Package name | App name |
+| --- | --- | --- |
+| `default` (unset) | `run.openbot.mobile` | OpenBot |
+| `one` | `run.openbot.mobile.one` | OpenBot 1 |
+| `two` | `run.openbot.mobile.two` | OpenBot 2 |
+| `three` | `run.openbot.mobile.three` | OpenBot 3 |
+
+The `default` package is the Google Play app. The other three are separate packages, so Google Play
+cannot update them; install a newer APK over the old one, with a higher
+`OPENBOT_ANDROID_VERSION_CODE`. Each package has its own app data, sign-in and joined servers.
+
+`Build Android app variants` (`.github/workflows/android-app-variants.yml`) builds the three APKs on
+a GitHub runner. The workflow sets the version code from the run number and uploads one artifact per
+variant. To build one on a computer:
+
+```bash
+cd apps/mobile
+OPENBOT_APP_VARIANT=one OPENBOT_ANDROID_VERSION_CODE=2 bunx expo prebuild --platform android --clean
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+The release APK uses the debug signing key, so it is for sideloading only. `google-services.json`
+names only the Play package; the three extra packages build without it and get no push
+notifications until each package is added to the Firebase project. A new package also needs its own
+entry before Firebase accepts it.
+
 ### Discord announcement
 
 Each store gets its own post in the OpenBot Discord when users of that store can see the version.
