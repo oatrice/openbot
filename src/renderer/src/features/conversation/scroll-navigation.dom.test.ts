@@ -5,6 +5,7 @@ import {
   NEAR_EXIT_PX,
   NEW_MESSAGE_BADGE_CAP,
   nextAtLatest,
+  nextAtTop,
   readScrollNavigationFlag,
   SCROLL_NAVIGATION_FLAG_KEY,
   scrollEndpointsAvailable,
@@ -79,6 +80,25 @@ describe("near-bottom hysteresis", () => {
     const states = readings.map((remaining) => {
       atLatest = nextAtLatest(atLatest, remaining);
       return atLatest;
+    });
+    expect(states).toEqual([false, true, true, true, false, false, true]);
+  });
+});
+
+describe("near-top hysteresis", () => {
+  it("enters at 80px and only leaves above 120px, like the bottom", () => {
+    expect(nextAtTop(false, 80)).toBe(true);
+    expect(nextAtTop(false, 81)).toBe(false);
+    expect(nextAtTop(true, 120)).toBe(true);
+    expect(nextAtTop(true, 121)).toBe(false);
+  });
+
+  it("does not flip-flop across one pixel", () => {
+    const readings = [81, 80, 81, 80, 121, 120, 80];
+    let atTop = false;
+    const states = readings.map((top) => {
+      atTop = nextAtTop(atTop, top);
+      return atTop;
     });
     expect(states).toEqual([false, true, true, true, false, false, true]);
   });

@@ -47,6 +47,11 @@ export function nextAtLatest(previous: boolean, remaining: number): boolean {
   return remaining <= (previous ? NEAR_EXIT_PX : NEAR_ENTER_PX);
 }
 
+/** Top mirror of `nextAtLatest`: enters the near-top zone at 80px, leaves it above 120px. */
+export function nextAtTop(previous: boolean, top: number): boolean {
+  return top <= (previous ? NEAR_EXIT_PX : NEAR_ENTER_PX);
+}
+
 /** Endpoints need scrollable content, never a section count. */
 export function scrollEndpointsAvailable(flagEnabled: boolean, lastScroll: number): boolean {
   return flagEnabled && lastScroll > 0;

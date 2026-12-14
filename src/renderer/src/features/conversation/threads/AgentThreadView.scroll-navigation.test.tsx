@@ -35,6 +35,7 @@ function renderThread(
     olderMessages?: { loading: boolean; onLoad: () => void };
     onJumpToLatest?: () => void;
     onJumpToOldest?: () => void;
+    scrollHeight?: number;
   } = {},
 ) {
   const initial = options.messages ?? [message("a"), message("b")];
@@ -64,7 +65,7 @@ function renderThread(
       onJumpToOldest={options.onJumpToOldest}
       scrollRef={(element) => {
         scroller = element;
-        Object.defineProperty(element, "scrollHeight", { value: 2000, configurable: true });
+        Object.defineProperty(element, "scrollHeight", { value: options.scrollHeight ?? 2000, configurable: true });
         Object.defineProperty(element, "clientHeight", { value: 400, configurable: true });
         Object.defineProperty(element, "scrollTo", { value: scrollTo, configurable: true });
       }}
@@ -85,12 +86,26 @@ function renderThread(
     scroller.scrollTop = top;
     scroller.dispatchEvent(new Event("scroll"));
   };
-  return { setMessages, onLoadLatest, scrollTo, scrollUp, scrollToOffset, scrollTop: () => scroller?.scrollTop };
+  const scrollUpTo = (top: number) => {
+    if (!scroller) throw new Error("thread scroller was not mounted");
+    scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: -120 }));
+    scroller.scrollTop = top;
+    scroller.dispatchEvent(new Event("scroll"));
+  };
+  return {
+    setMessages,
+    onLoadLatest,
+    scrollTo,
+    scrollUp,
+    scrollToOffset,
+    scrollUpTo,
+    scrollTop: () => scroller?.scrollTop,
+  };
 }
 
 async function endpointsShown(): Promise<void> {
-  await waitFor(() => expect(screen.getAllByRole("button")).not.toHaveLength(0));
-  await waitFor(() => expect(screen.queryByRole("button", { name: /go to latest/i })).not.toBeNull());
+  // The thread mounts pinned to the bottom, so the up button is the first endpoint to appear.
+  await waitFor(() => expect(screen.queryByRole("button", { name: /go to oldest loaded/i })).not.toBeNull());
 }
 
 describe("AgentThreadView scroll-to-bottom navigation", () => {
@@ -101,12 +116,49 @@ describe("AgentThreadView scroll-to-bottom navigation", () => {
     expect(screen.queryByRole("button", { name: /go to oldest loaded/i })).toBeNull();
   });
 
-  it("shows both endpoints when the flag is on, with no floating duplicate", async () => {
-    renderThread({ scrollNavigation: true, newerMessages: { loading: false, onLoad: () => undefined } });
+  it("shows both endpoints in the middle when the flag is on, with no floating duplicate", async () => {
+    const view = renderThread({ scrollNavigation: true, newerMessages: { loading: false, onLoad: () => undefined } });
     await endpointsShown();
-    expect(screen.getByRole("button", { name: /go to latest/i })).toBeTruthy();
+    view.scrollUpTo(1200);
+    await waitFor(() => expect(screen.getByRole("button", { name: /go to latest/i })).toBeTruthy());
     expect(screen.getByRole("button", { name: /go to oldest loaded/i })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /scroll to latest/i })).toBeNull();
+  });
+
+  it("hides the up button at the top and the down button at the bottom, with top hysteresis", async () => {
+    const view = renderThread({ scrollNavigation: true });
+    await endpointsShown();
+    // The thread mounts at the bottom: the down button is already hidden.
+    expect(screen.queryByRole("button", { name: /go to latest/i })).toBeNull();
+    view.scrollUpTo(0);
+    await waitFor(() => expect(screen.queryByRole("button", { name: /go to oldest loaded/i })).toBeNull());
+    expect(screen.getByRole("button", { name: /go to latest/i })).toBeTruthy();
+
+    view.scrollToOffset(1200);
+    await waitFor(() => expect(screen.getByRole("button", { name: /go to oldest loaded/i })).toBeTruthy());
+
+    view.scrollToOffset(1600);
+    await waitFor(() => expect(screen.queryByRole("button", { name: /go to latest/i })).toBeNull());
+    expect(screen.getByRole("button", { name: /go to oldest loaded/i })).toBeTruthy();
+
+    // Top hysteresis: enters at 80px, stays until above 120px.
+    view.scrollUpTo(100);
+    await waitFor(() => expect(screen.getByRole("button", { name: /go to oldest loaded/i })).toBeTruthy());
+    view.scrollUpTo(80);
+    await waitFor(() => expect(screen.queryByRole("button", { name: /go to oldest loaded/i })).toBeNull());
+    view.scrollUpTo(100);
+    await Promise.resolve();
+    expect(screen.queryByRole("button", { name: /go to oldest loaded/i })).toBeNull();
+    view.scrollToOffset(121);
+    await waitFor(() => expect(screen.getByRole("button", { name: /go to oldest loaded/i })).toBeTruthy());
+  });
+
+  it("hides both endpoints when the top and bottom zones overlap", async () => {
+    const view = renderThread({ scrollNavigation: true, scrollHeight: 480 });
+    await waitFor(() => expect(screen.getByText(/reply a/i)).toBeTruthy());
+    view.scrollUpTo(40);
+    await waitFor(() => expect(screen.queryByRole("button", { name: /go to oldest loaded/i })).toBeNull());
+    expect(screen.queryByRole("button", { name: /go to latest/i })).toBeNull();
   });
 
   it("scrolls the thread to the bottom and clears the badge on go-to-latest", async () => {
@@ -131,6 +183,8 @@ describe("AgentThreadView scroll-to-bottom navigation", () => {
   it("reaches the latest page when the thread has no newer page", async () => {
     const view = renderThread({ scrollNavigation: true });
     await endpointsShown();
+    view.scrollUpTo(1200);
+    await waitFor(() => expect(screen.getByRole("button", { name: /go to latest/i })).toBeTruthy());
     screen.getByRole("button", { name: /go to latest/i }).click();
     expect(view.scrollTo).toHaveBeenCalledWith({ top: 2000, behavior: "smooth" });
     expect(view.onLoadLatest).not.toHaveBeenCalled();
@@ -145,6 +199,8 @@ describe("AgentThreadView scroll-to-bottom navigation", () => {
       onJumpToOldest,
     });
     await endpointsShown();
+    view.scrollUpTo(1200);
+    await waitFor(() => expect(screen.getByRole("button", { name: /go to latest/i })).toBeTruthy());
     screen.getByRole("button", { name: /go to oldest loaded/i }).click();
     expect(onLoad).toHaveBeenCalledTimes(1);
     expect(view.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
