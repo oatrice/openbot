@@ -1,7 +1,7 @@
-import type { ConversationDeepLink } from "@openbot/contracts/conversation-links";
-import { isConversationDeepLinkKind } from "@openbot/contracts/conversation-links";
 import { uptime } from "node:os";
 import { join, resolve } from "node:path";
+import type { ConversationDeepLink } from "@openbot/contracts/conversation-links";
+import { isConversationDeepLinkKind } from "@openbot/contracts/conversation-links";
 import { parseInviteUrl, selfHostedApiOrigin } from "@openbot/contracts/invite-links";
 import {
   type AgentEvent,
