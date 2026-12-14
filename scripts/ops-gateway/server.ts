@@ -12,8 +12,7 @@
 import { createServer as createHttpServer, type IncomingMessage } from "node:http";
 import { pathToFileURL } from "node:url";
 
-const METADATA_TOKEN_URL =
-  "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token";
+const METADATA_TOKEN_URL = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token";
 
 export type Action = "status" | "snapshot" | "stop" | "start" | "restart" | "logs";
 
@@ -162,28 +161,46 @@ export interface InstanceStatus {
   lastStart: string | null;
 }
 
-function diskName(disk: Record<string, unknown>): string {
+function isObject(value: unknown): value is object {
+  return typeof value === "object" && value !== null;
+}
+
+interface GceDisk {
+  source: string;
+  deviceName: string;
+}
+
+function toDisk(raw: unknown): GceDisk {
+  if (!isObject(raw)) return { source: "", deviceName: "" };
+  return {
+    source: "source" in raw && typeof raw.source === "string" ? raw.source : "",
+    deviceName: "deviceName" in raw && typeof raw.deviceName === "string" ? raw.deviceName : "",
+  };
+}
+
+function diskName(disk: GceDisk): string {
   // The attachment name is often persistent-disk-0; the disk API needs the
   // disk's own name from the source URL.
-  const source = typeof disk.source === "string" ? disk.source : "";
-  const fromSource = source.split("/").pop() ?? "";
+  const fromSource = disk.source.split("/").pop() ?? "";
   if (fromSource) return fromSource;
-  return typeof disk.deviceName === "string" ? disk.deviceName : "";
+  return disk.deviceName;
 }
 
 export function parseInstance(raw: unknown): InstanceStatus {
-  const data = raw as Record<string, unknown> | null;
-  if (!data || typeof data !== "object") throw new UpstreamError("instance payload was not an object");
-  const disks = Array.isArray(data.disks) ? (data.disks as Array<Record<string, unknown>>) : [];
+  if (!isObject(raw)) throw new UpstreamError("instance payload was not an object");
+  const disks = ("disks" in raw && Array.isArray(raw.disks) ? raw.disks : []).map(toDisk);
   const names = disks.map(diskName).filter((name) => name.length > 0);
-  const machineType = typeof data.machineType === "string" ? data.machineType.split("/").pop() ?? "" : "";
+  const machineType =
+    "machineType" in raw && typeof raw.machineType === "string" ? (raw.machineType.split("/").pop() ?? "") : "";
+  const zone = "zone" in raw && typeof raw.zone === "string" ? (raw.zone.split("/").pop() ?? "") : "";
   return {
-    status: typeof data.status === "string" ? data.status : "UNKNOWN",
+    status: "status" in raw && typeof raw.status === "string" ? raw.status : "UNKNOWN",
     machineType,
-    zone: typeof data.zone === "string" ? data.zone.split("/").pop() ?? "" : "",
-    bootDisk: disks.length > 0 ? names[0] ?? "" : "",
+    zone,
+    bootDisk: names[0] ?? "",
     disks: names,
-    lastStart: typeof data.lastStartTimestamp === "string" ? data.lastStartTimestamp : null,
+    lastStart:
+      "lastStartTimestamp" in raw && typeof raw.lastStartTimestamp === "string" ? raw.lastStartTimestamp : null,
   };
 }
 
@@ -194,13 +211,14 @@ export interface LogEntry {
 }
 
 export function parseLogs(raw: unknown, limit: number): LogEntry[] {
-  const data = raw as { entries?: unknown } | null;
-  const entries = Array.isArray(data?.entries) ? (data?.entries as Array<Record<string, unknown>>) : [];
+  if (!isObject(raw)) return [];
+  const entries = "entries" in raw && Array.isArray(raw.entries) ? raw.entries : [];
   return entries.slice(0, limit).map((entry) => {
-    const text = typeof entry.textPayload === "string" ? entry.textPayload : "";
+    if (!isObject(entry)) return { at: "", severity: "DEFAULT", text: "" };
+    const text = "textPayload" in entry && typeof entry.textPayload === "string" ? entry.textPayload : "";
     return {
-      at: typeof entry.timestamp === "string" ? entry.timestamp : "",
-      severity: typeof entry.severity === "string" ? entry.severity : "DEFAULT",
+      at: "timestamp" in entry && typeof entry.timestamp === "string" ? entry.timestamp : "",
+      severity: "severity" in entry && typeof entry.severity === "string" ? entry.severity : "DEFAULT",
       text: text.slice(0, 2000),
     };
   });
@@ -221,8 +239,10 @@ async function metroToken(fetchImpl: FetchLike): Promise<string> {
     signal: AbortSignal.timeout(5_000),
   });
   if (!response.ok) throw new UpstreamError(`metadata token failed: ${response.status}`);
-  const body = (await response.json()) as { access_token?: unknown };
-  if (typeof body.access_token !== "string") throw new UpstreamError("metadata token missing");
+  const body = await response.json();
+  if (!isObject(body) || !("access_token" in body) || typeof body.access_token !== "string") {
+    throw new UpstreamError("metadata token missing");
+  }
   return body.access_token;
 }
 
@@ -237,7 +257,7 @@ export function createDeps(config: GatewayConfig, fetchImpl: FetchLike): Deps {
   };
 }
 
-async function compute(deps: Deps, method: string, url: string, token: string, body?: unknown): Promise<unknown> {
+async function compute(deps: Deps, method: string, url: string, token: string, body?: unknown): Promise<object> {
   const response = await deps.fetch(url, {
     method,
     headers: {
@@ -251,15 +271,12 @@ async function compute(deps: Deps, method: string, url: string, token: string, b
     const text = await response.text();
     throw new UpstreamError(`${method} ${url} -> ${response.status}: ${text.slice(0, 300)}`);
   }
-  return response.json();
+  const payload = await response.json();
+  if (!isObject(payload)) throw new UpstreamError(`${method} ${url} returned non-object JSON`);
+  return payload;
 }
 
-async function waitForStatus(
-  deps: Deps,
-  token: string,
-  wanted: string,
-  deadline: number,
-): Promise<string> {
+async function waitForStatus(deps: Deps, token: string, wanted: string, deadline: number): Promise<string> {
   let last = "UNKNOWN";
   while (deps.now() < deadline) {
     const raw = await compute(deps, "GET", instanceUrl(deps.config), token);
@@ -275,7 +292,14 @@ export interface ActionResult {
   [key: string]: unknown;
 }
 
-export async function runAction(deps: Deps, action: Action, body: Record<string, unknown>): Promise<ActionResult> {
+/** Fields the /v1/act request may carry; each action validates the ones it uses. */
+export interface ActionBody {
+  action?: unknown;
+  label?: unknown;
+  lines?: unknown;
+}
+
+export async function runAction(deps: Deps, action: Action, body: ActionBody): Promise<ActionResult> {
   assertWriteAllowed(deps.config, action);
   deps.limiter.take(action);
   const token = await deps.getToken();
@@ -322,18 +346,12 @@ export async function runAction(deps: Deps, action: Action, body: Record<string,
         `resource.labels.instance_id="${deps.config.instance}"`,
         `resource.labels.zone="${deps.config.zone}"`,
       ].join(" AND ");
-      const raw = await compute(
-        deps,
-        "POST",
-        "https://logging.googleapis.com/v2/entries:list",
-        token,
-        {
-          resourceNames: [`projects/${deps.config.project}`],
-          filter,
-          orderBy: "timestamp desc",
-          pageSize: lines,
-        },
-      );
+      const raw = await compute(deps, "POST", "https://logging.googleapis.com/v2/entries:list", token, {
+        resourceNames: [`projects/${deps.config.project}`],
+        filter,
+        orderBy: "timestamp desc",
+        pageSize: lines,
+      });
       return { action, instance: current.status, entries: parseLogs(raw, lines) };
     }
     default: {
@@ -363,7 +381,7 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
-export function statusForError(error: unknown): number {
+export function statusForError(error: unknown): 400 | 403 | 429 | 502 {
   if (error instanceof ValidationError) return 400;
   if (error instanceof DisabledError) return 403;
   if (error instanceof RateLimitError) return 429;
@@ -387,23 +405,29 @@ export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
 
     let action: Action | null = null;
     try {
-      const payload = JSON.parse(await readBody(req)) as Record<string, unknown>;
-      action = validateAction(payload.action);
-      const result = await runAction(deps, action, payload);
+      const parsed = JSON.parse(await readBody(req));
+      if (!isObject(parsed)) throw new ValidationError("body must be a JSON object");
+      const body: ActionBody = {
+        action: "action" in parsed ? parsed.action : undefined,
+        label: "label" in parsed ? parsed.label : undefined,
+        lines: "lines" in parsed ? parsed.lines : undefined,
+      };
+      action = validateAction(body.action);
+      const result = await runAction(deps, action, body);
       res.writeHead(200).end(JSON.stringify(result));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       res.writeHead(statusForError(error)).end(JSON.stringify({ error: message }));
     } finally {
-      console.log(
-        JSON.stringify({
+      process.stdout.write(
+        `${JSON.stringify({
           kind: "ops-gateway",
           action,
           method: req.method,
           ok: res.statusCode < 400,
           status: res.statusCode,
           ms: Date.now() - started,
-        }),
+        })}\n`,
       );
     }
   });
@@ -416,10 +440,12 @@ const isEntry = entry !== undefined && import.meta.url === pathToFileURL(entry).
 if (isEntry) {
   const config = readConfig(process.env);
   assertConfig(config);
-  const fetchImpl = (globalThis as { fetch?: FetchLike }).fetch;
+  const fetchImpl: FetchLike | undefined = globalThis.fetch;
   if (!fetchImpl) throw new Error("global fetch is unavailable");
   const port = Number(process.env.PORT ?? 8080);
   startServer(createDeps(config, fetchImpl)).listen(port, () => {
-    console.log(JSON.stringify({ kind: "ops-gateway", event: "listening", port, writeEnabled: config.writeEnabled }));
+    process.stdout.write(
+      `${JSON.stringify({ kind: "ops-gateway", event: "listening", port, writeEnabled: config.writeEnabled })}\n`,
+    );
   });
 }

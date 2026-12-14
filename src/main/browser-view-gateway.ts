@@ -206,7 +206,7 @@ export class BrowserViewGateway {
     (operation) => this.#provide(operation),
   ).bind(this);
 
-  activeViewCount(): number {
+  activeViewCount() {
     let count = 0;
     for (const session of this.#sessions.values()) {
       if (session.socket) count += 1;
