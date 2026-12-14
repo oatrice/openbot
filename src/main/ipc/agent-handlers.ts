@@ -122,10 +122,6 @@ import {
   AGENT_THREAD_READS_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-thread-reads-v1";
 import {
-  AGENT_THREAD_UNREADS_CAPABILITY,
-  AGENT_THREAD_UNREADS_ROUTES,
-} from "@openbot/contracts/team-protocol/agent-thread-unreads-v1";
-import {
   AGENT_THREAD_REPLIES_CAPABILITY,
   AGENT_THREAD_REPLIES_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-thread-replies-v1";
@@ -134,6 +130,10 @@ import {
   AGENT_THREAD_REQUESTS_ROUTES,
   withAgentThreadRequests,
 } from "@openbot/contracts/team-protocol/agent-thread-requests-v1";
+import {
+  AGENT_THREAD_UNREADS_CAPABILITY,
+  AGENT_THREAD_UNREADS_ROUTES,
+} from "@openbot/contracts/team-protocol/agent-thread-unreads-v1";
 import { AGENT_THREADS_CAPABILITY, AGENT_THREADS_ROUTES } from "@openbot/contracts/team-protocol/agent-threads-v1";
 import { AGENT_TURN_RETRY_CAPABILITY } from "@openbot/contracts/team-protocol/agent-turn-retry-v1";
 import {
@@ -156,12 +156,12 @@ import {
   decodeChannelCompactAvailability,
 } from "@openbot/contracts/team-protocol/channel-compact-availability-v1";
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
+import { CHAT_COLORS_CAPABILITY } from "@openbot/contracts/team-protocol/chat-colors-v1";
+import { CHAT_HISTORY_CAPABILITY, CHAT_HISTORY_ROUTES } from "@openbot/contracts/team-protocol/chat-history-v1";
 import {
   parseDeleteComposerDraftInput,
   parseSetComposerDraftInput,
 } from "@openbot/contracts/team-protocol/composer-drafts-v1";
-import { CHAT_COLORS_CAPABILITY } from "@openbot/contracts/team-protocol/chat-colors-v1";
-import { CHAT_HISTORY_CAPABILITY, CHAT_HISTORY_ROUTES } from "@openbot/contracts/team-protocol/chat-history-v1";
 import {
   CONTEXT_COMPACT_CAPABILITY,
   CONTEXT_COMPACT_ROUTES,

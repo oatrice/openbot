@@ -38,6 +38,7 @@ import {
   hostMemoryReview,
   hostRemoteChatContent,
   hostSkillLearning,
+  isClaudeCompactWindowTokens,
   isPromptCacheTtl,
   isProviderEnvironmentProvider,
   isSkillLearningMode,
@@ -58,7 +59,6 @@ import {
   parseMediaApprovalCreditsUpdate,
   parseProviderModelVisibilityChange,
   parseProviderModelVisibilityProvider,
-  isClaudeCompactWindowTokens,
   parseSignalHomeChoice,
   type ServerAuditLog,
   type ServerAuditName,
@@ -182,9 +182,9 @@ import { Effect, Result } from "effect";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import { type AgentAccessStore, agentAccessSnapshot } from "../agent-access-store";
 import type { AgentMemoryLimitSetting } from "../agent-memory-limit-preference-store";
-import type { ClaudeCompactWindowControl } from "../claude-compact-window-preference-store";
 import type { BrowsingMemoryPreferenceStore } from "../browsing-memory-preference-store";
 import type { CacheExpiryCompactionControl } from "../cache-expiry-compaction-preference-store";
+import type { ClaudeCompactWindowControl } from "../claude-compact-window-preference-store";
 import type { ClaudeUserSetupControl } from "../claude-user-setup-preference-store";
 import type { ContextCompactionSizesControl } from "../context-compaction-sizes-preference-store";
 import type { GoogleAppsUsageControl } from "../google-apps-allowance";
