@@ -51,6 +51,7 @@ import {
   BranchIcon,
   CheckIcon,
   CopyIcon,
+  ForwardIcon,
   LinkIcon,
   MoreIcon,
   PlusIcon,
@@ -1199,6 +1200,7 @@ export interface MessageMenuItemsProps {
   onReply?: (() => void) | undefined;
   onCopy: () => void;
   onCopyLink?: (() => void) | undefined;
+  onForward?: (() => void) | undefined;
   readAloud?: { reading: boolean; onToggle: () => void } | undefined;
   onMarkUnread?: (() => void) | undefined;
   onBranch?: (() => void) | undefined;
@@ -1232,6 +1234,14 @@ export function MessageMenuItems(props: MessageMenuItemsProps) {
           <ContextMenu.Item onSelect={onCopyLink()}>
             <LinkIcon />
             <span>{t("chat.menu.copyLink")}</span>
+          </ContextMenu.Item>
+        )}
+      </Show>
+      <Show when={props.onForward}>
+        {(onForward) => (
+          <ContextMenu.Item onSelect={onForward()}>
+            <ForwardIcon />
+            <span>{t("chat.menu.forward")}</span>
           </ContextMenu.Item>
         )}
       </Show>
