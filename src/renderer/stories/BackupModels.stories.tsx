@@ -67,6 +67,10 @@ export const SavedOrder: Story = { render: () => <Page value={ORDER} /> };
 
 export const SavedOrderWithEffort: Story = { render: () => <Page value={ORDER} picker={PICKER} /> };
 
+export const AddWithProviderRail: Story = {
+  render: () => <Page value={{ automatic: false, order: [] }} picker={PICKER} />,
+};
+
 export const AskCard: Story = {
   render: () => (
     <div style={{ width: "640px" }}>
