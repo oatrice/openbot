@@ -831,7 +831,7 @@ function AgentTaskChat({
                       )
               }
               bottomInset={insets.bottom}
-              disabled={!canSend || (sending && (isDraft || attachments.items.length > 0))}
+              disabled={(closed && !isDraft) || (sending && (isDraft || attachments.items.length > 0))}
               attachments={filesAllowed ? attachments : undefined}
               menuOpen={attachments.menuOpen}
               menuProgress={menuProgress}
