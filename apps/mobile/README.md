@@ -919,7 +919,7 @@ variant. To build one on a computer:
 ```bash
 cd apps/mobile
 OPENBOT_APP_VARIANT=one OPENBOT_ANDROID_VERSION_CODE=2 bunx expo prebuild --platform android --clean
-cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
 ```
 
 The release APK uses the debug signing key, so it is for sideloading only. `google-services.json`
