@@ -18,6 +18,7 @@ import { useText } from "../../text";
 import { AgentAvatar } from "../agents/AgentAvatar";
 import type { AttachmentDownloads, AttachmentMediaSource } from "./AttachmentCards";
 import { chatBubbleColor, useBackdropBubbles } from "./BackdropBubbles";
+import { formatChatClockTime } from "./chat-timestamp";
 import type { ImageCopies } from "./ImageLightbox";
 import type { MessageImageFile } from "./MarkdownMessageText";
 import { conversationBubbleVariant, MessageBody } from "./MessageRendering";
@@ -80,7 +81,13 @@ export interface ChatMessageRowProps {
 }
 
 export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
-  const { t } = useText();
+  const { t, format } = useText();
+  const timeLabel = () => {
+    const createdAt = props.message.createdAt;
+    if (!createdAt) return props.message.time;
+    const time = formatChatClockTime(new Date(createdAt), format);
+    return time || props.message.time;
+  };
   const own = () => props.author.kind === "you";
   const member = () => props.author.kind === "member";
   const person = () => own() || member();
@@ -281,8 +288,11 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
           (!props.showAuthor || own() || (props.timeVisible === true && props.showTime !== true))
         }
       >
-        <time class="message-time" datetime={props.message.createdAt}>
-          {props.message.time}
+        <time
+          class={["message-time", { "message-time-visible": props.timeVisible === true }]}
+          datetime={props.message.createdAt}
+        >
+          {timeLabel()}
         </time>
       </Show>
       <Show when={!markBelowBubble()}>{pinnedMark()}</Show>
@@ -328,8 +338,11 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
               )}
             </Show>
             <Show when={props.showTime}>
-              <time class="message-time" datetime={props.message.createdAt}>
-                {props.message.time}
+              <time
+                class={["message-time", { "message-time-visible": props.timeVisible === true }]}
+                datetime={props.message.createdAt}
+              >
+                {timeLabel()}
               </time>
             </Show>
           </MessageHeader>
@@ -352,7 +365,7 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
             data-message-time="caption"
             datetime={props.message.createdAt}
           >
-            {props.message.time}
+            {timeLabel()}
           </time>
         </Show>
         <Show when={markBelowBubble()}>{pinnedMark()}</Show>
