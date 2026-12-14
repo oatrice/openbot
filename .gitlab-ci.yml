@@ -57,26 +57,49 @@ lint:
   cache: []
   before_script:
     - biome --version
+    # A shared build directory can keep a huge .bun-cache from other jobs. Over
+    # the Docker mount biome's file walk aborts silently with exit 0 when it
+    # meets that tree, so lint passed without checking anything (issue #147).
+    # biome.json also ignores .bun-cache; this removes it for older checkouts.
+    - rm -rf .bun-cache
   script:
-    - biome check --max-diagnostics=none .
+    # Keep the summary so the guard below can prove biome really walked files.
+    # A silent abort prints no "Checked N files" line and would otherwise pass.
+    - |
+      set +e
+      biome check --reporter=summary --max-diagnostics=none . > biome-summary.txt 2>&1
+      status=$?
+      cat biome-summary.txt
+      if ! grep -Eq 'Checked [1-9][0-9]* file' biome-summary.txt; then
+        echo "lint checked no files; refusing a false pass" >&2
+        exit 1
+      fi
+      exit $status
 
 typecheck:renderer:
   stage: typecheck
+  # The jobs below all need only the lint result, so with `needs` they run at
+  # the same time instead of waiting for each other's stage. `test:related` uses
+  # vitest on the source files and does not need the `build` bundles.
+  needs: [lint]
   script:
     - bun run typecheck:renderer
 
 typecheck:node:
   stage: typecheck
+  needs: [lint]
   script:
     - bun run typecheck:node
 
 build:
   stage: build
+  needs: [lint]
   script:
     - bun run build
 
 test:related:
   stage: test
+  needs: [lint]
   script:
     - |
       set -eu
