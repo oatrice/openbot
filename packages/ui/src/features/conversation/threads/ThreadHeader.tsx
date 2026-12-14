@@ -11,7 +11,7 @@ const MINIMAL_BELOW = 48;
 
 type RowFold = "name" | "new" | "list" | "all";
 
-function rowFold(
+export function rowFold(
   width: number,
   chevron: number,
   start: number,
@@ -26,7 +26,7 @@ function rowFold(
   return "all";
 }
 
-function rowMode(free: number): ThreadRowMode {
+export function rowMode(free: number): ThreadRowMode {
   if (free < MINIMAL_BELOW) return "minimal";
   if (free < COMPACT_BELOW) return "compact";
   return "tabs";

@@ -83,7 +83,6 @@
   display: none;
 }
 
-.agent-threads-header:is([data-fold="list"], [data-fold="all"]),
 .conversation-heading-group:has(.agent-threads-header[data-fold="all"]) .conversation-title {
   visibility: hidden;
 }
