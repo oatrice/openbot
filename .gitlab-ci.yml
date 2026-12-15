@@ -233,17 +233,25 @@ build:android:
       bash scripts/ci/install-android-toolchain.sh
       . ./.android-tools/env.sh
       export EXPO_NO_TELEMETRY=1
-      if [ -n "${EXPO_TOKEN:-}" ]; then
-        echo "signing source: EXPO_TOKEN (EAS managed credentials)"
-      elif [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
+      # Prefer explicit keystore variables when they are all set, even if
+      # EXPO_TOKEN is present: EAS-managed credentials may not exist for the
+      # project in app.json, and a written credentials.json makes the build
+      # sign with the masked keystore instead of failing on a missing EAS one.
+      if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
         echo "signing source: masked keystore variables"
         printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > apps/mobile/upload-keystore.jks
         python3 -c 'import json,os; json.dump({"android":{"keystore":{"keystorePath":"./upload-keystore.jks","keystorePassword":os.environ["ANDROID_KEYSTORE_PASSWORD"],"keyAlias":os.environ["ANDROID_KEY_ALIAS"],"keyPassword":os.environ["ANDROID_KEY_PASSWORD"]}}}, open("apps/mobile/credentials.json","w"))'
+      elif [ -n "${EXPO_TOKEN:-}" ]; then
+        echo "signing source: EXPO_TOKEN (EAS managed credentials)"
       else
         echo "No Android signing credentials. Set masked EXPO_TOKEN, or ANDROID_KEYSTORE_BASE64 + ANDROID_KEYSTORE_PASSWORD + ANDROID_KEY_ALIAS + ANDROID_KEY_PASSWORD. See docs/RELEASING.md."
         exit 1
       fi
       version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
+      mkdir -p ~/.gradle
+      echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
+      echo 'org.gradle.workers.max=2' >> ~/.gradle/gradle.properties
+      cat ~/.gradle/gradle.properties
       mkdir -p android-assets eas-output
       (cd apps/mobile && bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab")
       found=0
