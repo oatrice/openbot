@@ -26,6 +26,8 @@ stages:
   - typecheck
   - build
   - test
+  - package
+  - release
 
 variables:
   # Bun downloads every package into the project so the cache below can keep it
@@ -141,3 +143,123 @@ test:related:
       printf '%s\n' "$files"
       # shellcheck disable=SC2086
       bun run test:related -- $files
+
+build:macos:
+  stage: package
+  tags:
+    - macos
+  interruptible: true
+  timeout: 60 minutes
+  allow_failure: false
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+    - when: never
+  script:
+    - |
+      set -eu
+      signed=0
+      if [ -n "${CSC_LINK:-}" ] && [ -n "${CSC_KEY_PASSWORD:-}" ] && [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
+        signed=1
+      fi
+      echo "signing variables present: $signed"
+      if [ "$signed" = 1 ]; then
+        bun run dist:release
+      else
+        bun run dist:mac
+      fi
+      version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
+      mkdir -p release-assets
+      cp dist/*.dmg dist/*.zip release-assets/
+      {
+        printf 'SIGNED=%s\n' "$signed"
+        printf 'VERSION=%s\n' "$version"
+        printf 'COMMIT=%s\n' "$CI_COMMIT_SHA"
+      } > release-assets/build-info.txt
+      (cd release-assets && shasum -a 256 *.dmg *.zip > SHA256SUMS.txt)
+      cat release-assets/build-info.txt
+      cat release-assets/SHA256SUMS.txt
+  artifacts:
+    paths:
+      - release-assets/
+    expire_in: 7 days
+    when: on_success
+
+build:android:
+  stage: package
+  interruptible: true
+  timeout: 90 minutes
+  allow_failure: false
+  cache:
+    key:
+      files:
+        - .gitlab-ci.yml
+      prefix: android-toolchain
+    paths:
+      - .android-tools
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+    - when: never
+  script:
+    - |
+      set -eu
+      bash scripts/ci/install-android-toolchain.sh
+      . ./.android-tools/env.sh
+      export EXPO_NO_TELEMETRY=1
+      if [ -n "${EXPO_TOKEN:-}" ]; then
+        echo "signing source: EXPO_TOKEN (EAS managed credentials)"
+      elif [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
+        echo "signing source: masked keystore variables"
+        printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > apps/mobile/upload-keystore.jks
+        python3 -c 'import json,os; json.dump({"android":{"keystore":{"keystorePath":"./upload-keystore.jks","keystorePassword":os.environ["ANDROID_KEYSTORE_PASSWORD"],"keyAlias":os.environ["ANDROID_KEY_ALIAS"],"keyPassword":os.environ["ANDROID_KEY_PASSWORD"]}}}, open("apps/mobile/credentials.json","w"))'
+      else
+        echo "No Android signing credentials. Set masked EXPO_TOKEN, or ANDROID_KEYSTORE_BASE64 + ANDROID_KEYSTORE_PASSWORD + ANDROID_KEY_ALIAS + ANDROID_KEY_PASSWORD. See docs/RELEASING.md."
+        exit 1
+      fi
+      version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
+      mkdir -p android-assets eas-output
+      (cd apps/mobile && bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab")
+      found=0
+      for f in eas-output/*.aab eas-output/*.apk; do
+        [ -e "$f" ] || continue
+        found=1
+        ext="${f##*.}"
+        cp "$f" "android-assets/openbot-android-$version.$ext"
+      done
+      if [ "$found" != 1 ]; then
+        echo "EAS build produced no .aab or .apk in eas-output/."
+        ls -la eas-output/ || true
+        exit 1
+      fi
+      {
+        printf 'SIGNED=1\n'
+        printf 'VERSION=%s\n' "$version"
+        printf 'COMMIT=%s\n' "$CI_COMMIT_SHA"
+      } > android-assets/build-info.txt
+      (cd android-assets && sha256sum ./*.aab ./*.apk 2>/dev/null | sed 's| \./||' > SHA256SUMS.txt || true)
+      cat android-assets/build-info.txt
+      cat android-assets/SHA256SUMS.txt
+  artifacts:
+    paths:
+      - android-assets/
+    expire_in: 7 days
+    when: on_success
+
+release:create:
+  stage: release
+  timeout: 15 minutes
+  allow_failure: false
+  variables:
+    REQUIRE_ANDROID_ASSETS: "1"
+  needs:
+    - job: build:macos
+      artifacts: true
+    - job: build:android
+      artifacts: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+    - when: never
+  script:
+    - bun scripts/gitlab-macos-release.ts

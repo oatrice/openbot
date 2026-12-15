@@ -32,6 +32,36 @@ first-install fallback. To stop a broken upstream release, add its version to th
 blocked version is no longer offered. An OpenBot copy that already runs a blocked version moves to the
 newest version that is not blocked, also when that version is older. A CLI that the user installed stays.
 
+## GitLab macOS release (fork)
+
+The fork (`oatricedev/openbot`) can cut a macOS release from a manual pipeline on `main`:
+
+1. Open a pipeline on `main` (Pipelines → New pipeline, branch `main`).
+2. Play `build:macos`. It runs only on the runner with tag `macos` (the MacBook), packages arm64 dmg and zip, and keeps them as artifacts for 7 days.
+3. Play `release:create`. It reads `version` from `package.json`, creates tag `v<version>` at the pipeline commit, uploads the dmg and zip to the generic package registry, and creates the GitLab release with the files as assets. The release notes carry the version, the commit, the SHA-256 of both files, and the merge requests merged since the previous tag.
+
+If the tag or the release already exists, `release:create` fails with a clear message and changes nothing. It never deletes anything.
+
+Signing is optional. Set these masked CI variables (Settings → CI/CD → Variables) to sign and notarize; leave them unset for an unsigned build:
+
+- `CSC_LINK`, `CSC_KEY_PASSWORD` — Developer ID Application certificate.
+- `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` — notarization account.
+
+Without all five variables, `build:macos` builds unsigned and the release notes say: "Unsigned build: right-click > Open on first launch." A missing certificate never fails the job. The job uses the job token first; if your project settings do not let the job token create tags and releases, set a masked `GITLAB_TOKEN` variable from a maintainer account instead. Never commit a token.
+
+Rollback: delete the release (Releases → delete), then delete the tag `v<version>` (Repository → Tags → delete). Then run the pipeline again.
+
+### GitLab Android build (fork)
+
+The same manual pipeline on `main` can also play `build:android`. It runs on the GCE Linux runner. That runner image has no JDK and no Android SDK today, so the job installs its own toolchain in the job (JDK 17 and Android command line tools under `.android-tools/`, kept in the job cache). It needs no runner change. If downloads are blocked in your environment, install JDK 17 and the Android SDK in the runner image instead and delete the bootstrap step from the job.
+
+Signing uses masked CI variables only. Set one of these two sources:
+
+- `EXPO_TOKEN` — EAS managed credentials for the production profile.
+- `ANDROID_KEYSTORE_BASE64` (the upload keystore, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` — the job writes the keystore and `apps/mobile/credentials.json` inside the CI workspace only. It never uploads them as artifacts.
+
+With neither source, `build:android` stops before the build and prints these instructions. Play `build:android` and then `release:create`: the release job needs both jobs, and it uploads the Android `.aab` or `.apk` files to the same GitLab release as the macOS dmg and zip. Rollback is the same as for macOS: delete the release, then delete the tag.
+
 ## One-time GitHub setup
 
 Create the `release` environment in `nightly-labs/openbot`, then add these environment secrets:
