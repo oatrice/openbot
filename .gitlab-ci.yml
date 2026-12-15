@@ -147,6 +147,7 @@ test:related:
 
 build:macos:
   stage: package
+  resource_group: build-macos
   tags:
     - macos
   interruptible: true
@@ -155,7 +156,6 @@ build:macos:
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d/
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      when: manual
     - when: never
   before_script:
     - |
@@ -205,6 +205,7 @@ build:macos:
 
 build:android:
   stage: package
+  resource_group: build-android
   interruptible: true
   timeout: 90 minutes
   allow_failure: false
@@ -218,7 +219,6 @@ build:android:
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d/
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      when: manual
     - when: never
   script:
     - |
@@ -274,6 +274,7 @@ build:android:
 
 release:create:
   stage: release
+  resource_group: release-create
   timeout: 15 minutes
   allow_failure: false
   variables:
@@ -286,7 +287,6 @@ release:create:
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d/
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      when: manual
     - when: never
   script:
     - bun scripts/gitlab-macos-release.ts
