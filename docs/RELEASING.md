@@ -59,6 +59,8 @@ Rollback: delete the release (Releases → delete), then delete the tag `v<versi
 
 The same pipeline also runs `build:android`. It runs on the GCE Linux runner. That runner image has no JDK and no Android SDK today, so the job installs its own toolchain in the job (JDK 17 and Android command line tools under `.android-tools/`, kept in the job cache). It needs no runner change. If downloads are blocked in your environment, install JDK 17 and the Android SDK in the runner image instead and delete the bootstrap step from the job.
 
+Normal runs compile only `arm64-v8a`; tag pipelines compile all four ABIs. To verify the all-ABI build without a tag, retry `build:android` with the job variable `ANDROID_ARCHITECTURES=armeabi-v7a,arm64-v8a,x86,x86_64`. The job log prints the architecture list and its source (variable, tag default, or branch default). Setting `CI_COMMIT_TAG` as a job variable does not work because GitLab predefined variables win.
+
 The job caches the downloaded toolchain (`.android-tools/`) and the Gradle user home (`.gradle-home/`: dependencies, transforms, and the build cache) between runs. The cache key is `bun.lock` plus `.gitlab-ci.yml`, so dependency or CI changes start a fresh cache. The job also sets `org.gradle.caching=true`. The cache saves even when the build fails, so the first run seeds it. The job deletes restored daemon logs at the start of each run to keep the cache small. To force a clean cache, change the cache key prefix in `.gitlab-ci.yml` or clear the project caches in Settings → CI/CD. The cached directories hold no signing material: the keystore and `credentials.json` stay outside `.gradle-home/`.
 
 Signing uses masked CI variables only. Set one of these two sources:
