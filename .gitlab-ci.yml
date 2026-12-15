@@ -26,6 +26,8 @@ stages:
   - typecheck
   - build
   - test
+  - package
+  - release
 
 variables:
   # Bun downloads every package into the project so the cache below can keep it
@@ -141,3 +143,58 @@ test:related:
       printf '%s\n' "$files"
       # shellcheck disable=SC2086
       bun run test:related -- $files
+
+build:macos:
+  stage: package
+  tags:
+    - macos
+  interruptible: true
+  timeout: 60 minutes
+  allow_failure: false
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+    - when: never
+  script:
+    - |
+      set -eu
+      signed=0
+      if [ -n "${CSC_LINK:-}" ] && [ -n "${CSC_KEY_PASSWORD:-}" ] && [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
+        signed=1
+      fi
+      echo "signing variables present: $signed"
+      if [ "$signed" = 1 ]; then
+        bun run dist:release
+      else
+        bun run dist:mac
+      fi
+      version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
+      mkdir -p release-assets
+      cp dist/*.dmg dist/*.zip release-assets/
+      {
+        printf 'SIGNED=%s\n' "$signed"
+        printf 'VERSION=%s\n' "$version"
+        printf 'COMMIT=%s\n' "$CI_COMMIT_SHA"
+      } > release-assets/build-info.txt
+      (cd release-assets && shasum -a 256 *.dmg *.zip > SHA256SUMS.txt)
+      cat release-assets/build-info.txt
+      cat release-assets/SHA256SUMS.txt
+  artifacts:
+    paths:
+      - release-assets/
+    expire_in: 7 days
+    when: on_success
+
+release:create:
+  stage: release
+  timeout: 15 minutes
+  allow_failure: false
+  needs:
+    - job: build:macos
+      artifacts: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+    - when: never
+  script:
+    - bun scripts/gitlab-macos-release.ts
