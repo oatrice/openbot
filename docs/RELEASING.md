@@ -34,11 +34,15 @@ newest version that is not blocked, also when that version is older. A CLI that 
 
 ## GitLab macOS release (fork)
 
-The fork (`oatricedev/openbot`) can cut a macOS release from a manual pipeline on `main`:
+The fork (`oatricedev/openbot`) cuts a macOS release from a pipeline on `main` or from a `v<version>` tag pipeline. In both cases the jobs run automatically; no manual click is needed:
 
-1. Open a pipeline on `main` (Pipelines → New pipeline, branch `main`).
-2. Play `build:macos`. It runs only on the runner with tag `macos` (the MacBook), packages arm64 dmg and zip, and keeps them as artifacts for 7 days.
-3. Play `release:create`. It reads `version` from `package.json`, creates tag `v<version>` at the pipeline commit, uploads the dmg and zip to the generic package registry, and creates the GitLab release with the files as assets. The release notes carry the version, the commit, the SHA-256 of both files, and the merge requests merged since the previous tag.
+1. Push to `main`, or push a tag `v<version>` (for example `v0.88.0-oat.3`).
+2. `build:macos` runs on the runner with tag `macos` (the MacBook). It packages arm64 dmg and zip and keeps them as artifacts for 7 days. `build:android` runs on the GCE Linux runner in parallel (see below).
+3. `release:create` runs after both build jobs. It reads `version` from `package.json`, creates tag `v<version>` at the pipeline commit when the pipeline has no tag, uploads the dmg, zip, and Android files to the generic package registry, and creates the GitLab release with the files as assets. The release notes carry the version, the commit, the SHA-256 of the files, and the merge requests merged since the previous tag.
+
+Each of the three jobs has its own `resource_group`, so at most one run of each job executes at a time. A job from a later pipeline waits in the queue until the running one finishes.
+
+Each build job first checks that the pipeline tag, when present, matches `version` in `package.json`; a mismatch fails with a clear message before any build work. On a tag pipeline, `release:create` uses the existing tag and creates only the release.
 
 If the tag or the release already exists, `release:create` fails with a clear message and changes nothing. It never deletes anything.
 
@@ -53,7 +57,7 @@ Rollback: delete the release (Releases → delete), then delete the tag `v<versi
 
 ### GitLab Android build (fork)
 
-The same manual pipeline on `main` can also play `build:android`. It runs on the GCE Linux runner. That runner image has no JDK and no Android SDK today, so the job installs its own toolchain in the job (JDK 17 and Android command line tools under `.android-tools/`, kept in the job cache). It needs no runner change. If downloads are blocked in your environment, install JDK 17 and the Android SDK in the runner image instead and delete the bootstrap step from the job.
+The same pipeline also runs `build:android`. It runs on the GCE Linux runner. That runner image has no JDK and no Android SDK today, so the job installs its own toolchain in the job (JDK 17 and Android command line tools under `.android-tools/`, kept in the job cache). It needs no runner change. If downloads are blocked in your environment, install JDK 17 and the Android SDK in the runner image instead and delete the bootstrap step from the job.
 
 Signing uses masked CI variables only. Set one of these two sources:
 
