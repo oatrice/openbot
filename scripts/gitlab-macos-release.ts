@@ -31,6 +31,10 @@ if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
   fail(`package.json has no usable version (got "${String(version)}").`);
 }
 const tag = `v${version}`;
+const pipelineTag = process.env.CI_COMMIT_TAG ?? "";
+if (pipelineTag && pipelineTag !== tag) {
+  fail(`Pipeline tag ${pipelineTag} does not match package.json version ${version}. Expected ${tag}.`);
+}
 
 if (!existsSync(assetsDir)) fail(`asset directory ${assetsDir}/ is missing.`);
 const files = readdirSync(assetsDir)
