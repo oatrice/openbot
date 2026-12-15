@@ -155,6 +155,15 @@ build:macos:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual
     - when: never
+  before_script:
+    - |
+      set -eu
+      if ! command -v bun >/dev/null 2>&1; then
+        curl -fsSL https://bun.sh/install | bash
+        export PATH="$HOME/.bun/bin:$PATH"
+      fi
+      bun --version
+      bun install --frozen-lockfile --ignore-scripts
   script:
     - |
       set -eu
