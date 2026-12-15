@@ -261,7 +261,13 @@ build:android:
       fi
       echo "reactNativeArchitectures: $ORG_GRADLE_PROJECT_reactNativeArchitectures"
       echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' >> "$GRADLE_USER_HOME/gradle.properties"
-      echo 'org.gradle.workers.max=2' >> "$GRADLE_USER_HOME/gradle.properties"
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        workers_max=2
+      else
+        workers_max=4
+      fi
+      echo "org.gradle.workers.max=$workers_max"
+      echo "org.gradle.workers.max=$workers_max" >> "$GRADLE_USER_HOME/gradle.properties"
       echo 'org.gradle.caching=true' >> "$GRADLE_USER_HOME/gradle.properties"
       cat "$GRADLE_USER_HOME/gradle.properties"
       cat > "$GRADLE_USER_HOME/init.gradle" <<'EOF'
