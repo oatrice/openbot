@@ -248,6 +248,12 @@ build:android:
         exit 1
       fi
       version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        export ORG_GRADLE_PROJECT_reactNativeArchitectures="armeabi-v7a,arm64-v8a,x86,x86_64"
+      else
+        export ORG_GRADLE_PROJECT_reactNativeArchitectures="arm64-v8a"
+      fi
+      echo "reactNativeArchitectures: $ORG_GRADLE_PROJECT_reactNativeArchitectures"
       mkdir -p ~/.gradle
       echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
       echo 'org.gradle.workers.max=2' >> ~/.gradle/gradle.properties
