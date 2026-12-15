@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { createOpenBotLogger } from "@openbot/logging";
 import { z } from "zod";
 
@@ -14,6 +14,7 @@ const serverUrl = (process.env.CI_SERVER_URL ?? "https://gitlab.com").replace(/\
 const commitSha = process.env.CI_COMMIT_SHA ?? "";
 const token = process.env.GITLAB_TOKEN ?? process.env.CI_JOB_TOKEN ?? "";
 const assetsDir = process.env.RELEASE_ASSETS_DIR ?? "release-assets";
+const androidAssetsDir = process.env.ANDROID_ASSETS_DIR ?? "android-assets";
 
 function fail(message: string): never {
   logger.error(`release:create: ${message}`);
@@ -51,10 +52,23 @@ if (existsSync(infoPath)) {
 }
 const signed = info.get("SIGNED") === "1";
 
+const androidFiles = existsSync(androidAssetsDir)
+  ? readdirSync(androidAssetsDir)
+      .filter((name) => name.endsWith(".apk") || name.endsWith(".aab"))
+      .sort()
+  : [];
+if (process.env.REQUIRE_ANDROID_ASSETS === "1" && androidFiles.length === 0) {
+  fail(`expected Android .apk or .aab files in ${androidAssetsDir}/, found none.`);
+}
+
 function sha256(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
-const checksums = files.map((name) => ({ name, sha256: sha256(join(assetsDir, name)) }));
+const assetPaths = [
+  ...files.map((name) => join(assetsDir, name)),
+  ...androidFiles.map((name) => join(androidAssetsDir, name)),
+];
+const checksums = assetPaths.map((path) => ({ name: basename(path), path, sha256: sha256(path) }));
 for (const row of checksums) logger.info(`sha256  ${row.sha256}  ${row.name}`);
 
 const errorSchema = z.object({
@@ -149,6 +163,7 @@ const notes = [
   "",
   `Commit: ${commitSha || "(local dry run)"}`,
   signedLine,
+  ...(androidFiles.length > 0 ? ["Android: signed build (EAS credentials)."] : []),
   "",
   "SHA-256:",
   ...checksums.map((row) => `- \`${row.name}\` ${row.sha256}`),
@@ -193,7 +208,7 @@ if (!tagExists) {
 const links: Array<{ name: string; url: string; linkType: string }> = [];
 for (const row of checksums) {
   const url = `${apiUrl}/projects/${projectId}/packages/generic/openbot-macos/${version}/${row.name}`;
-  const uploaded = await api("PUT", url, new Uint8Array(readFileSync(join(assetsDir, row.name))));
+  const uploaded = await api("PUT", url, new Uint8Array(readFileSync(row.path)));
   if (uploaded.status !== 201 && uploaded.status !== 200) {
     fail(`upload of ${row.name} failed with HTTP ${uploaded.status}: ${errorText(uploaded.body)}`);
   }

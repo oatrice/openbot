@@ -51,6 +51,17 @@ Without all five variables, `build:macos` builds unsigned and the release notes 
 
 Rollback: delete the release (Releases → delete), then delete the tag `v<version>` (Repository → Tags → delete). Then run the pipeline again.
 
+### GitLab Android build (fork)
+
+The same manual pipeline on `main` can also play `build:android`. It runs on the GCE Linux runner. That runner image has no JDK and no Android SDK today, so the job installs its own toolchain in the job (JDK 17 and Android command line tools under `.android-tools/`, kept in the job cache). It needs no runner change. If downloads are blocked in your environment, install JDK 17 and the Android SDK in the runner image instead and delete the bootstrap step from the job.
+
+Signing uses masked CI variables only. Set one of these two sources:
+
+- `EXPO_TOKEN` — EAS managed credentials for the production profile.
+- `ANDROID_KEYSTORE_BASE64` (the upload keystore, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` — the job writes the keystore and `apps/mobile/credentials.json` inside the CI workspace only. It never uploads them as artifacts.
+
+With neither source, `build:android` stops before the build and prints these instructions. Play `build:android` and then `release:create`: the release job needs both jobs, and it uploads the Android `.aab` or `.apk` files to the same GitLab release as the macOS dmg and zip. Rollback is the same as for macOS: delete the release, then delete the tag.
+
 ## One-time GitHub setup
 
 Create the `release` environment in `nightly-labs/openbot`, then add these environment secrets:
