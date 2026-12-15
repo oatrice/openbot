@@ -254,12 +254,17 @@ build:android:
         exit 1
       fi
       version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
-      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+      if [ -n "${ANDROID_ARCHITECTURES:-}" ]; then
+        export ORG_GRADLE_PROJECT_reactNativeArchitectures="$ANDROID_ARCHITECTURES"
+        abi_source="ANDROID_ARCHITECTURES variable"
+      elif [ -n "${CI_COMMIT_TAG:-}" ]; then
         export ORG_GRADLE_PROJECT_reactNativeArchitectures="armeabi-v7a,arm64-v8a,x86,x86_64"
+        abi_source="v* tag pipeline default"
       else
         export ORG_GRADLE_PROJECT_reactNativeArchitectures="arm64-v8a"
+        abi_source="default branch default"
       fi
-      echo "reactNativeArchitectures: $ORG_GRADLE_PROJECT_reactNativeArchitectures"
+      echo "reactNativeArchitectures: $ORG_GRADLE_PROJECT_reactNativeArchitectures ($abi_source)"
       echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' >> "$GRADLE_USER_HOME/gradle.properties"
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
         workers_max=2
