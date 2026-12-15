@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "OpenBot",
-    "slug": "openbot",
+    "slug": "openbot-oat",
     "platforms": ["ios", "android"],
     "version": "1.4.16",
     "orientation": "portrait",
@@ -358,10 +358,10 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "eeec730f-c8f4-42c0-a750-64df8af14940"
+        "projectId": "6e2422f7-62f6-468a-96ce-0cdc6c3dd5c2"
       }
     },
-    "owner": "openbot",
+    "owner": "oatrice",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
