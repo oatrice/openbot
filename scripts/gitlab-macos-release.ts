@@ -68,12 +68,61 @@ if (process.env.REQUIRE_ANDROID_ASSETS === "1" && androidFiles.length === 0) {
 function sha256(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
+
+function zipEntryNames(buffer: Buffer): string[] {
+  const signature = 0x06054b50;
+  let end = -1;
+  const earliest = Math.max(0, buffer.length - 22 - 65536);
+  for (let i = buffer.length - 22; i >= earliest; i--) {
+    if (buffer.readUInt32LE(i) === signature) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) fail("artifact is not a readable zip file.");
+  const count = buffer.readUInt16LE(end + 10);
+  let offset = buffer.readUInt32LE(end + 16);
+  const names: string[] = [];
+  for (let index = 0; index < count; index++) {
+    if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== 0x02014b50) {
+      fail("artifact zip directory is corrupt.");
+    }
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const nameStart = offset + 46;
+    const nameEnd = nameStart + nameLength;
+    if (nameEnd > buffer.length) fail("artifact zip directory is corrupt.");
+    names.push(buffer.subarray(nameStart, nameEnd).toString("utf8"));
+    offset = nameEnd + extraLength + commentLength;
+  }
+  return names;
+}
+
 const assetPaths = [
   ...files.map((name) => join(assetsDir, name)),
   ...androidFiles.map((name) => join(androidAssetsDir, name)),
 ];
 const checksums = assetPaths.map((path) => ({ name: basename(path), path, sha256: sha256(path) }));
 for (const row of checksums) logger.info(`sha256  ${row.sha256}  ${row.name}`);
+
+const requiredAbis = ["armeabi-v7a", "arm64-v8a", "x86", "x86_64"] as const;
+for (const row of checksums) {
+  if (!row.name.endsWith(".aab") && !row.name.endsWith(".apk")) continue;
+  const found = new Set<string>();
+  for (const entry of zipEntryNames(readFileSync(row.path))) {
+    for (const abi of requiredAbis) {
+      if (entry.includes(`lib/${abi}/`)) found.add(abi);
+    }
+  }
+  const missing = requiredAbis.filter((abi) => !found.has(abi));
+  if (missing.length > 0) {
+    fail(
+      `Android artifact ${row.name} is missing ABI(s): ${missing.join(", ")}. ` +
+        `Found: ${[...found].join(", ") || "none"}. A released artifact must contain all ABIs.`,
+    );
+  }
+}
 
 const errorSchema = z.object({
   message: z.union([z.string(), z.array(z.string())]).optional(),
