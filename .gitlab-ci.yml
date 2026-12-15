@@ -248,6 +248,10 @@ build:android:
         exit 1
       fi
       version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
+      mkdir -p ~/.gradle
+      echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
+      echo 'org.gradle.workers.max=2' >> ~/.gradle/gradle.properties
+      cat ~/.gradle/gradle.properties
       mkdir -p android-assets eas-output
       (cd apps/mobile && bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab")
       found=0
