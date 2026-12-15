@@ -1,0 +1,237 @@
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { createOpenBotLogger } from "@openbot/logging";
+import { z } from "zod";
+
+const logger = createOpenBotLogger("gitlab-macos-release");
+
+const dryRun = process.argv.includes("--dry-run") || process.env.DRY_RUN === "1";
+const apiUrl = (process.env.CI_API_V4_URL ?? "https://gitlab.com/api/v4").replace(/\/$/, "");
+const projectId = process.env.CI_PROJECT_ID ?? "";
+const projectPath = process.env.CI_PROJECT_PATH ?? "oatricedev/openbot";
+const serverUrl = (process.env.CI_SERVER_URL ?? "https://gitlab.com").replace(/\/$/, "");
+const commitSha = process.env.CI_COMMIT_SHA ?? "";
+const token = process.env.GITLAB_TOKEN ?? process.env.CI_JOB_TOKEN ?? "";
+const assetsDir = process.env.RELEASE_ASSETS_DIR ?? "release-assets";
+const androidAssetsDir = process.env.ANDROID_ASSETS_DIR ?? "android-assets";
+
+function fail(message: string): never {
+  logger.error(`release:create: ${message}`);
+  logger.error(
+    "Rollback (manual): delete the release with the GitLab UI or API, then delete the tag the same way. This job never deletes anything.",
+  );
+  process.exit(1);
+}
+
+const packageSchema = z.object({ version: z.string() });
+const packageParsed = packageSchema.safeParse(JSON.parse(readFileSync("package.json", "utf8")));
+const version = packageParsed.success ? packageParsed.data.version : "";
+if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+  fail(`package.json has no usable version (got "${String(version)}").`);
+}
+const tag = `v${version}`;
+
+if (!existsSync(assetsDir)) fail(`asset directory ${assetsDir}/ is missing.`);
+const files = readdirSync(assetsDir)
+  .filter((name) => name.endsWith(".dmg") || name.endsWith(".zip"))
+  .sort();
+const dmgs = files.filter((name) => name.endsWith(".dmg"));
+const zips = files.filter((name) => name.endsWith(".zip"));
+if (dmgs.length !== 1 || zips.length !== 1) {
+  fail(`expected exactly one .dmg and one .zip in ${assetsDir}/, found: ${files.join(", ") || "none"}.`);
+}
+
+const infoPath = join(assetsDir, "build-info.txt");
+const info = new Map<string, string>();
+if (existsSync(infoPath)) {
+  for (const line of readFileSync(infoPath, "utf8").split(/\r?\n/)) {
+    const eq = line.indexOf("=");
+    if (eq > 0) info.set(line.slice(0, eq).trim(), line.slice(eq + 1).trim());
+  }
+}
+const signed = info.get("SIGNED") === "1";
+
+const androidFiles = existsSync(androidAssetsDir)
+  ? readdirSync(androidAssetsDir)
+      .filter((name) => name.endsWith(".apk") || name.endsWith(".aab"))
+      .sort()
+  : [];
+if (process.env.REQUIRE_ANDROID_ASSETS === "1" && androidFiles.length === 0) {
+  fail(`expected Android .apk or .aab files in ${androidAssetsDir}/, found none.`);
+}
+
+function sha256(path: string): string {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+const assetPaths = [
+  ...files.map((name) => join(assetsDir, name)),
+  ...androidFiles.map((name) => join(androidAssetsDir, name)),
+];
+const checksums = assetPaths.map((path) => ({ name: basename(path), path, sha256: sha256(path) }));
+for (const row of checksums) logger.info(`sha256  ${row.sha256}  ${row.name}`);
+
+const errorSchema = z.object({
+  message: z.union([z.string(), z.array(z.string())]).optional(),
+});
+
+function errorText(body: unknown): string {
+  const parsed = errorSchema.safeParse(body);
+  if (!parsed.success) return "";
+  const message = parsed.data.message;
+  if (typeof message === "string") return message;
+  if (Array.isArray(message)) return message.join("; ");
+  return "";
+}
+
+async function api(method: string, path: string, body?: BodyInit): Promise<{ status: number; body: unknown }> {
+  const response = await fetch(`${apiUrl}${path}`, {
+    method,
+    headers: { "PRIVATE-TOKEN": token },
+    body,
+  });
+  const text = await response.text();
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    parsed = text.slice(0, 300);
+  }
+  return { status: response.status, body: parsed };
+}
+
+if (!dryRun && (!projectId || !commitSha || !token)) {
+  fail("CI_PROJECT_ID, CI_COMMIT_SHA and GITLAB_TOKEN or CI_JOB_TOKEN are required.");
+}
+
+const tagsSchema = z.array(
+  z.object({
+    name: z.string(),
+    commit: z.object({ created_at: z.string().optional() }).optional(),
+  }),
+);
+const mergedMrsSchema = z.array(z.object({ iid: z.number(), title: z.string().optional() }));
+
+let tagExists = false;
+let releaseExists = false;
+let previousTag: { name: string; createdAt: string } | null = null;
+const mergedMrs: string[] = [];
+
+if (token && projectId) {
+  const tagRes = await api("GET", `/projects/${projectId}/repository/tags/${encodeURIComponent(tag)}`);
+  tagExists = tagRes.status === 200;
+  const releaseRes = await api("GET", `/projects/${projectId}/releases/${encodeURIComponent(tag)}`);
+  releaseExists = releaseRes.status === 200;
+  if (tagRes.status !== 200 && tagRes.status !== 404) {
+    fail(`tag lookup failed with HTTP ${tagRes.status}: ${errorText(tagRes.body)}`);
+  }
+  if (releaseRes.status !== 200 && releaseRes.status !== 404) {
+    fail(`release lookup failed with HTTP ${releaseRes.status}: ${errorText(releaseRes.body)}`);
+  }
+  const tagsRes = await api("GET", `/projects/${projectId}/repository/tags?per_page=20&order_by=created`);
+  const tagsParsed = tagsRes.status === 200 ? tagsSchema.safeParse(tagsRes.body) : null;
+  if (tagsParsed?.success) {
+    const prev = tagsParsed.data.find((row) => row.name !== tag && /^v\d+\.\d+\.\d+/.test(row.name));
+    if (prev) {
+      previousTag = { name: prev.name, createdAt: prev.commit?.created_at ?? "" };
+    }
+  }
+  if (previousTag?.createdAt) {
+    const mrRes = await api(
+      "GET",
+      `/projects/${projectId}/merge_requests?state=merged&target_branch=main&updated_after=${encodeURIComponent(previousTag.createdAt)}&per_page=100`,
+    );
+    const mrsParsed = mrRes.status === 200 ? mergedMrsSchema.safeParse(mrRes.body) : null;
+    if (mrsParsed?.success) {
+      for (const row of mrsParsed.data) {
+        mergedMrs.push(`!${row.iid} ${row.title ?? ""}`.trim());
+      }
+    }
+  }
+}
+
+if (releaseExists) {
+  fail(`release ${tag} already exists. Nothing was changed. Delete the release and the tag to redo it.`);
+}
+if (tagExists) {
+  logger.info(`release:create: tag ${tag} exists but no release does. Continuing and creating only the release.`);
+}
+
+const signedLine = signed ? "Signed and notarized macOS build." : "Unsigned build: right-click > Open on first launch.";
+const notes = [
+  `OpenBot ${version} (macOS)`,
+  "",
+  `Commit: ${commitSha || "(local dry run)"}`,
+  signedLine,
+  ...(androidFiles.length > 0 ? ["Android: signed build (EAS credentials)."] : []),
+  "",
+  "SHA-256:",
+  ...checksums.map((row) => `- \`${row.name}\` ${row.sha256}`),
+  "",
+  previousTag ? `Merged merge requests since ${previousTag.name}:` : "Merged merge requests:",
+  ...(mergedMrs.length > 0 ? mergedMrs.map((row) => `- ${row}`) : ["- (none found)"]),
+  "",
+  `Rollback: delete this release, then delete tag \`${tag}\` (GitLab UI or API).`,
+].join("\n");
+
+const plan = {
+  dryRun,
+  version,
+  tag,
+  commitSha: commitSha || null,
+  signed,
+  assets: checksums,
+  tagExists,
+  releaseExists,
+  previousTag: previousTag?.name ?? null,
+  mergedMrCount: mergedMrs.length,
+};
+logger.info(JSON.stringify(plan, null, 2));
+
+if (dryRun) {
+  logger.info("release:create: dry run done. Nothing was created or uploaded.");
+  process.exit(0);
+}
+
+if (!tagExists) {
+  const created = await api(
+    "POST",
+    `/projects/${projectId}/repository/tags`,
+    new URLSearchParams({ tag_name: tag, ref: commitSha }),
+  );
+  if (created.status !== 201 && created.status !== 200) {
+    fail(`tag creation failed with HTTP ${created.status}: ${errorText(created.body)}`);
+  }
+  logger.info(`release:create: created tag ${tag} at ${commitSha}.`);
+}
+
+const links: Array<{ name: string; url: string; linkType: string }> = [];
+for (const row of checksums) {
+  const url = `${apiUrl}/projects/${projectId}/packages/generic/openbot-macos/${version}/${row.name}`;
+  const uploaded = await api("PUT", url, new Uint8Array(readFileSync(row.path)));
+  if (uploaded.status !== 201 && uploaded.status !== 200) {
+    fail(`upload of ${row.name} failed with HTTP ${uploaded.status}: ${errorText(uploaded.body)}`);
+  }
+  logger.info(`release:create: uploaded ${row.name} to the generic package registry.`);
+  links.push({ name: row.name, url, linkType: "package" });
+}
+
+const releaseBody = new URLSearchParams({
+  tag_name: tag,
+  name: `OpenBot ${version}`,
+  description: notes,
+});
+links.forEach((link, index) => {
+  releaseBody.append(`assets[links][${index}][name]`, link.name);
+  releaseBody.append(`assets[links][${index}][url]`, link.url);
+  releaseBody.append(`assets[links][${index}][link_type]`, link.linkType);
+});
+const release = await api("POST", `/projects/${projectId}/releases`, releaseBody);
+if (release.status !== 201 && release.status !== 200) {
+  fail(
+    `release creation failed with HTTP ${release.status}: ${errorText(release.body)}. ` +
+      `Tag ${tag} was kept; create the release again after you fix the cause.`,
+  );
+}
+logger.info(`release:create: created release ${tag}: ${serverUrl}/${projectPath}/-/releases/${tag}`);
+logger.info("Rollback if needed: delete the release, then delete the tag (see docs/RELEASING.md).");
