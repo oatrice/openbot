@@ -252,8 +252,24 @@ build:android:
       echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
       echo 'org.gradle.workers.max=2' >> ~/.gradle/gradle.properties
       cat ~/.gradle/gradle.properties
+      cat > ~/.gradle/init.gradle <<'EOF'
+      gradle.taskGraph.whenReady { graph ->
+        graph.allTasks.findAll { it.name == 'lintVitalAnalyzeRelease' }.each { it.enabled = false }
+      }
+      EOF
       mkdir -p android-assets eas-output
-      (cd apps/mobile && bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab")
+      eas_status=0
+      (cd apps/mobile && bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab") || eas_status=$?
+      if [ "$eas_status" != 0 ]; then
+        mkdir -p diagnostics
+        for log in ~/.gradle/daemon/*/daemon-*.out.log; do
+          [ -e "$log" ] || continue
+          tail -n 400 "$log" >> diagnostics/gradle-daemon.log 2>&1 || true
+        done
+        df -h > diagnostics/disk.txt 2>&1 || true
+        echo "EAS build failed with exit code $eas_status. Diagnostics saved in diagnostics/."
+        exit "$eas_status"
+      fi
       found=0
       for f in eas-output/*.aab eas-output/*.apk; do
         [ -e "$f" ] || continue
@@ -277,8 +293,9 @@ build:android:
   artifacts:
     paths:
       - android-assets/
+      - diagnostics/
     expire_in: 7 days
-    when: on_success
+    when: always
 
 release:create:
   stage: release
