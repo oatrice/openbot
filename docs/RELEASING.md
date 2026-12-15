@@ -40,6 +40,8 @@ The fork (`oatricedev/openbot`) can cut a macOS release from a manual pipeline o
 2. Play `build:macos`. It runs only on the runner with tag `macos` (the MacBook), packages arm64 dmg and zip, and keeps them as artifacts for 7 days.
 3. Play `release:create`. It reads `version` from `package.json`, creates tag `v<version>` at the pipeline commit, uploads the dmg and zip to the generic package registry, and creates the GitLab release with the files as assets. The release notes carry the version, the commit, the SHA-256 of both files, and the merge requests merged since the previous tag.
 
+Pushing a tag `v<version>` (for example `v0.88.0-oat.3`) starts the same three jobs automatically: `build:macos`, `build:android`, then `release:create`. On `main` the three jobs stay manual. Each build job first checks that the pipeline tag, when present, matches `version` in `package.json`; a mismatch fails with a clear message before any build work. On a tag pipeline, `release:create` uses the existing tag and creates only the release.
+
 If the tag or the release already exists, `release:create` fails with a clear message and changes nothing. It never deletes anything.
 
 Signing is optional. Set these masked CI variables (Settings → CI/CD → Variables) to sign and notarize; leave them unset for an unsigned build:

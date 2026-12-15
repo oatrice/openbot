@@ -17,6 +17,7 @@ workflow:
     # The default branch always runs: a merge to main must not be skipped just
     # because some other branch has an open merge request.
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never
     - if: $CI_COMMIT_BRANCH
@@ -152,6 +153,7 @@ build:macos:
   timeout: 60 minutes
   allow_failure: false
   rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d/
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual
     - when: never
@@ -167,6 +169,13 @@ build:macos:
   script:
     - |
       set -eu
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        pkg_version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
+        if [ "v$pkg_version" != "$CI_COMMIT_TAG" ]; then
+          echo "Tag $CI_COMMIT_TAG does not match package.json version $pkg_version. Expected v$pkg_version."
+          exit 1
+        fi
+      fi
       signed=0
       if [ -n "${CSC_LINK:-}" ] && [ -n "${CSC_KEY_PASSWORD:-}" ] && [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
         signed=1
@@ -207,12 +216,20 @@ build:android:
     paths:
       - .android-tools
   rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d/
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual
     - when: never
   script:
     - |
       set -eu
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        pkg_version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
+        if [ "v$pkg_version" != "$CI_COMMIT_TAG" ]; then
+          echo "Tag $CI_COMMIT_TAG does not match package.json version $pkg_version. Expected v$pkg_version."
+          exit 1
+        fi
+      fi
       bash scripts/ci/install-android-toolchain.sh
       . ./.android-tools/env.sh
       export EXPO_NO_TELEMETRY=1
@@ -267,6 +284,7 @@ release:create:
     - job: build:android
       artifacts: true
   rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d/
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual
     - when: never
