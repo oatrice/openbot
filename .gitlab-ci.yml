@@ -156,6 +156,32 @@ build:macos:
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d/
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - .gitlab-ci.yml
+        - package.json
+        - bun.lock
+        - bunfig.toml
+        - native-runtime.lock.json
+        - "tsconfig*.json"
+        - "electron-builder*.yml"
+        - electron.vite.config.ts
+        - "build/**/*"
+        - "resources/**/*"
+        - "patches/**/*"
+        - "vendor/**/*"
+        - "src/**/*"
+        - "packages/**/*"
+        - scripts/prepare-voice.ts
+        - scripts/prepare-remote-desktop-runtime.ts
+        - scripts/verify-remote-desktop-runtime.ts
+        - scripts/install-cua-driver.ts
+        - scripts/native-runtime-lock.ts
+        - scripts/mac-runtime-dylibs.ts
+        - scripts/cua-driver-archive.ts
+        - scripts/cua-driver-lock.ts
+        - scripts/elf-search-paths.ts
+        - scripts/runtime-install.ts
+        - scripts/remote-desktop-runtime-release.ts
     - when: never
   before_script:
     - |
