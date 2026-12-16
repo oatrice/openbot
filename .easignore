@@ -1,0 +1,4 @@
+.gradle-home/
+.android-tools/
+node_modules/
+.expo/

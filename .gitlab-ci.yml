@@ -297,14 +297,13 @@ build:android:
         done
       ) &
       watchdog_pid=$!
-      eas_build_root="${CI_PROJECT_DIR}-eas-build"
-      if ! mkdir -p "$eas_build_root/tmp" 2>/dev/null || [ ! -w "$eas_build_root" ]; then
-        eas_build_root="${CI_PROJECT_DIR}-eas-build-fallback"
-        mkdir -p "$eas_build_root/tmp"
-      fi
-      export EAS_LOCAL_BUILD_WORKINGDIR="$eas_build_root"
-      export TMPDIR="$eas_build_root/tmp"
-      export GRADLE_OPTS="-Djava.io.tmpdir=$eas_build_root/tmp"
+      scratch_root="${CI_PROJECT_DIR}-scratch"
+      rm -rf "$scratch_root" || true
+      mkdir -p "$scratch_root"
+      export EAS_LOCAL_BUILD_WORKINGDIR="$scratch_root/workdir-${CI_JOB_ID}"
+      export TMPDIR="$scratch_root/tmp"
+      export GRADLE_OPTS="-Djava.io.tmpdir=$TMPDIR"
+      mkdir -p "$TMPDIR"
       touch "$TMPDIR/.write-test"
       echo "build tmpdir writable: $TMPDIR (EAS_LOCAL_BUILD_WORKINGDIR=$EAS_LOCAL_BUILD_WORKINGDIR)"
       mkdir -p android-assets eas-output
@@ -329,6 +328,7 @@ build:android:
         dmesg 2>/dev/null | tail -n 50 > diagnostics/dmesg.txt || true
         pkill -9 -f GradleDaemon || true
         pkill -9 -f KotlinCompileDaemon || true
+        rm -rf "$scratch_root" || true
         echo "EAS build failed with exit code $eas_status. Diagnostics saved in diagnostics/."
         exit "$eas_status"
       fi
@@ -336,6 +336,7 @@ build:android:
       kill "$watchdog_pid" 2>/dev/null || true
       pkill -9 -f GradleDaemon || true
       pkill -9 -f KotlinCompileDaemon || true
+      rm -rf "$scratch_root" || true
       found=0
       for f in eas-output/*.aab eas-output/*.apk; do
         [ -e "$f" ] || continue
