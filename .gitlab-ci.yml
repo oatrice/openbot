@@ -279,6 +279,7 @@ build:android:
       (
         while true; do
           sleep 180
+          echo "=== daemon heartbeat $(date -u +%H:%M:%S) ==="
           tail -n 80 "$GRADLE_USER_HOME"/daemon/*/daemon-*.out.log 2>/dev/null || true
         done
       ) &
@@ -296,10 +297,14 @@ build:android:
         done
       ) &
       watchdog_pid=$!
+      export TMPDIR="$CI_PROJECT_DIR/.eas-build/tmp"
+      export EAS_LOCAL_BUILD_WORKINGDIR="$CI_PROJECT_DIR/.eas-build"
+      export GRADLE_OPTS="-Djava.io.tmpdir=$CI_PROJECT_DIR/.eas-build/tmp"
+      mkdir -p "$TMPDIR" "$EAS_LOCAL_BUILD_WORKINGDIR"
       mkdir -p android-assets eas-output
       eas_status=0
       if [ -z "${CI_COMMIT_TAG:-}" ]; then
-        (cd apps/mobile && timeout --signal=TERM 45m bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab") || eas_status=$?
+        (cd apps/mobile && timeout --kill-after=30s --signal=TERM 45m bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab") || eas_status=$?
       else
         (cd apps/mobile && bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab") || eas_status=$?
       fi
@@ -316,11 +321,15 @@ build:android:
           jcmd "$pid" Thread.print >> diagnostics/thread-dump.txt 2>&1 || true
         done
         dmesg 2>/dev/null | tail -n 50 > diagnostics/dmesg.txt || true
+        pkill -9 -f GradleDaemon || true
+        pkill -9 -f KotlinCompileDaemon || true
         echo "EAS build failed with exit code $eas_status. Diagnostics saved in diagnostics/."
         exit "$eas_status"
       fi
       kill "$diag_pid" 2>/dev/null || true
       kill "$watchdog_pid" 2>/dev/null || true
+      pkill -9 -f GradleDaemon || true
+      pkill -9 -f KotlinCompileDaemon || true
       found=0
       for f in eas-output/*.aab eas-output/*.apk; do
         [ -e "$f" ] || continue
