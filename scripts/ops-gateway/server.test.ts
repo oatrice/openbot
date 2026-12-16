@@ -350,6 +350,12 @@ describe("guest commands (diag / prune)", () => {
           ],
         });
       }
+      if (sentId) {
+        return response({
+          ...instanceWithMetadata,
+          metadata: { fingerprint: "fp-2", items: [{ key: COMMAND_KEY, value: `{"id":"${sentId}","action":"diag"}` }] },
+        });
+      }
       return response(instanceWithMetadata);
     };
     const deps = createDeps(config, fakeFetch);
@@ -360,15 +366,79 @@ describe("guest commands (diag / prune)", () => {
     expect(cleared).toBe(true);
   });
 
-  it("times out and clears the command", async () => {
+  it("does not finish on a line that merely contains 'done'", async () => {
+    let sentId = "";
+    const fakeFetch: FetchLike = async (url, init) => {
+      if (url.includes("metadata.google")) return response({ access_token: "tok" });
+      if (url.endsWith("/setMetadata")) {
+        const sent = sentCommandId(String(init?.body));
+        if (sent) sentId = sent;
+        return response({ name: "operation-1" });
+      }
+      if (url.includes("entries:list")) {
+        // A container named "job-done" is not the guest runner's final line.
+        return response({ entries: [{ textPayload: `[${sentId}] job-done   Up 2 hours` }] });
+      }
+      return response(instanceWithMetadata);
+    };
+    const deps = createDeps({ ...config, operationTimeoutMs: 5 }, fakeFetch);
+    await expect(runAction(deps, "diag", {})).rejects.toThrow(/timeout/);
+  });
+
+  it("does not clear a newer command left by another run", async () => {
+    let sentId = "";
     let setMetadataCalls = 0;
-    const fakeFetch: FetchLike = async (url) => {
+    let clears = 0;
+    const fakeFetch: FetchLike = async (url, init) => {
       if (url.includes("metadata.google")) return response({ access_token: "tok" });
       if (url.endsWith("/setMetadata")) {
         setMetadataCalls += 1;
+        const sent = sentCommandId(String(init?.body));
+        if (sent) sentId = sent;
+        else clears += 1;
+        return response({ name: "operation-1" });
+      }
+      if (url.includes("entries:list")) {
+        return response({ entries: [{ textPayload: `OPS_RESULT id=${sentId} done` }] });
+      }
+      if (sentId) {
+        return response({
+          ...instanceWithMetadata,
+          metadata: {
+            fingerprint: "fp-2",
+            items: [{ key: COMMAND_KEY, value: '{"id":"diag-newer","action":"diag"}' }],
+          },
+        });
+      }
+      return response(instanceWithMetadata);
+    };
+    const deps = createDeps(config, fakeFetch);
+    await runAction(deps, "diag", {});
+    expect(setMetadataCalls).toBe(1);
+    expect(clears).toBe(0);
+  });
+
+  it("times out and clears the command", async () => {
+    let sentId = "";
+    let setMetadataCalls = 0;
+    const fakeFetch: FetchLike = async (url, init) => {
+      if (url.includes("metadata.google")) return response({ access_token: "tok" });
+      if (url.endsWith("/setMetadata")) {
+        setMetadataCalls += 1;
+        const sent = sentCommandId(String(init?.body));
+        if (sent) sentId = sent;
         return response({ name: "operation-1" });
       }
       if (url.includes("entries:list")) return response({ entries: [] });
+      if (sentId) {
+        return response({
+          ...instanceWithMetadata,
+          metadata: {
+            fingerprint: "fp-2",
+            items: [{ key: COMMAND_KEY, value: `{"id":"${sentId}","action":"prune"}` }],
+          },
+        });
+      }
       return response(instanceWithMetadata);
     };
     const deps = createDeps({ ...config, operationTimeoutMs: 5 }, fakeFetch);

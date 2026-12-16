@@ -391,18 +391,30 @@ async function waitForCommand(
       .map((entry) => entry.text)
       .filter((text) => text.includes(id))
       .reverse();
-    if (lines.some((line) => line.includes("done"))) return lines;
+    if (lines.some((line) => line.trim() === `OPS_RESULT id=${id} done`)) return lines;
     await deps.sleep(deps.config.pollIntervalMs);
   }
   throw new UpstreamError(`timeout waiting for command ${id}`);
 }
 
+/** Reads the id out of a command slot value, or "" when it is not a command. */
+function commandSlotId(value: string): string {
+  try {
+    const parsed = JSON.parse(value);
+    return isObject(parsed) && "id" in parsed && typeof parsed.id === "string" ? parsed.id : "";
+  } catch {
+    return "";
+  }
+}
+
 /** Best effort: the guest runner ignores an id it has already executed. */
-async function clearCommand(deps: Deps, token: string, instance: string): Promise<void> {
+async function clearCommand(deps: Deps, token: string, instance: string, id: string): Promise<void> {
   try {
     const raw = await compute(deps, "GET", instanceUrl(deps.config, instance), token);
     const metadata = parseMetadata("metadata" in raw ? raw.metadata : undefined);
-    if (!metadata.items.some((item) => item.key === COMMAND_KEY)) return;
+    const command = metadata.items.find((item) => item.key === COMMAND_KEY);
+    // Only clear our own command: a timed-out run must not delete a newer one.
+    if (!command || commandSlotId(command.value) !== id) return;
     await compute(deps, "POST", `${instanceUrl(deps.config, instance)}/setMetadata`, token, {
       fingerprint: metadata.fingerprint,
       items: withCommand(metadata.items, null),
@@ -497,7 +509,7 @@ export async function runAction(deps: Deps, action: Action, body: ActionBody): P
         const output = await waitForCommand(deps, token, current.id || target, id, deadline);
         return { action, target, id, output };
       } finally {
-        await clearCommand(deps, token, target);
+        await clearCommand(deps, token, target, id);
       }
     }
     default: {
