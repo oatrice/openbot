@@ -30,6 +30,9 @@
       "environment": "production",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production"
+      },
+      "android": {
+        "gradleCommand": ":app:bundleRelease --no-daemon --no-parallel --stacktrace --console=plain"
       }
     },
     "wear-production": {
