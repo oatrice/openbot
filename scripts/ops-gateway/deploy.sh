@@ -20,6 +20,7 @@ PROJECT="${OPS_PROJECT:-openbot-prod-2026}"
 REGION="${OPS_REGION:-asia-southeast1}"
 ZONE="${OPS_ZONE:-asia-southeast1-b}"
 INSTANCE="${OPS_INSTANCE:-openbot-vm}"
+INSTANCES="${OPS_INSTANCES:-$INSTANCE}"
 SERVICE="${OPS_SERVICE:-ops-gateway}"
 SA_NAME="openbot-ops-gw"
 SA="${SA_NAME}@${PROJECT}.iam.gserviceaccount.com"
@@ -70,7 +71,7 @@ case "$STEP" in
     run gcloud run deploy "$SERVICE" --project="$PROJECT" --region="$REGION" \
       --source=. --no-allow-unauthenticated \
       --service-account="$SA" --max-instances=1 --concurrency=1 --timeout=300 \
-      --set-env-vars="OPS_PROJECT=$PROJECT,OPS_ZONE=$ZONE,OPS_INSTANCE=$INSTANCE,OPS_WRITE_ENABLED=false"
+      --set-env-vars="OPS_PROJECT=$PROJECT,OPS_ZONE=$ZONE,OPS_INSTANCE=$INSTANCE,OPS_INSTANCES=$INSTANCES,OPS_WRITE_ENABLED=false"
     ;;
   grant)
     run gcloud run services add-iam-policy-binding "$SERVICE" --project="$PROJECT" --region="$REGION" \
