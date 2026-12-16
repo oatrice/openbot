@@ -306,6 +306,27 @@ build:android:
       mkdir -p "$TMPDIR"
       touch "$TMPDIR/.write-test"
       echo "build tmpdir writable: $TMPDIR (EAS_LOCAL_BUILD_WORKINGDIR=$EAS_LOCAL_BUILD_WORKINGDIR)"
+      find "/cache/${CI_PROJECT_PATH}" -mindepth 1 -maxdepth 1 -mtime +3 -exec rm -rf {} + 2>/dev/null || true
+      rm -rf "${CI_PROJECT_DIR}-eas-build" || true
+      if [ -d "$GRADLE_USER_HOME/wrapper/dists" ]; then
+        keep=$(ls -1t "$GRADLE_USER_HOME/wrapper/dists" | head -n 1)
+        for entry in "$GRADLE_USER_HOME"/wrapper/dists/*; do
+          [ -e "$entry" ] || continue
+          [ "$(basename "$entry")" = "$keep" ] || rm -rf "$entry" || true
+        done
+      fi
+      rm -rf "$GRADLE_USER_HOME"/daemon/* 2>/dev/null || true
+      find "$GRADLE_USER_HOME/caches" -mindepth 1 -maxdepth 1 -name 'transforms-*' -mtime +3 -exec rm -rf {} + 2>/dev/null || true
+      {
+        echo "pre-build disk diagnostics $(date -u +%FT%TZ)"
+        du -sh "/cache/${CI_PROJECT_PATH}" "$GRADLE_USER_HOME" "$CI_PROJECT_DIR" "$scratch_root" 2>/dev/null || true
+        df -h || true
+        df -i || true
+      } > "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt" 2>&1 || true
+      cat "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt" || true
+      export CMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g1 -DNDEBUG"
+      export CMAKE_C_FLAGS_RELWITHDEBINFO="-O2 -g1 -DNDEBUG"
+      echo "cmake RelWithDebInfo flags: CXX=$CMAKE_CXX_FLAGS_RELWITHDEBINFO C=$CMAKE_C_FLAGS_RELWITHDEBINFO"
       mkdir -p android-assets eas-output
       eas_status=0
       if [ -z "${CI_COMMIT_TAG:-}" ]; then

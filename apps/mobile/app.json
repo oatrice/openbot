@@ -140,6 +140,7 @@
           "android": {
             "usesCleartextTraffic": true,
             "enableMinifyInReleaseBuilds": true,
+            "debugSymbolLevel": "SYMBOL_TABLE",
             "enableShrinkResourcesInReleaseBuilds": true,
             "extraProguardRules": "-dontwarn org.webrtc.Dav1dDecoder$Natives"
           }
