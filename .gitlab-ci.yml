@@ -309,9 +309,9 @@ build:android:
       mkdir -p android-assets eas-output
       eas_status=0
       if [ -z "${CI_COMMIT_TAG:-}" ]; then
-        (cd apps/mobile && timeout --kill-after=30s --signal=TERM 45m bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab" --verbose) || eas_status=$?
+        (cd apps/mobile && timeout --kill-after=30s --signal=TERM 45m bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab") || eas_status=$?
       else
-        (cd apps/mobile && bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab" --verbose) || eas_status=$?
+        (cd apps/mobile && bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab") || eas_status=$?
       fi
       if [ "$eas_status" != 0 ]; then
         kill "$diag_pid" 2>/dev/null || true
