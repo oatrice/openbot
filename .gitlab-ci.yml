@@ -278,14 +278,6 @@ build:android:
       mkdir -p diagnostics
       (
         while true; do
-          sleep 180
-          echo "=== daemon heartbeat $(date -u +%H:%M:%S) ==="
-          tail -n 80 "$GRADLE_USER_HOME"/daemon/*/daemon-*.out.log 2>/dev/null || true
-        done
-      ) &
-      diag_pid=$!
-      (
-        while true; do
           sleep 30
           {
             echo "=== watchdog $(date -u +%H:%M:%S) ==="
@@ -330,12 +322,30 @@ build:android:
       mkdir -p android-assets eas-output
       eas_status=0
       if [ -z "${CI_COMMIT_TAG:-}" ]; then
-        (cd apps/mobile && timeout --kill-after=30s --signal=TERM 45m bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab") || eas_status=$?
+        deadline=$(( $(date +%s) + 45 * 60 ))
+        setsid bash -c 'cd apps/mobile && exec "$@"' openbot-eas \
+          timeout --kill-after=30s --signal=TERM 45m bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab" &
+        build_pid=$!
+        while [ -d "/proc/$build_pid" ] && [ "$(sed -n 's/^[0-9]* ([^)]*) \([A-Z]\).*/\1/p' "/proc/$build_pid/stat" 2>/dev/null)" != "Z" ]; do
+          remaining=$(( deadline - $(date +%s) ))
+          echo "=== build heartbeat $(date -u +%H:%M:%S) pid=$build_pid remaining=${remaining}s ==="
+          ps -eo pid,stat,wchan:24,comm --sort=-rss | head -n 8 || true
+          if [ "$remaining" -le 0 ]; then
+            echo "Deadline reached. Sending TERM to process group $build_pid, then KILL after 30s."
+            kill -TERM -- "-$build_pid" 2>/dev/null || true
+            sleep 30
+            kill -KILL -- "-$build_pid" 2>/dev/null || true
+            eas_status=124
+            break
+          fi
+          sleep 60
+        done
+        wait "$build_pid" 2>/dev/null || { [ "$eas_status" = 124 ] || eas_status=$?; }
+        echo "build finished with status $eas_status"
       else
         (cd apps/mobile && bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab") || eas_status=$?
       fi
       if [ "$eas_status" != 0 ]; then
-        kill "$diag_pid" 2>/dev/null || true
         kill "$watchdog_pid" 2>/dev/null || true
         mkdir -p diagnostics
         for log in "$GRADLE_USER_HOME"/daemon/*/daemon-*.out.log; do
@@ -349,11 +359,16 @@ build:android:
         dmesg 2>/dev/null | tail -n 50 > diagnostics/dmesg.txt || true
         pkill -9 -f GradleDaemon || true
         pkill -9 -f KotlinCompileDaemon || true
+        evidence_dir="/cache/${CI_PROJECT_PATH}/diagnostics-${CI_JOB_ID}"
+        if mkdir -p "$evidence_dir" 2>/dev/null && cp -a diagnostics/. "$evidence_dir"/ 2>/dev/null; then
+          echo "Diagnostics copied to $evidence_dir on the runner cache."
+        else
+          echo "Could not copy diagnostics to the runner cache."
+        fi
         rm -rf "$scratch_root" || true
         echo "EAS build failed with exit code $eas_status. Diagnostics saved in diagnostics/."
         exit "$eas_status"
       fi
-      kill "$diag_pid" 2>/dev/null || true
       kill "$watchdog_pid" 2>/dev/null || true
       pkill -9 -f GradleDaemon || true
       pkill -9 -f KotlinCompileDaemon || true
