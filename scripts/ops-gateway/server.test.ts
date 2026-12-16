@@ -175,6 +175,21 @@ describe("parsing upstream payloads", () => {
     expect(entries).toHaveLength(1);
     expect(entries[0]).toEqual({ at: "t1", severity: "INFO", text: "a" });
   });
+
+  it("reads jsonPayload.message when textPayload is absent", () => {
+    const entries = parseLogs(
+      {
+        entries: [
+          { timestamp: "t1", severity: "INFO", jsonPayload: { message: "OPS_RESULT id=x done" } },
+          { timestamp: "t2", jsonPayload: { message: 42 } },
+          { timestamp: "t3", textPayload: "plain" },
+        ],
+      },
+      10,
+    );
+    expect(entries[0]).toEqual({ at: "t1", severity: "INFO", text: "OPS_RESULT id=x done" });
+    expect(entries.map((entry) => entry.text)).toEqual(["OPS_RESULT id=x done", "", "plain"]);
+  });
 });
 
 describe("runAction", () => {
