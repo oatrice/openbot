@@ -302,18 +302,12 @@ build:android:
       }
       EOF
       mkdir -p diagnostics
-      (
-        while true; do
-          sleep 30
-          {
-            echo "=== watchdog $(date -u +%H:%M:%S) ==="
-            free -m || true
-            df -h / /tmp || true
-            df -i / /tmp || true
-            ps -eo pid,rss,comm --sort=-rss | head -n 11 || true
-          } >> diagnostics/watchdog.log 2>&1 || true
-        done
-      ) &
+      previous_watchdog=$(ls -1t "/cache/${CI_PROJECT_PATH}"/watchdog-*.log 2>/dev/null | head -n 1 || true)
+      if [ -n "$previous_watchdog" ]; then
+        echo "=== tail of the previous watchdog log: $previous_watchdog ==="
+        tail -n 30 "$previous_watchdog" || true
+      fi
+      setsid nohup bash scripts/ci/android-watchdog.sh "$CI_PROJECT_DIR/diagnostics" "/cache/${CI_PROJECT_PATH}" 30 >/dev/null 2>&1 &
       watchdog_pid=$!
       scratch_root="${CI_PROJECT_DIR}-scratch"
       rm -rf "$scratch_root" || true
