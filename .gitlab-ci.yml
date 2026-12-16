@@ -297,10 +297,16 @@ build:android:
         done
       ) &
       watchdog_pid=$!
-      export TMPDIR="$CI_PROJECT_DIR/.eas-build/tmp"
-      export EAS_LOCAL_BUILD_WORKINGDIR="$CI_PROJECT_DIR/.eas-build"
-      export GRADLE_OPTS="-Djava.io.tmpdir=$CI_PROJECT_DIR/.eas-build/tmp"
-      mkdir -p "$TMPDIR" "$EAS_LOCAL_BUILD_WORKINGDIR"
+      eas_build_root="${CI_PROJECT_DIR}-eas-build"
+      if ! mkdir -p "$eas_build_root/tmp" 2>/dev/null || [ ! -w "$eas_build_root" ]; then
+        eas_build_root="${CI_PROJECT_DIR}-eas-build-fallback"
+        mkdir -p "$eas_build_root/tmp"
+      fi
+      export EAS_LOCAL_BUILD_WORKINGDIR="$eas_build_root"
+      export TMPDIR="$eas_build_root/tmp"
+      export GRADLE_OPTS="-Djava.io.tmpdir=$eas_build_root/tmp"
+      touch "$TMPDIR/.write-test"
+      echo "build tmpdir writable: $TMPDIR (EAS_LOCAL_BUILD_WORKINGDIR=$EAS_LOCAL_BUILD_WORKINGDIR)"
       mkdir -p android-assets eas-output
       eas_status=0
       if [ -z "${CI_COMMIT_TAG:-}" ]; then
