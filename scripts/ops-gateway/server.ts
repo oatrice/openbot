@@ -241,7 +241,11 @@ export function parseLogs(raw: unknown, limit: number): LogEntry[] {
   const entries = "entries" in raw && Array.isArray(raw.entries) ? raw.entries : [];
   return entries.slice(0, limit).map((entry) => {
     if (!isObject(entry)) return { at: "", severity: "DEFAULT", text: "" };
-    const text = "textPayload" in entry && typeof entry.textPayload === "string" ? entry.textPayload : "";
+    let text = "textPayload" in entry && typeof entry.textPayload === "string" ? entry.textPayload : "";
+    const payload = "jsonPayload" in entry ? entry.jsonPayload : undefined;
+    if (text === "" && isObject(payload) && "message" in payload && typeof payload.message === "string") {
+      text = payload.message;
+    }
     return {
       at: "timestamp" in entry && typeof entry.timestamp === "string" ? entry.timestamp : "",
       severity: "severity" in entry && typeof entry.severity === "string" ? entry.severity : "DEFAULT",
