@@ -17,9 +17,12 @@ service. The service maps the request to one allowlisted Compute or Logging call
 | `start` | `instances.start` | yes |
 | `restart` | `stop`, wait for `TERMINATED`, `start`, wait for `RUNNING` | yes |
 | `logs` | `entries:list` filtered to the instance | read only |
+| `diag` | `instances.setMetadata` + guest runner (`df -h`, `docker system df`, `docker ps`) + `entries:list` | read only on the VM |
+| `prune` | `instances.setMetadata` + guest runner (`docker image prune -f`) + `entries:list` | removes unused images only |
 
-There is no delete, no IAM, no billing, no firewall. A stolen prompt can create
-snapshots and restart the VM, up to the rate limits; it cannot remove anything.
+There is no delete, no IAM, no billing, no firewall, and no free-form command. A
+stolen prompt can create snapshots, restart the VM and prune unused images, up to
+the rate limits; it cannot remove volumes, containers or data.
 
 ## Request
 
@@ -37,12 +40,19 @@ ID_TOKEN=$(curl -sS -H 'Metadata-Flavor: Google' \
   "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=$GATEWAY_URL")
 ```
 
+Every action accepts an optional `instance` field. When it is absent the request
+targets `OPS_INSTANCE`. When it is present it must name one of `OPS_INSTANCES`
+(comma-separated instance names, all in `OPS_ZONE`); anything else gets 400.
+
 | Action | Body |
 | --- | --- |
-| `status` | `{}` |
+| `status` | `{}` or `{"instance":"openbot-build-oat3"}` |
 | `snapshot` | `{"label":"pre-deploy"}` — `^[a-z0-9][a-z0-9-]{0,39}$`, defaults to `manual` |
-| `stop` / `start` / `restart` | `{}` |
+| `stop` / `start` / `restart` | `{}` or `{"instance":"..."}` |
 | `logs` | `{"lines":100}` — 1 to `OPS_MAX_LOG_LINES` (500) |
+| `diag` / `prune` | `{}` or `{"instance":"..."}` — output comes back in `output` |
+
+Every result carries `target`, the instance name the action ran against.
 
 `GET /healthz` returns `{"ok":true}` and needs no body. On a `run.app` domain the
 frontend answers `/healthz` itself with 404 before the request reaches the
@@ -55,16 +65,45 @@ probe. `/healthz/` and every other path do reach the container.
 | --- | --- |
 | `OPS_PROJECT` | project id, required |
 | `OPS_ZONE` | zone, required |
-| `OPS_INSTANCE` | instance name, required |
-| `OPS_WRITE_ENABLED` | `true` enables `snapshot`, `stop`, `start`, `restart`. Default `false`. |
+| `OPS_INSTANCE` | default instance name, required |
+| `OPS_INSTANCES` | comma-separated allowlist of target instance names. Defaults to `OPS_INSTANCE`. All must be in `OPS_ZONE`. |
+| `OPS_WRITE_ENABLED` | `true` enables `snapshot`, `stop`, `start`, `restart`, `diag`, `prune`. Default `false`. |
 
 Writes default off so a misconfigured deploy cannot restart production.
+
+## Guest commands (`diag`, `prune`)
+
+The gateway runs on Cloud Run and talks to the GCP API only, so it cannot read
+disk or Docker state inside the VM. Instead it writes one instance metadata slot
+(`ops-command`) with a fixed command, and a guest runner on the VM polls that
+slot, runs hard-coded commands, and prints the output to the journal (which the
+Ops Agent ships to Cloud Logging). The gateway reads the output back by the
+correlation id and then clears the slot.
+
+- The slot is exactly `{"id":"<id>","action":"diag|prune"}`. The guest runner
+  rejects anything else and runs each id at most once.
+- No shell, no arguments, no inbound port. `prune` is only `docker image prune -f`.
+- Both actions write metadata, so both stay behind `OPS_WRITE_ENABLED`.
+
+Install on the VM (needs root and Docker access):
+
+```bash
+sudo install -m 0755 scripts/ops-gateway/guest/ops-agent.sh /usr/local/bin/openbot-ops-agent
+sudo install -m 0644 scripts/ops-gateway/guest/ops-agent.service /etc/systemd/system/ops-agent.service
+sudo install -m 0644 scripts/ops-gateway/guest/ops-agent.timer /etc/systemd/system/ops-agent.timer
+sudo systemctl daemon-reload
+sudo systemctl enable --now ops-agent.timer
+```
+
+The gateway service account also needs `compute.instances.setMetadata` on the
+target instance before live use.
 
 ## Limits
 
 In-memory, per hour: `status` 120, `logs` 60, `snapshot` 4, `stop` 2, `start` 2,
-`restart` 2. The counters live in the process, so deploy with `--max-instances=1`
-and `--concurrency=1`. If the service scales out, the effective limit multiplies.
+`restart` 2, `diag` 12, `prune` 2. The counters live in the process, so deploy with
+`--max-instances=1` and `--concurrency=1`. If the service scales out, the effective
+limit multiplies.
 
 ## Deploy
 
@@ -113,10 +152,13 @@ Cloud Run keeps these in Cloud Logging.
 ## Tests
 
 `bun test scripts/ops-gateway/server.test.ts` — or `bunx vitest run scripts/ops-gateway`.
+`bash scripts/ops-gateway/guest/ops-agent.test.sh` covers the guest runner (no Docker or
+metadata server needed).
 
 The suite covers the action allowlist (no destructive action), input validation,
 the hourly limiter, snapshot naming, upstream payload parsing, the write-disabled
-path, restart ordering, and rate limiting before any API call.
+path, restart ordering, rate limiting before any API call, and the guest command
+loop (metadata slot replacement, output correlation, timeout, prune limits).
 
 ## Authorized invokers (updated 2026-12-11)
 
