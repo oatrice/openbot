@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { createOpenBotLogger } from "@openbot/logging";
 import { z } from "zod";
+import { buildReleasePayload } from "./gitlab-release-payload";
 
 const logger = createOpenBotLogger("gitlab-macos-release");
 
@@ -126,15 +127,18 @@ for (const row of checksums) {
 
 const errorSchema = z.object({
   message: z.union([z.string(), z.array(z.string())]).optional(),
+  error: z.union([z.string(), z.array(z.string())]).optional(),
 });
 
 function errorText(body: unknown): string {
   const parsed = errorSchema.safeParse(body);
   if (!parsed.success) return "";
-  const message = parsed.data.message;
-  if (typeof message === "string") return message;
-  if (Array.isArray(message)) return message.join("; ");
-  return "";
+  const parts: string[] = [];
+  for (const value of [parsed.data.message, parsed.data.error]) {
+    if (typeof value === "string") parts.push(value);
+    else if (Array.isArray(value)) parts.push(value.join("; "));
+  }
+  return parts.join("; ");
 }
 
 async function api(
@@ -294,17 +298,10 @@ for (const row of checksums) {
   links.push({ name: row.name, url, linkType: "package" });
 }
 
-const releaseBody = new URLSearchParams({
-  tag_name: tag,
-  name: `OpenBot ${version}`,
-  description: notes,
+const releaseBody = buildReleasePayload({ tag, version, notes, links });
+const release = await api("POST", `/projects/${projectId}/releases`, releaseBody, {
+  "Content-Type": "application/json",
 });
-links.forEach((link, index) => {
-  releaseBody.append(`assets[links][${index}][name]`, link.name);
-  releaseBody.append(`assets[links][${index}][url]`, link.url);
-  releaseBody.append(`assets[links][${index}][link_type]`, link.linkType);
-});
-const release = await api("POST", `/projects/${projectId}/releases`, releaseBody);
 if (release.status !== 201 && release.status !== 200) {
   fail(
     `release creation failed with HTTP ${release.status}: ${errorDetails(release)}. ` +
