@@ -325,7 +325,7 @@ build:android:
       touch "$TMPDIR/.write-test"
       echo "build tmpdir writable: $TMPDIR (EAS_LOCAL_BUILD_WORKINGDIR=$EAS_LOCAL_BUILD_WORKINGDIR)"
       find "/cache/${CI_PROJECT_PATH}" -mindepth 1 -maxdepth 1 -mtime +3 -exec rm -rf {} + 2>/dev/null || true
-      rm -rf "${CI_PROJECT_DIR}-eas-build" || true
+      rm -rf "${CI_PROJECT_DIR}-eas-build" "$CI_PROJECT_DIR/.eas-build" "$CI_PROJECT_DIR/out" "$CI_PROJECT_DIR/dist" "$CI_PROJECT_DIR/release-assets" "$CI_PROJECT_DIR/android-assets" || true
       if [ -d "$GRADLE_USER_HOME/wrapper/dists" ]; then
         keep=$(ls -1t "$GRADLE_USER_HOME/wrapper/dists" | head -n 1)
         for entry in "$GRADLE_USER_HOME"/wrapper/dists/*; do
@@ -342,35 +342,47 @@ build:android:
         df -i || true
       } > "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt" 2>&1 || true
       cat "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt" || true
+      free_mb=$(df -Pm "$CI_PROJECT_DIR" | awk 'NR==2 { print $4 }')
+      min_free_mb=8000
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        min_free_mb=14000
+      fi
+      echo "free disk before build: ${free_mb:-0} MB (minimum ${min_free_mb} MB)"
+      if [ "${free_mb:-0}" -lt "$min_free_mb" ]; then
+        echo "Runner disk space too low: ${free_mb:-0} MB free, need at least ${min_free_mb} MB. Stopping before the EAS build; clean stale runner slot caches (.gradle-home, .android-tools, .bun-cache) or /cache and retry." | tee -a "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt"
+        kill "$watchdog_pid" 2>/dev/null || true
+        exit 1
+      fi
       export CMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g1 -DNDEBUG"
       export CMAKE_C_FLAGS_RELWITHDEBINFO="-O2 -g1 -DNDEBUG"
       echo "cmake RelWithDebInfo flags: CXX=$CMAKE_CXX_FLAGS_RELWITHDEBINFO C=$CMAKE_C_FLAGS_RELWITHDEBINFO"
       mkdir -p android-assets eas-output
       eas_status=0
-      if [ -z "${CI_COMMIT_TAG:-}" ]; then
-        deadline=$(( $(date +%s) + 45 * 60 ))
-        setsid bash -c 'cd apps/mobile && exec "$@"' openbot-eas \
-          timeout --kill-after=30s --signal=TERM 45m bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab" &
-        build_pid=$!
-        while [ -d "/proc/$build_pid" ] && [ "$(sed -n 's/^[0-9]* ([^)]*) \([A-Z]\).*/\1/p' "/proc/$build_pid/stat" 2>/dev/null)" != "Z" ]; do
-          remaining=$(( deadline - $(date +%s) ))
-          echo "=== build heartbeat $(date -u +%H:%M:%S) pid=$build_pid remaining=${remaining}s ==="
-          ps -eo pid,stat,wchan:24,comm --sort=-rss | head -n 8 || true
-          if [ "$remaining" -le 0 ]; then
-            echo "Deadline reached. Sending TERM to process group $build_pid, then KILL after 30s."
-            kill -TERM -- "-$build_pid" 2>/dev/null || true
-            sleep 30
-            kill -KILL -- "-$build_pid" 2>/dev/null || true
-            eas_status=124
-            break
-          fi
-          sleep 60
-        done
-        wait "$build_pid" 2>/dev/null || { [ "$eas_status" = 124 ] || eas_status=$?; }
-        echo "build finished with status $eas_status"
-      else
-        (cd apps/mobile && bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab") || eas_status=$?
+      build_deadline_minutes=45
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        build_deadline_minutes=75
       fi
+      deadline=$(( $(date +%s) + build_deadline_minutes * 60 ))
+      setsid bash -c 'cd apps/mobile && exec "$@"' openbot-eas \
+        timeout --kill-after=30s --signal=TERM "${build_deadline_minutes}m" bunx eas-cli@latest build --platform android --profile production --local --non-interactive --output "$CI_PROJECT_DIR/eas-output/openbot-android.aab" &
+      build_pid=$!
+      while [ -d "/proc/$build_pid" ] && [ "$(sed -n 's/^[0-9]* ([^)]*) \([A-Z]\).*/\1/p' "/proc/$build_pid/stat" 2>/dev/null)" != "Z" ]; do
+        remaining=$(( deadline - $(date +%s) ))
+        echo "=== build heartbeat $(date -u +%H:%M:%S) pid=$build_pid remaining=${remaining}s ==="
+        ps -eo pid,stat,wchan:24,comm --sort=-rss | head -n 8 || true
+        df -h "$CI_PROJECT_DIR" | tail -n 1 || true
+        if [ "$remaining" -le 0 ]; then
+          echo "Deadline reached. Sending TERM to process group $build_pid, then KILL after 30s."
+          kill -TERM -- "-$build_pid" 2>/dev/null || true
+          sleep 30
+          kill -KILL -- "-$build_pid" 2>/dev/null || true
+          eas_status=124
+          break
+        fi
+        sleep 60
+      done
+      wait "$build_pid" 2>/dev/null || { [ "$eas_status" = 124 ] || eas_status=$?; }
+      echo "build finished with status $eas_status"
       if [ "$eas_status" != 0 ]; then
         kill "$watchdog_pid" 2>/dev/null || true
         mkdir -p diagnostics
