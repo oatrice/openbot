@@ -294,17 +294,21 @@ for (const row of checksums) {
   links.push({ name: row.name, url, linkType: "package" });
 }
 
-const releaseBody = new URLSearchParams({
+const releaseBody = JSON.stringify({
   tag_name: tag,
   name: `OpenBot ${version}`,
   description: notes,
+  assets: {
+    links: links.map((link) => ({
+      name: link.name,
+      url: link.url,
+      link_type: link.linkType,
+    })),
+  },
 });
-links.forEach((link, index) => {
-  releaseBody.append(`assets[links][${index}][name]`, link.name);
-  releaseBody.append(`assets[links][${index}][url]`, link.url);
-  releaseBody.append(`assets[links][${index}][link_type]`, link.linkType);
+const release = await api("POST", `/projects/${projectId}/releases`, releaseBody, {
+  "Content-Type": "application/json",
 });
-const release = await api("POST", `/projects/${projectId}/releases`, releaseBody);
 if (release.status !== 201 && release.status !== 200) {
   fail(
     `release creation failed with HTTP ${release.status}: ${errorDetails(release)}. ` +
