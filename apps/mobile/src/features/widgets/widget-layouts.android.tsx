@@ -43,7 +43,9 @@ function openBotWidget(props: WidgetProps, environment: SizedWidgetEnvironment):
   const cardInk = dark ? "#FFFFFF" : "#141416";
   const cardSoft = dark ? "#D8D8DE" : "#3C3C43";
   const cardAlert = dark ? "#FFA04D" : "#B35300";
-  const open = (url: string) => ({ $type: "widgetURL", url });
+  // expo-widgets 58.0.34 handles the openURL modifier on Android; widgetURL is
+  // no longer read there, so a tap would do nothing with the old name.
+  const open = (url: string) => ({ $type: "openURL", url });
   const mix = (color: string, base: string, share: number) => {
     const channels = (hex: string) => {
       const digits = /^#?([0-9a-f]{6})/i.exec(hex)?.[1] ?? "1A73E8";
