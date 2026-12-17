@@ -137,10 +137,15 @@ function errorText(body: unknown): string {
   return "";
 }
 
-async function api(method: string, path: string, body?: BodyInit): Promise<{ status: number; body: unknown }> {
+async function api(
+  method: string,
+  path: string,
+  body?: BodyInit,
+  extraHeaders?: Record<string, string>,
+): Promise<{ status: number; body: unknown; text: string; headers: Headers }> {
   const response = await fetch(`${apiUrl}${path}`, {
     method,
-    headers: { "PRIVATE-TOKEN": token },
+    headers: { "PRIVATE-TOKEN": token, ...extraHeaders },
     body,
   });
   const text = await response.text();
@@ -150,7 +155,19 @@ async function api(method: string, path: string, body?: BodyInit): Promise<{ sta
   } catch {
     parsed = text.slice(0, 300);
   }
-  return { status: response.status, body: parsed };
+  return { status: response.status, body: parsed, text, headers: response.headers };
+}
+
+function errorDetails(result: { body: unknown; text: string; headers: Headers }): string {
+  const message = errorText(result.body);
+  const bodyText = message || result.text.trim().slice(0, 300) || "(empty body)";
+  const hints = ["x-request-id", "cf-ray", "server", "content-type", "www-authenticate"]
+    .map((name) => {
+      const value = result.headers.get(name);
+      return value ? `${name}=${value}` : "";
+    })
+    .filter(Boolean);
+  return hints.length > 0 ? `${bodyText} [${hints.join("; ")}]` : bodyText;
 }
 
 if (!dryRun && (!projectId || !commitSha || !token)) {
@@ -176,12 +193,13 @@ if (token && projectId) {
   const releaseRes = await api("GET", `/projects/${projectId}/releases/${encodeURIComponent(tag)}`);
   releaseExists = releaseRes.status === 200;
   if (tagRes.status !== 200 && tagRes.status !== 404) {
-    fail(`tag lookup failed with HTTP ${tagRes.status}: ${errorText(tagRes.body)}`);
+    fail(`tag lookup failed with HTTP ${tagRes.status}: ${errorDetails(tagRes)}`);
   }
   if (releaseRes.status !== 200 && releaseRes.status !== 404) {
-    fail(`release lookup failed with HTTP ${releaseRes.status}: ${errorText(releaseRes.body)}`);
+    fail(`release lookup failed with HTTP ${releaseRes.status}: ${errorDetails(releaseRes)}`);
   }
-  const tagsRes = await api("GET", `/projects/${projectId}/repository/tags?per_page=20&order_by=created`);
+  // GitLab rejects order_by=created with HTTP 400; updated is a supported value.
+  const tagsRes = await api("GET", `/projects/${projectId}/repository/tags?per_page=20&order_by=updated`);
   const tagsParsed = tagsRes.status === 200 ? tagsSchema.safeParse(tagsRes.body) : null;
   if (tagsParsed?.success) {
     const prev = tagsParsed.data.find((row) => row.name !== tag && /^v\d+\.\d+\.\d+/.test(row.name));
@@ -253,17 +271,24 @@ if (!tagExists) {
     new URLSearchParams({ tag_name: tag, ref: commitSha }),
   );
   if (created.status !== 201 && created.status !== 200) {
-    fail(`tag creation failed with HTTP ${created.status}: ${errorText(created.body)}`);
+    fail(`tag creation failed with HTTP ${created.status}: ${errorDetails(created)}`);
   }
   logger.info(`release:create: created tag ${tag} at ${commitSha}.`);
 }
 
 const links: Array<{ name: string; url: string; linkType: string }> = [];
 for (const row of checksums) {
-  const url = `${apiUrl}/projects/${projectId}/packages/generic/openbot-macos/${version}/${row.name}`;
-  const uploaded = await api("PUT", url, new Uint8Array(readFileSync(row.path)));
+  // api() prepends apiUrl, so pass a relative path. The absolute url is for the release links only.
+  const packagePath = `/projects/${projectId}/packages/generic/openbot-macos/${version}/${encodeURIComponent(row.name)}`;
+  const url = `${apiUrl}${packagePath}`;
+  const file = Bun.file(row.path);
+  logger.info(`release:create: uploading ${row.name} (${file.size} bytes).`);
+  const uploaded = await api("PUT", packagePath, file, {
+    "Content-Type": "application/octet-stream",
+    "Content-Length": String(file.size),
+  });
   if (uploaded.status !== 201 && uploaded.status !== 200) {
-    fail(`upload of ${row.name} failed with HTTP ${uploaded.status}: ${errorText(uploaded.body)}`);
+    fail(`upload of ${row.name} failed with HTTP ${uploaded.status}: ${errorDetails(uploaded)}`);
   }
   logger.info(`release:create: uploaded ${row.name} to the generic package registry.`);
   links.push({ name: row.name, url, linkType: "package" });
@@ -282,7 +307,7 @@ links.forEach((link, index) => {
 const release = await api("POST", `/projects/${projectId}/releases`, releaseBody);
 if (release.status !== 201 && release.status !== 200) {
   fail(
-    `release creation failed with HTTP ${release.status}: ${errorText(release.body)}. ` +
+    `release creation failed with HTTP ${release.status}: ${errorDetails(release)}. ` +
       `Tag ${tag} was kept; create the release again after you fix the cause.`,
   );
 }
