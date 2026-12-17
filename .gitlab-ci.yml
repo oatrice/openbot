@@ -423,7 +423,7 @@ build:android:
 release:create:
   stage: release
   resource_group: release-create
-  timeout: 15 minutes
+  timeout: 45 minutes
   allow_failure: false
   variables:
     REQUIRE_ANDROID_ASSETS: "1"
