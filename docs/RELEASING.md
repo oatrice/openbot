@@ -38,7 +38,7 @@ The fork (`oatricedev/openbot`) cuts a macOS release from a `v<version>` tag pip
 
 1. Push a tag `v<version>` (for example `v0.88.0-oat.3`). A `main` push still runs the build jobs, but not `release:create`.
 2. `build:macos` runs on the runner with tag `macos` (the MacBook). It packages arm64 dmg and zip and keeps them as artifacts for 7 days. `build:android` runs on the GCE Linux runner in parallel (see below).
-3. `release:create` runs after both build jobs. It reads `version` from `package.json`, creates tag `v<version>` at the pipeline commit when the pipeline has no tag, uploads the dmg, zip, and Android files to the generic package registry, and creates the GitLab release with the files as assets. The release notes carry the version, the commit, the SHA-256 of the files, and the merge requests merged since the previous tag.
+3. `release:create` runs after both build jobs, and only when both are present in the pipeline. A release needs the tag pushed by hand: the job never creates it on its own. It reads `version` from `package.json`, uses tag `v<version>` (it creates the tag only when someone starts the job on a pipeline without a tag, which the current rules do not allow), uploads the dmg, zip, and Android files to the generic package registry, and creates the GitLab release with the files as assets. The release notes carry the version, the commit, the SHA-256 of the files, and the merge requests merged since the previous tag.
 
 Each of the three jobs has its own `resource_group`, so at most one run of each job executes at a time. A job from a later pipeline waits in the queue until the running one finishes.
 
