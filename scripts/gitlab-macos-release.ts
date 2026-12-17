@@ -278,10 +278,12 @@ if (!tagExists) {
 
 const links: Array<{ name: string; url: string; linkType: string }> = [];
 for (const row of checksums) {
-  const url = `${apiUrl}/projects/${projectId}/packages/generic/openbot-macos/${version}/${row.name}`;
+  // api() prepends apiUrl, so pass a relative path. The absolute url is for the release links only.
+  const packagePath = `/projects/${projectId}/packages/generic/openbot-macos/${version}/${row.name}`;
+  const url = `${apiUrl}${packagePath}`;
   const file = Bun.file(row.path);
   logger.info(`release:create: uploading ${row.name} (${file.size} bytes).`);
-  const uploaded = await api("PUT", url, file, { "Content-Type": "application/octet-stream" });
+  const uploaded = await api("PUT", packagePath, file, { "Content-Type": "application/octet-stream" });
   if (uploaded.status !== 201 && uploaded.status !== 200) {
     fail(`upload of ${row.name} failed with HTTP ${uploaded.status}: ${errorDetails(uploaded)}`);
   }

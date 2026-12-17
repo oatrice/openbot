@@ -1,3 +1,4 @@
 ### Fixed
 
-- `release:create` now finds the previous tag in release notes (the tags API rejected `order_by=created`) and reports response headers and body details when an upload fails. Uploads stream from disk with an explicit content type instead of loading the whole file into memory.
+- `release:create` no longer prefixes the API URL twice when uploading release assets; the doubled URL caused the HTTP 400 upload failure. It now streams uploads from disk with an explicit content type and reports response headers and body details on failure.
+- `release:create` now finds the previous tag in release notes (the tags API rejected `order_by=created`).
