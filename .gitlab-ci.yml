@@ -191,6 +191,7 @@ build:macos:
         export PATH="$HOME/.bun/bin:$PATH"
       fi
       bun --version
+      rm -rf node_modules apps/*/node_modules packages/*/node_modules remote/api/node_modules
       bun install --frozen-lockfile --ignore-scripts
   script:
     - |
@@ -243,11 +244,16 @@ build:android:
     paths:
       - .android-tools
       - .gradle-home
+      - .bun-cache
     when: always
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d/
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - when: never
+  before_script:
+    - bun --version
+    - rm -rf node_modules apps/*/node_modules packages/*/node_modules remote/api/node_modules
+    - bun install --frozen-lockfile --ignore-scripts
   script:
     - |
       set -eu
