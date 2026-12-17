@@ -2,3 +2,4 @@
 .android-tools/
 node_modules/
 .expo/
+.bun-cache/
