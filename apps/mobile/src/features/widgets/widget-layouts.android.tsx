@@ -15,7 +15,14 @@ import type { ReactElement } from "react";
 import type { WidgetAgent, WidgetProps, WidgetRoutine } from "./model/widget-props";
 import { WIDGET_NAMES, type WidgetKit } from "./widget-kit.types";
 
-function openBotWidget(props: WidgetProps, environment: WidgetEnvironment): ReactElement {
+// expo-widgets 58.0.34 removed `widgetSize` from WidgetEnvironment, and the
+// Android renderer no longer puts it in the environment map. Older runtimes
+// still pass it, so read it when present and keep the previous defaults.
+type SizedWidgetEnvironment = WidgetEnvironment & {
+  widgetSize?: { width: number; height: number };
+};
+
+function openBotWidget(props: WidgetProps, environment: SizedWidgetEnvironment): ReactElement {
   "widget";
   const dark = environment.colorScheme === "dark";
   const widthDp = environment.widgetSize?.width ?? 276;
