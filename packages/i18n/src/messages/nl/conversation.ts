@@ -243,4 +243,11 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "Terminal",
   "conversation.terminal.exited": "De shell is gestopt met code {code}.",
   "conversation.terminal.restart": "Herstarten",
+  "conversation.threads.markUnread.disabled.busy": "Wacht tot deze thread zijn huidige beurt heeft afgerond.",
+  "conversation.threads.markUnread.disabled.queued": "Wacht tot het bericht in de wachtrij start.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "Deze thread is al als ongelezen gemarkeerd.",
+  "conversation.threads.markUnread.disabled.closed": "Deze thread is gesloten.",
+  "conversation.threads.markUnread.disabled.serverUnavailable":
+    "Maak verbinding met deze server om threads als ongelezen te markeren.",
+  "conversation.threads.markUnread.disabled.unavailable": "Deze thread kan nu niet als ongelezen worden gemarkeerd.",
 } as const satisfies PartialTranslation<typeof source>;

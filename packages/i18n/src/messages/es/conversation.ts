@@ -244,4 +244,11 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "Terminal",
   "conversation.terminal.exited": "La shell se detuvo con el código {code}.",
   "conversation.terminal.restart": "Reiniciar",
+  "conversation.threads.markUnread.disabled.busy": "Espera a que este hilo termine su turno actual.",
+  "conversation.threads.markUnread.disabled.queued": "Espera a que empiece el mensaje en cola.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "Este hilo ya está marcado como no leído.",
+  "conversation.threads.markUnread.disabled.closed": "Este hilo está cerrado.",
+  "conversation.threads.markUnread.disabled.serverUnavailable":
+    "Conéctate a este servidor para marcar hilos como no leídos.",
+  "conversation.threads.markUnread.disabled.unavailable": "No se puede marcar este hilo como no leído en este momento.",
 } as const satisfies PartialTranslation<typeof source>;

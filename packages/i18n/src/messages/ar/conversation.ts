@@ -253,4 +253,10 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "الطرفية",
   "conversation.terminal.exited": "توقفت الصدفة بالرمز {code}.",
   "conversation.terminal.restart": "إعادة التشغيل",
+  "conversation.threads.markUnread.disabled.busy": "انتظر حتى تُنهي هذه المحادثة دورها الحالي.",
+  "conversation.threads.markUnread.disabled.queued": "انتظر حتى تبدأ الرسالة الموجودة في قائمة الانتظار.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "هذه المحادثة مُعلّمة بالفعل كغير مقروءة.",
+  "conversation.threads.markUnread.disabled.closed": "هذه المحادثة مغلقة.",
+  "conversation.threads.markUnread.disabled.serverUnavailable": "اتصل بهذا الخادم لتعليم المحادثات كغير مقروءة.",
+  "conversation.threads.markUnread.disabled.unavailable": "لا يمكن تعليم هذه المحادثة كغير مقروءة الآن.",
 } as const satisfies PartialTranslation<typeof source>;

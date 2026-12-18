@@ -246,4 +246,12 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "Terminal",
   "conversation.terminal.exited": "Die Shell wurde mit Code {code} beendet.",
   "conversation.terminal.restart": "Neu starten",
+  "conversation.threads.markUnread.disabled.busy": "Warte, bis dieser Thread seinen aktuellen Durchlauf beendet hat.",
+  "conversation.threads.markUnread.disabled.queued": "Warte, bis die Warteschlangennachricht startet.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "Dieser Thread ist bereits als ungelesen markiert.",
+  "conversation.threads.markUnread.disabled.closed": "Dieser Thread ist geschlossen.",
+  "conversation.threads.markUnread.disabled.serverUnavailable":
+    "Verbinde dich mit diesem Server, um Threads als ungelesen zu markieren.",
+  "conversation.threads.markUnread.disabled.unavailable":
+    "Als ungelesen markieren ist für diesen Thread gerade nicht verfügbar.",
 } as const satisfies PartialTranslation<typeof source>;

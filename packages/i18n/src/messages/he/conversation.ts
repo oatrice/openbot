@@ -247,4 +247,10 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "מסוף",
   "conversation.terminal.exited": "ה-Shell נעצר עם הקוד {code}.",
   "conversation.terminal.restart": "הפעלה מחדש",
+  "conversation.threads.markUnread.disabled.busy": "המתן עד ששיחה זו תסיים את התור הנוכחי שלה.",
+  "conversation.threads.markUnread.disabled.queued": "המתן עד שההודעה בתור תתחיל.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "שיחה זו כבר מסומנת כלא נקראה.",
+  "conversation.threads.markUnread.disabled.closed": "שיחה זו סגורה.",
+  "conversation.threads.markUnread.disabled.serverUnavailable": "התחבר לשרת זה כדי לסמן שיחות כלא נקראו.",
+  "conversation.threads.markUnread.disabled.unavailable": "לא ניתן לסמן שיחה זו כלא נקראה כרגע.",
 } as const satisfies PartialTranslation<typeof source>;

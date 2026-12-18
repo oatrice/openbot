@@ -241,4 +241,11 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "ターミナル",
   "conversation.terminal.exited": "シェルがコード {code} で終了しました。",
   "conversation.terminal.restart": "再起動",
+  "conversation.threads.markUnread.disabled.busy": "このスレッドの現在のターンが終わるまでお待ちください。",
+  "conversation.threads.markUnread.disabled.queued": "キューのメッセージが開始されるまでお待ちください。",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "このスレッドはすでに未読に設定されています。",
+  "conversation.threads.markUnread.disabled.closed": "このスレッドは閉じられています。",
+  "conversation.threads.markUnread.disabled.serverUnavailable":
+    "スレッドを未読にするには、このサーバーに接続してください。",
+  "conversation.threads.markUnread.disabled.unavailable": "現在このスレッドを未読にすることはできません。",
 } as const satisfies PartialTranslation<typeof source>;

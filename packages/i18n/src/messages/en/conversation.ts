@@ -251,4 +251,10 @@ export const messages = defineMessages("conversation", {
   "conversation.sidePanel.pane.terminal": "Terminal",
   "conversation.terminal.exited": "The shell stopped with code {code}.",
   "conversation.terminal.restart": "Restart",
+  "conversation.threads.markUnread.disabled.busy": "Wait for this thread to finish its current turn.",
+  "conversation.threads.markUnread.disabled.queued": "Wait for the queued message to start.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "This thread is already marked as unread.",
+  "conversation.threads.markUnread.disabled.closed": "This thread is closed.",
+  "conversation.threads.markUnread.disabled.serverUnavailable": "Connect to this server to mark threads as unread.",
+  "conversation.threads.markUnread.disabled.unavailable": "Mark as unread is not available for this thread right now.",
 });

@@ -243,4 +243,12 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "Terminale",
   "conversation.terminal.exited": "La shell si è chiusa con il codice {code}.",
   "conversation.terminal.restart": "Riavvia",
+  "conversation.threads.markUnread.disabled.busy": "Attendi che questo thread termini il turno attuale.",
+  "conversation.threads.markUnread.disabled.queued": "Attendi che il messaggio in coda inizi.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "Questo thread è già segnato come non letto.",
+  "conversation.threads.markUnread.disabled.closed": "Questo thread è chiuso.",
+  "conversation.threads.markUnread.disabled.serverUnavailable":
+    "Connettiti a questo server per segnare i thread come non letti.",
+  "conversation.threads.markUnread.disabled.unavailable":
+    "Non è possibile segnare questo thread come non letto al momento.",
 } as const satisfies PartialTranslation<typeof source>;
