@@ -24,6 +24,7 @@ import {
   runAction,
   snapshotName,
   statusForError,
+  UpstreamError,
   ValidationError,
   validateAction,
   validateAttribution,
@@ -352,8 +353,9 @@ describe("runAction", () => {
 
 describe("guest commands (diag / prune)", () => {
   it("names commands with a narrow alphabet", () => {
-    expect(commandId("diag", 0)).toBe("diag-0");
-    expect(commandId("prune", 1766000000000)).toMatch(/^prune-[a-z0-9]+$/);
+    expect(commandId("diag", 0)).toMatch(/^diag-0-[a-z0-9]+$/);
+    expect(commandId("diag", 0)).not.toBe(commandId("diag", 0));
+    expect(commandId("prune", 1766000000000)).toMatch(/^prune-[a-z0-9]+-[a-z0-9]+$/);
   });
 
   it("replaces only the command slot", () => {
@@ -550,7 +552,10 @@ interface GuestState {
   clears: number;
 }
 
-function guestFetch(state: GuestState, options: { setMetadataStatus?: number } = {}): FetchLike {
+function guestFetch(
+  state: GuestState,
+  options: { setMetadataStatus?: number; restartFailed?: boolean } = {},
+): FetchLike {
   return async (url, init) => {
     if (url.includes("metadata.google")) return response({ access_token: "tok" });
     if (url.endsWith("/setMetadata")) {
@@ -570,7 +575,9 @@ function guestFetch(state: GuestState, options: { setMetadataStatus?: number } =
         `OPS_RESULT id=${id} action=${action} start`,
       ];
       if (action === "restart") {
-        lines.push(`OPS_RESULT id=${id} restart service=${target} before=running after=running`);
+        lines.push(
+          `OPS_RESULT id=${id} restart service=${target} before=running after=running failed=${options.restartFailed ? 1 : 0}`,
+        );
       }
       lines.push(`OPS_RESULT id=${id} done`);
       return response({ entries: lines.map((text) => ({ textPayload: text })) });
@@ -597,7 +604,7 @@ describe("per-instance allowlist and service registry", () => {
     );
     expect(parsed["openbot-vm"]).toEqual(["status", "diag", "service-restart"]);
     expect(parsed["openbot-build-oat3"]).toEqual(["status"]);
-    expect(parsed["other"]).toEqual(["status", "logs"]);
+    expect(parsed["other"]).toEqual([]);
   });
 
   it("rejects an unknown action or instance at startup", () => {
@@ -670,6 +677,17 @@ describe("approval ledger", () => {
     const { approvalId } = ledger.issue(request);
     expect(() => ledger.consume(approvalId, { ...request, service: "cloudflared" })).toThrow(/does not match/);
   });
+
+  it("binds the id to the attribution", () => {
+    const ledger = new ApprovalLedger(
+      () => 0,
+      1_000,
+      () => "approval-1",
+    );
+    const attributed = { ...request, actor: "oat", reason: "stuck", ref: "#21" };
+    const { approvalId } = ledger.issue(attributed);
+    expect(() => ledger.consume(approvalId, { ...attributed, actor: "other" })).toThrow(/does not match/);
+  });
 });
 
 describe("allowlisted in-VM service actions", () => {
@@ -741,15 +759,38 @@ describe("allowlisted in-VM service actions", () => {
   it("keeps service-restart under its rate limit", async () => {
     const state: GuestState = { sent: null, clears: 0 };
     const deps = createDeps(
-      { ...config, rateLimits: { ...config.rateLimits, "service-restart": 1 } },
+      { ...config, rateLimits: { ...config.rateLimits, "service-restart": 2 } },
       guestFetch(state),
     );
     const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
     const first = await runAction(deps, "service-restart", body);
     await runAction(deps, "service-restart", { ...body, approvalId: first.approvalId });
-    const second = await runAction(deps, "service-restart", body);
-    await expect(runAction(deps, "service-restart", { ...body, approvalId: second.approvalId })).rejects.toThrow(
+    await expect(runAction(deps, "service-restart", body)).rejects.toThrow(RateLimitError);
+  });
+
+  it("does not burn the approval when the rate limit rejects the call", async () => {
+    const deps = createDeps(
+      { ...config, rateLimits: { ...config.rateLimits, "service-restart": 1 } },
+      guestFetch({ sent: null, clears: 0 }),
+    );
+    const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
+    const first = await runAction(deps, "service-restart", body);
+    await expect(runAction(deps, "service-restart", { ...body, approvalId: first.approvalId })).rejects.toThrow(
       RateLimitError,
+    );
+    // A burned id would give "unknown or already used approvalId" here.
+    await expect(runAction(deps, "service-restart", { ...body, approvalId: first.approvalId })).rejects.toThrow(
+      RateLimitError,
+    );
+  });
+
+  it("reports a failed restart as an upstream error", async () => {
+    const state: GuestState = { sent: null, clears: 0 };
+    const deps = createDeps(config, guestFetch(state, { restartFailed: true }));
+    const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
+    const first = await runAction(deps, "service-restart", body);
+    await expect(runAction(deps, "service-restart", { ...body, approvalId: first.approvalId })).rejects.toThrow(
+      UpstreamError,
     );
   });
 
@@ -766,6 +807,7 @@ describe("audit", () => {
       commandId: "diag-1",
       action: "diag",
       target: "openbot-vm",
+      service: "openbot",
       actor: "oat",
       reason: "disk",
       ref: "#21",
@@ -779,6 +821,7 @@ describe("audit", () => {
       commandId: "diag-1",
       action: "diag",
       target: "openbot-vm",
+      service: "openbot",
       actor: "oat",
       reason: "disk",
       ref: "#21",

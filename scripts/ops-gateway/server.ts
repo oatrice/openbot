@@ -164,8 +164,9 @@ const SERVICE_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
 /**
  * Parses `OPS_INSTANCE_ACTIONS`, e.g.
  * `openbot-vm=status,logs,diag,service-logs;openbot-build-oat3=status,logs,diag`.
- * Explicit config replaces the legacy default. Unlisted instances get only
- * `status` and `logs`. Unknown action or instance names fail startup.
+ * Explicit config replaces the legacy default. An instance that the explicit
+ * config does not name allows nothing (fail closed). Unknown action or
+ * instance names fail startup.
  */
 export function parseInstanceActions(
   raw: string | undefined,
@@ -202,7 +203,7 @@ export function parseInstanceActions(
     parsed[instance] = [...new Set(actions)];
   }
   for (const name of instances) {
-    if (!parsed[name]) parsed[name] = ["status", "logs"];
+    if (!parsed[name]) parsed[name] = [];
   }
   return parsed;
 }
@@ -298,6 +299,9 @@ export interface ApprovalRequest {
   action: Action;
   target: string;
   service: string;
+  actor?: string;
+  reason?: string;
+  ref?: string;
 }
 
 interface ApprovalEntry extends ApprovalRequest {
@@ -336,7 +340,14 @@ export class ApprovalLedger {
     // Single use even when the request does not match.
     this.entries.delete(approvalId);
     if (this.now() > entry.expiresAt) throw new ValidationError("approvalId expired");
-    if (entry.action !== request.action || entry.target !== request.target || entry.service !== request.service) {
+    if (
+      entry.action !== request.action ||
+      entry.target !== request.target ||
+      entry.service !== request.service ||
+      entry.actor !== request.actor ||
+      entry.reason !== request.reason ||
+      entry.ref !== request.ref
+    ) {
       throw new ValidationError("approvalId does not match this request");
     }
   }
@@ -491,9 +502,13 @@ export function parseMetadata(raw: unknown): InstanceMetadata {
   return { fingerprint, items };
 }
 
-/** Id shared by the gateway and the guest runner; narrow alphabet on purpose. */
+/**
+ * Id shared by the gateway and the guest runner; narrow alphabet on purpose.
+ * The random suffix keeps two requests of the same action in the same
+ * millisecond from sharing an id (which the guest would skip as a duplicate).
+ */
 export function commandId(action: Action, at: number): string {
-  return `${action}-${at.toString(36)}`.slice(0, 64);
+  return `${action}-${at.toString(36)}-${randomBytes(4).toString("hex")}`.slice(0, 64);
 }
 
 /**
@@ -711,7 +726,10 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
   const actor = validateAttribution("actor", body.actor);
   const reason = validateAttribution("reason", body.reason);
   const ref = validateAttribution("ref", body.ref);
-  const request: ApprovalRequest = { action: "service-restart", target, service };
+  const request: ApprovalRequest = { action: "service-restart", target, service, actor, reason, ref };
+  // Counted before issuing or consuming an approval, so a rate-limited call
+  // cannot burn an approval id.
+  deps.limiter.take("service-restart");
   const pending = body.approvalId === undefined || body.approvalId === null || body.approvalId === "";
   if (pending) {
     const { approvalId, expiresAt } = deps.approvals.issue(request);
@@ -729,7 +747,6 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
     };
   }
   deps.approvals.consume(body.approvalId, request);
-  deps.limiter.take("service-restart");
   const token = await deps.getToken();
   const { id, output } = await runGuestCommand(deps, token, target, "service-restart", service);
   const prefix = `OPS_RESULT id=${id} restart service=${service} `;
@@ -742,6 +759,7 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
       .map((part) => part.split("="))
       .filter((pair): pair is [string, string] => pair.length === 2),
   );
+  if (fields.get("failed") === "1") throw new UpstreamError("restart command failed on the guest");
   return {
     action: "service-restart",
     target,
@@ -868,6 +886,7 @@ export interface AuditRecord {
   commandId: string;
   action: string | null;
   target: string;
+  service: string;
   actor: string;
   reason: string;
   ref: string;
@@ -906,6 +925,7 @@ export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
       commandId: "",
       action: null,
       target: "",
+      service: "",
       actor: "",
       reason: "",
       ref: "",
@@ -927,6 +947,7 @@ export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
       action = validateAction(body.action);
       audit.action = action;
       audit.target = auditField(body.instance) || deps.config.instance;
+      audit.service = auditField(body.service);
       audit.actor = auditField(body.actor);
       audit.reason = auditField(body.reason);
       audit.ref = auditField(body.ref);
@@ -943,6 +964,7 @@ export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
           commandId: audit.commandId || `${action ?? "request"}-${started.toString(36)}`,
           action: audit.action,
           target: audit.target,
+          service: audit.service,
           actor: audit.actor,
           reason: audit.reason,
           ref: audit.ref,

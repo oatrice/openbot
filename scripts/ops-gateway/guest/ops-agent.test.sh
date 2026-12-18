@@ -24,7 +24,7 @@ echo "docker $*" >>"$CALLS"
 case "$*" in
   "inspect -f {{.State.Status}} openbot") echo running ;;
   "logs --tail 200 openbot") echo "docker logs --tail 200 openbot"; echo "log line from openbot" ;;
-  "restart openbot") echo "docker restart openbot"; echo "openbot" ;;
+  "restart openbot") echo "docker restart openbot"; echo "openbot"; [[ -z "${FAIL_RESTART:-}" ]] || exit 1 ;;
   "image prune -f") echo "docker image prune -f"; echo "Deleted Images:"; echo "untagged: sha256:abc" ;;
   "builder prune -f --filter until=168h") echo "docker builder prune -f --filter until=168h"; echo "Deleted build cache" ;;
   "system df") echo "docker system df"; echo "TYPE TOTAL ACTIVE SIZE"; echo "Images 10 2 1GB" ;;
@@ -61,6 +61,7 @@ done
 run_agent() {
   PATH="$tmp/bin:$PATH" \
     CALLS="$tmp/calls" \
+    FAIL_RESTART="${FAIL_RESTART:-}" \
     OPS_AGENT_STATE_DIR="$tmp/state" \
     OPS_AGENT_RESTART_WAIT_SECONDS=2 \
     OPS_AGENT_POLL_SECONDS=0 \
@@ -134,6 +135,7 @@ reset_calls
 set_command '{"id":"restart-openbot","action":"restart","target":"openbot"}'
 out="$(run_agent)"
 [[ "$out" == *"OPS_RESULT id=restart-openbot restart service=openbot before=running after=running"* ]] || fail "restart result wrong: $out"
+[[ "$out" == *"[restart-openbot] openbot"* ]] || fail "second restart line lost the id prefix: $out"
 calls | grep -q "docker restart openbot" || fail "docker restart not run: $(calls)"
 
 # 9. restart uses systemctl for the systemd unit.
@@ -147,5 +149,12 @@ calls | grep -q "systemctl restart cloudflared" || fail "systemctl restart not r
 set_command '{"id":"diag-legacy","action":"diag"}'
 out="$(run_agent)"
 [[ "$out" == *"OPS_RESULT id=diag-legacy action=diag start"* ]] || fail "legacy form not accepted: $out"
+
+# 11. a failed restart is reported once with failed=1, not as success.
+reset_calls
+set_command '{"id":"restart-fail","action":"restart","target":"openbot"}'
+out="$(FAIL_RESTART=1 run_agent)"
+[[ "$out" == *"OPS_RESULT id=restart-fail restart service=openbot before=running after=running failed=1"* ]] || fail "failed restart not reported: $out"
+[[ "$out" == *"[restart-fail] restart failed:"* ]] || fail "failed restart output not tagged: $out"
 
 echo "ok: ops-agent.sh tests passed"
