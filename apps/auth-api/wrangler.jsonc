@@ -109,14 +109,40 @@
     "TICKET_TRUTH_SAMPLE": "100",
     "TICKET_TRUTH_READ_WAIT_MS": "50",
     "TRUTH_LOCAL_CACHE": "off",
-    "TRUTH_LOCAL_CACHE_TTL_S": "30"
+    "TRUTH_LOCAL_CACHE_TTL_S": "30",
+    "APPS_D1_MODE": "off",
+    "APPS_D1_BACKFILL_ROWS": "2000",
+    "APPS_D1_REPLICA_READS": "off",
+    "SIGNIN_D1_MODE": "off",
+    "SIGNIN_D1_MAIN_READS": "off",
+    "SIGNIN_D1_COMPARE_SAMPLE": "100",
+    "HOST_LIST_COPY_MODE": "off",
+    "CATALOG_CACHE": "off",
+    "HOSTED_SERVER_D1_CUTS": "off",
+    "MEMBERSHIP_TRUTH_MODE": "off",
+    "SIGNAL_ROUTE_CACHE": "off",
+    "SIGNAL_ROUTE_CACHE_TTL_S": "30",
+    "SERVER_WALLET_CACHE": "off",
+    "TOKEN_OWNER_READS": "off",
+    "TRUTH_ADD_BACK_CUTS": "off",
+    "EXTENSION_SIGN_IN_LIST_MODE": "off",
+    "SITE_UPLOAD_BATCH_READS": "off",
+    "SESSION_FEED_SHARED": "off",
+    "REMOTE_SIGNAL_REBALANCE_HOMES": ""
   },
   "durable_objects": {
     "bindings": [
       { "name": "HOST_STATE", "class_name": "HostState" },
       { "name": "ACCOUNT_LIVE", "class_name": "AccountLive" },
       { "name": "APNS_PROVIDER_TOKEN", "class_name": "ApnsProviderToken" },
-      { "name": "TRUTH_COUNTERS", "class_name": "TruthCounterSink" }
+      {
+        "name": "TRUTH_COUNTERS",
+        "class_name": "TruthCounterSink"
+      },
+      {
+        "name": "HOST_COPY_SINK",
+        "class_name": "HostCopySink"
+      }
     ]
   },
   "migrations": [
@@ -153,6 +179,18 @@
       "database_name": "openbot-billing",
       "database_id": "8c184820-1d86-43e4-9a6d-72b416465d85",
       "migrations_dir": "migrations-billing"
+    },
+    {
+      "binding": "APPS_DB",
+      "database_name": "openbot-apps",
+      "database_id": "084f901a-e6e7-4070-9776-c868090ad97f",
+      "migrations_dir": "migrations-apps"
+    },
+    {
+      "binding": "SIGNIN_DB",
+      "database_name": "openbot-signin",
+      "database_id": "734f8ec4-0ef5-40cb-878a-ec5e031638fb",
+      "migrations_dir": "migrations-signin"
     }
   ],
   "r2_buckets": [
@@ -287,9 +325,35 @@
         "TRUTH_COUNTER_SINK": "d1",
         "TICKET_TRUTH_MODE": "off",
         "TRUTH_LOCAL_CACHE": "off",
-        "TRUTH_OBJECT_RESTORE": "off"
+        "TRUTH_OBJECT_RESTORE": "off",
+        "APPS_D1_MODE": "off",
+        "APPS_D1_BACKFILL_ROWS": "2000",
+        "APPS_D1_REPLICA_READS": "off",
+        "SIGNIN_D1_MODE": "off",
+        "SIGNIN_D1_MAIN_READS": "off",
+        "SIGNIN_D1_COMPARE_SAMPLE": "100",
+        "HOST_LIST_COPY_MODE": "off",
+        "CATALOG_CACHE": "off",
+        "HOSTED_SERVER_D1_CUTS": "off",
+        "MEMBERSHIP_TRUTH_MODE": "off",
+        "SIGNAL_ROUTE_CACHE": "off",
+        "SIGNAL_ROUTE_CACHE_TTL_S": "30",
+        "SERVER_WALLET_CACHE": "off",
+        "TOKEN_OWNER_READS": "off",
+        "TRUTH_ADD_BACK_CUTS": "off",
+        "EXTENSION_SIGN_IN_LIST_MODE": "off",
+        "SITE_UPLOAD_BATCH_READS": "off",
+        "SESSION_FEED_SHARED": "off",
+        "REMOTE_SIGNAL_REBALANCE_HOMES": ""
       },
-      "durable_objects": { "bindings": [] },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "HOST_COPY_SINK",
+            "class_name": "HostCopySink"
+          }
+        ]
+      },
       "migrations": [],
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "d1_databases": [
@@ -304,6 +368,18 @@
           "database_name": "openbot-billing-test",
           "database_id": "c65cbc47-5ffc-467f-8d35-cac7950c6b02",
           "migrations_dir": "migrations-billing"
+        },
+        {
+          "binding": "APPS_DB",
+          "database_name": "openbot-apps-test",
+          "database_id": "540d5a0c-c609-420c-93ef-cdeabbe4ec9b",
+          "migrations_dir": "migrations-apps"
+        },
+        {
+          "binding": "SIGNIN_DB",
+          "database_name": "openbot-signin-test",
+          "database_id": "7702c75e-098e-4082-996a-e20f4e4ff90f",
+          "migrations_dir": "migrations-signin"
         }
       ],
       "r2_buckets": [
@@ -451,14 +527,40 @@
         "TRUTH_COUNTER_SINK": "object",
         "TICKET_TRUTH_MODE": "off",
         "TRUTH_LOCAL_CACHE": "off",
-        "TRUTH_OBJECT_RESTORE": "on"
+        "TRUTH_OBJECT_RESTORE": "on",
+        "APPS_D1_MODE": "off",
+        "APPS_D1_BACKFILL_ROWS": "2000",
+        "APPS_D1_REPLICA_READS": "off",
+        "SIGNIN_D1_MODE": "off",
+        "SIGNIN_D1_MAIN_READS": "off",
+        "SIGNIN_D1_COMPARE_SAMPLE": "100",
+        "HOST_LIST_COPY_MODE": "off",
+        "CATALOG_CACHE": "off",
+        "HOSTED_SERVER_D1_CUTS": "off",
+        "MEMBERSHIP_TRUTH_MODE": "off",
+        "SIGNAL_ROUTE_CACHE": "off",
+        "SIGNAL_ROUTE_CACHE_TTL_S": "30",
+        "SERVER_WALLET_CACHE": "off",
+        "TOKEN_OWNER_READS": "off",
+        "TRUTH_ADD_BACK_CUTS": "off",
+        "EXTENSION_SIGN_IN_LIST_MODE": "off",
+        "SITE_UPLOAD_BATCH_READS": "off",
+        "SESSION_FEED_SHARED": "off",
+        "REMOTE_SIGNAL_REBALANCE_HOMES": ""
       },
       "durable_objects": {
         "bindings": [
           { "name": "HOST_STATE", "class_name": "HostState" },
           { "name": "ACCOUNT_LIVE", "class_name": "AccountLive" },
           { "name": "APNS_PROVIDER_TOKEN", "class_name": "ApnsProviderToken" },
-          { "name": "TRUTH_COUNTERS", "class_name": "TruthCounterSink" }
+          {
+            "name": "TRUTH_COUNTERS",
+            "class_name": "TruthCounterSink"
+          },
+          {
+            "name": "HOST_COPY_SINK",
+            "class_name": "HostCopySink"
+          }
         ]
       },
       "migrations": [
@@ -479,6 +581,18 @@
           "database_name": "openbot-billing-test",
           "database_id": "c65cbc47-5ffc-467f-8d35-cac7950c6b02",
           "migrations_dir": "migrations-billing"
+        },
+        {
+          "binding": "APPS_DB",
+          "database_name": "openbot-apps-test",
+          "database_id": "540d5a0c-c609-420c-93ef-cdeabbe4ec9b",
+          "migrations_dir": "migrations-apps"
+        },
+        {
+          "binding": "SIGNIN_DB",
+          "database_name": "openbot-signin-test",
+          "database_id": "7702c75e-098e-4082-996a-e20f4e4ff90f",
+          "migrations_dir": "migrations-signin"
         }
       ],
       "r2_buckets": [

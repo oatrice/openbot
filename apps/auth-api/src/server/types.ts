@@ -94,6 +94,7 @@ export interface WorkerBindings {
   REMOTE_SIGNAL_HOME_LOCATIONS?: string;
   REMOTE_SIGNAL_HOME_COUNTRIES?: string;
   REMOTE_SIGNAL_SPREAD_HOMES?: string;
+  REMOTE_SIGNAL_REBALANCE_HOMES?: string;
   REMOTE_AUTH_WEBHOOK_URL?: string;
   REMOTE_AUTH_WEBHOOK_URLS?: string;
   REMOTE_AUTH_WEBHOOK_SECRET?: string;
@@ -112,6 +113,7 @@ export interface WorkerBindings {
   ACCOUNT_LIVE_HOSTS?: string;
   SESSION_START_TICKET?: string;
   ACCOUNT_LIVE_SIGN_IN_STATE?: string;
+  EXTENSION_SIGN_IN_LIST_MODE?: string;
   SESSION_TRUTH_MODE?: string;
   SESSION_TRUTH_SOURCE?: string;
   AUTH_EVENT_PUSH?: string;
@@ -119,6 +121,7 @@ export interface WorkerBindings {
   SESSION_TRUTH_COMPARE_SAMPLE?: string;
   SESSION_TRUTH_SWEEP_USERS?: string;
   SESSION_TRUTH_READ_WAIT_MS?: string;
+  SESSION_TRUTH_FAR_READ_WAIT_MS?: string;
   ACTIVITY_TRUTH_MODE?: string;
   TICKET_TRUTH_MODE?: string;
   TICKET_TRUTH_SAMPLE?: string;
@@ -135,6 +138,9 @@ export interface WorkerBindings {
   TOKEN_OWNER_READS?: string;
   CATALOG_CACHE?: string;
   HOST_LIST_COPY_MODE?: string;
+  SITE_UPLOAD_BATCH_READS?: string;
+  TRUTH_ADD_BACK_CUTS?: string;
+  SESSION_FEED_SHARED?: string;
   TRUTH_LOCAL_CACHE?: string;
   TRUTH_LOCAL_CACHE_TTL_S?: string;
   TRUTH_OBJECT_RESTORE?: string;
@@ -272,11 +278,14 @@ export interface MobileAuthDeviceIdentity {
 }
 
 export interface EmailCodeDelivery {
-  send(message: {
-    email: string;
-    code: string;
-    expiresAt: number;
-  }): Effect.Effect<void, EmailDeliveryError | SmtpFailure>;
+  send(
+    message: {
+      email: string;
+      code: string;
+      expiresAt: number;
+    },
+    options?: { resend: boolean },
+  ): Effect.Effect<void, EmailDeliveryError | SmtpFailure>;
 }
 
 export interface OwnerTransferEmailDelivery {

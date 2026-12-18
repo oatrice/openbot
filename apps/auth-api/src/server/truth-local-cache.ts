@@ -28,6 +28,7 @@ interface StoredPurge {
 export interface TruthLocalCache {
   lookup<T>(key: TruthAnswerKey, now: number, purgedBy?: readonly TruthAnswerKey[]): Effect.Effect<T | null>;
   store<T>(key: TruthAnswerKey, value: T, cachedAt: number): Effect.Effect<void>;
+  replace<T>(key: TruthAnswerKey, value: T, now: number): Effect.Effect<void>;
   purge(keys: readonly TruthAnswerKey[], now: number): Effect.Effect<void>;
 }
 
@@ -110,6 +111,14 @@ export function truthLocalCache(bindings: TruthLocalCacheBindings): TruthLocalCa
       ),
     store: <T>(key: TruthAnswerKey, value: T, cachedAt: number) =>
       writeStored("answer", key, { value, cachedAt, cachedUntil: cachedAt + ttlMs } satisfies StoredAnswer<T>, ttl),
+    replace: <T>(key: TruthAnswerKey, value: T, now: number) =>
+      Effect.all(
+        [
+          writeStored("purge", key, { purgedAt: now - 1, cachedUntil: now + ttlMs } satisfies StoredPurge, ttl),
+          writeStored("answer", key, { value, cachedAt: now, cachedUntil: now + ttlMs } satisfies StoredAnswer<T>, ttl),
+        ],
+        { concurrency: "unbounded", discard: true },
+      ),
     purge: (keys, now) =>
       Effect.forEach(
         keys,
@@ -129,6 +138,7 @@ export function truthLocalCache(bindings: TruthLocalCacheBindings): TruthLocalCa
 export interface LocalAnswerCache<Key extends string> {
   lookup<T>(key: Key, now: number, purgedBy?: readonly Key[]): Effect.Effect<T | null>;
   store<T>(key: Key, value: T, cachedAt: number): Effect.Effect<void>;
+  replace<T>(key: Key, value: T, now: number): Effect.Effect<void>;
   purge(keys: readonly Key[], now: number): Effect.Effect<void>;
 }
 
@@ -193,6 +203,14 @@ export function localAnswerCache<Key extends string>(options: LocalAnswerCacheOp
       ),
     store: <T>(key: Key, value: T, cachedAt: number) =>
       write("answer", key, { value, cachedAt, cachedUntil: cachedAt + ttlMs } satisfies StoredAnswer<T>, ttl),
+    replace: <T>(key: Key, value: T, now: number) =>
+      Effect.all(
+        [
+          write("purge", key, { purgedAt: now - 1, cachedUntil: now + ttlMs } satisfies StoredPurge, ttl),
+          write("answer", key, { value, cachedAt: now, cachedUntil: now + ttlMs } satisfies StoredAnswer<T>, ttl),
+        ],
+        { concurrency: "unbounded", discard: true },
+      ),
     purge: (keys, now) =>
       Effect.forEach(
         keys,

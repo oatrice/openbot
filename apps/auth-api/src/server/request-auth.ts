@@ -9,12 +9,13 @@ import { type AccountAnalytics, createAccountAnalytics } from "./account-analyti
 import { AccountAttribution } from "./account-attribution";
 import type { AccountDeletion } from "./account-deletion";
 import { createAccountDeletion } from "./account-deletion-runtime";
-import { accountLiveStore, withAccountLiveCredits } from "./account-live";
+import { signInListCache, signInNotice, withAccountLiveCredits } from "./account-live";
 import { adminTokenMatches } from "./admin-token";
 import { AgentMarketplace, AgentMarketplaceError } from "./agent-marketplace";
 import { AgentTemplates } from "./agent-templates";
 import { type FcmRelaySender, sharedFcmSender } from "./android-notification-relay";
 import { apnsRelayParts, liveActivityLimitKey } from "./apns-relay-bindings";
+import { copyAppsCreatorProfile } from "./apps-d1";
 import {
   AuthOperationError,
   AuthService,
@@ -57,6 +58,8 @@ import { adoptUnlinkedHostedSites, resolveHostedSiteScope } from "./hosted-site-
 import { HostedSiteService } from "./hosted-site-service";
 import { JsonBodyError } from "./json-body";
 import type { ApnsRelaySender } from "./live-activity-relay";
+import { createMailDomainCheck } from "./mail-domain";
+import { mailGuardFor } from "./mail-guard";
 import { MarketplaceQueryError } from "./marketplace-pagination";
 import {
   enforceMarketplaceMutation,
@@ -179,6 +182,8 @@ function buildAuthService(bindings: WorkerBindings): AuthService {
       new CompanySignInService(bindings)
         .usesCompanySignIn(email)
         .pipe(Effect.mapError(() => new AuthOperationError({ message: "Account operation failed." }))),
+    receivesMail: exposeDevelopmentCode ? undefined : createMailDomainCheck(),
+    mailGuard: mailGuardFor(bindings),
     sourceIpAllowances: sourceIpAllowances(bindings),
   });
 }
@@ -199,15 +204,12 @@ export function requestCompanySignIn(): CompanySignInService {
 export function requestExtensionSignIn(): ExtensionSignInService {
   const bindings = requireWorkerBindings(env);
   const allowances = sourceIpAllowances(bindings);
-  const live = accountLiveStore(bindings);
   return new ExtensionSignInService(bindings, {
     issueCode: (userId, input) => requestCompanySignIn().issueBrowserExtensionCode(userId, input),
     allowStartIp: allowances.signIn,
     allowPollIp: allowances.ticket,
-    notify: (userId) =>
-      Effect.sync(() => {
-        if (live) schedule(live.signInRequests(userId));
-      }),
+    notify: signInNotice(bindings, schedule),
+    listCache: signInListCache(bindings, schedule),
   });
 }
 
@@ -241,6 +243,10 @@ export function requestAgentMarketplace(): AgentMarketplace {
 
 export function requestAgentTemplates(): AgentTemplates {
   return new AgentTemplates(requireWorkerBindings(env));
+}
+
+export function requestCopyCreatorProfile(userId: string) {
+  return copyAppsCreatorProfile(requireWorkerBindings(env), userId);
 }
 
 export function requestHostedSiteScope(request: Request, userId: string) {
@@ -807,8 +813,8 @@ export function publicMarketplaceJson(value: unknown): Response {
   });
 }
 
-export function apiError(status: number, code: string, message: string): Response {
-  return json({ error: { code, message } }, status);
+export function apiError(status: number, code: string, message: string, suggestion?: string): Response {
+  return json({ error: suggestion === undefined ? { code, message } : { code, message, suggestion } }, status);
 }
 
 export function authErrorResponse(error: unknown): Response {
@@ -816,7 +822,7 @@ export function authErrorResponse(error: unknown): Response {
     return apiError(error.status, error.code, error.message);
   }
   if (error instanceof AuthServiceError) {
-    const response = apiError(error.status, error.code, error.message);
+    const response = apiError(error.status, error.code, error.message, error.suggestion);
     if (error.retryAfterSeconds !== undefined) {
       response.headers.set("Retry-After", String(error.retryAfterSeconds));
     }
