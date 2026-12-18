@@ -1,36 +1,34 @@
 import type { PropsWithChildren } from "react";
 import { SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
-import { SaveError } from "@/shared/components/save-error";
 import { RetryLine } from "@/shared/components/states/state-views";
 import type { SaveFailure } from "@/shared/lib/save-failure";
+import { useText } from "@/shared/lib/text";
 
 export function HostSettingSection({
   title,
   footer,
   failure,
-  error,
-  retrying,
-  onRetry,
+  query,
+  loadFailed,
   children,
 }: PropsWithChildren<{
   title?: string;
   footer?: string;
-  failure?: SaveFailure | null;
-  error?: string | null;
-  retrying?: boolean;
-  onRetry?: () => void;
+  failure: SaveFailure | null;
+  query: { isError: boolean; error: unknown; isFetching: boolean; refetch: () => Promise<unknown> };
+  loadFailed: string;
 }>) {
+  const { errorMessage } = useText();
   return (
-    <SettingsSection title={title} footer={footer}>
+    <SettingsSection title={title} footer={footer} failure={failure}>
       {children}
-      {failure ? (
+      {query.isError ? (
         <SettingsRow disclosure={false}>
-          <SaveError error={failure.message} />
-        </SettingsRow>
-      ) : null}
-      {error ? (
-        <SettingsRow disclosure={false}>
-          <RetryLine message={error} retrying={retrying} onRetry={onRetry} />
+          <RetryLine
+            message={errorMessage(query.error, loadFailed)}
+            retrying={query.isFetching}
+            onRetry={() => void query.refetch()}
+          />
         </SettingsRow>
       ) : null}
     </SettingsSection>

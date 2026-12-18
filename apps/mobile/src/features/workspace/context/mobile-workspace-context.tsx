@@ -31,6 +31,7 @@ import { AGENT_IMPORT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-
 import { AGENT_INSTALL_CAPABILITY } from "@openbot/contracts/team-protocol/agent-install-v1";
 import { AGENT_INSTRUCTIONS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-instructions-v1";
 import { AGENT_MEMORY_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-memory-limit-v1";
+import { AGENT_MEMORY_SOURCE_CAPABILITY } from "@openbot/contracts/team-protocol/agent-memory-source-v1";
 import { AGENT_NEW_CHAT_CAPABILITY } from "@openbot/contracts/team-protocol/agent-new-chat-v1";
 import {
   AGENT_PENDING_RUNTIME_CAPABILITY,
@@ -78,6 +79,7 @@ import { HOST_MEMBER_UPDATE_CAPABILITY } from "@openbot/contracts/team-protocol/
 import { HOST_PERSONALITY_CAPABILITY } from "@openbot/contracts/team-protocol/host-personality-v1";
 import { HOST_RELEASE_CAPABILITY } from "@openbot/contracts/team-protocol/host-release-v1";
 import { HOST_RESTART_CAPABILITY } from "@openbot/contracts/team-protocol/host-restart-v1";
+import { HOST_SHARED_INSTRUCTIONS_CAPABILITY } from "@openbot/contracts/team-protocol/host-shared-instructions-v1";
 import { HOST_SIGNAL_HOME_CAPABILITY } from "@openbot/contracts/team-protocol/host-signal-home-v1";
 import { HOST_TIMEZONE_CAPABILITY } from "@openbot/contracts/team-protocol/host-timezone-v1";
 import { HOST_TURN_LIMITS_CAPABILITY } from "@openbot/contracts/team-protocol/host-turn-limits-v1";
@@ -117,6 +119,7 @@ import {
   REMOTE_CHAT_CONTENT_CAPABILITY,
   remoteChatContentEvent,
 } from "@openbot/contracts/team-protocol/remote-chat-content-v1";
+import { ROUTINE_CHECK_SCRIPTS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-check-scripts-v1";
 import { ROUTINE_RECOVERY_CAPABILITY } from "@openbot/contracts/team-protocol/routine-recovery-v1";
 import { ROUTINE_RESULTS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-results-v1";
 import { ROUTINES_ONCE_CAPABILITY } from "@openbot/contracts/team-protocol/routines-once-v1";
@@ -228,6 +231,7 @@ import { MobileChannelStore } from "@/features/channels/model/channel-store";
 import { ComposerDraftsSync } from "@/features/chat/components/composer-drafts-sync";
 import { deleteServerChatMedia, retainChatMediaServers } from "@/features/chat/model/chat-media-folder";
 import { deleteServerDrafts, reconcileComposerDrafts } from "@/features/chat/model/composer-drafts";
+import { forgetHealthAlwaysAllowed, retainHealthAlwaysAllowed } from "@/features/chat/model/health-always-allowed";
 import {
   forgetLocationAlwaysAllowed,
   retainLocationAlwaysAllowed,
@@ -243,6 +247,7 @@ import type { PushNotificationPreview } from "@/features/push-notifications/push
 import { usePushNotifications } from "@/features/push-notifications/use-push-notifications";
 import { useSyncedNotificationLevelsLoader } from "@/features/push-notifications/use-synced-notification-levels";
 import { QuickActionsSync } from "@/features/quick-actions/quick-actions-sync";
+import { workloadProbe } from "@/features/screen-metrics/workload-probe";
 import { forgetAgentBackdrops, retainAgentBackdrops } from "@/features/settings/model/chat-backdrop";
 import { setSyncedNotificationLevels } from "@/features/settings/model/notification-levels";
 import { clearNotificationRules, setNotificationRules } from "@/features/settings/model/notification-rules";
@@ -299,6 +304,7 @@ import {
 } from "@/features/workspace/model/agent-avatar-cache";
 import {
   canToggleChatPin,
+  phoneFolderPins,
   phoneSidebarPins,
   reconcileAgentPins,
   reconcileChannelPins,
@@ -374,6 +380,7 @@ import { trustedHostKeys } from "@/features/workspace/model/trusted-host-keys";
 import { appendTurnStepLine, latestThoughtId } from "@/features/workspace/model/turn-step-lines";
 import { type CachedPages, createWorkspaceCache } from "@/features/workspace/model/workspace-cache";
 import {
+  createAgentProjections,
   decodeAgent,
   decodeAgentSummaries,
   decodeConversationReads,
@@ -384,6 +391,7 @@ import {
   type RemoteAgent,
   remoteAgentOf,
   updateAgentPayload,
+  withServerAgents,
 } from "@/features/workspace/model/workspace-records";
 import type {
   MobileAgent,
@@ -650,6 +658,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
   const removedServers = useRef(new Set<string>());
   const readRefresh = useMemo(() => createRemoteReadRefresh(), []);
   const serverCapabilities = useRef(new Map<string, readonly string[]>());
+  const [folderPinServers, setFolderPinServers] = useState<ReadonlySet<string>>(() => new Set());
   const { serverOrder, defaultServerId, orderedServers, sortByPreference, reorderServers } = useServerOrder(
     session.apiUrl,
     session.user.id,
@@ -677,6 +686,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
     return () => startDrawerSnapshots(null);
   }, [session.apiUrl, session.user.id]);
   const cachedSummaries = useRef(new Map<string, RemoteAgent[]>());
+  const [agentProjections] = useState(createAgentProjections);
   const restoredServers = useRef(new Set<string>());
   const pageRestores = useRef(new Map<string, { persistLater: boolean }>());
   const persistedInputs = useRef(new Map<string, readonly unknown[]>());
@@ -707,7 +717,6 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
   const [preferences, setPreferences] = useState<Record<string, RemoteWorkspacePreferences>>({});
   const preferencesRef = useRef(preferences);
   preferencesRef.current = preferences;
-  const [folderPinServers, setFolderPinServers] = useState<ReadonlySet<string>>(() => new Set());
   const [hostHidden, setHostHidden] = useState<Record<string, string[]>>({});
   const hostColors = useRef<Record<string, Readonly<Record<string, AvatarColor>>>>({});
   const hostHiddenRef = useRef(hostHidden);
@@ -775,18 +784,18 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
   const pinnedChannelIds = (activeServerId ? preferences[activeServerId]?.pinnedChannels : null) ?? NO_IDS;
   const savedCollapsedSections = (activeServerId ? preferences[activeServerId]?.collapsedSections : null) ?? NO_IDS;
   const collapsedSectionIds = useMemo(() => new Set(savedCollapsedSections), [savedCollapsedSections]);
-  const pinnedWorkflowIds = useMemo(() => {
-    const pins: Record<string, readonly string[]> = {};
-    for (const [serverId, saved] of Object.entries(preferences))
-      if (saved.pinnedWorkflows?.length) pins[serverId] = saved.pinnedWorkflows;
-    return pins;
-  }, [preferences]);
   const folderPinsByServer = useMemo(() => {
     const pins: Record<string, readonly SidebarPin[]> = {};
     for (const [serverId, saved] of Object.entries(preferences))
       if (saved.folderPins?.length && folderPinServers.has(serverId)) pins[serverId] = saved.folderPins;
     return pins;
   }, [preferences, folderPinServers]);
+  const pinnedWorkflowIds = useMemo(() => {
+    const pins: Record<string, readonly string[]> = {};
+    for (const [serverId, saved] of Object.entries(preferences))
+      if (saved.pinnedWorkflows?.length) pins[serverId] = saved.pinnedWorkflows;
+    return pins;
+  }, [preferences]);
 
   const dropServerState = useCallback(
     (serverIds: ReadonlySet<string>) => {
@@ -817,6 +826,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
           queryKeys.chatQueue(serverId),
           queryKeys.agentUsageLimits(queryScope, serverId),
           queryKeys.serverMembers(queryScope, serverId),
+          queryKeys.agentVoices(queryScope, serverId),
           queryKeys.serverInvites(queryScope, serverId),
           queryKeys.agentAvatar(queryScope, serverId),
           queryKeys.channelImage(queryScope, serverId),
@@ -827,6 +837,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       forgetDrawerSnapshots(serverIds);
       forgetAgentBackdrops(serverIds);
       forgetLocationAlwaysAllowed(serverIds);
+      forgetHealthAlwaysAllowed(serverIds);
       forgetSignalHomes(serverIds);
       setSidebarByServer((current) => withoutKeys(current, serverIds));
       setHostHidden((current) => withoutKeys(current, serverIds));
@@ -867,6 +878,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         retainAgentBackdrops([...available]);
         retainChatMediaServers([...available]);
         retainLocationAlwaysAllowed([...available]);
+        retainHealthAlwaysAllowed([...available]);
         retainSignalHomes([...available]);
         for (const host of hosts) removedServers.current.delete(host.hostId);
         keepHosts(listed);
@@ -1223,35 +1235,43 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       const knownIds = serverAgentIds.current.get(serverId) ?? new Set<string>();
       for (const agent of summaries) knownIds.add(agent.id);
       serverAgentIds.current.set(serverId, knownIds);
-      cachedSummaries.current.set(serverId, replaceEqualDeep(cachedSummaries.current.get(serverId), summaries));
+      const keptSummaries = replaceEqualDeep(cachedSummaries.current.get(serverId), summaries);
+      cachedSummaries.current.set(serverId, keptSummaries);
       setAgents((current) => {
         const previous = new Map(
           current.filter((agent) => agent.serverId === serverId).map((agent) => [agent.id, agent]),
         );
-        const next = [
-          ...current.filter((agent) => agent.serverId !== serverId),
-          ...summaries.map((agent) =>
-            replaceEqualDeep(
-              previous.get(agent.id),
-              projectAgent(serverId, agent, hostColors.current[serverId]?.[agent.id] ?? null),
-            ),
+        const colors = hostColors.current[serverId];
+        const projected = keptSummaries.map((agent) =>
+          replaceEqualDeep(
+            previous.get(agent.id),
+            agentProjections.project(serverId, agent, colors?.[agent.id] ?? null),
           ),
-        ];
-        return next.length === current.length && next.every((agent, index) => agent === current[index])
-          ? current
-          : next;
+        );
+        return withServerAgents(current, serverId, projected);
       });
     },
-    [preferenceStore],
+    [preferenceStore, agentProjections],
   );
 
   const pinChanges = useRef(new Map<string, number>());
+  const hostFolderPins = useCallback(
+    (serverId: string, current: RemoteWorkspacePreferences) =>
+      hasCapability(serverCapabilities.current, serverId, SIDEBAR_FOLDER_PINS_CAPABILITY)
+        ? phoneFolderPins(current)
+        : undefined,
+    [],
+  );
   const applyHostSidebarPins = useCallback(
-    (serverId: string, items: readonly SidebarPin[], change = pinChanges.current.get(serverId) ?? 0) => {
+    (
+      serverId: string,
+      pins: { items: readonly SidebarPin[]; folderItems?: readonly SidebarPin[] | undefined },
+      change = pinChanges.current.get(serverId) ?? 0,
+    ) => {
       if ((pinChanges.current.get(serverId) ?? 0) !== change) return;
       try {
         const saved = preferenceStore.read(serverId);
-        const next = withHostSidebarPins(saved, items);
+        const next = withHostSidebarPins(saved, pins.items, pins.folderItems);
         if (replaceEqualDeep(saved, next) !== saved) preferenceStore.write(serverId, next);
         setPreferences((current) => {
           const value = replaceEqualDeep(current[serverId], next);
@@ -1273,11 +1293,13 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         setPreferences((saved) => ({ ...saved, [serverId]: pending }));
       }
       if (!hasCapability(serverCapabilities.current, serverId, SIDEBAR_PINS_CAPABILITY)) return;
-      void runTeamEffect(setSidebarPins(teamApi(serverId), phoneSidebarPins(current)))
-        .then((snapshot) => applyHostSidebarPins(serverId, snapshot.items, change))
+      void runTeamEffect(
+        setSidebarPins(teamApi(serverId), phoneSidebarPins(current), hostFolderPins(serverId, current)),
+      )
+        .then((snapshot) => applyHostSidebarPins(serverId, snapshot, change))
         .catch(() => undefined);
     },
-    [preferenceStore, teamApi, applyHostSidebarPins],
+    [preferenceStore, teamApi, applyHostSidebarPins, hostFolderPins],
   );
   const syncSidebarPins = useCallback(
     async (serverId: string, request: TeamApiRequest) => {
@@ -1291,13 +1313,14 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         runTeamEffect(readSidebarPins(request)),
       );
       const local = phoneSidebarPins(current);
+      const localFolderPins = hostFolderPins(serverId, current);
       const kept =
-        snapshot.updatedAt === null && local.length > 0
-          ? await runTeamEffect(seedSidebarPins(request, local))
+        snapshot.updatedAt === null && (local.length > 0 || (localFolderPins?.length ?? 0) > 0)
+          ? await runTeamEffect(seedSidebarPins(request, local, localFolderPins))
           : snapshot;
-      applyHostSidebarPins(serverId, kept.items, change);
+      applyHostSidebarPins(serverId, kept, change);
     },
-    [preferenceStore, pushSidebarPins, applyHostSidebarPins, syncCollections],
+    [preferenceStore, pushSidebarPins, applyHostSidebarPins, hostFolderPins, syncCollections],
   );
 
   const writeServerCache = useCallback(
@@ -1570,20 +1593,26 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       ),
     [syncCollections],
   );
-  const { applyConversationReads, refreshConversationReads, markAgentRead, markAgentUnreadFrom, markAllRead } =
-    useConversationReads({
-      liveState,
-      readRefresh,
-      request,
-      loadConversation,
-      conversationStore,
-      loadGeneration,
-      removedServers,
-      capabilities: serverCapabilities.current,
-      activeServerId: activeServerIdRef,
-      agents: agentsRef,
-      readSynced: readSyncedConversationReads,
-    });
+  const {
+    applyConversationReads,
+    refreshConversationReads,
+    markAgentRead,
+    markAgentUnreadFrom,
+    markAllRead,
+    resendFailedReads,
+  } = useConversationReads({
+    liveState,
+    readRefresh,
+    request,
+    loadConversation,
+    conversationStore,
+    loadGeneration,
+    removedServers,
+    capabilities: serverCapabilities.current,
+    activeServerId: activeServerIdRef,
+    agents: agentsRef,
+    readSynced: readSyncedConversationReads,
+  });
 
   const foregroundRef = useRef(foreground);
   foregroundRef.current = foreground || voiceCallServerId !== null;
@@ -1755,6 +1784,10 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         );
       }
       serverCapabilities.current.set(serverId, compatibility.capabilities);
+      const pinsInFolders = compatibility.capabilities.includes(SIDEBAR_FOLDER_PINS_CAPABILITY);
+      setFolderPinServers((current) =>
+        current.has(serverId) === pinsInFolders ? current : withMember(current, serverId, pinsInFolders),
+      );
       channelStore.configure(serverId, compatibility.capabilities);
       serverSync.configure(serverId, compatibility.capabilities, (message) => client.sendSync(message));
       void queryClient.invalidateQueries({ queryKey: [...queryKeys.serverTasks(queryScope, serverId), "task"] });
@@ -1999,14 +2032,20 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       connectionWaits.setResuming(hostId, resuming && status.phase !== "online");
       if (status.phase === "online") {
         connectionWaits.settle(hostId, null);
-        void queryClient.refetchQueries(
-          {
-            queryKey: queryKeys.chatMediaFiles(hostId),
-            type: "active",
-            predicate: (query) => query.state.status === "error" && isConnectionStop(query.state.error),
-          },
-          { cancelRefetch: false },
-        );
+        resendFailedReads(hostId);
+        for (const queryKey of [
+          queryKeys.chatMediaFiles(hostId),
+          queryKeys.chatAttachments(hostId),
+          queryKeys.chatAttachmentCopies(hostId),
+        ])
+          void queryClient.refetchQueries(
+            {
+              queryKey,
+              type: "active",
+              predicate: (query) => query.state.status === "error" && isConnectionStop(query.state.error),
+            },
+            { cancelRefetch: false },
+          );
       } else if (!resuming && status.phase !== "connecting")
         connectionWaits.settle(
           hostId,
@@ -2027,6 +2066,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       limitFirstConnection,
       backgroundRefreshStatus,
       queryClient,
+      resendFailedReads,
     ],
   );
   useEffect(() => {
@@ -2176,7 +2216,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         return;
       }
       if (event.type === "sidebar-pins-changed") {
-        if (!preferencesRef.current[serverId]?.pinsPending) applyHostSidebarPins(serverId, event.items);
+        if (!preferencesRef.current[serverId]?.pinsPending) applyHostSidebarPins(serverId, event);
         return;
       }
       if (event.type === "agent-notification-levels-changed") {
@@ -2322,6 +2362,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       applyHostSidebarPins,
     ],
   );
+  useEffect(() => workloadProbe?.receiveTeamEvents(handleTeamEvent, () => agentsRef.current), [handleTeamEvent]);
   const syncedWorkflows = useRef(new Map<string, ReadonlyMap<string, WorkflowSummary>>());
   useEffect(() => {
     const kept = (serverId: string) => !removedServers.current.has(serverId);
@@ -2340,8 +2381,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         if (kept(serverId)) applyHostHidden(serverId, snapshot.agents);
       },
       sidebarPins: (serverId, snapshot) => {
-        if (kept(serverId) && !preferencesRef.current[serverId]?.pinsPending)
-          applyHostSidebarPins(serverId, snapshot.items);
+        if (kept(serverId) && !preferencesRef.current[serverId]?.pinsPending) applyHostSidebarPins(serverId, snapshot);
       },
       sidebarLayout: (serverId, snapshot) => {
         if (kept(serverId)) applySidebarLayout(serverId, snapshot, "host");
@@ -3187,7 +3227,6 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         return saved !== null;
       },
       readChatPins: (serverId) => phoneSidebarPins(preferencesRef.current[serverId] ?? preferenceStore.read(serverId)),
-      folderPinsByServer,
       toggleChatFolderPin: (serverId, pin) => {
         let result: "pinned" | "unpinned" = "pinned";
         const saved = updatePreferences(serverId, (current) => {
@@ -3196,6 +3235,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
           return next;
         });
         if (!saved) return "error";
+        if (saved.pinOrder) pushSidebarPins(serverId);
         return result;
       },
       toggleWorkflowPin: (workflowId, serverId) => {
@@ -3258,7 +3298,6 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
     }));
   }, [
     agentRecords,
-    folderPinsByServer,
     linkLocalServers,
     browser,
     workflows,
@@ -3309,9 +3348,19 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         : NO_AGENTS,
     [activeServerHasPreferences, agents, activeServer.id, hiddenAgentIds],
   );
-  const hiddenAgents = useMemo(
-    () => agents.filter((agent) => agent.serverId === activeServer.id && hiddenAgentIds.includes(agent.id)),
-    [agents, activeServer.id, hiddenAgentIds],
+  const hiddenAgents = useMemo(() => {
+    if (hiddenAgentIds.length === 0) return NO_AGENTS;
+    const hidden = agents.filter((agent) => agent.serverId === activeServer.id && hiddenAgentIds.includes(agent.id));
+    return hidden.length === 0 ? NO_AGENTS : hidden;
+  }, [agents, activeServer.id, hiddenAgentIds]);
+  const localServerKind = useCallback(
+    (serverId: string) =>
+      localServerLinks.computers.has(serverId)
+        ? ("computer" as const)
+        : localServerLinks.parents.has(serverId)
+          ? ("onComputer" as const)
+          : null,
+    [localServerLinks],
   );
   const state = useMemo<MobileWorkspaceState>(() => {
     const serverChecks = (
@@ -3398,6 +3447,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
           );
         },
         canManageServerPersonality: (serverId) => administers(serverId, HOST_PERSONALITY_CAPABILITY),
+        canManageServerSharedInstructions: (serverId) => administers(serverId, HOST_SHARED_INSTRUCTIONS_CAPABILITY),
         servesServerPersonality: (serverId) => {
           const server = servers.find((candidate) => candidate.id === serverId);
           return Boolean(
@@ -3468,6 +3518,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
           administers(serverId, EVENTS_CAPABILITY) && administers(serverId, ROUTINE_RECOVERY_CAPABILITY),
         canUseOnceRoutines: (serverId) => hasCapability(capabilities, serverId, ROUTINES_ONCE_CAPABILITY),
         canManageRoutineResults: (serverId) => administers(serverId, ROUTINE_RESULTS_CAPABILITY),
+        canManageRoutineCheckScripts: (serverId) => administers(serverId, ROUTINE_CHECK_SCRIPTS_CAPABILITY),
         canGiveWebhookSecretToAgent: (serverId) => administers(serverId, WEBHOOK_AGENT_SECRET_CAPABILITY),
         canManageAgentSkills: (serverId) => administers(serverId, SKILLS_ADMIN_CAPABILITY),
         canManageSharedTables: (serverId) => administers(serverId, SHARED_TABLES_CAPABILITY),
@@ -3482,6 +3533,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
         canManageAgentNewChat: (serverId) => administers(serverId, AGENT_NEW_CHAT_CAPABILITY),
         canManageAgentPlanCard: (serverId) => administers(serverId, AGENT_PLAN_CARD_CAPABILITY),
         canManageAgentBuiltinMemory: (serverId) => administers(serverId, AGENT_BUILTIN_MEMORY_CAPABILITY),
+        canManageAgentMemorySource: (serverId) => administers(serverId, AGENT_MEMORY_SOURCE_CAPABILITY),
         canManageAgentDefaults: (serverId) => administers(serverId, AGENT_DEFAULTS_CAPABILITY),
         canManageBackgroundProcesses: (serverId) => administers(serverId, BACKGROUND_PROCESSES_CAPABILITY),
         canManageAgentInstructions: (serverId) => administers(serverId, AGENT_INSTRUCTIONS_CAPABILITY),
@@ -3507,8 +3559,8 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       hiddenAgents,
       pinnedAgentIds,
       pinnedChannelIds,
-      pinnedWorkflowIds,
       folderPinsByServer,
+      pinnedWorkflowIds,
       collapsedSectionIds,
       hiddenChannelIds,
       hidesAgentsOnServer: (serverId) =>
@@ -3518,17 +3570,12 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
       canUnhideAgent: (agentId) =>
         !hostHiddenIds.includes(agentId) ||
         hostOwnsHide(serverCapabilities.current.get(activeServer.id), activeServer.role),
-      localServerKind: (serverId) =>
-        localServerLinks.computers.has(serverId)
-          ? "computer"
-          : localServerLinks.parents.has(serverId)
-            ? "onComputer"
-            : null,
+      localServerKind,
       canSendNotifications: (serverId) =>
         servers.some((server) => server.id === serverId && showsOnline(server)) && supportsPushNotifications(serverId),
     };
   }, [
-    localServerLinks,
+    localServerKind,
     browser,
     sidebarByServer,
     orderedServers,
@@ -3542,8 +3589,8 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
     hiddenAgents,
     pinnedAgentIds,
     pinnedChannelIds,
-    pinnedWorkflowIds,
     folderPinsByServer,
+    pinnedWorkflowIds,
     collapsedSectionIds,
     hiddenChannelIds,
     hostHiddenIds,
@@ -3572,6 +3619,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
             servers={orderedServers}
             serversReady={serverDirectoryState === "ready"}
             agents={directoryAgents}
+            channelStore={channelStore}
           />
           <ComposerDraftsSync />
           <ShortcutsSync

@@ -107,7 +107,10 @@ function asciiJson(value: unknown): string {
   );
 }
 
+const nativeTextEncoder = typeof TextEncoder === "function" ? new TextEncoder() : null;
+
 function asciiBytes(text: string): Uint8Array {
+  if (nativeTextEncoder) return nativeTextEncoder.encode(text);
   const bytes = new Uint8Array(text.length);
   for (let index = 0; index < text.length; index += 1) bytes[index] = text.charCodeAt(index);
   return bytes;
@@ -173,6 +176,12 @@ function decodeWorkspaceFields(value: DynamicRecord) {
     capabilities: Array.isArray(capabilities) && capabilities.every(isString) ? capabilities : null,
     drawer: decodeDrawerSnapshot(value.drawer),
   };
+}
+
+function releasedChannelPage(page: ChannelPage): ChannelPage {
+  const waits = page.waits?.filter((wait) => wait.reason !== "agent-working");
+  const { waits: _waits, ...rest } = page;
+  return waits?.length ? { ...rest, waits } : rest;
 }
 
 function decodeLegacyServer(value: unknown): CachedWorkspace {
@@ -385,7 +394,7 @@ export function createWorkspaceCache(scope: string): WorkspaceCache | null {
             };
           }),
           ...(value.channels?.pages ?? []).map((page) => ({
-            page,
+            page: releasedChannelPage(page),
             at: page.messages.at(-1)?.message.createdAt ?? "",
             warmed: warmed?.channels?.has(page.channel.id) ?? false,
             id: page.channel.id,
