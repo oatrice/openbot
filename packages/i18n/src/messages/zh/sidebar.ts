@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/sidebar";
 
 export const messages = {
+  "sidebar.order.workingFirst": "工作中优先",
   "sidebar.frame.label": "助手导航",
   "sidebar.nav.label": "对话列表",
   "sidebar.nav.freeArea": "侧边栏空白区",

@@ -273,4 +273,5 @@ export const messages = {
   "customProvider.list.confirmTitle": "{name} kaldırılsın mı?",
   "customProvider.list.confirmDescription":
     "API anahtarı atılır, modelleri seçiciden kaybolur ve bunu kullanan her ajan varsayılan bir modele geri döner.",
+  "customProvider.registry.agentId": "Özel ajan kimliği",
 } as const satisfies PartialTranslation<typeof source>;

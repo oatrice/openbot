@@ -262,4 +262,5 @@ export const messages = {
   "customProvider.list.confirmTitle": "Remover {name}?",
   "customProvider.list.confirmDescription":
     "A chave de API é descartada, os modelos saem da lista de seleção e qualquer agente que use um deles passa para um modelo padrão.",
+  "customProvider.registry.agentId": "ID do agente personalizado",
 } as const satisfies PartialTranslation<typeof source>;

@@ -1151,4 +1151,9 @@ export const messages = {
   "settings.googleApps.apps.title": "Par application",
   "settings.googleApps.apps.description": "Tous les comptes Google et membres de ce serveur.",
   "settings.googleApps.apps.bar": "{app} : {calls} en {month}",
+  "settings.chatTimestamps.title": "Horodatage des messages",
+  "settings.chatTimestamps.description":
+    "Affiche un séparateur de date et l’heure de chaque message. Activé par défaut ; désactivez-le pour un affichage plus épuré.",
+  "settings.voice.language.modelDetects":
+    "Parakeet détecte seul la langue parlée. Pour fixer une langue, utilisez Whisper, Cohere ou ElevenLabs.",
 } as const satisfies PartialTranslation<typeof source>;

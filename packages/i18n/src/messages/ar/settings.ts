@@ -1232,4 +1232,8 @@ export const messages = {
   "settings.googleApps.apps.title": "حسب التطبيق",
   "settings.googleApps.apps.description": "كل حسابات Google والأعضاء على هذا الخادم.",
   "settings.googleApps.apps.bar": "{app}: {calls} في {month}",
+  "settings.chatTimestamps.title": "طوابع وقت الرسائل",
+  "settings.chatTimestamps.description": "اعرض فاصل التاريخ والوقت على كل رسالة. مفعّل افتراضيًا؛ أوقفه لمظهر أنظف.",
+  "settings.voice.language.modelDetects":
+    "يتعرّف Parakeet على اللغة المنطوقة بنفسه. لتحديد لغة، استخدم Whisper أو Cohere أو ElevenLabs.",
 } as const satisfies PartialTranslation<typeof source>;

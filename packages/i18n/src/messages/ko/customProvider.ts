@@ -257,4 +257,5 @@ export const messages = {
   "customProvider.list.confirmTitle": "{name}을(를) 제거할까요?",
   "customProvider.list.confirmDescription":
     "API 키가 삭제되고, 모델이 선택 목록에서 사라지며, 해당 모델을 쓰는 에이전트는 기본 모델로 바뀌어요.",
+  "customProvider.registry.agentId": "사용자 지정 에이전트 ID",
 } as const satisfies PartialTranslation<typeof source>;

@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/team";
 
 export const messages = {
+  "error.team.composerDraftsUnsupported":
+    "การเชื่อมต่อนี้ไม่สามารถเก็บข้อความที่ยังไม่ได้ส่งไว้ให้ใช้ได้ทุกอุปกรณ์ อัปเดต OpenBot บนคอมพิวเตอร์ที่เรียกใช้",
   "error.team.ownerNotLinked": "โฮสต์นี้ไม่ได้ลิงก์กับบัญชีเจ้าของ OpenBot",
   "error.team.ownerEmailRequired": "ลงชื่อเข้าใช้ด้วยอีเมล OpenBot ที่สร้างโฮสต์นี้",
   "error.team.hostNotConfigured": "ยังไม่ได้ตั้งค่าโฮสต์ทีม",

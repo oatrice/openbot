@@ -2,8 +2,11 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/attachment";
 
 export const messages = {
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}” อยู่นอกโฟลเดอร์ของเอเจนต์นี้ เพิ่มโฟลเดอร์ที่มีไฟล์นี้ในการตั้งค่าเอเจนต์ → โฟลเดอร์ แล้วลองอีกครั้ง",
   "attachment.openFile": "เปิดไฟล์",
   "attachment.preview": "แสดงตัวอย่าง {name}",
+  "attachment.error.linkAmbiguous": "มีไฟล์แนบในแชทนี้ชื่อ “{name}” มากกว่าหนึ่งไฟล์ เปิดไฟล์ที่ต้องการจากแชท",
   "attachment.notFound": "ไม่พบไฟล์",
   "attachment.download": "ดาวน์โหลด {name}",
   "attachment.downloadProgress": "{received} จาก {total}",

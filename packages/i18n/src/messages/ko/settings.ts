@@ -1104,4 +1104,9 @@ export const messages = {
   "settings.googleApps.apps.title": "앱별",
   "settings.googleApps.apps.description": "이 서버의 모든 Google 계정과 멤버입니다.",
   "settings.googleApps.apps.bar": "{app}: {month} {calls}",
+  "settings.chatTimestamps.title": "메시지 시간",
+  "settings.chatTimestamps.description":
+    "각 메시지에 날짜 구분선과 시간을 표시합니다. 기본값은 켜짐이며, 더 깔끔하게 보려면 끄세요.",
+  "settings.voice.language.modelDetects":
+    "Parakeet는 말하는 언어를 스스로 찾아내요. 언어를 지정하려면 Whisper, Cohere 또는 ElevenLabs를 사용해 주세요.",
 } as const satisfies PartialTranslation<typeof source>;

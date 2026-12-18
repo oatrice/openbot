@@ -1169,4 +1169,9 @@ export const messages = defineMessages("settings", {
   "settings.googleApps.apps.title": "By app",
   "settings.googleApps.apps.description": "All Google accounts and members on this server.",
   "settings.googleApps.apps.bar": "{app}: {calls} in {month}",
+  "settings.chatTimestamps.title": "Message timestamps",
+  "settings.chatTimestamps.description":
+    "Show a date divider and the time on every message. On by default; turn it off for a cleaner look.",
+  "settings.voice.language.modelDetects":
+    "Parakeet finds the spoken language itself. To set a language, use Whisper, Cohere or ElevenLabs.",
 });

@@ -1136,4 +1136,9 @@ export const messages = {
   "settings.googleApps.apps.title": "Uygulamaya göre",
   "settings.googleApps.apps.description": "Bu sunucudaki tüm Google hesapları ve üyeler.",
   "settings.googleApps.apps.bar": "{app}: {calls} ({month})",
+  "settings.chatTimestamps.title": "Mesaj zaman damgaları",
+  "settings.chatTimestamps.description":
+    "Her mesajda tarih ayırıcısını ve saati göster. Varsayılan olarak açık; daha temiz bir görünüm için kapat.",
+  "settings.voice.language.modelDetects":
+    "Parakeet konuşulan dili kendisi bulur. Bir dil belirlemek için Whisper, Cohere veya ElevenLabs kullanın.",
 } as const satisfies PartialTranslation<typeof source>;

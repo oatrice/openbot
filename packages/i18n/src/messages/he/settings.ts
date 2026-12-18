@@ -1133,4 +1133,9 @@ export const messages = {
   "settings.googleApps.apps.title": "לפי אפליקציה",
   "settings.googleApps.apps.description": "כל חשבונות Google והחברים בשרת הזה.",
   "settings.googleApps.apps.bar": "{app}: {calls} ב-{month}",
+  "settings.chatTimestamps.title": "חותמות זמן של הודעות",
+  "settings.chatTimestamps.description":
+    "הצג מפריד תאריך ואת השעה בכל הודעה. מופעל כברירת מחדל; כבה אותו למראה נקי יותר.",
+  "settings.voice.language.modelDetects":
+    "Parakeet מזהה בעצמו את השפה המדוברת. כדי להגדיר שפה, יש להשתמש ב-Whisper, ב-Cohere או ב-ElevenLabs.",
 } as const satisfies PartialTranslation<typeof source>;

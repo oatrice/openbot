@@ -12,6 +12,7 @@ export const messages = {
   "update.managedByHost": "Vom Host verwaltet",
   "update.upToDate": "Aktuell",
   "update.provider.update": "Aktualisieren",
+  "update.provider.closeAll": "Alle schließen",
   "update.provider.upToDate": "{name} ist aktuell",
   "update.provider.checking": "Updates für {name} werden gesucht",
   "update.provider.available": "Update für {name} verfügbar",

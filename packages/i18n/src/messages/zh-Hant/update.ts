@@ -14,6 +14,7 @@ export const messages = {
   "update.upToDate": "已是最新",
 
   "update.provider.update": "更新",
+  "update.provider.closeAll": "全部關閉",
   "update.provider.upToDate": "{name} 已是最新",
   "update.provider.checking": "正在檢查 {name} 更新",
   "update.provider.available": "{name} 有可用更新",

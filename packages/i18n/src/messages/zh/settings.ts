@@ -1058,4 +1058,8 @@ export const messages = {
   "settings.googleApps.apps.title": "按应用",
   "settings.googleApps.apps.description": "此服务器上的所有 Google 账号和成员。",
   "settings.googleApps.apps.bar": "{app}：{month} {calls}",
+  "settings.chatTimestamps.title": "消息时间",
+  "settings.chatTimestamps.description": "在每条消息中显示日期分隔线和时间。默认开启；关闭后界面更简洁。",
+  "settings.voice.language.modelDetects":
+    "Parakeet 会自动识别语言。若需指定语言，请使用 Whisper、Cohere 或 ElevenLabs。",
 } as const satisfies PartialTranslation<typeof source>;

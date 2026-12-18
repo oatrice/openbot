@@ -12,6 +12,7 @@ export const messages = {
   "update.managedByHost": "מנוהל על ידי המארח",
   "update.upToDate": "מעודכן",
   "update.provider.update": "עדכון",
+  "update.provider.closeAll": "סגור הכול",
   "update.provider.upToDate": "{name} מעודכן",
   "update.provider.checking": "בודק עדכונים של {name}",
   "update.provider.available": "יש עדכון ל-{name}",

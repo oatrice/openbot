@@ -287,4 +287,5 @@ export const messages = {
   "customProvider.list.confirmTitle": "Usunąć {name}?",
   "customProvider.list.confirmDescription":
     "Jego klucz API zostanie odrzucony, modele znikną z listy wyboru, a każdy agent, który ich używa, przejdzie na model domyślny.",
+  "customProvider.registry.agentId": "ID własnego agenta",
 } as const satisfies PartialTranslation<typeof source>;
