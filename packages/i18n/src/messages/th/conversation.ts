@@ -251,4 +251,10 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "เทอร์มินัล",
   "conversation.terminal.exited": "เชลล์หยุดทำงานด้วยรหัส {code}",
   "conversation.terminal.restart": "เริ่มใหม่",
+  "conversation.threads.markUnread.disabled.busy": "รอให้เธรดนี้ทำงานรอบปัจจุบันให้เสร็จก่อน",
+  "conversation.threads.markUnread.disabled.queued": "รอให้ข้อความในคิวเริ่มทำงานก่อน",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "เธรดนี้ถูกทำเครื่องหมายว่ายังไม่อ่านอยู่แล้ว",
+  "conversation.threads.markUnread.disabled.closed": "เธรดนี้ปิดอยู่",
+  "conversation.threads.markUnread.disabled.serverUnavailable": "เชื่อมต่อเซิร์ฟเวอร์นี้เพื่อทำเครื่องหมายเธรดว่ายังไม่อ่าน",
+  "conversation.threads.markUnread.disabled.unavailable": "ไม่สามารถทำเครื่องหมายว่ายังไม่อ่านสำหรับเธรดนี้ได้ในขณะนี้",
 } as const satisfies PartialTranslation<typeof source>;

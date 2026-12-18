@@ -254,4 +254,11 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "Terminal",
   "conversation.terminal.exited": "Kabuk {code} koduyla durdu.",
   "conversation.terminal.restart": "Yeniden başlat",
+  "conversation.threads.markUnread.disabled.busy": "Bu sohbetin mevcut turunu bitirmesini bekleyin.",
+  "conversation.threads.markUnread.disabled.queued": "Sıradaki mesajın başlamasını bekleyin.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "Bu sohbet zaten okunmadı olarak işaretlendi.",
+  "conversation.threads.markUnread.disabled.closed": "Bu sohbet kapalı.",
+  "conversation.threads.markUnread.disabled.serverUnavailable":
+    "Sohbetleri okunmadı olarak işaretlemek için bu sunucuya bağlanın.",
+  "conversation.threads.markUnread.disabled.unavailable": "Bu sohbet şu anda okunmadı olarak işaretlenemez.",
 } as const satisfies PartialTranslation<typeof source>;

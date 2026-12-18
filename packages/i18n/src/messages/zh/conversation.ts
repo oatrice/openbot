@@ -249,4 +249,10 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "终端",
   "conversation.terminal.exited": "Shell 已退出，代码为 {code}。",
   "conversation.terminal.restart": "重新启动",
+  "conversation.threads.markUnread.disabled.busy": "请等待此讨论串完成当前回合。",
+  "conversation.threads.markUnread.disabled.queued": "请等待排队中的消息开始。",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "此讨论串已标记为未读。",
+  "conversation.threads.markUnread.disabled.closed": "此讨论串已关闭。",
+  "conversation.threads.markUnread.disabled.serverUnavailable": "连接到服务器以将讨论串标记为未读。",
+  "conversation.threads.markUnread.disabled.unavailable": "目前无法将此讨论串标记为未读。",
 } as const satisfies PartialTranslation<typeof source>;

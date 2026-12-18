@@ -252,4 +252,11 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "Terminal",
   "conversation.terminal.exited": "O shell parou com o código {code}.",
   "conversation.terminal.restart": "Reiniciar",
+  "conversation.threads.markUnread.disabled.busy": "Aguarde até que esta conversa termine o turno atual.",
+  "conversation.threads.markUnread.disabled.queued": "Aguarde até que a mensagem na fila comece.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "Esta conversa já está marcada como não lida.",
+  "conversation.threads.markUnread.disabled.closed": "Esta conversa está fechada.",
+  "conversation.threads.markUnread.disabled.serverUnavailable":
+    "Conecte-se a este servidor para marcar conversas como não lidas.",
+  "conversation.threads.markUnread.disabled.unavailable": "Não é possível marcar esta conversa como não lida agora.",
 } as const satisfies PartialTranslation<typeof source>;

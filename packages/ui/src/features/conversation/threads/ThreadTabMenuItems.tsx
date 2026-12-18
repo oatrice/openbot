@@ -1,7 +1,18 @@
+import type { AppTextKey } from "@openbot/i18n";
 import { Archive, ArrowRightToLine, CircleX, ContextMenu, Mail, PanelRight, PencilLine, Trash2, X } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { Show } from "solid-js";
-import { type ThreadHeaderProps, threadBusy } from "./thread-types";
+import { type MarkUnreadDisabledReason, type ThreadHeaderProps, threadBusy } from "./thread-types";
+
+const MARK_UNREAD_REASON_KEY: Record<MarkUnreadDisabledReason, AppTextKey> = {
+  busy: "conversation.threads.markUnread.disabled.busy",
+  queued: "conversation.threads.markUnread.disabled.queued",
+  alreadyUnread: "conversation.threads.markUnread.disabled.alreadyUnread",
+  closed: "conversation.threads.markUnread.disabled.closed",
+  serverUnavailable: "conversation.threads.markUnread.disabled.serverUnavailable",
+  unavailable: "conversation.threads.markUnread.disabled.unavailable",
+  noIncomingMessage: "conversation.threads.markUnread.none",
+};
 
 export function ThreadTabMenuItems(props: {
   header: ThreadHeaderProps;
@@ -32,6 +43,19 @@ export function ThreadTabMenuItems(props: {
       thread.status.kind !== "queued"
     );
   };
+  const markUnreadReason = (): MarkUnreadDisabledReason | undefined => {
+    if (canMarkUnread()) return undefined;
+    const thread = target();
+    if (thread === undefined) return "unavailable";
+    if (busy()) return "busy";
+    if (thread.status.kind === "queued") return "queued";
+    if (thread.unread !== undefined && thread.unread > 0) return "alreadyUnread";
+    return props.header.markUnreadDisabledReason?.(thread) ?? "unavailable";
+  };
+  const markUnreadReasonText = () => {
+    const reason = markUnreadReason();
+    return reason === undefined ? undefined : t(MARK_UNREAD_REASON_KEY[reason]);
+  };
   return (
     <>
       <Show when={props.onRename}>
@@ -46,7 +70,16 @@ export function ThreadTabMenuItems(props: {
         )}
       </Show>
       <Show when={isSide() && props.header.onMarkUnread !== undefined}>
-        <ContextMenu.Item disabled={!canMarkUnread()} onSelect={() => props.header.onMarkUnread?.(props.threadId)}>
+        <ContextMenu.Item
+          aria-disabled={canMarkUnread() ? undefined : "true"}
+          aria-description={markUnreadReasonText()}
+          title={markUnreadReasonText()}
+          data-disabled={canMarkUnread() ? undefined : "true"}
+          closeOnSelect={canMarkUnread()}
+          onSelect={() => {
+            if (canMarkUnread()) props.header.onMarkUnread?.(props.threadId);
+          }}
+        >
           <Mail class="agent-context-icon size-4" aria-hidden="true" />
           <span>{t("conversation.threads.markUnread")}</span>
         </ContextMenu.Item>

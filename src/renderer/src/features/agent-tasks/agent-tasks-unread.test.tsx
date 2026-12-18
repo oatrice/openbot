@@ -100,6 +100,7 @@ describe("mark a thread unread", () => {
     try {
       await tasks.loadTasks(AGENT);
       expect(tasks.canMarkUnread(TASK)).toBe(true);
+      expect(tasks.markUnreadDisabledReason(TASK)).toBeUndefined();
 
       await expect(tasks.markTaskUnread(AGENT, TASK)).resolves.toBe(false);
       expect(markTaskUnread).not.toHaveBeenCalled();
@@ -150,6 +151,7 @@ describe("mark a thread unread", () => {
       await vi.waitFor(() => expect(tasks.conversation(TASK)?.messages.length).toBe(1));
 
       expect(tasks.canMarkUnread(TASK)).toBe(false);
+      expect(tasks.markUnreadDisabledReason(TASK)).toBe("noIncomingMessage");
       await expect(tasks.markTaskUnread(AGENT, TASK)).resolves.toBe(false);
       expect(markTaskUnread).not.toHaveBeenCalled();
     } finally {

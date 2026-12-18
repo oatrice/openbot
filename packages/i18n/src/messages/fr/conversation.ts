@@ -255,4 +255,11 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "Terminal",
   "conversation.terminal.exited": "Le shell s’est arrêté avec le code {code}.",
   "conversation.terminal.restart": "Redémarrer",
+  "conversation.threads.markUnread.disabled.busy": "Attendez que ce fil termine son tour en cours.",
+  "conversation.threads.markUnread.disabled.queued": "Attendez que le message en file d’attente démarre.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "Ce fil est déjà marqué comme non lu.",
+  "conversation.threads.markUnread.disabled.closed": "Ce fil est fermé.",
+  "conversation.threads.markUnread.disabled.serverUnavailable":
+    "Connectez-vous à ce serveur pour marquer des fils comme non lus.",
+  "conversation.threads.markUnread.disabled.unavailable": "Impossible de marquer ce fil comme non lu pour le moment.",
 } as const satisfies PartialTranslation<typeof source>;

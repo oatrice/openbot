@@ -254,4 +254,11 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "Terminal",
   "conversation.terminal.exited": "Powłoka zakończyła działanie z kodem {code}.",
   "conversation.terminal.restart": "Uruchom ponownie",
+  "conversation.threads.markUnread.disabled.busy": "Poczekaj, aż ten wątek zakończy bieżącą turę.",
+  "conversation.threads.markUnread.disabled.queued": "Poczekaj, aż wiadomość z kolejki zostanie uruchomiona.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "Ten wątek jest już oznaczony jako nieprzeczytany.",
+  "conversation.threads.markUnread.disabled.closed": "Ten wątek jest zamknięty.",
+  "conversation.threads.markUnread.disabled.serverUnavailable":
+    "Połącz się z tym serwerem, aby oznaczać wątki jako nieprzeczytane.",
+  "conversation.threads.markUnread.disabled.unavailable": "Nie można teraz oznaczyć tego wątku jako nieprzeczytanego.",
 } as const satisfies PartialTranslation<typeof source>;

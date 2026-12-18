@@ -252,4 +252,11 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "터미널",
   "conversation.terminal.exited": "셸이 코드 {code}(으)로 종료되었습니다.",
   "conversation.terminal.restart": "다시 시작",
+  "conversation.threads.markUnread.disabled.busy": "이 스레드의 현재 차례가 끝날 때까지 기다리세요.",
+  "conversation.threads.markUnread.disabled.queued": "대기 중인 메시지가 시작될 때까지 기다리세요.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "이 스레드는 이미 읽지 않음으로 표시되어 있습니다.",
+  "conversation.threads.markUnread.disabled.closed": "이 스레드는 닫혀 있습니다.",
+  "conversation.threads.markUnread.disabled.serverUnavailable":
+    "스레드를 읽지 않음으로 표시하려면 이 서버에 연결하세요.",
+  "conversation.threads.markUnread.disabled.unavailable": "지금은 이 스레드를 읽지 않음으로 표시할 수 없습니다.",
 } as const satisfies PartialTranslation<typeof source>;
