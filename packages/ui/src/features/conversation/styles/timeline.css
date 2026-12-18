@@ -449,6 +449,11 @@
   pointer-events: none;
 }
 
+.conversation-panel > .chat-sticky-day {
+  position: absolute;
+  background: var(--openbot-bg-canvas, var(--background));
+}
+
 .chat-sticky-day > span {
   margin-top: 3px;
   padding: 2px 10px;
