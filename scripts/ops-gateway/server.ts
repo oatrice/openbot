@@ -592,8 +592,12 @@ async function compute(deps: Deps, method: string, url: string, token: string, b
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
-  if (response.status === 412) {
-    throw new ConflictError(`${method} ${url} -> 412: resource changed concurrently; retry`);
+  // GCE metadata answers 412 or 409 when the fingerprint is stale; both mean
+  // the write did not apply, so a caller may retry with the same approval id.
+  // GCE metadata answers 412 or 409 when the fingerprint is stale; both mean
+  // the write did not apply, so a caller may retry with the same approval id.
+  if (response.status === 412 || response.status === 409) {
+    throw new ConflictError(`${method} ${url} -> ${response.status}: resource changed concurrently; retry`);
   }
   if (!response.ok) {
     const text = await response.text();

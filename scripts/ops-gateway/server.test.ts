@@ -773,21 +773,27 @@ describe("allowlisted in-VM service actions", () => {
   });
 
   it("does not burn the approval when the rate limit rejects the call", async () => {
+    // Start one minute before the hour boundary so the limiter resets while the
+    // approval id is still inside its 5 minute lifetime.
+    let now = 3_600_000 - 60_000;
     const deps = createDeps(
       { ...config, rateLimits: { ...config.rateLimits, "service-restart": 1 } },
       guestFetch({ sent: null, clears: 0 }),
+      { now: () => now },
     );
     const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
-    const first = await runAction(deps, "service-restart", body);
-    await runAction(deps, "service-restart", { ...body, approvalId: first.approvalId });
-    const second = await runAction(deps, "service-restart", body);
-    await expect(runAction(deps, "service-restart", { ...body, approvalId: second.approvalId })).rejects.toThrow(
+    const used = await runAction(deps, "service-restart", body);
+    const pending = await runAction(deps, "service-restart", body);
+    // One restart is allowed this hour: the first confirm uses it up.
+    await runAction(deps, "service-restart", { ...body, approvalId: used.approvalId });
+    // The rate limit rejects the second confirm before it can consume its id.
+    await expect(runAction(deps, "service-restart", { ...body, approvalId: pending.approvalId })).rejects.toThrow(
       RateLimitError,
     );
-    // A burned id would give "unknown or already used approvalId" here.
-    await expect(runAction(deps, "service-restart", { ...body, approvalId: second.approvalId })).rejects.toThrow(
-      RateLimitError,
-    );
+    // Next hour the counter resets: a burned id would now be "unknown or already used".
+    now += 61_000;
+    const retry = await runAction(deps, "service-restart", { ...body, approvalId: pending.approvalId });
+    expect(retry.after).toBe("running");
   });
 
   it("keeps the approval when the command was never sent", async () => {
@@ -798,6 +804,27 @@ describe("allowlisted in-VM service actions", () => {
       if (conflict && url.endsWith("/setMetadata") && init?.method === "POST") {
         conflict = false;
         return response({ error: "conflict" }, 412);
+      }
+      return base(url, init);
+    };
+    const deps = createDeps(config, fetchImpl);
+    const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
+    const first = await runAction(deps, "service-restart", body);
+    await expect(runAction(deps, "service-restart", { ...body, approvalId: first.approvalId })).rejects.toThrow(
+      ConflictError,
+    );
+    const retry = await runAction(deps, "service-restart", { ...body, approvalId: first.approvalId });
+    expect(retry.after).toBe("running");
+  });
+
+  it("keeps the approval when setMetadata answers 409", async () => {
+    const state: GuestState = { sent: null, clears: 0 };
+    const base = guestFetch(state);
+    let conflict = true;
+    const fetchImpl: FetchLike = async (url, init) => {
+      if (conflict && url.endsWith("/setMetadata") && init?.method === "POST") {
+        conflict = false;
+        return response({ error: "conflict" }, 409);
       }
       return base(url, init);
     };

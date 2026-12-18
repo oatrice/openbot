@@ -68,8 +68,8 @@ anything: it returns a random single-use `approvalId`, a summary and an expiry
 service status `before` and `after`. The approval request and the confirm call
 have separate rate limits (`service-restart-approval` and `service-restart`), so
 a flood of first calls cannot block a confirm call that already has an id, and a
-rate-limited call does not use up the id. A metadata conflict on the confirm
-call keeps the id for a retry, because no command reached the VM. The
+rate-limited call does not use up the id. A metadata conflict (HTTP 409 or 412)
+on the confirm call keeps the id for a retry, because no command reached the VM. The
 id is bound to the action, target, service and the same `actor`, `reason` and
 `ref`, so the second call must repeat them. A restart that fails on the VM
 returns an error instead of a success status, and a result without an explicit
