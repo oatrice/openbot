@@ -82,4 +82,23 @@ describe("DeepLinkBridge", () => {
     await waitFor(() => expect(mocks.selectServer).toHaveBeenCalledWith("srv-2"));
     expect(mocks.setPendingAgentSelection).toHaveBeenCalledWith("agent-remote");
   });
+
+  it("does not apply a link when server switching fails", async () => {
+    let listener: ((link: { kind: "chat"; agentId: string; serverId: string }) => void) | undefined;
+    mocks.onDeepLinkOpened.mockImplementation(
+      (callback: (link: { kind: "chat"; agentId: string; serverId: string }) => void) => {
+        listener = callback;
+        return () => undefined;
+      },
+    );
+    mocks.takePendingDeepLink.mockResolvedValue(null);
+    mocks.selectServer.mockResolvedValue(false);
+    render(() => <DeepLinkBridge />);
+    await waitFor(() => expect(listener).toBeDefined());
+
+    listener?.({ kind: "chat", agentId: "agent-blocked", serverId: "srv-3" });
+
+    await waitFor(() => expect(mocks.selectServer).toHaveBeenCalledWith("srv-3"));
+    expect(mocks.setPendingAgentSelection).not.toHaveBeenCalled();
+  });
 });
