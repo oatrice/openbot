@@ -120,6 +120,7 @@ import { desktopChatEventRoutinesApi } from "./routine-webhooks-api";
 import { ServerInstallChatCard } from "./ServerInstallChatCard";
 import { SettingLinkChatCard } from "./SettingLinkChatCard";
 import { SkillSuggestionChatCard, skillSuggestionOutcome } from "./SkillSuggestionChatCard";
+import { measureStickyDayFrame, type StickyDayFrame, StickyDayOverlay } from "./StickyDayOverlay";
 import { PENDING_SEND_ID_PREFIX, pendingSendRetrySafe } from "./stores/pending-send-store";
 import { createSubagentDock } from "./subagent-dock";
 import { createTurnSteps, SUBAGENT_SPAN_PREFIX } from "./turn-steps";
@@ -183,6 +184,7 @@ export function ConversationTimeline() {
     clearNewMessages,
     closeChatSearch,
     composerHasContent,
+    conversationPanelElement,
     quotedMessageId,
     branchThread,
     dismissPendingSend,
@@ -881,10 +883,15 @@ export function ConversationTimeline() {
     return sections;
   });
   const [stickyDay, setStickyDay] = createSignal<string | null>(null);
-  const [stickyFrame, setStickyFrame] = createSignal<{ left: number; top: number; width: number } | null>(null);
+  const [stickyFrame, setStickyFrame] = createSignal<StickyDayFrame | null>(null);
+  const [stickyScroller, setStickyScroller] = createSignal<HTMLElement>();
   const updateStickyDay = () => {
     const scroller = timelineScrollElement;
-    if (!scroller) return;
+    const panel = conversationPanelElement();
+    if (!scroller || !panel) {
+      setStickyFrame(null);
+      return;
+    }
     const top = scroller.getBoundingClientRect().top;
     let firstIndex: number | undefined;
     for (const row of scroller.querySelectorAll<HTMLElement>(".virtual-chat-row[data-index]")) {
@@ -909,13 +916,24 @@ export function ConversationTimeline() {
       setStickyFrame(null);
       return;
     }
-    const rect = scroller.getBoundingClientRect();
-    setStickyFrame({ left: rect.left, top: rect.top, width: rect.width });
+    setStickyFrame(measureStickyDayFrame(panel, scroller));
   };
   onCleanup(() => setStickyFrame(null));
   createEffect(
-    () => ({ messages: timelineMessages(), rows: virtualMessageRows() }),
+    () => ({ messages: timelineMessages(), rows: virtualMessageRows(), panel: conversationPanelElement() }),
     () => queueMicrotask(updateStickyDay),
+  );
+  createEffect(
+    () => ({ panel: conversationPanelElement(), scroller: stickyScroller() }),
+    ({ panel, scroller }) => {
+      if (!panel || typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(updateStickyDay);
+      observer.observe(panel);
+      if (scroller) observer.observe(scroller);
+      const header = panel.querySelector<HTMLElement>(":scope > .conversation-header");
+      if (header) observer.observe(header);
+      return () => observer.disconnect();
+    },
   );
   const nextRowGroupedEntry = (current: AgentMessage, next: AgentMessage): "agent" | "user" | undefined => {
     if (next.actionMarker || next.questionPrompt || next.id === compactionBefore()) return undefined;
@@ -1037,32 +1055,17 @@ export function ConversationTimeline() {
         onReveal={() => void revealSubagents()}
       />
 
-      <Show when={stickyDay()}>
-        {(label) => (
-          <Show when={stickyFrame()}>
-            {(frame) => (
-              <Portal>
-                <div
-                  class="chat-sticky-day"
-                  aria-hidden="true"
-                  style={{
-                    left: `${frame().left}px`,
-                    top: `${frame().top}px`,
-                    width: `${frame().width}px`,
-                  }}
-                >
-                  <span>{label()}</span>
-                </div>
-              </Portal>
-            )}
-          </Show>
-        )}
-      </Show>
+      <StickyDayOverlay
+        mount={sideThreadOpen() ? undefined : conversationPanelElement()}
+        label={stickyDay()}
+        frame={stickyFrame()}
+      />
       <div
         class={["conversation-scroll", scrollFades.classes(), { "conversation-covered": sideThreadOpen() }]}
         inert={sideThreadOpen()}
         ref={(element) => {
           timelineScrollElement = element;
+          setStickyScroller(element);
           setScrollElement(element);
           rail.ref(element);
         }}

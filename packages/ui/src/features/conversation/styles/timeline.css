@@ -440,13 +440,18 @@
 
 .chat-sticky-day {
   position: fixed;
-  z-index: calc(var(--openbot-layer-popover) - 1);
+  z-index: 0;
   display: flex;
   justify-content: center;
   align-items: flex-start;
   height: 34px;
   background: var(--background);
   pointer-events: none;
+}
+
+.conversation-panel > .chat-sticky-day {
+  position: absolute;
+  background: var(--openbot-bg-canvas, var(--background));
 }
 
 .chat-sticky-day > span {
