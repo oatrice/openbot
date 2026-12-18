@@ -141,7 +141,7 @@ function webAgentTasksPort(
 }
 
 export function createWebAgentThreads(options: {
-  workspace: Pick<WebWorkspace, "state" | "onHostEvent">;
+  workspace: Pick<WebWorkspace, "state" | "onHostEvent" | "onHostResync">;
   hostId: string;
   request: () => TeamApiRequest;
 }) {
@@ -176,10 +176,14 @@ export function createWebAgentThreads(options: {
   onCleanup(
     workspace.onHostEvent((event) => {
       if (workspace.state.host?.hostId !== hostId) return;
-      if (event.type === "runtime-snapshot") tasks.reload();
-      else if (event.type === "agent-task-conversation")
+      if (event.type === "agent-task-conversation")
         tasks.applyEvent({ ...event, snapshot: withoutPreviewUrls(event.snapshot) });
       else if (isAgentTaskEvent(event)) tasks.applyEvent(event);
+    }),
+  );
+  onCleanup(
+    workspace.onHostResync(() => {
+      if (workspace.state.host?.hostId === hostId) tasks.reload();
     }),
   );
   return { tasks, tabs };
