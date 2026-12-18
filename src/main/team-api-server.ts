@@ -119,6 +119,7 @@ import {
   type TeamClientUseKind,
 } from "@openbot/contracts/team-protocol/client-kind-v1";
 import { CODEX_API_KEY_CAPABILITY } from "@openbot/contracts/team-protocol/codex-api-key-v1";
+import { COMPOSER_DRAFTS_CAPABILITY } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import { CONTEXT_COMPACTION_SIZES_CAPABILITY } from "@openbot/contracts/team-protocol/context-compaction-sizes-v1";
 import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
 import {
@@ -391,6 +392,7 @@ import { STORAGE_WORKFLOW_FILES_CAPABILITY } from "@openbot/contracts/team-proto
 import {
   AGENTS_SYNC_COLLECTION,
   CHANNELS_SYNC_COLLECTION,
+  COMPOSER_DRAFTS_SYNC_COLLECTION,
   CONVERSATION_READS_SYNC_COLLECTION,
   CRM_CUSTOMERS_SYNC_COLLECTION,
   NOTIFICATION_LEVELS_SYNC_COLLECTION,
@@ -575,6 +577,7 @@ import { routeChannelCompactAvailability, routeChatHistory } from "./team-api/ro
 import { routeClaudeCompactWindow } from "./team-api/route-claude-compact-window";
 import { routeClaudeUserSetup } from "./team-api/route-claude-user-setup";
 import { routeClientBrowser } from "./team-api/route-client-browser";
+import { routeComposerDrafts } from "./team-api/route-composer-drafts";
 import { routeComputerActivity } from "./team-api/route-computer-activity";
 import { routeConnectors } from "./team-api/route-connectors";
 import { routeContextCompact } from "./team-api/route-context-compact";
@@ -792,6 +795,7 @@ export class TeamApiServer {
         sidebarLayout: () => this.#options.sidebarLayout,
         workflows: () => this.#options.workflows,
         crm: () => this.#options.crm,
+        composerDrafts: () => this.#options.composerDrafts,
         response: (viewer, method, path, value) =>
           JSON.parse(
             this.#encodeBody(
@@ -861,6 +865,7 @@ export class TeamApiServer {
   readonly #liveVoiceSessions = new TeamLiveVoiceSessions();
   readonly #geminiLiveSessions = new TeamLiveVoiceSessions();
   #stopNotificationLevelsListener: (() => void) | null = null;
+  #stopComposerDraftsListener: (() => void) | null = null;
   #stopSidebarPinsListener: (() => void) | null = null;
   #stopNotificationRulesListener: (() => void) | null = null;
   #localTypingAgentId: string | null = null;
@@ -1021,6 +1026,8 @@ export class TeamApiServer {
       ) ?? null;
     this.#stopNotificationLevelsListener =
       this.#options.agentNotificationLevels?.subscribe((memberId) => this.#sendNotificationLevels(memberId)) ?? null;
+    this.#stopComposerDraftsListener =
+      this.#options.composerDrafts?.subscribe((id) => this.#sendComposerDrafts(id)) ?? null;
     this.#stopSidebarPinsListener =
       this.#options.sidebarPins?.subscribe((memberId) => this.#sendSidebarPins(memberId)) ?? null;
     this.#stopNotificationRulesListener =
@@ -1057,6 +1064,8 @@ export class TeamApiServer {
     this.#stopClientBrowserListener = null;
     this.#stopNotificationLevelsListener?.();
     this.#stopNotificationLevelsListener = null;
+    this.#stopComposerDraftsListener?.();
+    this.#stopComposerDraftsListener = null;
     this.#stopSidebarPinsListener?.();
     this.#stopSidebarPinsListener = null;
     this.#stopNotificationRulesListener?.();
@@ -1331,6 +1340,11 @@ export class TeamApiServer {
       const hidden = this.hiddenAgentIds(eventProtocol(connection.capabilities), connection.capabilities, member);
       client.send(JSON.stringify({ type: "agent-notification-levels-changed", ...levels.snapshot(memberId, hidden) }));
     }
+  }
+
+  #sendComposerDrafts(id: string): void {
+    this.#sync.changed(COMPOSER_DRAFTS_SYNC_COLLECTION.name, [id]);
+    this.#sync.flush();
   }
 
   #sendNotificationRules(memberId: string): void {
@@ -1753,6 +1767,7 @@ export class TeamApiServer {
         )) === "handled"
       )
         return;
+      if ((await routeComposerDrafts(context, this.#options.composerDrafts)) === "handled") return;
       if ((await routeSidebarPins(context, this.#options.sidebarPins, hidden)) === "handled") return;
       if (
         (await routeNotificationRules(context, {
@@ -3978,6 +3993,8 @@ export class TeamApiServer {
           return this.#options.agentNotificationLevels !== undefined;
         if (capability === SIDEBAR_PINS_CAPABILITY || capability === SIDEBAR_FOLDER_PINS_CAPABILITY)
           return this.#options.sidebarPins !== undefined;
+        if (capability === COMPOSER_DRAFTS_CAPABILITY)
+          return this.#options.composerDrafts !== undefined && process.env.OPENBOT_COMPOSER_DRAFT_SYNC !== "0";
         if (capability === NOTIFICATION_RULES_CAPABILITY) return this.#options.notificationRules !== undefined;
         if (capability === WATCH_RELAY_TEAM_CAPABILITY) return this.#options.watchRelay?.available() === true;
         if (capability === PLUGIN_CATALOG_CAPABILITY) return this.#options.pluginCatalogLoaded?.() === true;

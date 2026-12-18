@@ -308,6 +308,7 @@ function syncSources(mailbox: MailboxStore, agentIds: readonly string[]): TeamSy
     sidebarLayout: () => unused("sidebarLayout"),
     workflows: () => undefined,
     crm: () => undefined,
+    composerDrafts: () => undefined,
     response: (viewer, method, path, value) =>
       JSON.parse(
         teamHttpCodec(viewer.protocol).encodeResponse(method, path, 200, value, {
