@@ -1202,6 +1202,4 @@ export const messages = {
   "settings.chatTimestamps.title": "Метки времени сообщений",
   "settings.chatTimestamps.description":
     "Показывать разделитель даты и время у каждого сообщения. Включено по умолчанию; отключите для более чистого вида.",
-  "settings.voice.language.modelDetects":
-    "Parakeet сам определяет язык речи. Чтобы задать язык, используйте Whisper, Cohere или ElevenLabs.",
 } as const satisfies PartialTranslation<typeof source>;

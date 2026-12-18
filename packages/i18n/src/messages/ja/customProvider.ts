@@ -263,5 +263,4 @@ export const messages = {
   "customProvider.list.confirmTitle": "{name} を削除しますか？",
   "customProvider.list.confirmDescription":
     "API キーは破棄され、モデルは選択肢から消えます。それを使っているエージェントはデフォルトのモデルに戻ります。",
-  "customProvider.registry.agentId": "カスタムエージェント ID",
 } as const satisfies PartialTranslation<typeof source>;

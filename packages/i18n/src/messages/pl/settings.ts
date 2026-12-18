@@ -1203,6 +1203,4 @@ export const messages = {
   "settings.chatTimestamps.title": "Znaczniki czasu wiadomości",
   "settings.chatTimestamps.description":
     "Pokazuj separator daty i godzinę przy każdej wiadomości. Domyślnie włączone; wyłącz, aby uzyskać czystszy wygląd.",
-  "settings.voice.language.modelDetects":
-    "Parakeet sam rozpoznaje język mowy. Aby ustawić język, użyj Whisper, Cohere lub ElevenLabs.",
 } as const satisfies PartialTranslation<typeof source>;

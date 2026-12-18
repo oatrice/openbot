@@ -259,5 +259,4 @@ export const messages = {
   "customProvider.list.confirmTitle": "移除 {name}？",
   "customProvider.list.confirmDescription":
     "其 API 密钥会被丢弃，模型会从选择器中消失，正在使用它的助手会回退到默认模型。",
-  "customProvider.registry.agentId": "自定义助手 ID",
 } as const satisfies PartialTranslation<typeof source>;

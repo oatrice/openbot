@@ -299,5 +299,4 @@ export const messages = {
   "customProvider.list.confirmTitle": "إزالة {name}؟",
   "customProvider.list.confirmDescription":
     "يتم تجاهل مفتاح API الخاص به، وتختفي نماذجه من أداة الاختيار، وينتقل أي وكيل يستخدم أحدها إلى نموذج افتراضي.",
-  "customProvider.registry.agentId": "معرّف الوكيل المخصص",
 } as const satisfies PartialTranslation<typeof source>;

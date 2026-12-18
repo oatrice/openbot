@@ -1115,6 +1115,4 @@ export const messages = {
   "settings.googleApps.apps.bar": "{app}: {calls} ใน{month}",
   "settings.chatTimestamps.title": "วันเวลาในข้อความ",
   "settings.chatTimestamps.description": "แสดงเส้นแบ่งวันที่และเวลาใต้ทุกข้อความ เปิดไว้เป็นค่าเริ่มต้น ปิดเพื่อให้หน้าจอดูโล่งขึ้น",
-  "settings.voice.language.modelDetects":
-    "Parakeet ตรวจหาภาษาที่พูดเองได้ หากต้องการตั้งภาษา ให้ใช้ Whisper, Cohere หรือ ElevenLabs",
 } as const satisfies PartialTranslation<typeof source>;

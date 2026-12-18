@@ -1172,6 +1172,4 @@ export const messages = defineMessages("settings", {
   "settings.chatTimestamps.title": "Message timestamps",
   "settings.chatTimestamps.description":
     "Show a date divider and the time on every message. On by default; turn it off for a cleaner look.",
-  "settings.voice.language.modelDetects":
-    "Parakeet finds the spoken language itself. To set a language, use Whisper, Cohere or ElevenLabs.",
 });

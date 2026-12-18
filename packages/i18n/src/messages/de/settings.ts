@@ -1164,6 +1164,4 @@ export const messages = {
   "settings.chatTimestamps.title": "Zeitstempel der Nachrichten",
   "settings.chatTimestamps.description":
     "Zeigt eine Datumstrennung und die Uhrzeit bei jeder Nachricht. Standardmäßig an; ausschalten für ein ruhigeres Bild.",
-  "settings.voice.language.modelDetects":
-    "Parakeet erkennt die gesprochene Sprache selbst. Um eine Sprache festzulegen, verwende Whisper, Cohere oder ElevenLabs.",
 } as const satisfies PartialTranslation<typeof source>;

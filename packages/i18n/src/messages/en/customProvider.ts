@@ -264,5 +264,4 @@ export const messages = defineMessages("customProvider", {
   "customProvider.list.confirmTitle": "Remove {name}?",
   "customProvider.list.confirmDescription":
     "Its API key is discarded, its models disappear from the picker, and any agent using one falls back to a default model.",
-  "customProvider.registry.agentId": "Custom agent ID",
 });

@@ -273,5 +273,4 @@ export const messages = {
   "customProvider.list.confirmTitle": "{name} entfernen?",
   "customProvider.list.confirmDescription":
     "Sein API-Schlüssel wird verworfen, seine Modelle verschwinden aus der Auswahl, und jeder Agent, der eines davon verwendet, wechselt zu einem Standardmodell.",
-  "customProvider.registry.agentId": "ID des benutzerdefinierten Agenten",
 } as const satisfies PartialTranslation<typeof source>;

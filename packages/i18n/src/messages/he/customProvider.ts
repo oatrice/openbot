@@ -266,5 +266,4 @@ export const messages = {
   "customProvider.list.confirmTitle": "להסיר את {name}?",
   "customProvider.list.confirmDescription":
     "מפתח ה-API שלו יימחק, המודלים שלו ייעלמו מהבורר, וכל סוכן שמשתמש באחד מהם יחזור למודל ברירת מחדל.",
-  "customProvider.registry.agentId": "מזהה סוכן מותאם אישית",
 } as const satisfies PartialTranslation<typeof source>;

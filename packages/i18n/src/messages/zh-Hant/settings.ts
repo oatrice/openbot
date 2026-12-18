@@ -1061,6 +1061,4 @@ export const messages = {
   "settings.googleApps.apps.bar": "{app}：{month} {calls}",
   "settings.chatTimestamps.title": "訊息時間",
   "settings.chatTimestamps.description": "在每條訊息中顯示日期分隔線和時間。預設開啟；關閉後介面更簡潔。",
-  "settings.voice.language.modelDetects":
-    "Parakeet 會自動識別語言。若需指定語言，請使用 Whisper、Cohere 或 ElevenLabs。",
 } as const satisfies PartialTranslation<typeof source>;

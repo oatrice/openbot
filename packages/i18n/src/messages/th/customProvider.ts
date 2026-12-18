@@ -239,5 +239,4 @@ export const messages = {
   "customProvider.list.confirmTitle": "นำ {name} ออกไหม",
   "customProvider.list.confirmDescription":
     "คีย์ API จะถูกลบ โมเดลจะหายไปจากตัวเลือก และเอเจนต์ที่ใช้โมเดลเหล่านั้นจะกลับไปใช้โมเดลเริ่มต้น",
-  "customProvider.registry.agentId": "ID เอเจนต์ที่กำหนดเอง",
 } as const satisfies PartialTranslation<typeof source>;

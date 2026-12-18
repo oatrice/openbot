@@ -1135,6 +1135,4 @@ export const messages = {
   "settings.chatTimestamps.title": "Tijdstempels van berichten",
   "settings.chatTimestamps.description":
     "Toon een datumverdeling en de tijd bij elk bericht. Standaard aan; zet dit uit voor een rustiger beeld.",
-  "settings.voice.language.modelDetects":
-    "Parakeet herkent zelf de gesproken taal. Gebruik Whisper, Cohere of ElevenLabs om een taal in te stellen.",
 } as const satisfies PartialTranslation<typeof source>;

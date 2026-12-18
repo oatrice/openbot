@@ -262,5 +262,4 @@ export const messages = {
   "customProvider.list.confirmTitle": "{name} verwijderen?",
   "customProvider.list.confirmDescription":
     "De API-sleutel wordt verwijderd, de modellen verdwijnen uit de kiezer, en elke agent die er een gebruikt, valt terug op een standaardmodel.",
-  "customProvider.registry.agentId": "ID van eigen agent",
 } as const satisfies PartialTranslation<typeof source>;

@@ -293,5 +293,4 @@ export const messages = {
   "customProvider.list.confirmTitle": "Удалить «{name}»?",
   "customProvider.list.confirmDescription":
     "API-ключ будет удалён, его модели исчезнут из списка выбора, а каждый агент, использующий одну из них, перейдёт на модель по умолчанию.",
-  "customProvider.registry.agentId": "ID пользовательского агента",
 } as const satisfies PartialTranslation<typeof source>;
