@@ -14,6 +14,7 @@ import {
   AGENT_NOTIFICATION_LEVELS_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-notification-levels-v1";
 import { CHANNEL_ROUTES } from "@openbot/contracts/team-protocol/channels-v1";
+import { COMPOSER_DRAFTS_CAPABILITY } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import { CRM_CAPABILITY, CRM_ROUTES } from "@openbot/contracts/team-protocol/crm-v1";
 import {
   SIDEBAR_FOLDERS_CAPABILITY,
@@ -23,6 +24,7 @@ import { SIDEBAR_PINS_CAPABILITY, SIDEBAR_PINS_ROUTES } from "@openbot/contracts
 import {
   AGENTS_SYNC_COLLECTION,
   CHANNELS_SYNC_COLLECTION,
+  COMPOSER_DRAFTS_SYNC_COLLECTION,
   CONVERSATION_READS_SYNC_COLLECTION,
   CRM_CUSTOMERS_SYNC_COLLECTION,
   HIDDEN_AGENTS_SYNC_COLLECTION,
@@ -40,6 +42,7 @@ import type { ChannelService } from "../../backend/channel-service";
 import type {
   TeamApiAgentNotificationLevels,
   TeamApiAgents,
+  TeamApiComposerDrafts,
   TeamApiCrm,
   TeamApiHiddenAgents,
   TeamApiSidebarLayout,
@@ -73,6 +76,7 @@ export interface TeamSyncSources {
   sidebarLayout(): Pick<TeamApiSidebarLayout, "getSnapshot">;
   workflows(): Pick<TeamApiWorkflows, "listWithGraphs"> | undefined;
   crm(): Pick<TeamApiCrm, "customers"> | undefined;
+  composerDrafts(): Pick<TeamApiComposerDrafts, "records"> | undefined;
   response(viewer: TeamSyncViewer, method: string, path: string, value: object): unknown;
 }
 
@@ -285,6 +289,33 @@ export function teamSyncCollections(sources: TeamSyncSources): SyncHostCollectio
           QUEUE_SYNC_COLLECTION,
           encode(viewer, "GET", TEAM_API_ROUTES.agent.queue(agentId), snapshot),
         );
+      },
+    },
+    {
+      name: COMPOSER_DRAFTS_SYNC_COLLECTION.name,
+      read(viewer) {
+        const drafts = sources.composerDrafts();
+        if (
+          !drafts ||
+          !viewer.capabilities.has(COMPOSER_DRAFTS_CAPABILITY) ||
+          process.env.OPENBOT_COMPOSER_DRAFT_SYNC === "0"
+        )
+          return null;
+        return listRows(COMPOSER_DRAFTS_SYNC_COLLECTION, drafts.records(viewer.member.id));
+      },
+      readKeys(viewer, _param, keys) {
+        const drafts = sources.composerDrafts();
+        if (
+          !drafts ||
+          !viewer.capabilities.has(COMPOSER_DRAFTS_CAPABILITY) ||
+          process.env.OPENBOT_COMPOSER_DRAFT_SYNC === "0"
+        )
+          return null;
+        const wanted = new Set(keys);
+        const rows: [string, unknown][] = [];
+        for (const record of drafts.records(viewer.member.id))
+          if (wanted.has(record.id)) rows.push([record.id, record]);
+        return rows;
       },
     },
   ];
