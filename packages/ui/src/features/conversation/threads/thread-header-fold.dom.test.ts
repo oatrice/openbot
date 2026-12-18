@@ -38,12 +38,25 @@ describe("thread header layering", () => {
   const root = join(import.meta.dirname, "..", "..", "..", "..", "..", "..");
   const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-  it("keeps the thread menu above the sticky day marker", () => {
+  it("keeps the thread header and tabs above the sticky day marker", () => {
+    const header = read("packages/ui/src/features/conversation/styles/header-layout.css");
+    const timeline = read("packages/ui/src/features/conversation/styles/timeline.css");
+    const headerRule = header.match(/\.conversation-header\s*\{([^}]*)\}/s)?.[1] ?? "";
+    const stickyRule = timeline.match(/\.chat-sticky-day\s*\{([^}]*)\}/s)?.[1] ?? "";
+    const headerZ = Number(headerRule.match(/z-index:\s*(\d+)/)?.[1] ?? 0);
+    const stickyZ = Number(stickyRule.match(/z-index:\s*(\d+)/)?.[1] ?? 0);
+    expect(headerRule).toMatch(/position:\s*relative/);
+    expect(headerZ).toBeGreaterThan(stickyZ);
+    expect(stickyZ).toBeLessThan(60);
+  });
+
+  it("keeps the thread menu and side panel header above the sticky day marker", () => {
     const timeline = read("packages/ui/src/features/conversation/styles/timeline.css");
     const menu = read("packages/ui/src/styles/action-menu.css");
-    const popover = Number(menu.match(/\.ui-action-menu\s*\{[^}]*z-index:\s*var\(--openbot-layer-popover\)/s) ? 1 : 0);
-    expect(popover).toBe(1);
-    expect(timeline).toMatch(/\.chat-sticky-day\s*\{[^}]*z-index:\s*calc\(var\(--openbot-layer-popover\)\s*-\s*1\)/s);
+    const sidePanel = read("packages/ui/src/features/conversation/styles/side-panel.css");
+    expect(menu).toMatch(/\.ui-action-menu\s*\{[^}]*z-index:\s*var\(--openbot-layer-popover\)/s);
+    expect(sidePanel).toMatch(/\.side-panel-header\s*\{[^}]*z-index:\s*16/s);
+    expect(timeline).toMatch(/\.chat-sticky-day\s*\{[^}]*z-index:\s*0/s);
   });
 
   it("never hides the whole thread header when the row folds", () => {
