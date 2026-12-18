@@ -102,6 +102,7 @@ export class RateLimitError extends Error {}
 export class UpstreamError extends Error {}
 /** Retryable: another writer changed the resource between read and write. */
 export class ConflictError extends Error {}
+export class CommandNotSentError extends ConflictError {}
 
 /** Minimal fetch surface, so tests can pass a fake without DOM types. */
 export interface FetchResponse {
@@ -150,6 +151,7 @@ export function readConfig(env: Record<string, string | undefined>): GatewayConf
       prune: 2,
       "service-logs": 30,
       "service-restart": 2,
+      "service-restart-approval": 3,
     },
     maxLogLines: 500,
     operationTimeoutMs: 180_000,
@@ -308,6 +310,10 @@ interface ApprovalEntry extends ApprovalRequest {
   expiresAt: number;
 }
 
+export interface ApprovalHandle {
+  release(): void;
+}
+
 /**
  * Two-step approval for a restart: the first call issues a random, single-use,
  * short-lived id; the second call consumes it. This proves a second deliberate
@@ -331,7 +337,7 @@ export class ApprovalLedger {
     return { approvalId, expiresAt };
   }
 
-  consume(approvalId: unknown, request: ApprovalRequest): void {
+  consume(approvalId: unknown, request: ApprovalRequest): ApprovalHandle {
     if (typeof approvalId !== "string" || approvalId === "") {
       throw new ValidationError("approvalId is required");
     }
@@ -350,6 +356,14 @@ export class ApprovalLedger {
     ) {
       throw new ValidationError("approvalId does not match this request");
     }
+    let released = false;
+    return {
+      release: () => {
+        if (released) return;
+        released = true;
+        if (this.now() <= entry.expiresAt) this.entries.set(approvalId, entry);
+      },
+    };
   }
 
   private sweep(): void {
@@ -708,10 +722,15 @@ async function runGuestCommand(
   const current = parseInstance(raw);
   const metadata = parseMetadata("metadata" in raw ? raw.metadata : undefined);
   if (!metadata.fingerprint) throw new UpstreamError("instance metadata fingerprint missing");
-  await compute(deps, "POST", `${instanceUrl(deps.config, target)}/setMetadata`, token, {
-    fingerprint: metadata.fingerprint,
-    items: withCommand(metadata.items, { id, action: guestAction(action), target: guestTarget }),
-  });
+  try {
+    await compute(deps, "POST", `${instanceUrl(deps.config, target)}/setMetadata`, token, {
+      fingerprint: metadata.fingerprint,
+      items: withCommand(metadata.items, { id, action: guestAction(action), target: guestTarget }),
+    });
+  } catch (error) {
+    if (error instanceof ConflictError) throw new CommandNotSentError(error.message);
+    throw error;
+  }
   const deadline = deps.now() + deps.config.operationTimeoutMs;
   try {
     const output = await waitForCommand(deps, token, current.id || target, id, deadline);
@@ -727,11 +746,11 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
   const reason = validateAttribution("reason", body.reason);
   const ref = validateAttribution("ref", body.ref);
   const request: ApprovalRequest = { action: "service-restart", target, service, actor, reason, ref };
-  // Counted before issuing or consuming an approval, so a rate-limited call
-  // cannot burn an approval id.
-  deps.limiter.take("service-restart");
   const pending = body.approvalId === undefined || body.approvalId === null || body.approvalId === "";
   if (pending) {
+    // The approval request has its own counter, so a flood of first calls
+    // cannot block the confirm step of a call that already has an approval.
+    deps.limiter.take("service-restart-approval");
     const { approvalId, expiresAt } = deps.approvals.issue(request);
     return {
       action: "service-restart",
@@ -746,9 +765,18 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
       summary: `restart service ${service} on ${target}; by ${actor}; reason ${reason}; ref ${ref}`,
     };
   }
-  deps.approvals.consume(body.approvalId, request);
+  // Counted before consuming the approval, so a rate-limited call cannot burn it.
+  deps.limiter.take("service-restart");
+  const approval = deps.approvals.consume(body.approvalId, request);
   const token = await deps.getToken();
-  const { id, output } = await runGuestCommand(deps, token, target, "service-restart", service);
+  let guest: GuestCommandResult;
+  try {
+    guest = await runGuestCommand(deps, token, target, "service-restart", service);
+  } catch (error) {
+    if (error instanceof CommandNotSentError) approval.release();
+    throw error;
+  }
+  const { id, output } = guest;
   const prefix = `OPS_RESULT id=${id} restart service=${service} `;
   const line = output.map((text) => text.trim()).find((text) => text.startsWith(prefix));
   if (!line) throw new UpstreamError("restart result missing before/after status");
@@ -759,7 +787,8 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
       .map((part) => part.split("="))
       .filter((pair): pair is [string, string] => pair.length === 2),
   );
-  if (fields.get("failed") === "1") throw new UpstreamError("restart command failed on the guest");
+  if (fields.get("failed") !== "0")
+    throw new UpstreamError("restart command failed or reported no status on the guest");
   return {
     action: "service-restart",
     target,

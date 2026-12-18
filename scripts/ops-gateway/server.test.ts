@@ -67,6 +67,7 @@ const config: GatewayConfig = {
     prune: 2,
     "service-logs": 2,
     "service-restart": 2,
+    "service-restart-approval": 3,
   },
   maxLogLines: 500,
   operationTimeoutMs: 1_000,
@@ -554,7 +555,7 @@ interface GuestState {
 
 function guestFetch(
   state: GuestState,
-  options: { setMetadataStatus?: number; restartFailed?: boolean } = {},
+  options: { setMetadataStatus?: number; restartFailed?: boolean; omitRestartStatus?: boolean } = {},
 ): FetchLike {
   return async (url, init) => {
     if (url.includes("metadata.google")) return response({ access_token: "tok" });
@@ -575,9 +576,8 @@ function guestFetch(
         `OPS_RESULT id=${id} action=${action} start`,
       ];
       if (action === "restart") {
-        lines.push(
-          `OPS_RESULT id=${id} restart service=${target} before=running after=running failed=${options.restartFailed ? 1 : 0}`,
-        );
+        const failed = options.omitRestartStatus ? "" : ` failed=${options.restartFailed ? 1 : 0}`;
+        lines.push(`OPS_RESULT id=${id} restart service=${target} before=running after=running${failed}`);
       }
       lines.push(`OPS_RESULT id=${id} done`);
       return response({ entries: lines.map((text) => ({ textPayload: text })) });
@@ -756,16 +756,20 @@ describe("allowlisted in-VM service actions", () => {
     );
   });
 
-  it("keeps service-restart under its rate limit", async () => {
+  it("limits approval requests and restarts with separate counters", async () => {
     const state: GuestState = { sent: null, clears: 0 };
     const deps = createDeps(
-      { ...config, rateLimits: { ...config.rateLimits, "service-restart": 2 } },
+      { ...config, rateLimits: { ...config.rateLimits, "service-restart": 1, "service-restart-approval": 1 } },
       guestFetch(state),
     );
     const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
     const first = await runAction(deps, "service-restart", body);
-    await runAction(deps, "service-restart", { ...body, approvalId: first.approvalId });
     await expect(runAction(deps, "service-restart", body)).rejects.toThrow(RateLimitError);
+    // The approval counter is exhausted, but the confirm step has its own.
+    await runAction(deps, "service-restart", { ...body, approvalId: first.approvalId });
+    await expect(runAction(deps, "service-restart", { ...body, approvalId: first.approvalId })).rejects.toThrow(
+      RateLimitError,
+    );
   });
 
   it("does not burn the approval when the rate limit rejects the call", async () => {
@@ -775,18 +779,51 @@ describe("allowlisted in-VM service actions", () => {
     );
     const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
     const first = await runAction(deps, "service-restart", body);
-    await expect(runAction(deps, "service-restart", { ...body, approvalId: first.approvalId })).rejects.toThrow(
+    await runAction(deps, "service-restart", { ...body, approvalId: first.approvalId });
+    const second = await runAction(deps, "service-restart", body);
+    await expect(runAction(deps, "service-restart", { ...body, approvalId: second.approvalId })).rejects.toThrow(
       RateLimitError,
     );
     // A burned id would give "unknown or already used approvalId" here.
-    await expect(runAction(deps, "service-restart", { ...body, approvalId: first.approvalId })).rejects.toThrow(
+    await expect(runAction(deps, "service-restart", { ...body, approvalId: second.approvalId })).rejects.toThrow(
       RateLimitError,
     );
+  });
+
+  it("keeps the approval when the command was never sent", async () => {
+    const state: GuestState = { sent: null, clears: 0 };
+    const base = guestFetch(state);
+    let conflict = true;
+    const fetchImpl: FetchLike = async (url, init) => {
+      if (conflict && url.endsWith("/setMetadata") && init?.method === "POST") {
+        conflict = false;
+        return response({ error: "conflict" }, 412);
+      }
+      return base(url, init);
+    };
+    const deps = createDeps(config, fetchImpl);
+    const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
+    const first = await runAction(deps, "service-restart", body);
+    await expect(runAction(deps, "service-restart", { ...body, approvalId: first.approvalId })).rejects.toThrow(
+      ConflictError,
+    );
+    const retry = await runAction(deps, "service-restart", { ...body, approvalId: first.approvalId });
+    expect(retry.after).toBe("running");
   });
 
   it("reports a failed restart as an upstream error", async () => {
     const state: GuestState = { sent: null, clears: 0 };
     const deps = createDeps(config, guestFetch(state, { restartFailed: true }));
+    const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
+    const first = await runAction(deps, "service-restart", body);
+    await expect(runAction(deps, "service-restart", { ...body, approvalId: first.approvalId })).rejects.toThrow(
+      UpstreamError,
+    );
+  });
+
+  it("treats a restart result without a failed field as an error", async () => {
+    const state: GuestState = { sent: null, clears: 0 };
+    const deps = createDeps(config, guestFetch(state, { omitRestartStatus: true }));
     const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
     const first = await runAction(deps, "service-restart", body);
     await expect(runAction(deps, "service-restart", { ...body, approvalId: first.approvalId })).rejects.toThrow(

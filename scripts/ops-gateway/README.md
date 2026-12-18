@@ -65,11 +65,15 @@ Every result carries `target`, the instance name the action ran against.
 `^[A-Za-z0-9 ._#/-]+$`). The first call without `approvalId` does not restart
 anything: it returns a random single-use `approvalId`, a summary and an expiry
 (5 minutes). The second call with that `approvalId` executes once and returns the
-service status `before` and `after`. Both calls count against the
-`service-restart` rate limit, and a rate-limited call does not use up the id. The
+service status `before` and `after`. The approval request and the confirm call
+have separate rate limits (`service-restart-approval` and `service-restart`), so
+a flood of first calls cannot block a confirm call that already has an id, and a
+rate-limited call does not use up the id. A metadata conflict on the confirm
+call keeps the id for a retry, because no command reached the VM. The
 id is bound to the action, target, service and the same `actor`, `reason` and
 `ref`, so the second call must repeat them. A restart that fails on the VM
-returns an error instead of a success status.
+returns an error instead of a success status, and a result without an explicit
+`failed=0` also counts as an error.
 
 This is a speed bump, not proof that a human approved: a caller that can make the
 first call can make the second. Human approval stays in the owner chat. The
@@ -140,7 +144,8 @@ target instance before live use.
 ## Limits
 
 In-memory, per hour: `status` 120, `logs` 60, `snapshot` 4, `stop` 2, `start` 2,
-`restart` 2, `diag` 12, `prune` 2, `service-logs` 30, `service-restart` 2. The
+`restart` 2, `diag` 12, `prune` 2, `service-logs` 30, `service-restart` 2,
+`service-restart-approval` 3. The
 counters live in the process, so deploy with `--max-instances=1` and
 `--concurrency=1`. If the service scales out, the effective limit multiplies.
 Counters reset when the service restarts, so treat the limit as a guardrail, not
