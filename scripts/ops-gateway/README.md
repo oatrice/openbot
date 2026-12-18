@@ -18,11 +18,14 @@ service. The service maps the request to one allowlisted Compute or Logging call
 | `restart` | `stop`, wait for `TERMINATED`, `start`, wait for `RUNNING` | yes |
 | `logs` | `entries:list` filtered to the instance | read only |
 | `diag` | `instances.setMetadata` + guest runner (`df -h`, `docker system df`, `docker ps`) + `entries:list` | read only on the VM |
-| `prune` | `instances.setMetadata` + guest runner (`docker image prune -f`) + `entries:list` | removes unused images only |
+| `prune` | `instances.setMetadata` + guest runner (`docker image prune -f`, `docker builder prune -f --filter until=168h`) + `entries:list` | removes unused images and build cache older than 7 days |
+| `service-logs` | `instances.setMetadata` + guest runner (`docker logs` or `journalctl` for one named service) + `entries:list` | read only |
+| `service-restart` | `instances.setMetadata` + guest runner (`docker restart` or `systemctl restart` for one named service) + `entries:list` | yes, but it interrupts the service |
 
 There is no delete, no IAM, no billing, no firewall, and no free-form command. A
-stolen prompt can create snapshots, restart the VM and prune unused images, up to
-the rate limits; it cannot remove volumes, containers or data.
+stolen prompt can create snapshots, restart the VM, prune unused images, or
+restart one allowlisted service, up to the rate limits; it cannot remove
+volumes, containers or data, and it cannot open a shell.
 
 ## Request
 
@@ -51,8 +54,23 @@ targets `OPS_INSTANCE`. When it is present it must name one of `OPS_INSTANCES`
 | `stop` / `start` / `restart` | `{}` or `{"instance":"..."}` |
 | `logs` | `{"lines":100}` — 1 to `OPS_MAX_LOG_LINES` (500) |
 | `diag` / `prune` | `{}` or `{"instance":"..."}` — output comes back in `output` |
+| `service-logs` | `{"service":"openbot"}` — one of `OPS_SERVICES` |
+| `service-restart` | `{"service":"openbot","actor":"oat","reason":"stuck queue","ref":"#21"}` |
 
 Every result carries `target`, the instance name the action ran against.
+
+### Two-step restart
+
+`service-restart` needs `actor`, `reason` and `ref` (each 1-80 chars,
+`^[A-Za-z0-9 ._#/-]+$`). The first call without `approvalId` does not restart
+anything: it returns a random single-use `approvalId`, a summary and an expiry
+(5 minutes). The second call with that `approvalId` executes once and returns the
+service status `before` and `after`.
+
+This is a speed bump, not proof that a human approved: a caller that can make the
+first call can make the second. Human approval stays in the owner chat. The
+`actor`, `reason` and `ref` fields are attribution, not authentication; Cloud Run
+IAM logs remain the authoritative caller identity.
 
 `GET /healthz` returns `{"ok":true}` and needs no body. On a `run.app` domain the
 frontend answers `/healthz` itself with 404 before the request reaches the
@@ -67,11 +85,13 @@ probe. `/healthz/` and every other path do reach the container.
 | `OPS_ZONE` | zone, required |
 | `OPS_INSTANCE` | default instance name, required |
 | `OPS_INSTANCES` | comma-separated allowlist of target instance names. Defaults to `OPS_INSTANCE`. All must be in `OPS_ZONE`. |
-| `OPS_WRITE_ENABLED` | `true` enables `snapshot`, `stop`, `start`, `restart`, `diag`, `prune`. Default `false`. |
+| `OPS_INSTANCE_ACTIONS` | per-instance action allowlist, e.g. `openbot-vm=status,logs,diag,service-logs;openbot-build-oat3=status,logs,diag`. Unlisted instances get `status` and `logs` only. Unknown instance or action names fail startup. When unset, legacy behavior is kept and the default instance gets every action. |
+| `OPS_SERVICES` | comma-separated service names for `service-logs` and `service-restart`. Default `openbot,cloudflared`. The guest runner hard-codes the same names. |
+| `OPS_WRITE_ENABLED` | `true` enables `snapshot`, `stop`, `start`, `restart`, `diag`, `prune`, `service-logs`, `service-restart`. Default `false`. |
 
 Writes default off so a misconfigured deploy cannot restart production.
 
-## Guest commands (`diag`, `prune`)
+## Guest commands (`diag`, `prune`, `service-logs`, `service-restart`)
 
 The gateway runs on Cloud Run and talks to the GCP API only, so it cannot read
 disk or Docker state inside the VM. Instead it writes one instance metadata slot
@@ -80,10 +100,25 @@ slot, runs hard-coded commands, and prints the output to the journal (which the
 Ops Agent ships to Cloud Logging). The gateway reads the output back by the
 correlation id and then clears the slot.
 
-- The slot is exactly `{"id":"<id>","action":"diag|prune"}`. The guest runner
-  rejects anything else and runs each id at most once.
-- No shell, no arguments, no inbound port. `prune` is only `docker image prune -f`.
-- Both actions write metadata, so both stay behind `OPS_WRITE_ENABLED`.
+- The slot is exactly
+  `{"id":"<id>","action":"diag|logs|prune|restart","target":"<target>"}` with that
+  key order. The guest runner rejects anything else and runs each id at most once.
+  During a rolling update it also accepts the old `{"id","action":"diag|prune"}`
+  form; the new gateway never sends it. Deploy the guest first, then the gateway.
+- `target` only selects a fixed case branch. Every command is a literal string in
+  that branch, so request content never reaches a shell.
+- Service registry (one branch per name): `openbot` is the Docker container
+  (`docker inspect`, `docker logs`, `docker restart`); `cloudflared` is the
+  systemd unit (`systemctl is-active`, `journalctl -u`, `systemctl restart`).
+  Adding a service is a code change plus review.
+- `prune` is only `docker image prune -f` and
+  `docker builder prune -f --filter until=168h`, with `docker system df` before
+  and after. It never runs `docker system prune`, `-a`, or removes containers or
+  volumes.
+- All four actions write metadata, so all stay behind `OPS_WRITE_ENABLED`.
+- Service logs may contain sensitive text (tokens can appear in application
+  logs). The line count is capped, and access is limited to authorized invokers,
+  but the output is not redacted. Treat it as sensitive.
 
 Install on the VM (needs root and Docker access):
 
@@ -101,9 +136,11 @@ target instance before live use.
 ## Limits
 
 In-memory, per hour: `status` 120, `logs` 60, `snapshot` 4, `stop` 2, `start` 2,
-`restart` 2, `diag` 12, `prune` 2. The counters live in the process, so deploy with
-`--max-instances=1` and `--concurrency=1`. If the service scales out, the effective
-limit multiplies.
+`restart` 2, `diag` 12, `prune` 2, `service-logs` 30, `service-restart` 2. The
+counters live in the process, so deploy with `--max-instances=1` and
+`--concurrency=1`. If the service scales out, the effective limit multiplies.
+Counters reset when the service restarts, so treat the limit as a guardrail, not
+a hard quota.
 
 ## Deploy
 
@@ -144,31 +181,39 @@ change is needed to revert.
 Every request writes one JSON line to stdout:
 
 ```json
-{"kind":"ops-gateway","action":"snapshot","method":"POST","ok":true,"status":200,"ms":412}
+{"kind":"ops-gateway","commandId":"prune-abc123","action":"prune","target":"openbot-vm","actor":"","reason":"","ref":"","method":"POST","ok":true,"status":200,"ms":412}
 ```
 
-Cloud Run keeps these in Cloud Logging.
+`commandId` is the guest command id when the action used the guest runner,
+otherwise a request id. `actor`, `reason` and `ref` are recorded as `""` when
+absent. No token or secret is logged. Cloud Run keeps these lines in Cloud
+Logging.
 
 ## Tests
 
-`bun test scripts/ops-gateway/server.test.ts` — or `bunx vitest run scripts/ops-gateway`.
-`bash scripts/ops-gateway/guest/ops-agent.test.sh` covers the guest runner (no Docker or
-metadata server needed).
+`bun test scripts/ops-gateway` — or `bunx vitest run scripts/ops-gateway`.
+`bash scripts/ops-gateway/guest/ops-agent.test.sh` covers the guest runner (no Docker,
+systemd or metadata server needed).
 
-The suite covers the action allowlist (no destructive action), input validation,
-the hourly limiter, snapshot naming, upstream payload parsing, the write-disabled
-path, restart ordering, rate limiting before any API call, and the guest command
-loop (metadata slot replacement, output correlation, timeout, prune limits).
+The suite covers the action allowlist (no destructive action), per-instance and
+service allowlists, input validation, the hourly limiter, snapshot naming,
+upstream payload parsing, the write-disabled path, restart ordering, rate
+limiting before any API call, the approval ledger, the guest command loop
+(canonical payload, output correlation, timeout, bounded prune, service restart
+before/after), metadata conflict mapping, the audit fields, and the proposed IAM
+role having no forbidden permission.
 
 ## Authorized invokers (updated 2026-12-11)
 
 | Invoker | Who | Purpose |
 | --- | --- | --- |
 | `openbot-vm@openbot-prod-2026.iam.gserviceaccount.com` | agent on the production VM | status / snapshot / logs / restart from inside prod |
-| `ops-agent@openbot-ops-2026.iam.gserviceaccount.com` | Ops VM remote-hands agent | status / logs, and `restart` only after owner-assigned diagnosis, explicit owner request, and the #51 restart gate (reason, actor, ref) |
+| `ops-agent@openbot-ops-2026.iam.gserviceaccount.com` | Ops VM remote-hands agent | status / logs / diag, and `service-restart` or VM `restart` only after owner-assigned diagnosis, explicit owner request, and the restart gate (reason, actor, ref) |
 
 The Ops VM keeps only read-only viewer roles on this project; its restart path is
-this gateway alone. To revoke the Ops VM path without touching the production
+this gateway alone. `iam-role.yaml` documents the one extra permission the guest
+path needs (`compute.instances.setMetadata`). It is not applied; applying IAM is
+a separate owner-approved change. To revoke the Ops VM path without touching the production
 agent, remove just that binding:
 
 ```bash
