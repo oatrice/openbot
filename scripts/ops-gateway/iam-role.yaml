@@ -1,0 +1,18 @@
+# Proposed least-privilege custom role for the Ops VM service account
+# (ops-agent@openbot-ops-2026.iam.gserviceaccount.com).
+#
+# NOT APPLIED. Applying IAM is a separate change with explicit owner approval.
+#
+# The Ops VM already has compute.viewer (instances.get/list) on the production
+# project and roles/run.invoker on ops-gateway. This role adds only the one
+# write the gateway path needs: setting the single ops-command metadata slot.
+# It deliberately has no delete, create, update, or IAM permission, so the
+# Ops VM cannot remove a VM or disk even if the gateway is bypassed.
+title: OpenBot Ops Guest Runner
+description: Drive fixed guest actions on the production VM through the ops gateway.
+stage: GA
+includedPermissions:
+  - compute.instances.get
+  - compute.instances.list
+  - compute.instances.setMetadata
+  - run.routes.invoke

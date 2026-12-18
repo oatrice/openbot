@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/attachment";
 
 export const messages = {
+  "attachment.error.fileOutsideWorkspace":
+    "«{name}» خارج مجلدات هذا الوكيل. أضف مجلده في إعدادات الوكيل ← المجلدات، ثم أعد المحاولة.",
   "attachment.openFile": "فتح الملف",
   "attachment.preview": "معاينة {name}",
   "attachment.notFound": "لم يتم العثور على الملف",

@@ -1059,4 +1059,6 @@ export const messages = {
   "settings.googleApps.apps.title": "按應用",
   "settings.googleApps.apps.description": "此伺服器上的所有 Google 帳號和成員。",
   "settings.googleApps.apps.bar": "{app}：{month} {calls}",
+  "settings.chatTimestamps.title": "訊息時間",
+  "settings.chatTimestamps.description": "在每條訊息中顯示日期分隔線和時間。預設開啟；關閉後介面更簡潔。",
 } as const satisfies PartialTranslation<typeof source>;

@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/team";
 
 export const messages = {
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.ownerNotLinked": "Este computador anfitrião não está vinculado a uma conta de proprietário do OpenBot.",
   "error.team.ownerEmailRequired": "Entre com o e-mail do OpenBot que criou este computador anfitrião.",
   "error.team.hostNotConfigured": "O computador anfitrião da equipe não está configurado.",

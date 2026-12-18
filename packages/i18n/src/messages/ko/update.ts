@@ -12,6 +12,7 @@ export const messages = {
   "update.managedByHost": "호스트에서 관리",
   "update.upToDate": "최신 상태",
   "update.provider.update": "업데이트",
+  "update.provider.closeAll": "모두 닫기",
   "update.provider.upToDate": "{name}은(는) 최신 상태예요",
   "update.provider.checking": "{name} 업데이트 확인 중",
   "update.provider.available": "{name} 업데이트 가능",

@@ -12,6 +12,7 @@ export const messages = {
   "update.managedByHost": "จัดการโดยโฮสต์",
   "update.upToDate": "เป็นเวอร์ชันล่าสุด",
   "update.provider.update": "อัปเดต",
+  "update.provider.closeAll": "ปิดทั้งหมด",
   "update.provider.upToDate": "{name} เป็นเวอร์ชันล่าสุด",
   "update.provider.checking": "กำลังตรวจหาอัปเดตของ {name}",
   "update.provider.available": "มีอัปเดตของ {name}",

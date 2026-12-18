@@ -1132,4 +1132,7 @@ export const messages = {
   "settings.googleApps.apps.title": "Per app",
   "settings.googleApps.apps.description": "Alle Google-accounts en leden op deze server.",
   "settings.googleApps.apps.bar": "{app}: {calls} in {month}",
+  "settings.chatTimestamps.title": "Tijdstempels van berichten",
+  "settings.chatTimestamps.description":
+    "Toon een datumverdeling en de tijd bij elk bericht. Standaard aan; zet dit uit voor een rustiger beeld.",
 } as const satisfies PartialTranslation<typeof source>;

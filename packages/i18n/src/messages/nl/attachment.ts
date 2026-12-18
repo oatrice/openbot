@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/attachment";
 
 export const messages = {
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}” staat buiten de mappen van deze agent. Voeg de map toe via Agentinstellingen → Mappen en probeer het opnieuw.",
   "attachment.openFile": "Bestand openen",
   "attachment.preview": "Voorvertoning van {name}",
   "attachment.notFound": "Bestand niet gevonden",

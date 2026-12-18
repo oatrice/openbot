@@ -2,6 +2,17 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/chat";
 
 export const messages = {
+  "chat.link.openInDefaultBrowser": "Abrir en el navegador predeterminado",
+  "chat.files.open": "Abrir {path}",
+  "chat.files.more": "+{count} más",
+  "chat.files.lines": "{additions} añadidas, {deletions} eliminadas",
+  "chat.files.changed": "Archivos modificados: {count}",
+  "chat.files.kind.add": "Creado",
+  "chat.files.kind.update": "Modificado",
+  "chat.files.kind.delete": "Eliminado",
+  "chat.files.kind.move": "Movido",
+  "chat.files.outside": "Fuera del espacio de trabajo",
+  "chat.link.actions": "Acciones del enlace",
   "chat.activity.workingOnIt": "Trabajando en ello…",
   "chat.activity.thinking": "Pensándolo…",
   "chat.activity.connectingDots": "Relacionando ideas…",
@@ -453,6 +464,8 @@ export const messages = {
   "chat.actions.more": "Más acciones",
   "chat.menu.reply": "Responder",
   "chat.menu.copy": "Copiar mensaje",
+  "chat.menu.copyLink": "Copiar enlace",
+  "chat.menu.forward": "Reenviar mensaje",
   "chat.menu.react": "Reaccionar",
   "chat.menu.branch": "Ramificar desde aquí",
   "chat.menu.markUnread": "Marcar como no leído",
@@ -472,6 +485,14 @@ export const messages = {
   "chat.pins.thread": "Hilo lateral",
   "chat.pins.pinnedBy": "Fijado por {name}",
   "chat.pins.missing": "El mensaje fijado no se abrió.",
+  "chat.forward.title": "Reenviar mensaje",
+  "chat.forward.mainChat": "Chat principal",
+  "chat.forward.attribution": "Reenviado de {agent} · {thread} · {server}",
+  "chat.forward.attachmentsSkipped": "Los archivos adjuntos no se reenvían.",
+  "chat.forward.failed": "No se pudo reenviar el mensaje.",
+  "chat.forward.sent": "Mensaje reenviado",
+  "chat.forward.you": "Tú",
+  "chat.forward.localServer": "Local",
   "chat.menu.sendToChannel": "Enviar al canal",
   "chat.menu.chooseChannel": "Elige un canal",
   "chat.menu.delete": "Eliminar",
@@ -513,7 +534,7 @@ export const messages = {
   "chat.row.unavailable": "No se pudo mostrar este mensaje",
   "chat.day.today": "Hoy {date}",
   "chat.day.yesterday": "Ayer {date}",
-  "chat.day.date": "{date} {date}",
+  "chat.day.date": "{date}",
   "chat.empty.agent.ready": "{name} está listo.",
   "chat.empty.agent.watch": "Pregunta y míralo {word}.",
   "chat.empty.agent.watchWord": "trabajar",
@@ -521,6 +542,8 @@ export const messages = {
   "chat.empty.agent.stepReview": "Revisando la información que reuní…",
   "chat.history.loadingOlder": "Cargando mensajes anteriores…",
   "chat.scrollRail.label": "En este chat",
+  "chat.scrollRail.goLatest": "Ir al mensaje más reciente",
+  "chat.scrollRail.goOldest": "Ir al mensaje cargado más antiguo",
   "chat.scrollRail.earlier": "Mensajes anteriores",
   "chat.scrollRail.earlierSince": "Anteriores, desde {date}",
   "chat.day.now": "ahora",
@@ -613,4 +636,11 @@ export const messages = {
   "chat.remoteContent.pageStatic":
     "Se muestra sin scripts ni contenido remoto porque el contenido remoto está desactivado en este servidor.",
   "chat.remoteContent.runPage": "Ejecutar página",
+  "chat.link.fallback.remote":
+    "Se abrió en el navegador predeterminado porque este chat está en un servidor conectado.",
+  "chat.link.fallback.disabled":
+    "Se abrió en el navegador predeterminado porque el navegador de OpenBot está desactivado en este servidor.",
+  "chat.link.fallback.unsupported":
+    "Se abrió en la aplicación predeterminada porque el navegador de OpenBot solo abre enlaces web.",
+  "chat.link.fallback.failed": "El navegador de OpenBot no pudo abrir este enlace.",
 } as const satisfies PartialTranslation<typeof source>;

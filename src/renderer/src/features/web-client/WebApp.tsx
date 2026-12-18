@@ -43,6 +43,7 @@ import { clearStoredComposerDrafts } from "../conversation/composer-draft-storag
 import { clearStorageUsageCache } from "../files/storage-usage";
 import { AnalyticsConsentRow, ConsentNotice } from "../onboarding/AnalyticsConsent";
 import { createOnboardingTeam, onboardingSessionSeed } from "../onboarding/onboarding-avatars";
+import { ProviderUpdateStackAction } from "../provider-updates/provider-update-toast";
 import { deleteRemoteWorkspaceFrames } from "../servers/remote-workspace-frame";
 import { WindowBackdropBubbles } from "../window/backdrop-bubbles";
 import { keepCachedWorkflows } from "../workflows/workflow-cache";
@@ -619,7 +620,7 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
       <ChatChartProvider>
         <NotificationObserver onShown={reportNotification}>
           <div class="web-app">
-            <Toaster onToastShown={reportNotification} />
+            <Toaster onToastShown={reportNotification} stackAction={() => <ProviderUpdateStackAction />} />
             <Show when={state.loaded && phoneAppShown()}>
               <WebPhoneAppScreen variant={variant} onContinue={() => setPhoneAppShown(false)} />
             </Show>

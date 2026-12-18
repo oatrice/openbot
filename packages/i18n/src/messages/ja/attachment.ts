@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/attachment";
 
 export const messages = {
+  "attachment.error.fileOutsideWorkspace":
+    "「{name}」はこのエージェントのフォルダーの外にあります。エージェント設定 → フォルダーでそのフォルダーを追加してから、もう一度お試しください。",
   "attachment.openFile": "ファイルを開く",
   "attachment.preview": "{name} をプレビュー",
   "attachment.notFound": "ファイルが見つかりません",

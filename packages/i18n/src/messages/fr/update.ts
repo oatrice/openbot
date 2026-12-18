@@ -13,6 +13,7 @@ export const messages = {
   "update.upToDate": "À jour",
 
   "update.provider.update": "Mettre à jour",
+  "update.provider.closeAll": "Tout fermer",
   "update.provider.upToDate": "{name} est à jour",
   "update.provider.checking": "Recherche de mises à jour pour {name}",
   "update.provider.available": "Mise à jour de {name} disponible",

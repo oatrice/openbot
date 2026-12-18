@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/sidebar";
 
 export const messages = {
+  "sidebar.order.workingFirst": "العاملون أولاً",
   "sidebar.frame.label": "التنقل بين الوكلاء",
   "sidebar.nav.label": "قائمة الدردشات",
   "sidebar.nav.freeArea": "المساحة الفارغة في الشريط الجانبي",
