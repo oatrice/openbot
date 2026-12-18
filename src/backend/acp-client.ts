@@ -4170,6 +4170,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       const swept = this.#isApprovedEditSweep(turn, update, toolKind);
       const reported = swept ? "completed" : update.status;
       const status = reported ?? turn.toolItems.get(update.toolCallId)?.status;
+      const fileChanges = acpFileChanges(toolKind, update);
       const item: ThreadItem = {
         ...(turn.toolItems.get(update.toolCallId) ?? {}),
         id: update.toolCallId,
@@ -4180,6 +4181,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         arguments: update.rawInput ?? turn.toolItems.get(update.toolCallId)?.arguments,
         result: (swept ? undefined : update.rawOutput) ?? turn.toolItems.get(update.toolCallId)?.result,
         ...(reported === "failed" && update.content ? { error: update.content } : {}),
+        ...(fileChanges.length > 0 ? { fileChanges } : {}),
       };
       turn.toolItems.set(update.toolCallId, item);
       if (update.locations?.length) turn.toolLocations.set(update.toolCallId, update.locations);
@@ -5848,6 +5850,43 @@ function printableInput(value: unknown): string | null {
 type PermissionRequestCalls = Map<string | number, string>;
 
 type AcpToolCallUpdate = Extract<SessionUpdate, { sessionUpdate: "tool_call" | "tool_call_update" }>;
+
+interface AcpFileChange {
+  path: string;
+  kind: "update" | "delete" | "move";
+  additions?: number;
+  deletions?: number;
+}
+
+function acpFileChanges(toolKind: string, update: AcpToolCallUpdate): AcpFileChange[] {
+  if (toolKind !== "edit" && toolKind !== "delete" && toolKind !== "move") return [];
+  const kind = toolKind === "delete" ? "delete" : toolKind === "move" ? "move" : "update";
+  const changes = new Map<string, AcpFileChange>();
+  for (const location of update.locations ?? [])
+    if (isString(location.path)) changes.set(location.path, { path: location.path, kind });
+  for (const content of update.content ?? []) {
+    if (content.type !== "diff" || !isString(content.path)) continue;
+    const additions = isString(content.newText) ? lineCount(content.newText) : undefined;
+    const deletions = isString(content.oldText) ? lineCount(content.oldText) : undefined;
+    changes.set(content.path, {
+      path: content.path,
+      kind: "update",
+      ...(additions === undefined ? {} : { additions }),
+      ...(deletions === undefined ? {} : { deletions }),
+    });
+  }
+  const raw = isRecord(update.rawInput) ? update.rawInput : undefined;
+  if (raw)
+    for (const key of ["TargetFile", "file_path", "path"]) {
+      const value = raw[key];
+      if (isString(value) && !changes.has(value)) changes.set(value, { path: value, kind });
+    }
+  return [...changes.values()];
+}
+
+function lineCount(text: string): number {
+  return text.length === 0 ? 0 : text.split("\n").length;
+}
 
 function waitsOrPolls(step: ThreadItem): boolean {
   const name = isString(step.name) ? step.name : "";
