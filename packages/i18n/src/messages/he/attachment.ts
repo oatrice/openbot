@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/attachment";
 
 export const messages = {
+  "attachment.error.fileOutsideWorkspace":
+    "״{name}״ נמצא מחוץ לתיקיות של הסוכן הזה. הוסיפו את התיקייה שלו בהגדרות הסוכן ← תיקיות, ואז נסו שוב.",
   "attachment.openFile": "פתיחת הקובץ",
   "attachment.preview": "תצוגה מקדימה של {name}",
   "attachment.notFound": "הקובץ לא נמצא",

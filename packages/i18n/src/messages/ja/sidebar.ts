@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/sidebar";
 
 export const messages = {
+  "sidebar.order.workingFirst": "作業中を先頭に",
   "sidebar.frame.label": "エージェントのナビゲーション",
   "sidebar.nav.label": "チャット一覧",
   "sidebar.nav.freeArea": "サイドバーの空き領域",

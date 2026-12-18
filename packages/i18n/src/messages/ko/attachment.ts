@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/attachment";
 
 export const messages = {
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}” 파일이 이 에이전트의 폴더 밖에 있어요. 에이전트 설정 → 폴더에서 해당 폴더를 추가한 뒤 다시 시도하세요.",
   "attachment.openFile": "파일 열기",
   "attachment.preview": "{name} 미리 보기",
   "attachment.notFound": "파일을 찾을 수 없어요",

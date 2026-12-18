@@ -1138,4 +1138,7 @@ export const messages = {
   "settings.googleApps.apps.title": "Per app",
   "settings.googleApps.apps.description": "Tutti gli account Google e i membri di questo server.",
   "settings.googleApps.apps.bar": "{app}: {calls} a {month}",
+  "settings.chatTimestamps.title": "Orari dei messaggi",
+  "settings.chatTimestamps.description":
+    "Mostra un separatore di data e l’ora su ogni messaggio. Attivo per impostazione predefinita; disattivalo per una vista più pulita.",
 } as const satisfies PartialTranslation<typeof source>;

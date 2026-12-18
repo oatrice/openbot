@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/attachment";
 
 export const messages = {
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}” bu aracının klasörlerinin dışında. Klasörünü Aracı Ayarları → Klasörler bölümünden ekleyip yeniden deneyin.",
   "attachment.openFile": "Dosyayı aç",
   "attachment.preview": "{name} dosyasını önizle",
   "attachment.notFound": "Dosya bulunamadı",

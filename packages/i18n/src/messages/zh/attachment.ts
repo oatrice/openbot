@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/attachment";
 
 export const messages = {
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}”不在该智能体的文件夹内。请在智能体设置 → 文件夹中添加其所在文件夹，然后重试。",
   "attachment.openFile": "打开文件",
   "attachment.preview": "预览 {name}",
   "attachment.notFound": "未找到文件",

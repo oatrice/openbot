@@ -1137,4 +1137,7 @@ export const messages = {
   "settings.googleApps.apps.title": "Por app",
   "settings.googleApps.apps.description": "Todas as contas do Google e membros neste servidor.",
   "settings.googleApps.apps.bar": "{app}: {calls} em {month}",
+  "settings.chatTimestamps.title": "Carimbos de data e hora",
+  "settings.chatTimestamps.description":
+    "Mostra um separador de data e a hora em cada mensagem. Ativado por predefinição; desativa-o para uma vista mais limpa.",
 } as const satisfies PartialTranslation<typeof source>;

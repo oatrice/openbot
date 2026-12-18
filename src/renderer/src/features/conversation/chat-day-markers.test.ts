@@ -7,6 +7,14 @@ const t = translateFor("en");
 const now = new Date(2026, 11, 5, 12, 0);
 const options = { now, format, t };
 
+function marker(locale: "th" | "de" | "zh", current: Date, previous?: string) {
+  return dayMarkerLabel(previous, current.toISOString(), {
+    now,
+    format: createFormat(locale),
+    t: translateFor(locale),
+  });
+}
+
 describe("dayMarkerLabel", () => {
   it("shows today with the full date, not only the time", () => {
     const current = new Date(2026, 11, 5, 9, 15);
@@ -47,5 +55,47 @@ describe("dayMarkerLabel", () => {
 
   it("returns no label for an invalid time", () => {
     expect(dayMarkerLabel(undefined, "not-a-date", options)).toBeNull();
+  });
+});
+
+describe("dayMarkerLabel in translated locales", () => {
+  const older = new Date(2025, 11, 31, 23, 0);
+
+  it.each(["th", "de", "zh"] as const)("shows the date once for an older day in %s", (locale) => {
+    const date = createFormat(locale).date(older, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    const label = marker(locale, older);
+    expect(label).toBe(date);
+    expect(label).not.toContain(`${date} ${date}`);
+  });
+
+  it("keeps the separator in Thai today and yesterday labels", () => {
+    const today = new Date(2026, 11, 5, 9, 15);
+    const yesterday = new Date(2026, 11, 4, 9, 15);
+    const format = createFormat("th");
+    const todayDate = format.date(today, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    const yesterdayDate = format.date(yesterday, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    expect(marker("th", today)).toBe(`วันนี้ · ${todayDate}`);
+    expect(marker("th", yesterday)).toBe(`เมื่อวาน · ${yesterdayDate}`);
+  });
+
+  it("restores Thai fork labels for thread tabs, changed files, scroll rail and timestamps", () => {
+    const th = translateFor("th");
+    expect(th("conversation.threads.markUnread")).toBe("ทำเครื่องหมายว่ายังไม่อ่าน");
+    expect(th("conversation.sidePanel.closeAll")).toBe("ปิดแท็บทั้งหมด");
+    expect(th("chat.scrollRail.goLatest")).toBe("ไปยังข้อความล่าสุด");
+    expect(th("chat.files.changed", { count: 2 })).toBe("ไฟล์ที่เปลี่ยน: 2");
+    expect(th("chat.files.kind.add")).toBe("สร้าง");
+    expect(th("settings.chatTimestamps.title")).toBeTruthy();
+    expect(th("chat.forward.title")).toBe("ส่งต่อข้อความ");
   });
 });
