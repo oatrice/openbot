@@ -30,6 +30,7 @@ import { ChatRowBoundary } from "@openbot/ui/features/conversation/ChatRowBounda
 import { ChatScrollRail, createChatScrollRail } from "@openbot/ui/features/conversation/ChatScrollRail";
 import { ChatSearch } from "@openbot/ui/features/conversation/ChatSearch";
 import { ContextCompactionMarker, type ContextCompactionView } from "@openbot/ui/features/conversation/ContextUsage";
+import { ConversationLoadStatus } from "@openbot/ui/features/conversation/ConversationLoadStatus";
 import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
 import { CHAT_TIME_GAP_MS, continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
 import { formatChatClockTime } from "@openbot/ui/features/conversation/chat-timestamp";
@@ -167,6 +168,24 @@ function routineMarkerAvailable(
 }
 
 const REPLY_KINDS: ReadonlySet<MessageKind> = new Set(["text", "question"]);
+
+export function ConversationTimelineLoadStatus(props: {
+  loaded: boolean;
+  loading?: boolean | undefined;
+  loadError?: string | null | undefined;
+  onRetryLoad?: (() => void) | undefined;
+  channel?: { loading?: (() => boolean) | undefined } | undefined;
+}) {
+  return (
+    <Show when={!props.loaded}>
+      <ConversationLoadStatus
+        loading={props.channel ? props.channel.loading?.() === true : props.loading === true}
+        error={props.channel ? null : props.loadError}
+        onRetry={props.channel ? undefined : props.onRetryLoad}
+      />
+    </Show>
+  );
+}
 
 export function ConversationTimeline() {
   const {
@@ -1091,11 +1110,13 @@ export function ConversationTimeline() {
         >
           <ReplyReturnButton onBack={() => void replyJump.returnToReply()} onStay={replyJump.stayHere} />
         </Show>
-        <Show when={!props.loaded && channel?.loading?.()}>
-          <div class="conversation-history-status" role="status">
-            {t("conversation.direct.loading")}
-          </div>
-        </Show>
+        <ConversationTimelineLoadStatus
+          loaded={props.loaded}
+          loading={props.loading}
+          loadError={props.loadError}
+          onRetryLoad={props.onRetryLoad}
+          channel={channel}
+        />
         <Show when={props.loaded}>
           <Show when={props.loadingOlder || props.olderError}>
             <div class="conversation-history-status" role={props.olderError ? "alert" : "status"}>
