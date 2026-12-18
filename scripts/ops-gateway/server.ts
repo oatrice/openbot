@@ -9,21 +9,73 @@
  * Deliberately absent: delete, IAM, billing, firewall, arbitrary command.
  */
 
+import { randomBytes } from "node:crypto";
 import { createServer as createHttpServer, type IncomingMessage } from "node:http";
 import { pathToFileURL } from "node:url";
 
 const METADATA_TOKEN_URL = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token";
 
-export type Action = "status" | "snapshot" | "stop" | "start" | "restart" | "logs" | "diag" | "prune";
+export type Action =
+  | "status"
+  | "snapshot"
+  | "stop"
+  | "start"
+  | "restart"
+  | "logs"
+  | "diag"
+  | "prune"
+  | "service-logs"
+  | "service-restart";
 
-export const ACTIONS: readonly Action[] = ["status", "snapshot", "stop", "start", "restart", "logs", "diag", "prune"];
+export const ACTIONS: readonly Action[] = [
+  "status",
+  "snapshot",
+  "stop",
+  "start",
+  "restart",
+  "logs",
+  "diag",
+  "prune",
+  "service-logs",
+  "service-restart",
+];
 
 /**
- * Actions that change state. Blocked unless writes are enabled. `diag` and
- * `prune` are here because both write instance metadata to hand the guest
- * runner a fixed command; `prune` also removes unused Docker images.
+ * Actions that change state. Blocked unless writes are enabled. `diag`,
+ * `prune`, `service-logs` and `service-restart` are here because all write
+ * instance metadata to hand the guest runner a fixed command; `prune` also
+ * removes unused Docker images and `service-restart` restarts one service.
  */
-export const WRITE_ACTIONS: readonly Action[] = ["snapshot", "stop", "start", "restart", "diag", "prune"];
+export const WRITE_ACTIONS: readonly Action[] = [
+  "snapshot",
+  "stop",
+  "start",
+  "restart",
+  "diag",
+  "prune",
+  "service-logs",
+  "service-restart",
+];
+
+/** Service names the guest runner knows. It also hard-codes the same list. */
+export const DEFAULT_SERVICES: readonly string[] = ["openbot", "cloudflared"];
+
+/** Guest-side action names; the metadata payload uses these, not the gateway names. */
+export type GuestAction = "diag" | "logs" | "prune" | "restart";
+
+export function guestAction(action: Action): GuestAction {
+  switch (action) {
+    case "service-logs":
+      return "logs";
+    case "service-restart":
+      return "restart";
+    case "diag":
+    case "prune":
+      return action;
+    default:
+      throw new ValidationError(`no guest action for ${action}`);
+  }
+}
 
 /** Metadata key the guest runner polls. */
 export const COMMAND_KEY = "ops-command";
@@ -33,17 +85,23 @@ export interface GatewayConfig {
   zone: string;
   instance: string;
   instances: string[];
+  services: string[];
+  /** Actions allowed per instance. An instance with no entry allows nothing. */
+  instanceActions: Record<string, Action[]>;
   writeEnabled: boolean;
   rateLimits: Record<string, number>;
   maxLogLines: number;
   operationTimeoutMs: number;
   pollIntervalMs: number;
+  approvalTtlMs?: number;
 }
 
 export class ValidationError extends Error {}
 export class DisabledError extends Error {}
 export class RateLimitError extends Error {}
 export class UpstreamError extends Error {}
+/** Retryable: another writer changed the resource between read and write. */
+export class ConflictError extends Error {}
 
 /** Minimal fetch surface, so tests can pass a fake without DOM types. */
 export interface FetchResponse {
@@ -63,14 +121,22 @@ export type FetchLike = (
 ) => Promise<FetchResponse>;
 
 export function readConfig(env: Record<string, string | undefined>): GatewayConfig {
+  const instance = env.OPS_INSTANCE ?? "";
+  const instances = (env.OPS_INSTANCES ?? instance)
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name.length > 0);
+  const services = (env.OPS_SERVICES ?? DEFAULT_SERVICES.join(","))
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name.length > 0);
   return {
     project: env.OPS_PROJECT ?? "",
     zone: env.OPS_ZONE ?? "",
-    instance: env.OPS_INSTANCE ?? "",
-    instances: (env.OPS_INSTANCES ?? env.OPS_INSTANCE ?? "")
-      .split(",")
-      .map((name) => name.trim())
-      .filter((name) => name.length > 0),
+    instance,
+    instances,
+    services,
+    instanceActions: parseInstanceActions(env.OPS_INSTANCE_ACTIONS, instances, instance),
     // Writes default off: a misconfigured deploy cannot restart production.
     writeEnabled: env.OPS_WRITE_ENABLED === "true",
     rateLimits: {
@@ -82,11 +148,63 @@ export function readConfig(env: Record<string, string | undefined>): GatewayConf
       restart: 2,
       diag: 12,
       prune: 2,
+      "service-logs": 30,
+      "service-restart": 2,
     },
     maxLogLines: 500,
     operationTimeoutMs: 180_000,
     pollIntervalMs: 3_000,
+    approvalTtlMs: 300_000,
   };
+}
+
+/** Service names are used as case labels only, so the alphabet stays narrow. */
+const SERVICE_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
+
+/**
+ * Parses `OPS_INSTANCE_ACTIONS`, e.g.
+ * `openbot-vm=status,logs,diag,service-logs;openbot-build-oat3=status,logs,diag`.
+ * Explicit config replaces the legacy default. Unlisted instances get only
+ * `status` and `logs`. Unknown action or instance names fail startup.
+ */
+export function parseInstanceActions(
+  raw: string | undefined,
+  instances: string[],
+  defaultInstance: string,
+): Record<string, Action[]> {
+  if (raw === undefined || raw.trim() === "") {
+    // Backward compatible default: every instance keeps the legacy actions,
+    // and only the default instance gets the service actions.
+    const actions: Record<string, Action[]> = {};
+    for (const name of instances) {
+      actions[name] = ACTIONS.filter((action) => !action.startsWith("service-"));
+    }
+    if (defaultInstance && actions[defaultInstance]) {
+      actions[defaultInstance] = [...ACTIONS];
+    }
+    return actions;
+  }
+  const parsed: Record<string, Action[]> = {};
+  for (const part of raw.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed === "") continue;
+    const index = trimmed.indexOf("=");
+    if (index <= 0) throw new Error(`invalid OPS_INSTANCE_ACTIONS entry: ${trimmed}`);
+    const instance = trimmed.slice(0, index).trim();
+    if (!instances.includes(instance)) throw new Error(`OPS_INSTANCE_ACTIONS names unknown instance: ${instance}`);
+    if (parsed[instance]) throw new Error(`OPS_INSTANCE_ACTIONS repeats instance: ${instance}`);
+    const actions = trimmed
+      .slice(index + 1)
+      .split(",")
+      .map((name) => name.trim())
+      .filter((name) => name.length > 0)
+      .map((name) => validateAction(name));
+    parsed[instance] = [...new Set(actions)];
+  }
+  for (const name of instances) {
+    if (!parsed[name]) parsed[name] = ["status", "logs"];
+  }
+  return parsed;
 }
 
 export function assertConfig(config: GatewayConfig): void {
@@ -94,6 +212,13 @@ export function assertConfig(config: GatewayConfig): void {
     if (!config[key]) throw new Error(`missing required config: ${key}`);
   }
   if (config.instances.length === 0) throw new Error("missing required config: instances");
+  if (config.services.length === 0) throw new Error("missing required config: services");
+  for (const service of config.services) {
+    if (!SERVICE_NAME.test(service)) throw new Error(`invalid service name: ${service}`);
+  }
+  for (const instance of Object.keys(config.instanceActions)) {
+    if (!config.instances.includes(instance)) throw new Error(`instanceActions names unknown instance: ${instance}`);
+  }
 }
 
 export function validateInstance(input: unknown, config: GatewayConfig): string {
@@ -134,6 +259,93 @@ export function validateLogLines(input: unknown, max: number): number {
 export function assertWriteAllowed(config: GatewayConfig, action: Action): void {
   if (!WRITE_ACTIONS.includes(action)) return;
   if (!config.writeEnabled) throw new DisabledError(`${action} is disabled by OPS_WRITE_ENABLED`);
+}
+
+/** The action must be allowed on this specific instance, not just globally. */
+export function assertInstanceAction(config: GatewayConfig, instance: string, action: Action): void {
+  const allowed = config.instanceActions[instance] ?? [];
+  if (!allowed.includes(action)) {
+    throw new ValidationError(`${action} is not allowed on ${instance}`);
+  }
+}
+
+export function validateService(input: unknown, config: GatewayConfig): string {
+  if (typeof input !== "string" || input === "") {
+    throw new ValidationError("service is required");
+  }
+  if (!config.services.includes(input)) {
+    throw new ValidationError(`service not allowed: ${input}`);
+  }
+  return input;
+}
+
+/** Attribution fields land in the audit log, so the alphabet is narrow. */
+const ATTRIBUTION = /^[A-Za-z0-9 ._#/-]+$/;
+
+export function validateAttribution(name: string, input: unknown): string {
+  if (typeof input !== "string" || input.trim() === "") {
+    throw new ValidationError(`${name} is required`);
+  }
+  const value = input.trim();
+  if (value.length > 80) throw new ValidationError(`${name} must be at most 80 characters`);
+  if (!ATTRIBUTION.test(value)) {
+    throw new ValidationError(`${name} must match ${ATTRIBUTION.source}`);
+  }
+  return value;
+}
+
+export interface ApprovalRequest {
+  action: Action;
+  target: string;
+  service: string;
+}
+
+interface ApprovalEntry extends ApprovalRequest {
+  expiresAt: number;
+}
+
+/**
+ * Two-step approval for a restart: the first call issues a random, single-use,
+ * short-lived id; the second call consumes it. This proves a second deliberate
+ * call, not that a human approved: human approval stays in the owner chat.
+ */
+export class ApprovalLedger {
+  private entries = new Map<string, ApprovalEntry>();
+
+  constructor(
+    private readonly now: () => number = () => Date.now(),
+    private readonly ttlMs = 300_000,
+    private readonly randomId: () => string = () => randomBytes(16).toString("hex"),
+  ) {}
+
+  issue(request: ApprovalRequest): { approvalId: string; expiresAt: number } {
+    this.sweep();
+    if (this.entries.size >= 100) throw new RateLimitError("too many pending approvals");
+    const approvalId = this.randomId();
+    const expiresAt = this.now() + this.ttlMs;
+    this.entries.set(approvalId, { ...request, expiresAt });
+    return { approvalId, expiresAt };
+  }
+
+  consume(approvalId: unknown, request: ApprovalRequest): void {
+    if (typeof approvalId !== "string" || approvalId === "") {
+      throw new ValidationError("approvalId is required");
+    }
+    const entry = this.entries.get(approvalId);
+    if (!entry) throw new ValidationError("unknown or already used approvalId");
+    // Single use even when the request does not match.
+    this.entries.delete(approvalId);
+    if (this.now() > entry.expiresAt) throw new ValidationError("approvalId expired");
+    if (entry.action !== request.action || entry.target !== request.target || entry.service !== request.service) {
+      throw new ValidationError("approvalId does not match this request");
+    }
+  }
+
+  private sweep(): void {
+    for (const [id, entry] of this.entries) {
+      if (this.now() > entry.expiresAt) this.entries.delete(id);
+    }
+  }
 }
 
 /** Per-hour, in-memory counters. Cloud Run must run one instance for these to hold. */
@@ -281,20 +493,31 @@ export function commandId(action: Action, at: number): string {
 }
 
 /**
- * Metadata items with the command slot replaced. The guest runner only accepts
- * exactly `{"id":"...","action":"diag|prune"}` with no extra characters.
+ * Metadata items with the command slot replaced. The guest runner accepts
+ * exactly `{"id":"...","action":"diag|logs|prune|restart","target":"..."}` with
+ * that key order and no extra characters.
  */
-export function withCommand(items: MetadataItem[], command: { id: string; action: Action } | null): MetadataItem[] {
+export function withCommand(
+  items: MetadataItem[],
+  command: { id: string; action: GuestAction; target: string } | null,
+): MetadataItem[] {
   const kept = items.filter((item) => item.key !== COMMAND_KEY);
   if (!command) return kept;
-  return [...kept, { key: COMMAND_KEY, value: JSON.stringify({ id: command.id, action: command.action }) }];
+  return [
+    ...kept,
+    {
+      key: COMMAND_KEY,
+      value: JSON.stringify({ id: command.id, action: command.action, target: command.target }),
+    },
+  ];
 }
 
-interface Deps {
+export interface Deps {
   config: GatewayConfig;
   fetch: FetchLike;
   getToken: () => Promise<string>;
   limiter: HourlyLimiter;
+  approvals: ApprovalLedger;
   now: () => number;
   sleep: (ms: number) => Promise<void>;
 }
@@ -312,14 +535,17 @@ async function metroToken(fetchImpl: FetchLike): Promise<string> {
   return body.access_token;
 }
 
-export function createDeps(config: GatewayConfig, fetchImpl: FetchLike): Deps {
+export function createDeps(config: GatewayConfig, fetchImpl: FetchLike, overrides: Partial<Deps> = {}): Deps {
+  const now = overrides.now ?? (() => Date.now());
   return {
     config,
     fetch: fetchImpl,
     getToken: () => metroToken(fetchImpl),
-    limiter: new HourlyLimiter(config.rateLimits),
-    now: () => Date.now(),
+    limiter: new HourlyLimiter(config.rateLimits, now),
+    approvals: new ApprovalLedger(now, config.approvalTtlMs ?? 300_000),
+    now,
     sleep: (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
+    ...overrides,
   };
 }
 
@@ -333,6 +559,9 @@ async function compute(deps: Deps, method: string, url: string, token: string, b
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
+  if (response.status === 412) {
+    throw new ConflictError(`${method} ${url} -> 412: resource changed concurrently; retry`);
+  }
   if (!response.ok) {
     const text = await response.text();
     throw new UpstreamError(`${method} ${url} -> ${response.status}: ${text.slice(0, 300)}`);
@@ -435,11 +664,109 @@ export interface ActionBody {
   instance?: unknown;
   label?: unknown;
   lines?: unknown;
+  service?: unknown;
+  actor?: unknown;
+  reason?: unknown;
+  ref?: unknown;
+  approvalId?: unknown;
+}
+
+interface GuestCommandResult {
+  id: string;
+  output: string[];
+}
+
+/** Writes one canonical command to the metadata slot and reads its output back. */
+async function runGuestCommand(
+  deps: Deps,
+  token: string,
+  target: string,
+  action: Action,
+  guestTarget: string,
+): Promise<GuestCommandResult> {
+  const id = commandId(action, deps.now());
+  const raw = await compute(deps, "GET", instanceUrl(deps.config, target), token);
+  const current = parseInstance(raw);
+  const metadata = parseMetadata("metadata" in raw ? raw.metadata : undefined);
+  if (!metadata.fingerprint) throw new UpstreamError("instance metadata fingerprint missing");
+  await compute(deps, "POST", `${instanceUrl(deps.config, target)}/setMetadata`, token, {
+    fingerprint: metadata.fingerprint,
+    items: withCommand(metadata.items, { id, action: guestAction(action), target: guestTarget }),
+  });
+  const deadline = deps.now() + deps.config.operationTimeoutMs;
+  try {
+    const output = await waitForCommand(deps, token, current.id || target, id, deadline);
+    return { id, output };
+  } finally {
+    await clearCommand(deps, token, target, id);
+  }
+}
+
+async function runServiceRestart(deps: Deps, target: string, body: ActionBody): Promise<ActionResult> {
+  const service = validateService(body.service, deps.config);
+  const actor = validateAttribution("actor", body.actor);
+  const reason = validateAttribution("reason", body.reason);
+  const ref = validateAttribution("ref", body.ref);
+  const request: ApprovalRequest = { action: "service-restart", target, service };
+  const pending = body.approvalId === undefined || body.approvalId === null || body.approvalId === "";
+  if (pending) {
+    const { approvalId, expiresAt } = deps.approvals.issue(request);
+    return {
+      action: "service-restart",
+      target,
+      service,
+      actor,
+      reason,
+      ref,
+      approvalId,
+      expiresAt,
+      executed: false,
+      summary: `restart service ${service} on ${target}; by ${actor}; reason ${reason}; ref ${ref}`,
+    };
+  }
+  deps.approvals.consume(body.approvalId, request);
+  deps.limiter.take("service-restart");
+  const token = await deps.getToken();
+  const { id, output } = await runGuestCommand(deps, token, target, "service-restart", service);
+  const prefix = `OPS_RESULT id=${id} restart service=${service} `;
+  const line = output.map((text) => text.trim()).find((text) => text.startsWith(prefix));
+  if (!line) throw new UpstreamError("restart result missing before/after status");
+  const fields = new Map(
+    line
+      .slice(prefix.length)
+      .split(" ")
+      .map((part) => part.split("="))
+      .filter((pair): pair is [string, string] => pair.length === 2),
+  );
+  return {
+    action: "service-restart",
+    target,
+    service,
+    actor,
+    reason,
+    ref,
+    id,
+    before: fields.get("before") ?? "",
+    after: fields.get("after") ?? "",
+    output,
+  };
 }
 
 export async function runAction(deps: Deps, action: Action, body: ActionBody): Promise<ActionResult> {
   assertWriteAllowed(deps.config, action);
   const target = validateInstance(body.instance, deps.config);
+  assertInstanceAction(deps.config, target, action);
+
+  if (action === "service-restart") return runServiceRestart(deps, target, body);
+
+  if (action === "service-logs") {
+    const service = validateService(body.service, deps.config);
+    deps.limiter.take(action);
+    const token = await deps.getToken();
+    const { id, output } = await runGuestCommand(deps, token, target, action, service);
+    return { action, target, service, id, output };
+  }
+
   deps.limiter.take(action);
   const token = await deps.getToken();
 
@@ -495,22 +822,8 @@ export async function runAction(deps: Deps, action: Action, body: ActionBody): P
     }
     case "diag":
     case "prune": {
-      const id = commandId(action, deps.now());
-      const raw = await compute(deps, "GET", instanceUrl(deps.config, target), token);
-      const current = parseInstance(raw);
-      const metadata = parseMetadata("metadata" in raw ? raw.metadata : undefined);
-      if (!metadata.fingerprint) throw new UpstreamError("instance metadata fingerprint missing");
-      await compute(deps, "POST", `${instanceUrl(deps.config, target)}/setMetadata`, token, {
-        fingerprint: metadata.fingerprint,
-        items: withCommand(metadata.items, { id, action }),
-      });
-      const deadline = deps.now() + deps.config.operationTimeoutMs;
-      try {
-        const output = await waitForCommand(deps, token, current.id || target, id, deadline);
-        return { action, target, id, output };
-      } finally {
-        await clearCommand(deps, token, target, id);
-      }
+      const { id, output } = await runGuestCommand(deps, token, target, action, "-");
+      return { action, target, id, output };
     }
     default: {
       const never: never = action;
@@ -539,11 +852,34 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
-export function statusForError(error: unknown): 400 | 403 | 429 | 502 {
+export function statusForError(error: unknown): 400 | 403 | 409 | 429 | 502 {
   if (error instanceof ValidationError) return 400;
   if (error instanceof DisabledError) return 403;
+  if (error instanceof ConflictError) return 409;
   if (error instanceof RateLimitError) return 429;
   return 502;
+}
+
+export interface AuditRecord {
+  commandId: string;
+  action: string | null;
+  target: string;
+  actor: string;
+  reason: string;
+  ref: string;
+  method: string;
+  ok: boolean;
+  status: number;
+  ms: number;
+}
+
+/** One JSON line per request. Never pass a token or secret into this record. */
+export function auditLine(record: AuditRecord): string {
+  return JSON.stringify({ kind: "ops-gateway", ...record });
+}
+
+function auditField(input: unknown): string {
+  return typeof input === "string" ? input.slice(0, 80) : "";
 }
 
 export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
@@ -562,6 +898,14 @@ export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
     }
 
     let action: Action | null = null;
+    const audit: Omit<AuditRecord, "ok" | "status" | "ms" | "method"> = {
+      commandId: "",
+      action: null,
+      target: "",
+      actor: "",
+      reason: "",
+      ref: "",
+    };
     try {
       const parsed = JSON.parse(await readBody(req));
       if (!isObject(parsed)) throw new ValidationError("body must be a JSON object");
@@ -570,19 +914,35 @@ export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
         instance: "instance" in parsed ? parsed.instance : undefined,
         label: "label" in parsed ? parsed.label : undefined,
         lines: "lines" in parsed ? parsed.lines : undefined,
+        service: "service" in parsed ? parsed.service : undefined,
+        actor: "actor" in parsed ? parsed.actor : undefined,
+        reason: "reason" in parsed ? parsed.reason : undefined,
+        ref: "ref" in parsed ? parsed.ref : undefined,
+        approvalId: "approvalId" in parsed ? parsed.approvalId : undefined,
       };
       action = validateAction(body.action);
+      audit.action = action;
+      audit.target = auditField(body.instance) || deps.config.instance;
+      audit.actor = auditField(body.actor);
+      audit.reason = auditField(body.reason);
+      audit.ref = auditField(body.ref);
       const result = await runAction(deps, action, body);
+      if (typeof result.id === "string") audit.commandId = result.id;
+      if (typeof result.target === "string") audit.target = result.target;
       res.writeHead(200).end(JSON.stringify(result));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       res.writeHead(statusForError(error)).end(JSON.stringify({ error: message }));
     } finally {
       process.stdout.write(
-        `${JSON.stringify({
-          kind: "ops-gateway",
-          action,
-          method: req.method,
+        `${auditLine({
+          commandId: audit.commandId || `${action ?? "request"}-${started.toString(36)}`,
+          action: audit.action,
+          target: audit.target,
+          actor: audit.actor,
+          reason: audit.reason,
+          ref: audit.ref,
+          method: req.method ?? "",
           ok: res.statusCode < 400,
           status: res.statusCode,
           ms: Date.now() - started,

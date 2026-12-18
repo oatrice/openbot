@@ -1,7 +1,13 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   ACTIONS,
+  ApprovalLedger,
+  assertInstanceAction,
+  auditLine,
   COMMAND_KEY,
+  ConflictError,
   commandId,
   createDeps,
   DisabledError,
@@ -10,6 +16,7 @@ import {
   type GatewayConfig,
   HourlyLimiter,
   parseInstance,
+  parseInstanceActions,
   parseLogs,
   parseMetadata,
   RateLimitError,
@@ -19,8 +26,10 @@ import {
   statusForError,
   ValidationError,
   validateAction,
+  validateAttribution,
   validateLabel,
   validateLogLines,
+  validateService,
   withCommand,
 } from "./server";
 
@@ -29,8 +38,35 @@ const config: GatewayConfig = {
   zone: "asia-southeast1-b",
   instance: "openbot-vm",
   instances: ["openbot-vm", "openbot-build-oat3"],
+  services: ["openbot", "cloudflared"],
+  instanceActions: {
+    "openbot-vm": [
+      "status",
+      "snapshot",
+      "stop",
+      "start",
+      "restart",
+      "logs",
+      "diag",
+      "prune",
+      "service-logs",
+      "service-restart",
+    ],
+    "openbot-build-oat3": ["status", "snapshot", "stop", "start", "restart", "logs", "diag", "prune"],
+  },
   writeEnabled: true,
-  rateLimits: { status: 3, logs: 3, snapshot: 2, stop: 1, start: 1, restart: 1, diag: 3, prune: 2 },
+  rateLimits: {
+    status: 3,
+    logs: 3,
+    snapshot: 2,
+    stop: 1,
+    start: 1,
+    restart: 1,
+    diag: 3,
+    prune: 2,
+    "service-logs": 2,
+    "service-restart": 2,
+  },
   maxLogLines: 500,
   operationTimeoutMs: 1_000,
   pollIntervalMs: 1,
@@ -73,15 +109,39 @@ const instancePayload = {
   ],
 };
 
+const instanceWithMetadata = {
+  ...instancePayload,
+  id: "1234567890",
+  metadata: {
+    fingerprint: "fp-1",
+    items: [
+      { key: "startup-script", value: "keep-me" },
+      { key: COMMAND_KEY, value: '{"id":"old","action":"diag"}' },
+    ],
+  },
+};
+
 describe("action allowlist", () => {
   it("has no destructive action", () => {
     expect(ACTIONS).not.toContain("delete");
-    expect(ACTIONS).toEqual(["status", "snapshot", "stop", "start", "restart", "logs", "diag", "prune"]);
+    expect(ACTIONS).toEqual([
+      "status",
+      "snapshot",
+      "stop",
+      "start",
+      "restart",
+      "logs",
+      "diag",
+      "prune",
+      "service-logs",
+      "service-restart",
+    ]);
   });
 
   it("rejects anything outside the list", () => {
     expect(() => validateAction("delete")).toThrow(ValidationError);
     expect(() => validateAction("reset")).toThrow(ValidationError);
+    expect(() => validateAction("shell")).toThrow(ValidationError);
     expect(() => validateAction(42)).toThrow(ValidationError);
   });
 });
@@ -276,18 +336,6 @@ describe("runAction", () => {
 });
 
 describe("guest commands (diag / prune)", () => {
-  const instanceWithMetadata = {
-    ...instancePayload,
-    id: "1234567890",
-    metadata: {
-      fingerprint: "fp-1",
-      items: [
-        { key: "startup-script", value: "keep-me" },
-        { key: COMMAND_KEY, value: '{"id":"old","action":"diag"}' },
-      ],
-    },
-  };
-
   it("names commands with a narrow alphabet", () => {
     expect(commandId("diag", 0)).toBe("diag-0");
     expect(commandId("prune", 1766000000000)).toMatch(/^prune-[a-z0-9]+$/);
@@ -299,11 +347,11 @@ describe("guest commands (diag / prune)", () => {
         { key: "startup-script", value: "keep-me" },
         { key: COMMAND_KEY, value: "stale" },
       ],
-      { id: "diag-1", action: "diag" },
+      { id: "diag-1", action: "diag", target: "-" },
     );
     expect(items).toEqual([
       { key: "startup-script", value: "keep-me" },
-      { key: COMMAND_KEY, value: '{"id":"diag-1","action":"diag"}' },
+      { key: COMMAND_KEY, value: '{"id":"diag-1","action":"diag","target":"-"}' },
     ]);
     expect(withCommand(items, null)).toEqual([{ key: "startup-script", value: "keep-me" }]);
   });
@@ -465,6 +513,282 @@ describe("guest commands (diag / prune)", () => {
   });
 });
 
+function sentCommand(body: string): { id?: string; action?: string; target?: string } {
+  const parsed = JSON.parse(body);
+  if (typeof parsed !== "object" || parsed === null || !("items" in parsed) || !Array.isArray(parsed.items)) return {};
+  for (const item of parsed.items) {
+    if (typeof item !== "object" || item === null || !("key" in item) || item.key !== COMMAND_KEY) continue;
+    if (!("value" in item) || typeof item.value !== "string") return {};
+    const command = JSON.parse(item.value);
+    if (typeof command !== "object" || command === null) return {};
+    return {
+      id: "id" in command && typeof command.id === "string" ? command.id : undefined,
+      action: "action" in command && typeof command.action === "string" ? command.action : undefined,
+      target: "target" in command && typeof command.target === "string" ? command.target : undefined,
+    };
+  }
+  return {};
+}
+
+interface GuestState {
+  sent: { id?: string; action?: string; target?: string } | null;
+  clears: number;
+}
+
+function guestFetch(state: GuestState, options: { setMetadataStatus?: number } = {}): FetchLike {
+  return async (url, init) => {
+    if (url.includes("metadata.google")) return response({ access_token: "tok" });
+    if (url.endsWith("/setMetadata")) {
+      if (options.setMetadataStatus) return response({ error: "conflict" }, options.setMetadataStatus);
+      const command = sentCommand(String(init?.body));
+      if (command.id) state.sent = command;
+      else state.clears += 1;
+      return response({ name: "operation-1" });
+    }
+    if (url.includes("entries:list")) {
+      if (!state.sent) return response({ entries: [] });
+      const { id, action, target } = state.sent;
+      const lines = [
+        `[other] noise from a different command`,
+        `OPS_RESULT id=other done`,
+        `[${id}] output`,
+        `OPS_RESULT id=${id} action=${action} start`,
+      ];
+      if (action === "restart") {
+        lines.push(`OPS_RESULT id=${id} restart service=${target} before=running after=running`);
+      }
+      lines.push(`OPS_RESULT id=${id} done`);
+      return response({ entries: lines.map((text) => ({ textPayload: text })) });
+    }
+    if (state.sent) {
+      return response({
+        ...instanceWithMetadata,
+        metadata: {
+          fingerprint: "fp-2",
+          items: [{ key: COMMAND_KEY, value: JSON.stringify(state.sent) }],
+        },
+      });
+    }
+    return response(instanceWithMetadata);
+  };
+}
+
+describe("per-instance allowlist and service registry", () => {
+  it("parses explicit instance actions and fills unlisted instances", () => {
+    const parsed = parseInstanceActions(
+      "openbot-vm=status,diag,service-restart;openbot-build-oat3=status",
+      ["openbot-vm", "openbot-build-oat3", "other"],
+      "openbot-vm",
+    );
+    expect(parsed["openbot-vm"]).toEqual(["status", "diag", "service-restart"]);
+    expect(parsed["openbot-build-oat3"]).toEqual(["status"]);
+    expect(parsed["other"]).toEqual(["status", "logs"]);
+  });
+
+  it("rejects an unknown action or instance at startup", () => {
+    expect(() => parseInstanceActions("openbot-vm=delete", ["openbot-vm"], "openbot-vm")).toThrow();
+    expect(() => parseInstanceActions("nope=status", ["openbot-vm"], "openbot-vm")).toThrow();
+    expect(() => parseInstanceActions("openbot-vm=status,", ["openbot-vm"], "openbot-vm")).not.toThrow();
+  });
+
+  it("keeps the legacy actions by default and adds service actions to the default instance", () => {
+    const read = readConfig({ OPS_PROJECT: "p", OPS_ZONE: "z", OPS_INSTANCE: "openbot-vm" });
+    expect(read.services).toEqual(["openbot", "cloudflared"]);
+    expect(read.instanceActions["openbot-vm"]).toContain("service-restart");
+    expect(read.instanceActions["openbot-vm"]).toContain("diag");
+  });
+
+  it("rejects an action that is not allowed on that instance", () => {
+    expect(() => assertInstanceAction(config, "openbot-build-oat3", "service-restart")).toThrow(ValidationError);
+    expect(() => assertInstanceAction(config, "openbot-vm", "service-restart")).not.toThrow();
+  });
+
+  it("validates service names against the fixed list", () => {
+    expect(validateService("openbot", config)).toBe("openbot");
+    expect(() => validateService("sshd", config)).toThrow(ValidationError);
+    expect(() => validateService("openbot; rm -rf /", config)).toThrow(ValidationError);
+    expect(() => validateService(undefined, config)).toThrow(ValidationError);
+  });
+
+  it("validates attribution fields", () => {
+    expect(validateAttribution("reason", " disk full #21 ")).toBe("disk full #21");
+    expect(() => validateAttribution("reason", "")).toThrow(ValidationError);
+    expect(() => validateAttribution("reason", "a".repeat(81))).toThrow(ValidationError);
+    expect(() => validateAttribution("reason", "ok\nrm -rf /")).toThrow(ValidationError);
+  });
+});
+
+describe("approval ledger", () => {
+  const request = { action: "service-restart" as const, target: "openbot-vm", service: "openbot" };
+
+  it("issues a single-use id and refuses reuse", () => {
+    const ledger = new ApprovalLedger(
+      () => 0,
+      1_000,
+      () => "approval-1",
+    );
+    const { approvalId, expiresAt } = ledger.issue(request);
+    expect(approvalId).toBe("approval-1");
+    expect(expiresAt).toBe(1_000);
+    ledger.consume(approvalId, request);
+    expect(() => ledger.consume(approvalId, request)).toThrow(ValidationError);
+  });
+
+  it("expires an unused id", () => {
+    let clock = 0;
+    const ledger = new ApprovalLedger(
+      () => clock,
+      1_000,
+      () => "approval-1",
+    );
+    const { approvalId } = ledger.issue(request);
+    clock = 2_000;
+    expect(() => ledger.consume(approvalId, request)).toThrow(/expired/);
+  });
+
+  it("binds the id to action, target and service", () => {
+    const ledger = new ApprovalLedger(
+      () => 0,
+      1_000,
+      () => "approval-1",
+    );
+    const { approvalId } = ledger.issue(request);
+    expect(() => ledger.consume(approvalId, { ...request, service: "cloudflared" })).toThrow(/does not match/);
+  });
+});
+
+describe("allowlisted in-VM service actions", () => {
+  it("refuses service actions when writes are disabled", async () => {
+    const calls: string[] = [];
+    const fakeFetch: FetchLike = async () => {
+      calls.push("fetch");
+      return response({});
+    };
+    const deps = createDeps({ ...config, writeEnabled: false }, fakeFetch);
+    await expect(runAction(deps, "service-logs", { service: "openbot" })).rejects.toThrow(DisabledError);
+    await expect(
+      runAction(deps, "service-restart", { service: "openbot", actor: "a", reason: "r", ref: "#1" }),
+    ).rejects.toThrow(DisabledError);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("sends a canonical logs command for an allowlisted service", async () => {
+    const state: GuestState = { sent: null, clears: 0 };
+    const deps = createDeps(config, guestFetch(state));
+    const result = await runAction(deps, "service-logs", { service: "cloudflared" });
+    expect(state.sent).toEqual({ id: result.id, action: "logs", target: "cloudflared" });
+    expect(result.service).toBe("cloudflared");
+    expect(result.output).not.toContain("OPS_RESULT id=other done");
+    expect(result.output).not.toContain("[other] noise from a different command");
+    expect(state.clears).toBe(1);
+  });
+
+  it("requires a second call with the approval id before restarting", async () => {
+    const state: GuestState = { sent: null, clears: 0 };
+    const deps = createDeps(config, guestFetch(state), {
+      approvals: new ApprovalLedger(
+        () => 0,
+        300_000,
+        () => "approval-1",
+      ),
+    });
+    const first = await runAction(deps, "service-restart", {
+      service: "openbot",
+      actor: "oat",
+      reason: "stuck",
+      ref: "#21",
+    });
+    expect(first.executed).toBe(false);
+    expect(first.approvalId).toBe("approval-1");
+    expect(state.sent).toBeNull();
+
+    const second = await runAction(deps, "service-restart", {
+      service: "openbot",
+      actor: "oat",
+      reason: "stuck",
+      ref: "#21",
+      approvalId: "approval-1",
+    });
+    expect(second.before).toBe("running");
+    expect(second.after).toBe("running");
+    expect(state.sent?.action).toBe("restart");
+    expect(state.sent?.target).toBe("openbot");
+  });
+
+  it("refuses a restart without reason, actor or ref", async () => {
+    const deps = createDeps(config, guestFetch({ sent: null, clears: 0 }));
+    await expect(runAction(deps, "service-restart", { service: "openbot" })).rejects.toThrow(ValidationError);
+    await expect(runAction(deps, "service-restart", { service: "openbot", actor: "a", reason: "r" })).rejects.toThrow(
+      ValidationError,
+    );
+  });
+
+  it("keeps service-restart under its rate limit", async () => {
+    const state: GuestState = { sent: null, clears: 0 };
+    const deps = createDeps(
+      { ...config, rateLimits: { ...config.rateLimits, "service-restart": 1 } },
+      guestFetch(state),
+    );
+    const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
+    const first = await runAction(deps, "service-restart", body);
+    await runAction(deps, "service-restart", { ...body, approvalId: first.approvalId });
+    const second = await runAction(deps, "service-restart", body);
+    await expect(runAction(deps, "service-restart", { ...body, approvalId: second.approvalId })).rejects.toThrow(
+      RateLimitError,
+    );
+  });
+
+  it("reports a metadata conflict as a clear retryable error", async () => {
+    const deps = createDeps(config, guestFetch({ sent: null, clears: 0 }, { setMetadataStatus: 412 }));
+    await expect(runAction(deps, "diag", {})).rejects.toThrow(ConflictError);
+    expect(statusForError(new ConflictError("x"))).toBe(409);
+  });
+});
+
+describe("audit", () => {
+  it("carries every required field and no secret", () => {
+    const line = auditLine({
+      commandId: "diag-1",
+      action: "diag",
+      target: "openbot-vm",
+      actor: "oat",
+      reason: "disk",
+      ref: "#21",
+      method: "POST",
+      ok: true,
+      status: 200,
+      ms: 5,
+    });
+    expect(JSON.parse(line)).toEqual({
+      kind: "ops-gateway",
+      commandId: "diag-1",
+      action: "diag",
+      target: "openbot-vm",
+      actor: "oat",
+      reason: "disk",
+      ref: "#21",
+      method: "POST",
+      ok: true,
+      status: 200,
+      ms: 5,
+    });
+    expect(line).not.toContain("token");
+  });
+});
+
+describe("proposed IAM role", () => {
+  it("has no delete, create, update or IAM permission", () => {
+    const path = fileURLToPath(new URL("./iam-role.yaml", import.meta.url));
+    const text = readFileSync(path, "utf8");
+    const permissions = [...text.matchAll(/^\s*-\s*([A-Za-z0-9.]+)\s*$/gm)].map((match) => match[1]);
+    expect(permissions).toContain("compute.instances.setMetadata");
+    expect(permissions.length).toBeGreaterThan(0);
+    for (const permission of permissions) {
+      expect(permission).not.toMatch(/delete|create|setIamPolicy|update|admin/i);
+    }
+  });
+});
+
 describe("config and error mapping", () => {
   it("keeps writes off unless explicitly enabled", () => {
     const read = readConfig({ OPS_PROJECT: "p", OPS_ZONE: "z", OPS_INSTANCE: "i" });
@@ -475,6 +799,7 @@ describe("config and error mapping", () => {
   it("maps errors to status codes", () => {
     expect(statusForError(new ValidationError("x"))).toBe(400);
     expect(statusForError(new DisabledError("x"))).toBe(403);
+    expect(statusForError(new ConflictError("x"))).toBe(409);
     expect(statusForError(new RateLimitError("x"))).toBe(429);
     expect(statusForError(new Error("x"))).toBe(502);
   });
