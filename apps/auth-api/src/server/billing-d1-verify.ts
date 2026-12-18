@@ -1,4 +1,6 @@
-import { BILLING_D1_TABLES, type BillingD1Table, billingD1RowJson } from "./billing-d1-tables";
+import { BILLING_D1_TABLES, billingD1RowJson } from "./billing-d1-tables";
+
+type BillingD1Table = (typeof BILLING_D1_TABLES)[number];
 
 const SUM_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   credit_media_prices: ["credits", "silent_credits"],
