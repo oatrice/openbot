@@ -791,35 +791,14 @@ describe("allowlisted in-VM service actions", () => {
     expect(retry.after).toBe("running");
   });
 
-  it("keeps the approval when the command was never sent", async () => {
+  it.each([412, 409])("keeps the approval when setMetadata answers %i", async (status) => {
     const state: GuestState = { sent: null, clears: 0 };
     const base = guestFetch(state);
     let conflict = true;
     const fetchImpl: FetchLike = async (url, init) => {
       if (conflict && url.endsWith("/setMetadata") && init?.method === "POST") {
         conflict = false;
-        return response({ error: "conflict" }, 412);
-      }
-      return base(url, init);
-    };
-    const deps = createDeps(config, fetchImpl);
-    const body = { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" };
-    const first = await runAction(deps, "service-restart", body);
-    await expect(runAction(deps, "service-restart", { ...body, approvalId: first.approvalId })).rejects.toThrow(
-      ConflictError,
-    );
-    const retry = await runAction(deps, "service-restart", { ...body, approvalId: first.approvalId });
-    expect(retry.after).toBe("running");
-  });
-
-  it("keeps the approval when setMetadata answers 409", async () => {
-    const state: GuestState = { sent: null, clears: 0 };
-    const base = guestFetch(state);
-    let conflict = true;
-    const fetchImpl: FetchLike = async (url, init) => {
-      if (conflict && url.endsWith("/setMetadata") && init?.method === "POST") {
-        conflict = false;
-        return response({ error: "conflict" }, 409);
+        return response({ error: "conflict" }, status);
       }
       return base(url, init);
     };
