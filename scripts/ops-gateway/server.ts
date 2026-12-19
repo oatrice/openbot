@@ -592,8 +592,9 @@ async function compute(deps: Deps, method: string, url: string, token: string, b
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
-  if (response.status === 412) {
-    throw new ConflictError(`${method} ${url} -> 412: resource changed concurrently; retry`);
+  const metadataWrite = method === "POST" && url.endsWith("/setMetadata");
+  if (response.status === 412 || (metadataWrite && response.status === 409)) {
+    throw new ConflictError(`${method} ${url} -> ${response.status}: resource changed concurrently; retry`);
   }
   if (!response.ok) {
     const text = await response.text();
