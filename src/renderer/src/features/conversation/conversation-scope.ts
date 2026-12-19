@@ -19,6 +19,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { AGENT_FAST_MODE_CAPABILITY } from "@openbot/contracts/team-protocol/agent-fast-mode-v1";
 import { AGENT_SPEED_CAPABILITY } from "@openbot/contracts/team-protocol/agent-speed-v1";
+import type { AppTextKey } from "@openbot/i18n";
 import { dialogShown, toast } from "@openbot/ui";
 import type { QuestionPromptComposerAnswer } from "@openbot/ui/components/QuestionPromptBubble";
 import type { AgentMessage } from "@openbot/ui/data";
@@ -56,6 +57,7 @@ import type { ChatSearchMatch } from "./chat-search";
 import { appendDraftText, EMPTY_DRAFT } from "./composer-draft";
 import { useConversationController } from "./conversation-controller-context";
 import { agentConversationKey, composerDraftKey, promptRequestKey } from "./conversation-keys";
+import { conversationLinkFromUrl, requestConversationLink } from "./conversation-link-actions";
 import { conversationPort } from "./conversation-port";
 import { conversationRuntime } from "./conversation-runtime";
 import type {
@@ -66,6 +68,7 @@ import type {
   RightPanelMode,
   SidePanelPane,
 } from "./conversation-types";
+import { inAppLinkRoute } from "./link-fallback";
 import {
   clearQuotedTextHighlight,
   highlightQuotedText,
@@ -2738,25 +2741,57 @@ export function createConversationViewScope(props: ConversationProps) {
     }
   });
 
-  async function openExternalMessageUrl(url: string, options: { ownBrowser?: boolean } = {}) {
-    const target = currentTarget();
+  async function openMessageUrlExternally(url: string, target: ReturnType<typeof currentTarget>) {
     const runtime = conversationRuntime(props);
+    if (target && runtime.agent.openMessageLink) {
+      const page = await runtime.agent.openMessageLink({ agentId: target.agentId, url }, target.serverId);
+      if (page) setMessageLinkRelay({ url, target, page });
+      return;
+    }
+    await runtime.openUrl(url);
+  }
+
+  function explainLinkFallback(key: AppTextKey): void {
+    toast.warning(currentText().t(key));
+  }
+
+  async function openExternalMessageUrl(url: string, options: { ownBrowser?: boolean } = {}) {
+    const conversationLink = conversationLinkFromUrl(url);
+    if (conversationLink) {
+      requestConversationLink(conversationLink);
+      return;
+    }
+    const target = currentTarget();
+    const inApp = !options.ownBrowser && props.openLinksInBrowser === true;
     try {
-      if (
-        !options.ownBrowser &&
-        props.openLinksInBrowser &&
-        props.server?.kind !== "remote" &&
-        props.browserEnabled !== false &&
-        builtInBrowserPage(url) &&
-        (await openBrowserAddress(url, true))
-      ) {
-        setActiveRightPanel("browser");
+      if (inApp) {
+        const route = inAppLinkRoute(url, {
+          serverRemote: props.server?.kind === "remote",
+          browserEnabled: props.browserEnabled !== false,
+          relayableSignIn: relayableSignInLink(url) !== null,
+        });
+        if (route.kind === "sign-in") {
+          await openMessageUrlExternally(url, target);
+          return;
+        }
+        if (route.kind === "external") {
+          await openMessageUrlExternally(url, target);
+          explainLinkFallback(route.fallback);
+          return;
+        }
+        if (builtInBrowserPage(url) && (await openBrowserAddress(url, true))) {
+          setActiveRightPanel("browser");
+          return;
+        }
+        toast.warning(currentText().t("chat.link.fallback.failed"), {
+          action: {
+            label: currentText().t("chat.link.openInDefaultBrowser"),
+            onClick: () => void openMessageUrlExternally(url, target).catch(() => undefined),
+          },
+        });
         return;
       }
-      if (target && runtime.agent.openMessageLink) {
-        const page = await runtime.agent.openMessageLink({ agentId: target.agentId, url }, target.serverId);
-        if (page) setMessageLinkRelay({ url, target, page });
-      } else await runtime.openUrl(url);
+      await openMessageUrlExternally(url, target);
     } catch (error) {
       setScopedComposerError(currentText().t("composer.error.openLink"), target, error);
     }

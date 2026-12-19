@@ -27,6 +27,15 @@ export interface ThreadStem {
 
 export type ThreadRowMode = "tabs" | "compact" | "minimal";
 
+export type MarkUnreadDisabledReason =
+  | "busy"
+  | "queued"
+  | "alreadyUnread"
+  | "closed"
+  | "serverUnavailable"
+  | "noIncomingMessage"
+  | "unavailable";
+
 export function threadBusy(status: ThreadStatus): boolean {
   return status.kind === "working" || status.kind === "waiting";
 }
@@ -47,6 +56,7 @@ export interface ThreadHeaderProps {
   onCopyLink?: ((id: string) => void) | undefined;
   onMarkUnread?: ((id: string) => void) | undefined;
   canMarkUnread?: ((thread: ThreadItem) => boolean) | undefined;
+  markUnreadDisabledReason?: ((thread: ThreadItem) => MarkUnreadDisabledReason | undefined) | undefined;
   onRestore: (id: string) => void;
   olderArchived?: { loading: boolean } | undefined;
   onShowOlderArchived?: (() => void) | undefined;

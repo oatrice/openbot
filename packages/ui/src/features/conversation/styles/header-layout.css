@@ -1,4 +1,6 @@
 .conversation-header {
+  position: relative;
+  z-index: 1;
   display: flex;
   height: 38px;
   flex: 0 0 auto;

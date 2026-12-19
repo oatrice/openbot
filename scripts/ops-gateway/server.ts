@@ -102,6 +102,7 @@ export class RateLimitError extends Error {}
 export class UpstreamError extends Error {}
 /** Retryable: another writer changed the resource between read and write. */
 export class ConflictError extends Error {}
+export class CommandNotSentError extends ConflictError {}
 
 /** Minimal fetch surface, so tests can pass a fake without DOM types. */
 export interface FetchResponse {
@@ -150,6 +151,7 @@ export function readConfig(env: Record<string, string | undefined>): GatewayConf
       prune: 2,
       "service-logs": 30,
       "service-restart": 2,
+      "service-restart-approval": 3,
     },
     maxLogLines: 500,
     operationTimeoutMs: 180_000,
@@ -164,8 +166,9 @@ const SERVICE_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
 /**
  * Parses `OPS_INSTANCE_ACTIONS`, e.g.
  * `openbot-vm=status,logs,diag,service-logs;openbot-build-oat3=status,logs,diag`.
- * Explicit config replaces the legacy default. Unlisted instances get only
- * `status` and `logs`. Unknown action or instance names fail startup.
+ * Explicit config replaces the legacy default. An instance that the explicit
+ * config does not name allows nothing (fail closed). Unknown action or
+ * instance names fail startup.
  */
 export function parseInstanceActions(
   raw: string | undefined,
@@ -202,7 +205,7 @@ export function parseInstanceActions(
     parsed[instance] = [...new Set(actions)];
   }
   for (const name of instances) {
-    if (!parsed[name]) parsed[name] = ["status", "logs"];
+    if (!parsed[name]) parsed[name] = [];
   }
   return parsed;
 }
@@ -298,10 +301,17 @@ export interface ApprovalRequest {
   action: Action;
   target: string;
   service: string;
+  actor?: string;
+  reason?: string;
+  ref?: string;
 }
 
 interface ApprovalEntry extends ApprovalRequest {
   expiresAt: number;
+}
+
+export interface ApprovalHandle {
+  release(): void;
 }
 
 /**
@@ -327,7 +337,7 @@ export class ApprovalLedger {
     return { approvalId, expiresAt };
   }
 
-  consume(approvalId: unknown, request: ApprovalRequest): void {
+  consume(approvalId: unknown, request: ApprovalRequest): ApprovalHandle {
     if (typeof approvalId !== "string" || approvalId === "") {
       throw new ValidationError("approvalId is required");
     }
@@ -336,9 +346,24 @@ export class ApprovalLedger {
     // Single use even when the request does not match.
     this.entries.delete(approvalId);
     if (this.now() > entry.expiresAt) throw new ValidationError("approvalId expired");
-    if (entry.action !== request.action || entry.target !== request.target || entry.service !== request.service) {
+    if (
+      entry.action !== request.action ||
+      entry.target !== request.target ||
+      entry.service !== request.service ||
+      entry.actor !== request.actor ||
+      entry.reason !== request.reason ||
+      entry.ref !== request.ref
+    ) {
       throw new ValidationError("approvalId does not match this request");
     }
+    let released = false;
+    return {
+      release: () => {
+        if (released) return;
+        released = true;
+        if (this.now() <= entry.expiresAt) this.entries.set(approvalId, entry);
+      },
+    };
   }
 
   private sweep(): void {
@@ -491,9 +516,13 @@ export function parseMetadata(raw: unknown): InstanceMetadata {
   return { fingerprint, items };
 }
 
-/** Id shared by the gateway and the guest runner; narrow alphabet on purpose. */
+/**
+ * Id shared by the gateway and the guest runner; narrow alphabet on purpose.
+ * The random suffix keeps two requests of the same action in the same
+ * millisecond from sharing an id (which the guest would skip as a duplicate).
+ */
 export function commandId(action: Action, at: number): string {
-  return `${action}-${at.toString(36)}`.slice(0, 64);
+  return `${action}-${at.toString(36)}-${randomBytes(4).toString("hex")}`.slice(0, 64);
 }
 
 /**
@@ -563,8 +592,9 @@ async function compute(deps: Deps, method: string, url: string, token: string, b
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
-  if (response.status === 412) {
-    throw new ConflictError(`${method} ${url} -> 412: resource changed concurrently; retry`);
+  const metadataWrite = method === "POST" && url.endsWith("/setMetadata");
+  if (response.status === 412 || (metadataWrite && response.status === 409)) {
+    throw new ConflictError(`${method} ${url} -> ${response.status}: resource changed concurrently; retry`);
   }
   if (!response.ok) {
     const text = await response.text();
@@ -693,10 +723,15 @@ async function runGuestCommand(
   const current = parseInstance(raw);
   const metadata = parseMetadata("metadata" in raw ? raw.metadata : undefined);
   if (!metadata.fingerprint) throw new UpstreamError("instance metadata fingerprint missing");
-  await compute(deps, "POST", `${instanceUrl(deps.config, target)}/setMetadata`, token, {
-    fingerprint: metadata.fingerprint,
-    items: withCommand(metadata.items, { id, action: guestAction(action), target: guestTarget }),
-  });
+  try {
+    await compute(deps, "POST", `${instanceUrl(deps.config, target)}/setMetadata`, token, {
+      fingerprint: metadata.fingerprint,
+      items: withCommand(metadata.items, { id, action: guestAction(action), target: guestTarget }),
+    });
+  } catch (error) {
+    if (error instanceof ConflictError) throw new CommandNotSentError(error.message);
+    throw error;
+  }
   const deadline = deps.now() + deps.config.operationTimeoutMs;
   try {
     const output = await waitForCommand(deps, token, current.id || target, id, deadline);
@@ -711,9 +746,12 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
   const actor = validateAttribution("actor", body.actor);
   const reason = validateAttribution("reason", body.reason);
   const ref = validateAttribution("ref", body.ref);
-  const request: ApprovalRequest = { action: "service-restart", target, service };
+  const request: ApprovalRequest = { action: "service-restart", target, service, actor, reason, ref };
   const pending = body.approvalId === undefined || body.approvalId === null || body.approvalId === "";
   if (pending) {
+    // The approval request has its own counter, so a flood of first calls
+    // cannot block the confirm step of a call that already has an approval.
+    deps.limiter.take("service-restart-approval");
     const { approvalId, expiresAt } = deps.approvals.issue(request);
     return {
       action: "service-restart",
@@ -728,10 +766,18 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
       summary: `restart service ${service} on ${target}; by ${actor}; reason ${reason}; ref ${ref}`,
     };
   }
-  deps.approvals.consume(body.approvalId, request);
+  // Counted before consuming the approval, so a rate-limited call cannot burn it.
   deps.limiter.take("service-restart");
+  const approval = deps.approvals.consume(body.approvalId, request);
   const token = await deps.getToken();
-  const { id, output } = await runGuestCommand(deps, token, target, "service-restart", service);
+  let guest: GuestCommandResult;
+  try {
+    guest = await runGuestCommand(deps, token, target, "service-restart", service);
+  } catch (error) {
+    if (error instanceof CommandNotSentError) approval.release();
+    throw error;
+  }
+  const { id, output } = guest;
   const prefix = `OPS_RESULT id=${id} restart service=${service} `;
   const line = output.map((text) => text.trim()).find((text) => text.startsWith(prefix));
   if (!line) throw new UpstreamError("restart result missing before/after status");
@@ -742,6 +788,8 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
       .map((part) => part.split("="))
       .filter((pair): pair is [string, string] => pair.length === 2),
   );
+  if (fields.get("failed") !== "0")
+    throw new UpstreamError("restart command failed or reported no status on the guest");
   return {
     action: "service-restart",
     target,
@@ -868,6 +916,7 @@ export interface AuditRecord {
   commandId: string;
   action: string | null;
   target: string;
+  service: string;
   actor: string;
   reason: string;
   ref: string;
@@ -906,6 +955,7 @@ export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
       commandId: "",
       action: null,
       target: "",
+      service: "",
       actor: "",
       reason: "",
       ref: "",
@@ -927,6 +977,7 @@ export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
       action = validateAction(body.action);
       audit.action = action;
       audit.target = auditField(body.instance) || deps.config.instance;
+      audit.service = auditField(body.service);
       audit.actor = auditField(body.actor);
       audit.reason = auditField(body.reason);
       audit.ref = auditField(body.ref);
@@ -943,6 +994,7 @@ export function startServer(deps: Deps): ReturnType<typeof createHttpServer> {
           commandId: audit.commandId || `${action ?? "request"}-${started.toString(36)}`,
           action: audit.action,
           target: audit.target,
+          service: audit.service,
           actor: audit.actor,
           reason: audit.reason,
           ref: audit.ref,

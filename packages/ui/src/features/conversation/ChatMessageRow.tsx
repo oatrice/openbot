@@ -19,6 +19,7 @@ import { AgentAvatar } from "../agents/AgentAvatar";
 import type { AttachmentDownloads, AttachmentMediaSource } from "./AttachmentCards";
 import { chatBubbleColor, useBackdropBubbles } from "./BackdropBubbles";
 import { formatChatClockTime } from "./chat-timestamp";
+import { FileChangesCard } from "./FileChangesCard";
 import type { ImageCopies } from "./ImageLightbox";
 import type { MessageImageFile } from "./MarkdownMessageText";
 import { conversationBubbleVariant, MessageBody } from "./MessageRendering";
@@ -64,6 +65,7 @@ export interface ChatMessageRowProps {
   "data-chat-search-message"?: string | undefined;
   onSelectAgent: (agentId: string) => void;
   onOpenLink: (url: string) => void;
+  onOpenLinkExternally?: ((url: string) => void) | undefined;
   onPreview: (attachment: AttachmentSummary) => void;
   onAttachmentAction: (attachment: AttachmentSummary, action: "open" | "reveal" | "download") => void;
   onOpenSharedFile?: ((path: string, asWritten?: string) => void) | undefined;
@@ -189,6 +191,7 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
       skills={props.skills}
       onSelectAgent={props.onSelectAgent}
       onOpenLink={props.onOpenLink}
+      onOpenLinkExternally={props.onOpenLinkExternally}
       onPreview={props.onPreview}
       onAttachmentAction={props.onAttachmentAction}
       onOpenSharedFile={props.onOpenSharedFile}
@@ -370,6 +373,14 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
         </Show>
         <Show when={markBelowBubble()}>{pinnedMark()}</Show>
         <Show when={props.actionRow !== false && !beside()}>{actionRow()}</Show>
+        <Show when={!person() && props.message.fileChanges}>
+          {(changes) => (
+            <FileChangesCard
+              changes={changes()}
+              onOpenFile={props.onOpenWorkspaceFile ? (path) => props.onOpenWorkspaceFile?.(path) : undefined}
+            />
+          )}
+        </Show>
       </MessageContent>
     </>
   );

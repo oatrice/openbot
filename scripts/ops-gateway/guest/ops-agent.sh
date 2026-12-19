@@ -90,6 +90,12 @@ esac
 
 mkdir -p "$STATE_DIR"
 touch "$RUN_IDS_FILE"
+# Serialize runs where flock exists (the VM is Linux); a second overlapping
+# run exits instead of racing on the id file. Tests on macOS skip this.
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$STATE_DIR/run-ids.lock"
+  flock -n 9 || exit 0
+fi
 # Each id runs at most once, even if the slot is set back to an older value.
 if grep -qxF "$id" "$RUN_IDS_FILE"; then
   exit 0
@@ -133,19 +139,23 @@ case "$action" in
     ;;
   restart)
     before="$(service_status "$target")"
+    restart_failed=0
     if restart_output="$(service_restart "$target" 2>&1)"; then
-      [[ -z "$restart_output" ]] || printf '[%s] %s\n' "$id" "$restart_output"
+      [[ -z "$restart_output" ]] || printf '%s\n' "$restart_output" | emit
     else
-      printf '[%s] restart failed: %s\n' "$id" "$restart_output"
+      restart_failed=1
+      printf '%s\n' "restart failed: $restart_output" | emit
     fi
     waited=0
-    while ((waited < RESTART_WAIT)); do
+    # A failed restart is reported at once instead of waiting out the timeout.
+    while ((restart_failed == 0 && waited < RESTART_WAIT)); do
       service_active "$target" && break
       sleep "$POLL_SECONDS"
-      waited=$((waited + 1))
+      waited=$((waited + (POLL_SECONDS > 0 ? POLL_SECONDS : 1)))
     done
     after="$(service_status "$target")"
-    printf 'OPS_RESULT id=%s restart service=%s before=%s after=%s\n' "$id" "$target" "$before" "$after"
+    printf 'OPS_RESULT id=%s restart service=%s before=%s after=%s failed=%s\n' \
+      "$id" "$target" "$before" "$after" "$restart_failed"
     ;;
 esac
 echo "OPS_RESULT id=$id done"

@@ -255,4 +255,11 @@ export const messages = {
   "conversation.sidePanel.pane.terminal": "Терминал",
   "conversation.terminal.exited": "Оболочка завершилась с кодом {code}.",
   "conversation.terminal.restart": "Перезапустить",
+  "conversation.threads.markUnread.disabled.busy": "Дождитесь завершения текущего хода этой ветки.",
+  "conversation.threads.markUnread.disabled.queued": "Дождитесь запуска сообщения из очереди.",
+  "conversation.threads.markUnread.disabled.alreadyUnread": "Эта ветка уже отмечена как непрочитанная.",
+  "conversation.threads.markUnread.disabled.closed": "Эта ветка закрыта.",
+  "conversation.threads.markUnread.disabled.serverUnavailable":
+    "Подключитесь к этому серверу, чтобы отмечать ветки как непрочитанные.",
+  "conversation.threads.markUnread.disabled.unavailable": "Сейчас нельзя отметить эту ветку как непрочитанную.",
 } as const satisfies PartialTranslation<typeof source>;

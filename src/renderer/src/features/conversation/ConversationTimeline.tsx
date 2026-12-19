@@ -30,6 +30,7 @@ import { ChatRowBoundary } from "@openbot/ui/features/conversation/ChatRowBounda
 import { ChatScrollRail, createChatScrollRail } from "@openbot/ui/features/conversation/ChatScrollRail";
 import { ChatSearch } from "@openbot/ui/features/conversation/ChatSearch";
 import { ContextCompactionMarker, type ContextCompactionView } from "@openbot/ui/features/conversation/ContextUsage";
+import { ConversationLoadStatus } from "@openbot/ui/features/conversation/ConversationLoadStatus";
 import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
 import { CHAT_TIME_GAP_MS, continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
 import { formatChatClockTime } from "@openbot/ui/features/conversation/chat-timestamp";
@@ -120,6 +121,7 @@ import { desktopChatEventRoutinesApi } from "./routine-webhooks-api";
 import { ServerInstallChatCard } from "./ServerInstallChatCard";
 import { SettingLinkChatCard } from "./SettingLinkChatCard";
 import { SkillSuggestionChatCard, skillSuggestionOutcome } from "./SkillSuggestionChatCard";
+import { measureStickyDayFrame, type StickyDayFrame, StickyDayOverlay } from "./StickyDayOverlay";
 import { PENDING_SEND_ID_PREFIX, pendingSendRetrySafe } from "./stores/pending-send-store";
 import { createSubagentDock } from "./subagent-dock";
 import { createTurnSteps, SUBAGENT_SPAN_PREFIX } from "./turn-steps";
@@ -168,6 +170,24 @@ function routineMarkerAvailable(
 
 const REPLY_KINDS: ReadonlySet<MessageKind> = new Set(["text", "question"]);
 
+export function ConversationTimelineLoadStatus(props: {
+  loaded: boolean;
+  loading?: boolean | undefined;
+  loadError?: string | null | undefined;
+  onRetryLoad?: (() => void) | undefined;
+  channel?: { loading?: (() => boolean) | undefined } | undefined;
+}) {
+  return (
+    <Show when={!props.loaded}>
+      <ConversationLoadStatus
+        loading={props.channel ? props.channel.loading?.() === true : props.loading === true}
+        error={props.channel ? null : props.loadError}
+        onRetry={props.channel ? undefined : props.onRetryLoad}
+      />
+    </Show>
+  );
+}
+
 export function ConversationTimeline() {
   const {
     activeChatSearchIndex,
@@ -183,6 +203,7 @@ export function ConversationTimeline() {
     clearNewMessages,
     closeChatSearch,
     composerHasContent,
+    conversationPanelElement,
     quotedMessageId,
     branchThread,
     dismissPendingSend,
@@ -623,6 +644,7 @@ export function ConversationTimeline() {
                   : props.onSelectAgent(agentId)
               }
               onOpenLink={(url) => void openExternalMessageUrl(url)}
+              onOpenLinkExternally={(url) => void openExternalMessageUrl(url, { ownBrowser: true })}
               onPreview={(attachment) => void previewAttachment(attachment)}
               onAttachmentAction={attachmentAction}
               onOpenSharedFile={(path) => openSharedFile(path)}
@@ -644,6 +666,7 @@ export function ConversationTimeline() {
               agents={props.agents}
               onSelectAgent={props.onSelectAgent}
               onOpenLink={(url) => void openExternalMessageUrl(url)}
+              onOpenLinkExternally={(url) => void openExternalMessageUrl(url, { ownBrowser: true })}
               onPreview={(attachment) => void previewAttachment(attachment)}
               onAttachmentAction={attachmentAction}
               onOpenWorkspaceFile={(path) => openWorkspaceFile(path, undefined, props.agent?.id)}
@@ -881,10 +904,15 @@ export function ConversationTimeline() {
     return sections;
   });
   const [stickyDay, setStickyDay] = createSignal<string | null>(null);
-  const [stickyFrame, setStickyFrame] = createSignal<{ left: number; top: number; width: number } | null>(null);
+  const [stickyFrame, setStickyFrame] = createSignal<StickyDayFrame | null>(null);
+  const [stickyScroller, setStickyScroller] = createSignal<HTMLElement>();
   const updateStickyDay = () => {
     const scroller = timelineScrollElement;
-    if (!scroller) return;
+    const panel = conversationPanelElement();
+    if (!scroller || !panel) {
+      setStickyFrame(null);
+      return;
+    }
     const top = scroller.getBoundingClientRect().top;
     let firstIndex: number | undefined;
     for (const row of scroller.querySelectorAll<HTMLElement>(".virtual-chat-row[data-index]")) {
@@ -909,13 +937,24 @@ export function ConversationTimeline() {
       setStickyFrame(null);
       return;
     }
-    const rect = scroller.getBoundingClientRect();
-    setStickyFrame({ left: rect.left, top: rect.top, width: rect.width });
+    setStickyFrame(measureStickyDayFrame(panel, scroller));
   };
   onCleanup(() => setStickyFrame(null));
   createEffect(
-    () => ({ messages: timelineMessages(), rows: virtualMessageRows() }),
+    () => ({ messages: timelineMessages(), rows: virtualMessageRows(), panel: conversationPanelElement() }),
     () => queueMicrotask(updateStickyDay),
+  );
+  createEffect(
+    () => ({ panel: conversationPanelElement(), scroller: stickyScroller() }),
+    ({ panel, scroller }) => {
+      if (!panel || typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(updateStickyDay);
+      observer.observe(panel);
+      if (scroller) observer.observe(scroller);
+      const header = panel.querySelector<HTMLElement>(":scope > .conversation-header");
+      if (header) observer.observe(header);
+      return () => observer.disconnect();
+    },
   );
   const nextRowGroupedEntry = (current: AgentMessage, next: AgentMessage): "agent" | "user" | undefined => {
     if (next.actionMarker || next.questionPrompt || next.id === compactionBefore()) return undefined;
@@ -1037,32 +1076,17 @@ export function ConversationTimeline() {
         onReveal={() => void revealSubagents()}
       />
 
-      <Show when={stickyDay()}>
-        {(label) => (
-          <Show when={stickyFrame()}>
-            {(frame) => (
-              <Portal>
-                <div
-                  class="chat-sticky-day"
-                  aria-hidden="true"
-                  style={{
-                    left: `${frame().left}px`,
-                    top: `${frame().top}px`,
-                    width: `${frame().width}px`,
-                  }}
-                >
-                  <span>{label()}</span>
-                </div>
-              </Portal>
-            )}
-          </Show>
-        )}
-      </Show>
+      <StickyDayOverlay
+        mount={sideThreadOpen() ? undefined : conversationPanelElement()}
+        label={stickyDay()}
+        frame={stickyFrame()}
+      />
       <div
         class={["conversation-scroll", scrollFades.classes(), { "conversation-covered": sideThreadOpen() }]}
         inert={sideThreadOpen()}
         ref={(element) => {
           timelineScrollElement = element;
+          setStickyScroller(element);
           setScrollElement(element);
           rail.ref(element);
         }}
@@ -1091,11 +1115,13 @@ export function ConversationTimeline() {
         >
           <ReplyReturnButton onBack={() => void replyJump.returnToReply()} onStay={replyJump.stayHere} />
         </Show>
-        <Show when={!props.loaded && channel?.loading?.()}>
-          <div class="conversation-history-status" role="status">
-            {t("conversation.direct.loading")}
-          </div>
-        </Show>
+        <ConversationTimelineLoadStatus
+          loaded={props.loaded}
+          loading={props.loading}
+          loadError={props.loadError}
+          onRetryLoad={props.onRetryLoad}
+          channel={channel}
+        />
         <Show when={props.loaded}>
           <Show when={props.loadingOlder || props.olderError}>
             <div class="conversation-history-status" role={props.olderError ? "alert" : "status"}>
@@ -1888,6 +1914,7 @@ export function ConversationTimeline() {
                             data-chat-search-message={message()?.id}
                             onSelectAgent={props.onSelectAgent}
                             onOpenLink={(url) => void openExternalMessageUrl(url)}
+                            onOpenLinkExternally={(url) => void openExternalMessageUrl(url, { ownBrowser: true })}
                             onPreview={(attachment) => void previewAttachment(attachment)}
                             onAttachmentAction={attachmentAction}
                             onOpenSharedFile={(path, asWritten) =>

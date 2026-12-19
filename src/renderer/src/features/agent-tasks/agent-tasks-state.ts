@@ -890,13 +890,21 @@ export function createAgentTasks(options: AgentTasksOptions) {
     return undefined;
   }
 
-  function canMarkUnread(taskId: string): boolean {
-    if (!unreadable()) return false;
+  function markUnreadDisabledReason(taskId: string) {
+    if (!unreadable()) return "serverUnavailable";
     const task = listedTask(taskId);
-    if (!task || task.state === "closed" || task.state === "running" || task.state === "queued") return false;
-    if (unreadCount(task) > 0) return false;
+    if (!task) return "serverUnavailable";
+    if (task.state === "running") return "busy";
+    if (task.state === "queued") return "queued";
+    if (task.state === "closed") return "closed";
+    if (unreadCount(task) > 0) return "alreadyUnread";
     const messages = state.conversations[taskId]?.messages;
-    return messages === undefined || messages.some(isIncomingConversationMessage);
+    if (messages !== undefined && !messages.some(isIncomingConversationMessage)) return "noIncomingMessage";
+    return undefined;
+  }
+
+  function canMarkUnread(taskId: string): boolean {
+    return markUnreadDisabledReason(taskId) === undefined;
   }
 
   function releaseUnreadHold(taskId: string): void {
@@ -1083,6 +1091,7 @@ export function createAgentTasks(options: AgentTasksOptions) {
     markTaskRead,
     markTaskUnread,
     canMarkUnread,
+    markUnreadDisabledReason,
     releaseUnreadHold,
     markAllTasksRead,
     taskHasMessage,

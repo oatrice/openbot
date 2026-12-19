@@ -65,7 +65,15 @@ Every result carries `target`, the instance name the action ran against.
 `^[A-Za-z0-9 ._#/-]+$`). The first call without `approvalId` does not restart
 anything: it returns a random single-use `approvalId`, a summary and an expiry
 (5 minutes). The second call with that `approvalId` executes once and returns the
-service status `before` and `after`.
+service status `before` and `after`. The approval request and the confirm call
+have separate rate limits (`service-restart-approval` and `service-restart`), so
+a flood of first calls cannot block a confirm call that already has an id, and a
+rate-limited call does not use up the id. A metadata conflict (HTTP 409 or 412)
+on the confirm call keeps the id for a retry, because no command reached the VM. The
+id is bound to the action, target, service and the same `actor`, `reason` and
+`ref`, so the second call must repeat them. A restart that fails on the VM
+returns an error instead of a success status, and a result without an explicit
+`failed=0` also counts as an error.
 
 This is a speed bump, not proof that a human approved: a caller that can make the
 first call can make the second. Human approval stays in the owner chat. The
@@ -85,7 +93,7 @@ probe. `/healthz/` and every other path do reach the container.
 | `OPS_ZONE` | zone, required |
 | `OPS_INSTANCE` | default instance name, required |
 | `OPS_INSTANCES` | comma-separated allowlist of target instance names. Defaults to `OPS_INSTANCE`. All must be in `OPS_ZONE`. |
-| `OPS_INSTANCE_ACTIONS` | per-instance action allowlist, e.g. `openbot-vm=status,logs,diag,service-logs;openbot-build-oat3=status,logs,diag`. Unlisted instances get `status` and `logs` only. Unknown instance or action names fail startup. When unset, legacy behavior is kept and the default instance gets every action. |
+| `OPS_INSTANCE_ACTIONS` | per-instance action allowlist, e.g. `openbot-vm=status,logs,diag,service-logs;openbot-build-oat3=status,logs,diag`. An instance that the explicit config does not name allows nothing (fail closed). Unknown instance or action names fail startup. When unset, legacy behavior is kept and the default instance gets every action. |
 | `OPS_SERVICES` | comma-separated service names for `service-logs` and `service-restart`. Default `openbot,cloudflared`. The guest runner hard-codes the same names. |
 | `OPS_WRITE_ENABLED` | `true` enables `snapshot`, `stop`, `start`, `restart`, `diag`, `prune`, `service-logs`, `service-restart`. Default `false`. |
 
@@ -136,7 +144,8 @@ target instance before live use.
 ## Limits
 
 In-memory, per hour: `status` 120, `logs` 60, `snapshot` 4, `stop` 2, `start` 2,
-`restart` 2, `diag` 12, `prune` 2, `service-logs` 30, `service-restart` 2. The
+`restart` 2, `diag` 12, `prune` 2, `service-logs` 30, `service-restart` 2,
+`service-restart-approval` 3. The
 counters live in the process, so deploy with `--max-instances=1` and
 `--concurrency=1`. If the service scales out, the effective limit multiplies.
 Counters reset when the service restarts, so treat the limit as a guardrail, not
@@ -181,7 +190,7 @@ change is needed to revert.
 Every request writes one JSON line to stdout:
 
 ```json
-{"kind":"ops-gateway","commandId":"prune-abc123","action":"prune","target":"openbot-vm","actor":"","reason":"","ref":"","method":"POST","ok":true,"status":200,"ms":412}
+{"kind":"ops-gateway","commandId":"prune-abc123","action":"prune","target":"openbot-vm","service":"","actor":"","reason":"","ref":"","method":"POST","ok":true,"status":200,"ms":412}
 ```
 
 `commandId` is the guest command id when the action used the guest runner,
@@ -211,8 +220,11 @@ role having no forbidden permission.
 | `ops-agent@openbot-ops-2026.iam.gserviceaccount.com` | Ops VM remote-hands agent | status / logs / diag, and `service-restart` or VM `restart` only after owner-assigned diagnosis, explicit owner request, and the restart gate (reason, actor, ref) |
 
 The Ops VM keeps only read-only viewer roles on this project; its restart path is
-this gateway alone. `iam-role.yaml` documents the one extra permission the guest
-path needs (`compute.instances.setMetadata`). It is not applied; applying IAM is
+this gateway alone. `iam-role.yaml` documents the proposed split: the Ops VM
+service account needs only `run.routes.invoke`, and the Cloud Run gateway
+service account holds `compute.instances.get`, `list` and `setMetadata`. The
+`setMetadata` permission cannot be limited to the `ops-command` key, so it must
+not sit on the Ops VM account. It is not applied; applying IAM is
 a separate owner-approved change. To revoke the Ops VM path without touching the production
 agent, remove just that binding:
 
