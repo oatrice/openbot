@@ -465,6 +465,11 @@
   backdrop-filter: blur(10px);
 }
 
+/* The side-thread sticky day is a child of the scroller, so it must outrank the message list. */
+.agent-thread-scroll > .chat-sticky-day {
+  z-index: 80;
+}
+
 :dir(rtl) .unread-messages-divider[data-arrive] hr:first-child {
   transform-origin: left center;
 }
