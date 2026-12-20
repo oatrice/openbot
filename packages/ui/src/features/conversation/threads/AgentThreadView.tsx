@@ -885,6 +885,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     return ids;
   });
   const [stickyDay, setStickyDay] = createSignal<string | null>(null);
+  const [stickyFrame, setStickyFrame] = createSignal<{ left: number; top: number; width: number } | null>(null);
   const daySections = createMemo(() => {
     const markers = timeMarkers();
     return shownRows().flatMap((message, index) => {
@@ -895,7 +896,9 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   const updateStickyDay = () => {
     const element = scroller;
     if (!element) return;
-    const top = element.getBoundingClientRect().top;
+    const viewport = element.getBoundingClientRect();
+    setStickyFrame({ left: viewport.left, top: viewport.top, width: element.clientWidth || viewport.width });
+    const top = viewport.top;
     let firstIndex: number | undefined;
     for (const row of element.querySelectorAll<HTMLElement>(".virtual-chat-row[data-thread-index]")) {
       if (row.getBoundingClientRect().bottom <= top + 4) continue;
@@ -914,10 +917,16 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     }
     setStickyDay(current !== undefined && firstIndex > current.index ? current.label : null);
   };
+  const stickyDayStyle = () => {
+    const frame = stickyFrame();
+    return frame === null ? undefined : { left: `${frame.left}px`, top: `${frame.top}px`, width: `${frame.width}px` };
+  };
   createEffect(
     () => ({ rows: shownRows(), markers: timeMarkers() }),
     () => queueMicrotask(updateStickyDay),
   );
+  window.addEventListener("resize", updateStickyDay);
+  onCleanup(() => window.removeEventListener("resize", updateStickyDay));
   const [runOpeners, setRunOpeners] = createStore<Record<string, "agent" | "user">>({});
   const branchDividerId = createMemo(() => {
     const source = props.branchSource;
@@ -1025,7 +1034,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
       >
         <Show when={stickyDay()}>
           {(label) => (
-            <div class="chat-sticky-day" aria-hidden="true">
+            <div class="chat-sticky-day" aria-hidden="true" style={stickyDayStyle()}>
               <span>{label()}</span>
             </div>
           )}
