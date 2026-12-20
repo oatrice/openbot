@@ -654,7 +654,9 @@ async function waitForCommand(
       .map((entry) => entry.text)
       .filter((text) => text.includes(id))
       .reverse();
-    if (lines.some((line) => line.trim() === `OPS_RESULT id=${id} done`)) return lines;
+    // The runner prints from a guest process, so Cloud Logging may carry a
+    // syslog prefix (`<timestamp> <host> <process>[<pid>]: `) before the marker.
+    if (lines.some((line) => line.trim().endsWith(`OPS_RESULT id=${id} done`))) return lines;
     await deps.sleep(deps.config.pollIntervalMs);
   }
   throw new UpstreamError(`timeout waiting for command ${id}`);
@@ -779,11 +781,11 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
   }
   const { id, output } = guest;
   const prefix = `OPS_RESULT id=${id} restart service=${service} `;
-  const line = output.map((text) => text.trim()).find((text) => text.startsWith(prefix));
+  const line = output.map((text) => text.trim()).find((text) => text.includes(prefix));
   if (!line) throw new UpstreamError("restart result missing before/after status");
   const fields = new Map(
     line
-      .slice(prefix.length)
+      .slice(line.indexOf(prefix) + prefix.length)
       .split(" ")
       .map((part) => part.split("="))
       .filter((pair): pair is [string, string] => pair.length === 2),

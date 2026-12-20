@@ -432,6 +432,40 @@ describe("guest commands (diag / prune)", () => {
     expect(cleared).toBe(true);
   });
 
+  it("finishes when Cloud Logging carries a syslog prefix", async () => {
+    let sentId = "";
+    const syslog = "2026-12-20T00:54:08.447681+00:00 openbot-vm openbot-ops-agent[3878743]: ";
+    const fakeFetch: FetchLike = async (url, init) => {
+      if (url.includes("metadata.google")) return response({ access_token: "tok" });
+      if (url.endsWith("/setMetadata")) {
+        const sent = sentCommandId(String(init?.body));
+        if (sent) sentId = sent;
+        return response({ name: "operation-1" });
+      }
+      if (url.includes("entries:list")) {
+        return response({
+          entries: [
+            { timestamp: "t2", jsonPayload: { message: `${syslog}OPS_RESULT id=${sentId} done` } },
+            { timestamp: "t1", jsonPayload: { message: `${syslog}[${sentId}] Filesystem      Size` } },
+          ],
+        });
+      }
+      if (sentId) {
+        return response({
+          ...instanceWithMetadata,
+          metadata: { fingerprint: "fp-2", items: [{ key: COMMAND_KEY, value: `{"id":"${sentId}","action":"diag"}` }] },
+        });
+      }
+      return response(instanceWithMetadata);
+    };
+    const deps = createDeps(config, fakeFetch);
+    const result = await runAction(deps, "diag", {});
+    expect(result.output).toEqual([
+      `${syslog}[${sentId}] Filesystem      Size`,
+      `${syslog}OPS_RESULT id=${sentId} done`,
+    ]);
+  });
+
   it("does not finish on a line that merely contains 'done'", async () => {
     let sentId = "";
     const fakeFetch: FetchLike = async (url, init) => {
@@ -442,8 +476,15 @@ describe("guest commands (diag / prune)", () => {
         return response({ name: "operation-1" });
       }
       if (url.includes("entries:list")) {
-        // A container named "job-done" is not the guest runner's final line.
-        return response({ entries: [{ textPayload: `[${sentId}] job-done   Up 2 hours` }] });
+        // A container named "job-done" is not the guest runner's final line,
+        // with or without a syslog prefix.
+        const syslog = "2026-12-20T00:54:08.447681+00:00 openbot-vm openbot-ops-agent[3878743]: ";
+        return response({
+          entries: [
+            { textPayload: `[${sentId}] job-done   Up 2 hours` },
+            { jsonPayload: { message: `${syslog}[${sentId}] job-done   Up 2 hours` } },
+          ],
+        });
       }
       return response(instanceWithMetadata);
     };
@@ -555,7 +596,12 @@ interface GuestState {
 
 function guestFetch(
   state: GuestState,
-  options: { setMetadataStatus?: number; restartFailed?: boolean; omitRestartStatus?: boolean } = {},
+  options: {
+    setMetadataStatus?: number;
+    restartFailed?: boolean;
+    omitRestartStatus?: boolean;
+    syslogPrefix?: string;
+  } = {},
 ): FetchLike {
   return async (url, init) => {
     if (url.includes("metadata.google")) return response({ access_token: "tok" });
@@ -580,7 +626,10 @@ function guestFetch(
         lines.push(`OPS_RESULT id=${id} restart service=${target} before=running after=running${failed}`);
       }
       lines.push(`OPS_RESULT id=${id} done`);
-      return response({ entries: lines.map((text) => ({ textPayload: text })) });
+      const prefix = options.syslogPrefix ?? "";
+      return response({
+        entries: lines.map((text) => ({ jsonPayload: { message: `${prefix}${text}` } })),
+      });
     }
     if (state.sent) {
       return response({
@@ -746,6 +795,28 @@ describe("allowlisted in-VM service actions", () => {
     expect(second.after).toBe("running");
     expect(state.sent?.action).toBe("restart");
     expect(state.sent?.target).toBe("openbot");
+  });
+
+  it("reads the restart result when Cloud Logging carries a syslog prefix", async () => {
+    const state: GuestState = { sent: null, clears: 0 };
+    const syslog = "2026-12-20T00:54:08.447681+00:00 openbot-vm openbot-ops-agent[3878743]: ";
+    const deps = createDeps(config, guestFetch(state, { syslogPrefix: syslog }), {
+      approvals: new ApprovalLedger(
+        () => 0,
+        300_000,
+        () => "approval-1",
+      ),
+    });
+    await runAction(deps, "service-restart", { service: "openbot", actor: "oat", reason: "stuck", ref: "#21" });
+    const restarted = await runAction(deps, "service-restart", {
+      service: "openbot",
+      actor: "oat",
+      reason: "stuck",
+      ref: "#21",
+      approvalId: "approval-1",
+    });
+    expect(restarted.before).toBe("running");
+    expect(restarted.after).toBe("running");
   });
 
   it("refuses a restart without reason, actor or ref", async () => {
