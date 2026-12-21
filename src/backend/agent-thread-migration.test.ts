@@ -126,6 +126,7 @@ function withoutTasks(rows: Record<string, unknown[]>): Record<string, unknown[]
     sync_message_changes: _syncChanges,
 
     projection_mailbox_idempotency: _mailboxIdempotency,
+    workflow_trigger_queue: _workflowTriggerQueue,
     ...kept
   } = rows;
   return Object.fromEntries(Object.entries(kept).filter(([table]) => !table.startsWith("crm_")));
@@ -166,13 +167,13 @@ describe("agent thread migration", () => {
       if (version < 46) migrateUpTo(db, 46);
       const before = contents(db);
       migrateOpenBotDatabase(db);
-      expect(withoutTasks(contents(db))).toEqual(
-        expect.objectContaining({
-          ...withoutTasks(before),
-          ...EMPTY_GITHUB_TABLES,
-          ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
-        }),
-      );
+      expect(withoutTasks(contents(db))).toEqual({
+        ...withoutTasks(before),
+        ...EMPTY_GITHUB_TABLES,
+        ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
+        thread_file_history: [],
+        proactive_follow_ups: [],
+      });
       expect(threads(db)).toEqual(THREADS);
       expect(agentTables(db)).toEqual([
         { type: "index", name: "agent_threads_agent" },

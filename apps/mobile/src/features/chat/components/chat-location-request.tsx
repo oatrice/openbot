@@ -3,8 +3,6 @@ import { encodeSharedLocationAnswer } from "@openbot/contracts/team-protocol/ui-
 import { type ConversationUiBlock, UI_LOCATION_FIELD_ID } from "@openbot/contracts/ui-blocks";
 import { Button, Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
-import Check from "lucide-react-native/icons/check";
-import MapPin from "lucide-react-native/icons/map-pin";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AppState, Linking, View } from "react-native";
 import { useChatCardSurface } from "@/features/chat/components/chat-bubble-fill";
@@ -13,6 +11,7 @@ import { setLocationAlwaysAllowed, useLocationAlwaysAllowed } from "@/features/c
 import { readCurrentLocation } from "@/features/chat/model/location-request";
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
+import { Check, MapPin } from "@/shared/ui/icons";
 
 type ShareMode = "once" | "always" | "automatic";
 

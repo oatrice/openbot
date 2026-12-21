@@ -1,7 +1,6 @@
 import type { HostVoiceModelChange, LocalVoiceModelInfo } from "@openbot/contracts/ipc";
 import { useLocalSearchParams } from "expo-router";
 import { Typography } from "heroui-native";
-import Check from "lucide-react-native/icons/check";
 import { useState } from "react";
 import { useCSSVariable } from "uniwind";
 import { serverVoiceModels, useServerVoiceModel } from "@/features/servers/model/use-server-voice-model";
@@ -13,6 +12,7 @@ import {
 } from "@/features/settings/components/settings-content";
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
+import { Check } from "@/shared/ui/icons";
 
 export function ServerVoiceModelScreen() {
   const { t, format, errorMessage } = useText();

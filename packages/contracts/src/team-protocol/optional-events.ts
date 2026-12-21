@@ -6,6 +6,7 @@ import { type AgentSessionSettingsEvent, agentSessionSettingsEvent } from "./age
 import { withAgentTaskEventUiBlocks } from "./agent-task-ui-blocks-v1";
 import { type AgentTasksEvent, agentTasksEvent } from "./agent-tasks-v1";
 import { type AgentThreadReadsEvent, agentThreadReadsEvent } from "./agent-thread-reads-events-v1";
+import { type AgentThreadRequestsEvent, agentThreadRequestsEvent } from "./agent-thread-requests-events-v1";
 import { type AgentVoicesEvent, agentVoicesEvent } from "./agent-voices-v1";
 import { type BrowserElementNotesEvent, browserElementNotesEvent } from "./browser-element-notes-v1";
 import { type BrowserHttpSignInEvent, browserHttpSignInEvent } from "./browser-http-sign-in-v1";
@@ -16,8 +17,11 @@ import { type BrowserUserControlEvent, browserUserControlEvent } from "./browser
 import { type ChannelEvent, channelEvent } from "./channels-v1";
 import { type ChatColorsEvent, chatColorsEvent } from "./chat-colors-v1";
 import { type ClientBrowserCommandEvent, clientBrowserCommandEvent } from "./client-browser-v1";
+import { type ClientComputerEvent, clientComputerEvent } from "./client-computer-v1";
 import { withAgentTaskDeltaItemType } from "./conversation-delta-item-type-v1";
 import { type CrmEvent, crmEvent } from "./crm-v1";
+import { type CustomWidgetsEvent, customWidgetsEvent } from "./custom-widgets-v1";
+import { type DashboardPagesEvent, dashboardPagesEvent } from "./dashboard-pages-v1";
 import { type DashboardEvent, dashboardEvent } from "./dashboard-v1";
 import {
   type EmailEvent,
@@ -27,6 +31,7 @@ import {
   emailSyncEvent,
   emailTemplatesEvent,
 } from "./email-v1";
+import { type FollowUpsEvent, followUpsEvent } from "./follow-ups-v1";
 import { type GeminiLiveVoiceEvent, geminiLiveVoiceEvent } from "./gemini-live-voice-v1";
 import { type HostAppearanceEvent, hostAppearanceEvent } from "./host-appearance-v1";
 import { type HostTurnLimitsEvent, hostTurnLimitsEvent } from "./host-turn-limits-events-v1";
@@ -40,6 +45,7 @@ import { type NearWalletEvent, nearWalletEvent } from "./near-wallet-v1";
 import { type NotificationRulesEvent, notificationRulesEvent } from "./notification-rules-v1";
 import { type OpenBotCreditsEvent, openBotCreditsEvent } from "./openbot-credits-events-v1";
 import { withAgentTaskEventPromptMultiSelect } from "./prompt-multi-select-v1";
+import { type PromptSuggestionEvent, promptSuggestionEvent } from "./prompt-suggestion-v1";
 import { type ProviderAccountsEvent, providerAccountsEvent } from "./provider-accounts-events-v1";
 import { type QuietTurnCompletedEvent, quietTurnEvent } from "./quiet-turn-v1";
 import { type RemoteChatContentEvent, remoteChatContentEvent } from "./remote-chat-content-v1";
@@ -66,11 +72,14 @@ export type OptionalTeamEvent =
   | AgentHiddenEvent
   | AgentNotificationLevelsEvent
   | NotificationRulesEvent
+  | FollowUpsEvent
   | AgentSessionSettingsEvent
   | AgentVoicesEvent
   | AgentThreadReadsEvent
+  | AgentThreadRequestsEvent
   | ChatColorsEvent
   | ClientBrowserCommandEvent
+  | ClientComputerEvent
   | BrowserElementNotesEvent
   | BrowserHttpSignInEvent
   | BrowserPageStateEvent
@@ -80,6 +89,8 @@ export type OptionalTeamEvent =
   | AgentTasksEvent
   | ChannelEvent
   | DashboardEvent
+  | DashboardPagesEvent
+  | CustomWidgetsEvent
   | HostAppearanceEvent
   | RemoteChatContentEvent
   | HostRestartEvent
@@ -91,6 +102,7 @@ export type OptionalTeamEvent =
   | MessagePinsEvent
   | ModelSwitchErrorEvent
   | UsageLimitReachedEvent
+  | PromptSuggestionEvent
   | OpenBotCreditsEvent
   | ProviderAccountsEvent
   | SidebarPinsEvent
@@ -124,10 +136,12 @@ export function optionalTeamEvent(value: unknown, options?: OptionalTeamEventOpt
     agentHiddenEvent(value) ??
     agentNotificationLevelsEvent(value) ??
     notificationRulesEvent(value) ??
+    followUpsEvent(value) ??
     agentSessionSettingsEvent(value) ??
     agentVoicesEvent(value) ??
     chatColorsEvent(value) ??
     clientBrowserCommandEvent(value) ??
+    clientComputerEvent(value) ??
     browserElementNotesEvent(value) ??
     browserHttpSignInEvent(value) ??
     browserPageStateEvent(value) ??
@@ -137,6 +151,8 @@ export function optionalTeamEvent(value: unknown, options?: OptionalTeamEventOpt
     agentTasksEvent(value) ??
     channelEvent(value) ??
     dashboardEvent(value) ??
+    dashboardPagesEvent(value) ??
+    customWidgetsEvent(value) ??
     hostAppearanceEvent(value) ??
     remoteChatContentEvent(value) ??
     hostRestartEvent(value) ??
@@ -148,6 +164,7 @@ export function optionalTeamEvent(value: unknown, options?: OptionalTeamEventOpt
     messagePinsEvent(value) ??
     modelSwitchErrorEvent(value) ??
     usageLimitReachedEvent(value) ??
+    promptSuggestionEvent(value) ??
     openBotCreditsEvent(value) ??
     providerAccountsEvent(value) ??
     sidebarPinsEvent(value) ??
@@ -156,6 +173,7 @@ export function optionalTeamEvent(value: unknown, options?: OptionalTeamEventOpt
     quietTurnEvent(value) ??
     userAnswerTurnEvent(value) ??
     agentThreadReadsEvent(value) ??
+    agentThreadRequestsEvent(value) ??
     routineThreadTurnEvent(value) ??
     routineFlowsEvent(value) ??
     usageCreditsEvent(value) ??

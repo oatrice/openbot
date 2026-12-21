@@ -3,9 +3,6 @@ import type { MobileTranslate } from "@openbot/i18n/mobile";
 import { isRunningInExpoGo } from "expo";
 import { router } from "expo-router";
 import { Typography } from "heroui-native";
-import Check from "lucide-react-native/icons/check";
-import Play from "lucide-react-native/icons/play";
-import Square from "lucide-react-native/icons/square";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useCSSVariable, useUniwind } from "uniwind";
@@ -22,6 +19,7 @@ import { SettingsSwitch } from "@/features/settings/components/settings-controls
 import { RowIcon } from "@/features/settings/components/settings-row-icon";
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
+import { Check, Play, Square } from "@/shared/ui/icons";
 import { DictationLanguageSection } from "../components/dictation-language-section";
 import { GptLiveServerRows } from "../components/gpt-live-servers";
 import { PauseSlider } from "../components/pause-slider";

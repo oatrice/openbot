@@ -10,7 +10,6 @@ import { Directory, File, FileMode, Paths } from "expo-file-system";
 import { Image } from "expo-image";
 import * as Sharing from "expo-sharing";
 import { useThemeColor } from "heroui-native/hooks";
-import FileText from "lucide-react-native/icons/file-text";
 import { useEffect, useMemo, useState } from "react";
 import { Platform, View } from "react-native";
 import { showFailureAlert } from "@/features/analytics/failure-reports";
@@ -20,9 +19,10 @@ import {
 } from "@/features/workspace/context/mobile-workspace-context";
 import { isConnectionStop, stoppedInBackground } from "@/features/workspace/model/connection-waits";
 import { queryKeys } from "@/features/workspace/model/query-keys";
-import { haptics } from "@/shared/lib/haptics";
+import { inShareSheetTurn } from "@/shared/lib/share-sheet-turn";
+import { showPermissionSheet } from "@/shared/lib/state-feedback";
 import { currentText, type MobileText, useText } from "@/shared/lib/text";
-import { untilActive } from "@/shared/lib/until-foreground";
+import { FileText } from "@/shared/ui/icons";
 import { noteChatMediaWritten } from "../model/chat-media-folder";
 import { createImageDimensionCache } from "../model/image-dimension-cache";
 import { type ImageDimensions, imageDimensions } from "../model/image-dimensions";
@@ -31,6 +31,7 @@ import {
   largeDownloadOf,
   MOBILE_LARGE_FILE_BYTES,
   requestLargeFile,
+  savedDownloadOf,
   useAttachmentDownload,
 } from "../model/large-files";
 import { shareTypeOptions } from "../model/share-file-type";
@@ -285,14 +286,6 @@ async function loadAfterBackgroundStop<T>(
   }
 }
 
-let shareSheetTurn: Promise<void> = Promise.resolve();
-
-function inShareSheetTurn(open: () => Promise<void>): Promise<void> {
-  const turn = shareSheetTurn.then(open);
-  shareSheetTurn = turn.catch(() => undefined);
-  return turn;
-}
-
 type AttachmentFileData = RemoteFileUpload & { localUri?: string; fileUri?: string };
 
 async function loadAttachmentFile(
@@ -306,17 +299,18 @@ async function loadAttachmentFile(
   if (attachment.size > MOBILE_LARGE_FILE_BYTES) throw new Error(tooLarge);
   const kept = await keptFile(serverId, attachment);
   if (kept) return kept;
-  const large = attachment.size > MOBILE_ATTACHMENT_BYTES;
+  const target = mediaTarget(serverId, attachment);
   const data = await downloadAttachment(
     serverId,
     attachment.id,
-    largeDownloadOf(attachment, large ? mediaTarget(serverId, attachment) : undefined),
+    target ? savedDownloadOf(attachment, target) : largeDownloadOf(attachment),
     undefined,
     tapped,
     wanted,
   );
   if (data.file) {
     noteChatMediaWritten(attachment.size);
+    await rememberKeptImageDimensions(attachment, new File(data.file.ref));
     return { ...data, base64: "", fileUri: data.file.ref };
   }
   if (data.mimeType.startsWith("image/") && !knownDimensions(attachment)) {
@@ -417,6 +411,18 @@ function imageExtension(attachment: AttachmentSummary, mimeType: string) {
   return attachmentFileExtension(attachment.name) ?? mimeType.split("/")[1] ?? "png";
 }
 
+const PHOTO_NAME_STEM_CHARACTERS = 60;
+
+function photoFileName(attachment: AttachmentSummary, mimeType: string) {
+  const name = (attachment.name.split(/[\\/]/u).at(-1) ?? "").replace(/[:*?"<>|\p{Cc}]/gu, "_");
+  const dot = name.lastIndexOf(".");
+  const stem = Array.from(dot >= 0 ? name.slice(0, dot) : name)
+    .slice(0, PHOTO_NAME_STEM_CHARACTERS)
+    .join("")
+    .trim();
+  return `${stem || "image"}.${imageExtension(attachment, mimeType)}`;
+}
+
 export function useAttachmentFile(
   serverId: string,
   attachment: AttachmentSummary,
@@ -498,13 +504,12 @@ export function useAttachmentFile(
       folder = newShareFolder();
       const file = shareCopy(folder, attachment.name);
       await writeFileData(file, data);
-      await inShareSheetTurn(async () => {
-        await untilActive();
-        await Sharing.shareAsync(file.uri, {
+      await inShareSheetTurn(() =>
+        Sharing.shareAsync(file.uri, {
           ...shareTypeOptions(file.uri, data.mimeType),
           dialogTitle: attachment.name,
-        });
-      });
+        }),
+      );
     } catch (error) {
       showFileFailure(error, t("mobile.chat.attachment.openFailed"), text);
     } finally {
@@ -515,23 +520,21 @@ export function useAttachmentFile(
   async function saveToPhotos(): Promise<boolean> {
     requestLargeFile(serverId, attachment.id);
     setSharing(true);
-    let file: File | null = null;
+    let folder: Directory | null = null;
     try {
       const MediaLibrary = await import("expo-media-library").catch(() => null);
       if (!MediaLibrary) throw new Error(t("mobile.chat.attachment.photosNeedUpdate"));
-      if (!(await MediaLibrary.requestPermissionsAsync(true, ["photo"])).granted)
-        throw new Error(t("mobile.chat.attachment.photosPermission"));
+      if (!(await MediaLibrary.requestPermissionsAsync(true, ["photo"])).granted) throw new PhotosAccessDenied();
       const data = await loadTapped();
-      const extension = imageExtension(attachment, data.mimeType);
-      file = new File(Paths.cache, `${Date.now()}-download.${extension}`);
-      await writeFileData(file, data);
+      folder = newShareFolder();
+      const file = await writeCopy(folder, photoFileName(attachment, data.mimeType), data);
       await MediaLibrary.Asset.create(file.uri);
       return true;
     } catch (error) {
       showFileFailure(error, t("mobile.chat.attachment.saveImageFailed"), text);
       return false;
     } finally {
-      if (file?.exists) file.delete();
+      if (folder?.exists) folder.delete();
       setSharing(false);
     }
   }
@@ -589,12 +592,13 @@ export function useAttachmentFiles(serverId: string, attachments: readonly Attac
     try {
       const MediaLibrary = await import("expo-media-library").catch(() => null);
       if (!MediaLibrary) throw new Error(t("mobile.chat.attachment.photosNeedUpdate"));
-      if (!(await MediaLibrary.requestPermissionsAsync(true, ["photo"])).granted)
-        throw new Error(t("mobile.chat.imageGallery.photosPermission"));
+      if (!(await MediaLibrary.requestPermissionsAsync(true, ["photo"])).granted) throw new PhotosAccessDenied();
       folder.create({ intermediates: true, idempotent: true });
       for (const [index, attachment] of only.filter(savesToPhotos).entries()) {
         const data = await load(attachment);
-        const file = await writeCopy(folder, `${index}.${imageExtension(attachment, data.mimeType)}`, data);
+        const own = new Directory(folder, String(index));
+        own.create({ intermediates: true, idempotent: true });
+        const file = await writeCopy(own, photoFileName(attachment, data.mimeType), data);
         await MediaLibrary.Asset.create(file.uri);
       }
       return true;
@@ -656,10 +660,12 @@ export function useAttachmentFiles(serverId: string, attachments: readonly Attac
       folder = newShareFolder();
       const file = shareCopy(folder, attachment.name);
       await writeFileData(file, data);
-      await Sharing.shareAsync(file.uri, {
-        ...shareTypeOptions(file.uri, data.mimeType),
-        dialogTitle: attachment.name,
-      });
+      await inShareSheetTurn(() =>
+        Sharing.shareAsync(file.uri, {
+          ...shareTypeOptions(file.uri, data.mimeType),
+          dialogTitle: attachment.name,
+        }),
+      );
     } catch (error) {
       fail(error, failTitle);
     } finally {
@@ -691,10 +697,9 @@ export function useAttachmentFiles(serverId: string, attachments: readonly Attac
         uris.push(uri);
       }
       const imageTypes = [...types].every((type) => type.startsWith("image/"));
-      await shareFilesNative.shareAsync(
-        uris,
-        types.size === 1 ? ([...types][0] ?? "*/*") : imageTypes ? "image/*" : "*/*",
-      );
+      const mimeType = types.size === 1 ? ([...types][0] ?? "*/*") : imageTypes ? "image/*" : "*/*";
+      const nativeShare = shareFilesNative;
+      await inShareSheetTurn(() => nativeShare.shareAsync(uris, mimeType));
     } catch (error) {
       fail(
         error,
@@ -716,8 +721,13 @@ export function useAttachmentFiles(serverId: string, attachments: readonly Attac
   };
 }
 
+export class PhotosAccessDenied extends Error {}
+
 export function showFileFailure(error: unknown, title: string, text: Pick<MobileText, "t" | "sourceText">) {
-  void haptics.notification("error");
+  if (error instanceof PhotosAccessDenied) {
+    showPermissionSheet("photos");
+    return;
+  }
   showFailureAlert(
     error,
     "turn",
@@ -740,7 +750,9 @@ export async function shareLocalAttachment(file: { name: string; mimeType: strin
       temporary.writeSync(file.base64, { encoding: "base64" });
       uri = temporary.uri;
     }
-    await Sharing.shareAsync(uri, { ...shareTypeOptions(uri, file.mimeType), dialogTitle: file.name });
+    await inShareSheetTurn(() =>
+      Sharing.shareAsync(uri, { ...shareTypeOptions(uri, file.mimeType), dialogTitle: file.name }),
+    );
   } catch (error) {
     showFileFailure(error, t("mobile.chat.attachment.openFailed"), text);
   } finally {

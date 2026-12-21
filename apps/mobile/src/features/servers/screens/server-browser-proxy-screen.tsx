@@ -10,10 +10,6 @@ import {
 } from "@openbot/contracts/ipc";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Typography } from "heroui-native";
-import Check from "lucide-react-native/icons/check";
-import Monitor from "lucide-react-native/icons/monitor";
-import Plus from "lucide-react-native/icons/plus";
-import Waypoints from "lucide-react-native/icons/waypoints";
 import { useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import { useCSSVariable } from "uniwind";
@@ -36,6 +32,7 @@ import { SheetSaveAction } from "@/shared/components/sheet-save-action";
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
 import { useDiscardGuard } from "@/shared/lib/use-discard-guard";
+import { Check, Monitor, Plus, Waypoints } from "@/shared/ui/icons";
 
 function stackOf(agentId: string | undefined): BrowserProfileStack {
   return agentId ? { kind: "agent", agentId } : { kind: "server" };

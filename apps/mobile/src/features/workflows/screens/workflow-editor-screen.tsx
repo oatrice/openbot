@@ -2,9 +2,6 @@ import { WORKFLOW_PORTS, type WorkflowDetail, type WorkflowNode } from "@openbot
 import { useQueryClient } from "@tanstack/react-query";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Typography } from "heroui-native";
-import Ellipsis from "lucide-react-native/icons/ellipsis";
-import Plus from "lucide-react-native/icons/plus";
-import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Keyboard, Pressable, View } from "react-native";
 import { useCSSVariable, useUniwind } from "uniwind";
@@ -55,6 +52,7 @@ import { isAndroid } from "@/shared/lib/platform";
 import { useText } from "@/shared/lib/text";
 import { typeScale } from "@/shared/lib/type-scale";
 import { useDiscardGuard } from "@/shared/lib/use-discard-guard";
+import { Ellipsis, Plus, TriangleAlert } from "@/shared/ui/icons";
 
 const TITLE_LIMIT = 160;
 

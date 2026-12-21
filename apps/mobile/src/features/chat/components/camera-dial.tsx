@@ -1,5 +1,4 @@
 import { Typography } from "heroui-native";
-import type { LucideIcon } from "lucide-react-native";
 import { useEffect, useMemo, useRef } from "react";
 import { View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -14,6 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { haptics } from "@/shared/lib/haptics";
+import type { OpenBotIcon } from "@/shared/ui/icons";
 
 const TICK_EDGE = 82;
 const LABEL_RADIUS = 62;
@@ -187,7 +187,7 @@ export function CameraDial({
   disabled: boolean;
   formatLabel: (value: number) => string;
   formatValue: (value: number) => string;
-  icon?: LucideIcon;
+  icon?: OpenBotIcon;
   onChange: (value: number) => void;
   onPillPress?: () => void;
   scale: DialScale;

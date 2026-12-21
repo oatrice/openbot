@@ -6,8 +6,6 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { Button, Spinner, Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
-import ArrowRight from "lucide-react-native/icons/arrow-right";
-import CalendarClock from "lucide-react-native/icons/calendar-clock";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { mobileAnalytics } from "@/features/analytics/mobile-analytics";
@@ -24,6 +22,7 @@ import { SheetScrollView } from "@/shared/components/sheet-scroll-view";
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
 import { MIRROR_IN_RTL } from "@/shared/lib/text-direction";
+import { ArrowRight, CalendarClock } from "@/shared/ui/icons";
 import { loadMarketplaceAgent, loadMarketplaceSkill } from "../api/marketplace-catalog";
 import {
   HeroChips,

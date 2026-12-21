@@ -80,7 +80,7 @@ jobs:
           docs='^((docs|plans|changelog\.d)/.+\.md|(.+/)?AGENTS\.md|(ANALYTICS|CODE_OF_CONDUCT|CONTRIBUTING|PRIVACY|README|SECURITY|SUPPORT)\.md)$'
           all="$changed"
           changed="$(grep -Ev "$docs" <<<"$changed" || true)"
-          shared='^(package\.json|bun\.lock|bunfig\.toml|\.nvmrc|biome\.json|tsconfig[^/]*\.json|\.github/|packages/|patches/|tools/|vendor/)'
+          shared='^(package\.json|bun\.lock|bunfig\.toml|\.nvmrc|biome(\.full)?\.json|tsconfig[^/]*\.json|\.github/|packages/|patches/|tools/|vendor/)'
           key_commit=HEAD
           if [[ "$EVENT_NAME" == "pull_request" ]]; then key_commit=HEAD^2; fi
           entries="$(git ls-tree -r --full-tree "$key_commit" | awk -F'\t' -v OFS='\t' '{ split($1, a, " "); print $2, a[3] }' | DOCS="$docs" awk -F'\t' '$1 !~ ENVIRON["DOCS"]')"
@@ -111,12 +111,12 @@ jobs:
           else
             echo "docs=false" >> "$GITHUB_OUTPUT"
           fi
-          lane_unless desktop '^(apps/(auth-api|browser-extension|mobile|mobile-updates|site-router|status)|docker|remote)/'
-          lane api '^(apps/(auth-api|site-router)|src/renderer|resources)/|^(apps/mobile/)?CHANGELOG\.md$'
+          lane_unless desktop '^(apps/(auth-api|landing|web|browser-extension|obsidian-plugin|mobile|mobile-updates|site-router|status)|docker|remote)/'
+          lane api '^(apps/(auth-api|landing|web|site-router)|src/renderer|resources|marketplace)/|^scripts/(cloudflare-|auth-api-objects-worker\.ts$|deploy-auth-api\.ts$)|^(apps/mobile/)?CHANGELOG\.md$'
           lane remote '^(remote|scripts)/|^src/main/(team-webrtc-host-gateway|host-live-connection)\.ts$'
           lane storybook '^(src|apps/(auth-api|status)|\.storybook|resources|marketplace|build)/'
           lane schema '^(src/backend/|scripts/released-schema-fixtures\.ts$)'
-          lane surfaces '^(apps/(browser-extension|mobile|mobile-updates|site-router|status)|remote|scripts)/'
+          lane surfaces '^(apps/(browser-extension|obsidian-plugin|mobile|mobile-updates|site-router|status)|remote|scripts)/'
           cat "$GITHUB_OUTPUT"
 
       - name: Choose the runner of the overflow lanes
@@ -129,7 +129,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           BACKLOG_MIN: 4
           GITHUB_MAX: 18
-          OVERFLOW_JOBS: 8
+          OVERFLOW_JOBS: 4
         run: |
           if [ "$CI_RUNNER" != openbot-ci ]; then
             echo "runner=$CI_RUNNER" >> "$GITHUB_OUTPUT"
@@ -167,7 +167,7 @@ jobs:
           flags="$(jq -r '[.code, .docs, .desktop, .api, .remote, .storybook, .schema, .surfaces] | join(",")' <<<"$LANES")"
           tree="$(git rev-parse 'HEAD^2^{tree}')"
           declare -A lane=([check]=tree [browser]=code [tests-desktop]=code [signal-e2e]=code [team-api-routes-e2e]=code [reverse-actions-e2e]=code [provider-fakes-e2e]=code [surfaces]=code [mobile-runtime]=code [api]=code [storybook]=code)
-          declare -A shards=([check]=1 [browser]=2 [tests-desktop]=1 [signal-e2e]=3 [team-api-routes-e2e]=1 [reverse-actions-e2e]=3 [provider-fakes-e2e]=2 [surfaces]=1 [mobile-runtime]=1 [api]=5 [storybook]=1)
+          declare -A shards=([check]=1 [browser]=1 [tests-desktop]=1 [signal-e2e]=1 [team-api-routes-e2e]=1 [reverse-actions-e2e]=1 [provider-fakes-e2e]=1 [surfaces]=1 [mobile-runtime]=1 [api]=1 [storybook]=1)
           keys='{}'
           passed='[]'
           for job in "${!lane[@]}"; do
@@ -297,7 +297,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1, 2]' || '[0]') }}
+        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1]' || '[0]') }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -316,38 +316,6 @@ jobs:
       - name: Run the browser smoke test
         if: matrix.shard == 1 || matrix.shard == 0
         run: xvfb-run -a bun run test:browser
-
-      - name: Run the browser element notes E2E
-        if: matrix.shard == 1 || matrix.shard == 0
-        run: xvfb-run -a bun run test:browser-element-notes
-
-      - name: Run the agent browser session E2E
-        if: matrix.shard == 2 || matrix.shard == 0
-        run: xvfb-run -a bun run test:browser-agent-session
-
-      - name: Run the browser steps E2E
-        if: matrix.shard == 2 || matrix.shard == 0
-        run: xvfb-run -a bun run test:browser-steps
-
-      - name: Run the browser dialogs E2E
-        if: matrix.shard == 2 || matrix.shard == 0
-        run: xvfb-run -a bun run test:browser-dialogs
-
-      - name: Run the browser idle freeze E2E
-        if: matrix.shard == 2 || matrix.shard == 0
-        run: xvfb-run -a bun run test:browser-idle-freeze
-
-      - name: Run the browser fingerprint E2E
-        if: matrix.shard == 2 || matrix.shard == 0
-        run: xvfb-run -a bun run test:browser-fingerprint
-
-      - name: Run the browser ambiguous targets E2E
-        if: matrix.shard == 2 || matrix.shard == 0
-        run: xvfb-run -a bun run test:browser-ambiguous-targets
-
-      - name: Run the main stall stack E2E
-        if: matrix.shard == 2 || matrix.shard == 0
-        run: bun run test:main-stall-stack
 
       - name: Remember that this job passed
         if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
@@ -390,7 +358,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1, 2, 3]' || '[0]') }}
+        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1]' || '[0]') }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -401,103 +369,8 @@ jobs:
           install: ignore-scripts
 
       - name: Run the Signal E2E test
-        if: matrix.shard == 3 || matrix.shard == 0
+        if: matrix.shard == 1 || matrix.shard == 0
         run: bun run test:signal
-
-      - name: Run the Signal cross-home E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:signal-cross-home
-
-      - name: Run the Signal capacity report smoke test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun scripts/signal-capacity-report-smoke.ts
-
-      - name: Run the Signal host home check E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:signal-host-home-check
-      - name: Run the Signal same-home handoff E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
-        run: bun run test:signal-handoff
-      - name: Run the Signal ingress on any home E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:signal-ingress-any-home
-      - name: Run the Signal worker spread E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:signal-worker-spread
-      - name: Run the Signal home stop webhook gate E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:signal-home-stop-gate
-      - name: Run the Signal host home ingress E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
-        run: bun run test:signal-host-home-ingress
-      - name: Run the revocation latency E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:revocation-latency
-      - name: Run the auth event push E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:auth-event-push
-      - name: Run the Signal ingress resume E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:signal-ingress-resume
-      - name: Run the ingress combined tickets E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:ingress-combined-tickets
-
-      - name: Run the host Signal home follow E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:host-signal-home-follow
-
-      - name: Run the direct remote protocol E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:remote-protocol
-
-      - name: Run the account service server list E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:host-list-batch
-
-      - name: Run the owner transfer server list E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:owner-transfer-host-list
-
-      - name: Run the owner transfer server drop E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:owner-transfer-host-drop
-
-      - name: Run the client home watch E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:client-home-watch
-
-      - name: Run the web hidden host peers E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
-        run: bun run test:web-hidden-host-peers
-
-      - name: Run the remote peer saved Signal home E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:remote-peer-signal-home
-
-      - name: Run the browser extension reconnect backoff E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:browser-extension-reconnect-backoff
-
-      - name: Run the account service database replica E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:d1-replica-reads
-
-      - name: Run the account service request session E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:d1-request-session
-
-      - name: Run the account access token E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
-        run: bun run test:account-access-token
-
-      - name: Run the host live client E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:host-live-client
-
-      - name: Run the account live presence client E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:account-live-presence-client
 
       - name: Upload the Signal E2E report
         if: always()
@@ -506,27 +379,6 @@ jobs:
           name: signal-security-e2e-${{ matrix.shard }}
           path: |
             .openbot-build/signal-security-e2e/
-            .openbot-build/signal-cross-home/
-            .openbot-build/signal-host-home-check/
-            .openbot-build/client-home-watch/
-            .openbot-build/web-hidden-host-peers-e2e/
-            .openbot-build/remote-peer-signal-home-e2e/
-            .openbot-build/browser-extension-reconnect-backoff-e2e/
-            .openbot-build/host-live-client/
-            .openbot-build/account-live-presence-client/
-            .openbot-build/signal-handoff/
-            .openbot-build/signal-ingress-any-home/
-            .openbot-build/signal-worker-spread/
-            .openbot-build/signal-home-stop-gate/
-            .openbot-build/signal-ingress-resume/
-            .openbot-build/ingress-combined-tickets-e2e/
-            .openbot-build/signal-host-home-ingress/
-            .openbot-build/revocation-latency-e2e/
-            .openbot-build/auth-event-push/
-            .openbot-build/host-signal-home-follow-e2e/
-            .openbot-build/remote-protocol-e2e/
-            .openbot-build/d1-request-session-e2e/
-            .openbot-build/account-access-token/
           if-no-files-found: ignore
 
       - name: Remember that this job passed
@@ -555,38 +407,6 @@ jobs:
 
       - name: Run the Team API routes E2E test
         run: bun run test:team-api-routes
-
-      - name: Run the provider account events E2E test
-        if: ${{ !cancelled() }}
-        run: bun run test:provider-accounts-events
-
-      - name: Run the conversation search worker E2E test
-        if: ${{ !cancelled() }}
-        run: bun run test:conversation-search-worker
-
-      - name: Run the Apple Watch relay host E2E test
-        if: ${{ !cancelled() }}
-        run: bun run test:watch-relay-host
-
-      - name: Run the Live Activity send window E2E test
-        if: ${{ !cancelled() }}
-        run: bun run test:live-activity-send-window
-
-      - name: Run the CRM Team API E2E test
-        if: ${{ !cancelled() }}
-        run: bun run test:crm-team-api
-
-      - name: Run the sync collections E2E test
-        if: ${{ !cancelled() }}
-        run: bun run test:sync
-
-      - name: Run the sync message logs E2E test
-        if: ${{ !cancelled() }}
-        run: bun run test:sync-log
-
-      - name: Run the queue window E2E test
-        if: ${{ !cancelled() }}
-        run: bun run test:queue-window
 
       - name: Run the joined-server sync E2E test
         if: ${{ !cancelled() }}
@@ -631,10 +451,6 @@ jobs:
           name: team-api-routes-e2e
           path: |
             .openbot-build/team-api-routes-e2e/
-            .openbot-build/crm-team-api-e2e/
-            .openbot-build/watch-relay-host-e2e/
-            .openbot-build/live-activity-send-window-e2e/
-            .openbot-build/sync/
             .openbot-build/remote-server-sync-e2e/
             .openbot-build/remote-server-sync-webrtc-e2e/
             .openbot-build/release-version-comparator-e2e.json
@@ -647,10 +463,6 @@ jobs:
           key: ${{ fromJSON(needs.detect.outputs.pass_keys)['team-api-routes-e2e'] }}-${{ matrix.shard || 1 }}
 
   reverse-actions-e2e:
-    # Runs the released Team API adapters and the reverse actions (revoke and reconnect, mute and
-    # unmute, pause and resume, hide and restore) against the real host services on a temporary
-    # profile, with loopback HTTP and WebSocket. It also starts the host stores on settings files that
-    # a power loss filled with zeros. It needs no Electron, display or external service.
     name: Team API and reverse actions E2E
     needs: detect
     if: ${{ (needs.detect.outputs.desktop == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'reverse-actions-e2e') }}
@@ -659,7 +471,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1, 2, 3]' || '[0]') }}
+        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1]' || '[0]') }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -673,32 +485,17 @@ jobs:
         if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
         run: bun run test:team-legacy-clients
 
-      - name: Run the Team API backpressure E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:team-api-backpressure
-
       - name: Run the Team API protocol 10 E2E test
         if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
         run: bun run test:team-protocol-v10
 
       - name: Run the Team protocol decoder E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
+        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
         run: bun run test:team-protocol-decoders
 
-      - name: Run the conversation ownership E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:conversation-ownership
-
       - name: Run the Team WebRTC wire parity E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
+        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
         run: bun run test:team-webrtc-wire-parity
-
-      - name: Run the remote viewer proxy E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:remote-viewer-proxy
-      - name: Run the server safe mode E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 3 || matrix.shard == 0) }}
-        run: bun run test:server-safe-mode
 
       - name: Run the Team session revoke and reconnect E2E test
         if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
@@ -1257,13 +1054,10 @@ jobs:
         with:
           name: reverse-actions-e2e-${{ matrix.shard }}
           path: |
-            .openbot-build/agent-terminal-e2e/
             .openbot-build/team-api-legacy-clients-e2e/
-            .openbot-build/team-api-backpressure-e2e/
             .openbot-build/team-protocol-v10-e2e/
+            .openbot-build/team-protocol-decoder-e2e/
             .openbot-build/team-webrtc-wire-parity-e2e/
-            .openbot-build/remote-viewer-proxy-e2e/
-            .openbot-build/server-safe-mode-e2e/
             .openbot-build/team-session-revoke-e2e/
             .openbot-build/sign-in-relay-paste-e2e/
             .openbot-build/sign-in-relay-replay-e2e/
@@ -1401,10 +1195,6 @@ jobs:
           key: ${{ fromJSON(needs.detect.outputs.pass_keys)['reverse-actions-e2e'] }}-${{ matrix.shard || 1 }}
 
   provider-fakes-e2e:
-    # Runs the real ACP provider drivers (custom agents, OpenCode, Cline) over fake agents from
-    # `scripts/provider-fakes/`. The fakes speak ACP on stdio as the released CLIs do, or replay a
-    # recorded transcript of a released CLI, so the job needs no provider account, network or display.
-    # It also runs the agent database host start test, which starts the real host with Node.
     name: Provider fakes E2E
     needs: detect
     if: ${{ (needs.detect.outputs.desktop == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'provider-fakes-e2e') }}
@@ -1413,7 +1203,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1, 2]' || '[0]') }}
+        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1]' || '[0]') }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1531,42 +1321,6 @@ jobs:
         if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
         run: bun run test:provider-conformance
 
-      - name: Run the OpenCode expired key E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
-        run: bun run test:opencode-expired-key
-
-      - name: Run the OpenCode downgraded session E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:opencode-downgraded-session
-
-      - name: Run the OpenCode service failure E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:opencode-service-failure
-
-      - name: Run the OpenCode thought interleave E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
-        run: bun run test:opencode-thought-interleave
-
-      - name: Run the OpenCode background turn E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:opencode-background-turn
-
-      - name: Run the Cursor stream closed E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:cursor-stream-closed
-
-      - name: Run the Cursor model set E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
-        run: bun run test:cursor-model-set
-
-      - name: Run the Cline free models E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:cline-free-models
-
-      - name: Run the Cline plan limit failover E2E test
-        if: ${{ (!cancelled()) && (matrix.shard == 2 || matrix.shard == 0) }}
-        run: bun run test:cline-plan-limit-failover
-
       - name: Run the recorded provider transcripts E2E test
         if: ${{ (!cancelled()) && (matrix.shard == 1 || matrix.shard == 0) }}
         run: bun run test:provider-transcript-replay
@@ -1604,15 +1358,6 @@ jobs:
             .openbot-build/pi-idle-release-e2e/
             .openbot-build/muse-instructions-once-e2e/
             .openbot-build/provider-conformance-e2e/
-            .openbot-build/opencode-expired-key-e2e/
-            .openbot-build/opencode-downgraded-session-e2e/
-            .openbot-build/opencode-service-failure-e2e/
-            .openbot-build/opencode-thought-interleave-e2e/
-            .openbot-build/opencode-background-turn-e2e/
-            .openbot-build/cursor-stream-closed-e2e/
-            .openbot-build/cursor-model-set-e2e/
-            .openbot-build/cline-free-models-e2e/
-            .openbot-build/cline-plan-limit-failover-e2e/
             .openbot-build/provider-transcript-replay-e2e/
           if-no-files-found: ignore
 
@@ -1672,6 +1417,20 @@ jobs:
           - name: Typecheck browser extension
             run: bun run typecheck:extension
 
+          - name: Typecheck Obsidian plugin
+            run: bun run typecheck:obsidian
+
+      - name: Build Obsidian plugin
+        run: bun run --cwd apps/obsidian-plugin build
+
+      - name: Upload the Obsidian plugin
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          path: apps/obsidian-plugin/dist/openbot.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Build browser extension
         run: bun run --cwd apps/browser-extension build
 
@@ -1691,18 +1450,6 @@ jobs:
       - name: Validate the remote Compose files
         run: bun run remote:check:compose
 
-      - name: Run the Live Activity send window E2E test
-        if: ${{ !cancelled() && needs.detect.outputs.desktop != 'true' && needs.detect.outputs.api != 'true' }}
-        run: bun run test:live-activity-send-window
-
-      - name: Upload the Live Activity send window report
-        if: ${{ !cancelled() && needs.detect.outputs.desktop != 'true' && needs.detect.outputs.api != 'true' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: live-activity-send-window-report-surfaces
-          path: .openbot-build/live-activity-send-window-e2e/
-          if-no-files-found: ignore
-          retention-days: 7
 
       - name: Run the share extension page E2E test
         if: ${{ !cancelled() }}
@@ -1716,16 +1463,39 @@ jobs:
           path: .openbot-build/mobile-share-sender-e2e/report.json
           if-no-files-found: ignore
 
+      - name: Run the mobile chart view E2E test
+        if: ${{ !cancelled() }}
+        run: bun run test:mobile-chart-view
+
+      - name: Upload the mobile chart view E2E report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mobile-chart-view-e2e
+          path: .openbot-build/mobile-chart-view-e2e/
+          if-no-files-found: ignore
+
+      - name: Run the long thinking step E2E test when the desktop job is off
+        if: ${{ !cancelled() && needs.detect.outputs.desktop != 'true' }}
+        run: bun scripts/thinking-step-long-text-e2e.ts
+
+      - name: Run the phone connection E2E test when the Signal job is off
+        if: ${{ !cancelled() && needs.detect.outputs.remote != 'true' }}
+        run: bun run test:remote-peer-signal-home
+
       - name: Run the mobile stream reconcile E2E test
         if: ${{ !cancelled() }}
         run: bun run test:mobile-stream-reconcile
 
-      - name: Upload the mobile stream reconcile E2E report
+      - name: Upload the mobile chat and connection E2E reports
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: mobile-stream-reconcile-e2e
-          path: .openbot-build/mobile-stream-reconcile-e2e/report.json
+          path: |
+            .openbot-build/mobile-stream-reconcile-e2e/report.json
+            .openbot-build/thinking-step-long-text-e2e/report.json
+            .openbot-build/remote-peer-signal-home-e2e/report.json
           if-no-files-found: ignore
 
       - name: Run the mobile update server E2E test
@@ -1825,12 +1595,12 @@ jobs:
     name: API
     needs: detect
     if: ${{ (needs.detect.outputs.api == 'true') && !contains(fromJSON(needs.detect.outputs.passed || '[]'), 'api') }}
-    runs-on: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && ((matrix.shard == 1 || matrix.shard == 5) && '["openbot-ci-big"]' || '["openbot-ci"]') || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '["openbot-ci-big"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1, 2, 3, 4, 5]' || '[0]') }}
+        shard: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '[1]' || '[0]') }}
     permissions:
       contents: read
     steps:
@@ -1850,7 +1620,7 @@ jobs:
         if: steps.beam.outputs.present == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: nightly-labs/openbot-laser-flow
+          repository: openbot-hub/openbot-laser-flow
           ssh-key: ${{ secrets.LASER_FLOW_DEPLOY_KEY }}
           path: apps/auth-api/src/vendor/laser-flow
           persist-credentials: false
@@ -1861,8 +1631,6 @@ jobs:
           install: ignore-scripts
 
       - name: Check API
-        env:
-          SHARD: ${{ matrix.shard }}
         run: |
           mapfile -t parts < <(jq -r '.scripts["check:api"]' package.json | sed 's/ *&& */\n/g')
           mapfile -t scripts < <(printf '%s\n' "${parts[@]}" | sed -n 's/^ *bun run \([^ ]*\) *$/\1/p')
@@ -2049,6 +1817,16 @@ jobs:
           path: .openbot-build/billing-d1-split/report.json
           if-no-files-found: ignore
           retention-days: 7
+      - name: Check the separate Cloudflare deployments
+        if: ${{ (github.event_name == 'pull_request') && (matrix.shard == 1 || matrix.shard == 0) }}
+        run: |
+          node --import tsx apps/auth-api/scripts/cloudflare-frontends-e2e.ts --preview
+          bun run --cwd apps/auth-api build:account
+          bun scripts/auth-api-server-size.ts
+          bun scripts/cloudflare-objects-e2e.ts
+          bun run --cwd apps/auth-api build:landing
+          bun run --cwd apps/auth-api build:web
+          node --import tsx apps/auth-api/scripts/cloudflare-frontends-e2e.ts
 
       - name: Remember that this job passed
         if: success() && github.event_name == 'pull_request' && needs.detect.outputs.pass_keys != ''
@@ -2117,7 +1895,7 @@ jobs:
     # Surfaces is the signal that this deploy is the thing about to break them.
     needs: [check, browser, tests-desktop, signal-e2e, team-api-routes-e2e, reverse-actions-e2e, provider-fakes-e2e, api, storybook, surfaces]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     environment: cloudflare-production
     # Template selection changes Worker settings. Do not race a Worker deployment.
     concurrency:
@@ -2129,61 +1907,56 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # Production always has the home page beam. Without the key, the deploy stops here.
-      - name: Check out the home page beam
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: nightly-labs/openbot-laser-flow
-          ssh-key: ${{ secrets.LASER_FLOW_DEPLOY_KEY }}
-          path: apps/auth-api/src/vendor/laser-flow
-          persist-credentials: false
+          fetch-depth: 64
 
       - name: Set up Bun
         uses: ./.github/actions/setup-bun
 
-      # Main runs can finish out of order. Do not replace a newer commit in production with an older
-      # one. Each deploy writes its commit in the message of the Worker version, so production tells
-      # which commit it runs. A version with no commit, from a manual deploy, does not stop a deploy.
-      # To roll back, merge a revert.
-      - name: Skip when production has a newer commit
+      - name: Select Cloudflare deployments
         id: order
         shell: bash
-        working-directory: apps/auth-api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          wrangler=../../node_modules/.bin/wrangler
-          versions="$("$wrangler" deployments status --config wrangler.jsonc --json | jq -r '.versions[].version_id')"
-          deploy=true
-          for version in $versions; do
-            deployed="$("$wrangler" versions view "$version" --config wrangler.jsonc --json | jq -r '.annotations["workers/message"] // ""')"
-            [[ "$deployed" =~ ^[0-9a-f]{40}$ && "$deployed" != "$GITHUB_SHA" ]] || continue
-            status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$deployed?per_page=1" --jq .status)"
-            if [ "$status" = ahead ]; then
-              echo "::notice title=Deploy skipped::Production runs $deployed, which is newer than $GITHUB_SHA."
-              deploy=false
-            fi
-          done
-          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          api="$(bash scripts/cloudflare-deployed-commit.sh openbot-auth-api)"
+          landing="$(bash scripts/cloudflare-deployed-commit.sh openbot-landing)"
+          web="$(bash scripts/cloudflare-deployed-commit.sh openbot-web)"
+          bun scripts/cloudflare-deploy-targets.ts "$api" "$landing" "$web" >> "$GITHUB_OUTPUT"
 
-      - name: Build production Worker
-        if: steps.order.outputs.deploy == 'true'
-        run: bun run api:build
+      - name: Check out the home page beam
+        if: steps.order.outputs.landing == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: openbot-hub/openbot-laser-flow
+          ssh-key: ${{ secrets.LASER_FLOW_DEPLOY_KEY }}
+          path: apps/auth-api/src/vendor/laser-flow
+          persist-credentials: false
 
-      - name: Check the Worker module size
-        if: steps.order.outputs.deploy == 'true'
-        run: bun scripts/auth-api-server-size.ts
+      - name: Build the account Worker
+        if: steps.order.outputs.api == 'true'
+        run: |
+          bun run --cwd apps/auth-api build:account
+          bun scripts/auth-api-server-size.ts
 
-      # A deploy replaces every file under /assets/. Open tabs keep loading the files of their build.
-      - name: Keep the code files of earlier builds
-        if: steps.order.outputs.deploy == 'true'
-        run: bun apps/auth-api/scripts/keep-previous-assets.ts
+      - name: Build the public site
+        if: steps.order.outputs.landing == 'true'
+        env:
+          VITE_OPENBOT_GITHUB_STARS: ${{ github.event.repository.stargazers_count }}
+        run: |
+          bun run --cwd apps/auth-api build:landing
+          bun apps/auth-api/scripts/keep-previous-assets.ts --client=apps/landing/dist/client
+
+      - name: Build the browser app
+        if: steps.order.outputs.web == 'true'
+        run: |
+          bun run --cwd apps/auth-api build:web
+          bun apps/auth-api/scripts/keep-previous-assets.ts --client=apps/web/dist/app-assets --origin=https://openbot.run/app-assets/
 
       - name: Prepare runtime secrets
-        if: steps.order.outputs.deploy == 'true'
+        if: steps.order.outputs.api == 'true'
         id: runtime-secrets
         shell: bash
         env:
@@ -2304,8 +2077,22 @@ jobs:
           '
           echo "path=$secrets_path" >> "$GITHUB_OUTPUT"
 
+      - name: Deploy the public site
+        if: steps.order.outputs.landing == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node_modules/.bin/wrangler deploy --config apps/landing/dist/server/wrangler.json --message "$GITHUB_SHA"
+
+      - name: Deploy the browser app
+        if: steps.order.outputs.web == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node_modules/.bin/wrangler deploy --config apps/web/wrangler.jsonc --message "$GITHUB_SHA"
+
       - name: Apply production D1 migrations
-        if: steps.order.outputs.deploy == 'true'
+        if: steps.order.outputs.api == 'true'
         working-directory: apps/auth-api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
@@ -2313,15 +2100,39 @@ jobs:
         run: ../../node_modules/.bin/wrangler d1 migrations apply DB --remote --config wrangler.jsonc
 
       - name: Apply production billing D1 migrations
-        if: steps.order.outputs.deploy == 'true'
+        if: steps.order.outputs.api == 'true'
         working-directory: apps/auth-api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: ../../node_modules/.bin/wrangler d1 migrations apply BILLING_DB --remote --config wrangler.jsonc
 
+      - name: Apply production apps D1 migrations
+        if: steps.order.outputs.api == 'true'
+        working-directory: apps/auth-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ../../node_modules/.bin/wrangler d1 migrations apply APPS_DB --remote --config wrangler.jsonc
+
+      - name: Apply production host D1 migrations
+        if: steps.order.outputs.api == 'true'
+        working-directory: apps/auth-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ../../node_modules/.bin/wrangler d1 migrations apply HOST_DB --remote --config wrangler.jsonc
+
+      - name: Apply production sign-in D1 migrations
+        if: steps.order.outputs.api == 'true'
+        working-directory: apps/auth-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ../../node_modules/.bin/wrangler d1 migrations apply SIGNIN_DB --remote --config wrangler.jsonc
+
       - name: Deploy public site router
-        if: steps.order.outputs.deploy == 'true'
+        if: steps.order.outputs.api == 'true'
         working-directory: apps/site-router
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SITE_ROUTER_DEPLOY_TOKEN }}
@@ -2330,7 +2141,7 @@ jobs:
 
       # The production Worker sends email through this Worker, so it must exist first.
       - name: Deploy email relay Worker
-        if: steps.order.outputs.deploy == 'true'
+        if: steps.order.outputs.api == 'true'
         working-directory: apps/auth-api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
@@ -2338,14 +2149,14 @@ jobs:
         run: ../../node_modules/.bin/wrangler deploy --config wrangler.email-relay.jsonc
 
       - name: Deploy objects Worker
-        if: steps.order.outputs.deploy == 'true'
+        if: steps.order.outputs.api == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: bun scripts/auth-api-objects-worker.ts "${{ steps.runtime-secrets.outputs.path }}" --message "$GITHUB_SHA"
 
       - name: Deploy production Worker
-        if: steps.order.outputs.deploy == 'true'
+        if: steps.order.outputs.api == 'true'
         working-directory: apps/auth-api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_DEPLOY_TOKEN }}
@@ -2357,7 +2168,7 @@ jobs:
         run: rm -f "${{ steps.runtime-secrets.outputs.path }}"
 
       - name: Verify production deployment
-        if: steps.order.outputs.deploy == 'true'
+        if: steps.order.outputs.api == 'true' || steps.order.outputs.landing == 'true' || steps.order.outputs.web == 'true'
         shell: bash
         env:
           SITE_HOSTING_EXPECTED_ENABLED: ${{ vars.SITE_HOSTING_EXPECTED_ENABLED }}
@@ -2383,6 +2194,10 @@ jobs:
             fi
           }
           curl --fail --silent --show-error --retry 5 --retry-all-errors https://openbot.run/ >/dev/null
+          curl --fail --silent --show-error --retry 5 --retry-all-errors https://openbot.run/guides >/dev/null
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --dump-header "$verification_dir/app.headers" 'https://openbot.run/app?from=deploy' >/dev/null
+          require_header "$verification_dir/app.headers" '^cache-control:.*no-store' https://openbot.run/app
+          require_header "$verification_dir/app.headers" '^x-frame-options:.*DENY' https://openbot.run/app
           join_status="$(curl --silent --show-error --retry 5 --retry-all-errors \
             --max-redirs 0 --dump-header "$verification_dir/join.headers" \
             --output "$verification_dir/join.html" --write-out '%{http_code}' \

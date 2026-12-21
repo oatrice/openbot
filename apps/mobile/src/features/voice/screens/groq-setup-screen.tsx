@@ -1,7 +1,6 @@
 import { Stack } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { Typography } from "heroui-native";
-import Trash2 from "lucide-react-native/icons/trash-2";
 import { useState } from "react";
 import { Alert, Linking, View } from "react-native";
 import { SettingsContent, SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
@@ -10,6 +9,7 @@ import { SheetFormField } from "@/shared/components/sheet-form-field";
 import { SheetSaveAction } from "@/shared/components/sheet-save-action";
 import { haptics } from "@/shared/lib/haptics";
 import { currentText, useText } from "@/shared/lib/text";
+import { Trash2 } from "@/shared/ui/icons";
 import { checkGroqKey, GroqError } from "../model/groq";
 import { removeGroqKey, saveGroqKey, useVoiceSettings } from "../model/voice-settings";
 

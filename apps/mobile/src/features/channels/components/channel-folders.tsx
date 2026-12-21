@@ -9,9 +9,6 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
-import Folder from "lucide-react-native/icons/folder";
-import Plus from "lucide-react-native/icons/plus";
-import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import {
@@ -28,6 +25,7 @@ import { queryKeys } from "@/features/workspace/model/query-keys";
 import { SheetSaveAction } from "@/shared/components/sheet-save-action";
 import { haptics } from "@/shared/lib/haptics";
 import { currentText, useText } from "@/shared/lib/text";
+import { Folder, Plus, TriangleAlert } from "@/shared/ui/icons";
 
 export interface ChannelFolderTarget {
   serverId: string;

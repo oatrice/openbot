@@ -22,6 +22,7 @@ import { queryKeys } from "@/features/workspace/model/query-keys";
 import type { MobileServer } from "@/features/workspace/model/workspace-types";
 import { useReducedMotion } from "@/shared/lib/motion";
 import { END_X } from "@/shared/lib/text-direction";
+import { Monitor } from "@/shared/ui/icons";
 
 const INK = "rgba(0, 0, 0, 0.72)";
 const DOT = 12;

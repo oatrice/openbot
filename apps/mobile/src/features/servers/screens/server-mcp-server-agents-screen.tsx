@@ -1,7 +1,6 @@
 import { canAdministerServer } from "@openbot/contracts/ipc";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Typography } from "heroui-native";
-import Check from "lucide-react-native/icons/check";
 import { useMemo } from "react";
 import { useCSSVariable } from "uniwind";
 import { BloubAvatar } from "@/features/agents/components/bloub-avatar";
@@ -17,6 +16,7 @@ import { useMobileWorkspaceSelector } from "@/features/workspace/context/mobile-
 import { showsOnline } from "@/features/workspace/model/server-status";
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
+import { Check } from "@/shared/ui/icons";
 
 export function ServerMcpServerAgentsScreen() {
   const { t, errorMessage } = useText();

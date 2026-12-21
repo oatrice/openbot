@@ -8,13 +8,8 @@ import { type Href, router } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { Button, Spinner, Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
-import CircleCheck from "lucide-react-native/icons/circle-check";
-import ClipboardPaste from "lucide-react-native/icons/clipboard-paste";
-import ScanLine from "lucide-react-native/icons/scan-line";
-import Server from "lucide-react-native/icons/server";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AppState, Keyboard, Pressable, View } from "react-native";
-
 import { useMobileSession } from "@/features/auth/context/mobile-session-context";
 import { LocalServerOptions, type LocalServerPathname } from "@/features/servers/components/local-server-options";
 import { SERVER_ROLE_KEYS } from "@/features/servers/model/server-role";
@@ -27,6 +22,7 @@ import { readClipboardText } from "@/shared/lib/clipboard";
 import { haptics } from "@/shared/lib/haptics";
 import { isIOS } from "@/shared/lib/platform";
 import { currentText, useText } from "@/shared/lib/text";
+import { CircleCheck, ClipboardPaste, ScanLine, Server } from "@/shared/ui/icons";
 
 const INVITE_PLACEHOLDER = "https://openbot.run/join?…";
 

@@ -3,7 +3,6 @@ import { fitVoiceServerRoutes, shortVoiceServerModel } from "@openbot/contracts/
 import { router } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { Typography } from "heroui-native";
-import Check from "lucide-react-native/icons/check";
 import { useRef, useState } from "react";
 import { Alert, View } from "react-native";
 import { useCSSVariable, useUniwind } from "uniwind";
@@ -18,6 +17,7 @@ import { SheetFormField } from "@/shared/components/sheet-form-field";
 import { SheetSaveAction } from "@/shared/components/sheet-save-action";
 import { haptics } from "@/shared/lib/haptics";
 import { currentText, useText } from "@/shared/lib/text";
+import { Check } from "@/shared/ui/icons";
 import {
   probeVoiceServer,
   removeVoiceServer,

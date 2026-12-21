@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Spinner, Typography } from "heroui-native";
-import Plus from "lucide-react-native/icons/plus";
 import { type ReactNode, useRef, useState } from "react";
 import { Pressable, ScrollView, View, type ViewInstance } from "react-native";
 import Animated from "react-native-reanimated";
@@ -14,6 +13,7 @@ import { LargeTitle, LargeTitleBar, useLargeTitleScroll } from "@/shared/compone
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
 import { typeScale } from "@/shared/lib/type-scale";
+import { Plus } from "@/shared/ui/icons";
 import { AgentCard, AppTile, FeaturedAgent, ListingRow } from "../components/marketplace-parts";
 import { MarketplaceSearchBar } from "../components/marketplace-search-bar";
 import {
@@ -136,7 +136,7 @@ export function MarketplaceScreen() {
           showsVerticalScrollIndicator={false}
           onScroll={scroll.onScroll}
         >
-          <LargeTitle scroll={scroll} title={title} caption={server?.name} />
+          <LargeTitle scroll={scroll} title={title} />
           <View className="gap-7 pt-3">
             {loadFailed}
             {content}

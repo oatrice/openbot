@@ -11,7 +11,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { Typography } from "heroui-native";
-import Check from "lucide-react-native/icons/check";
 import { useMemo, useState } from "react";
 import { useCSSVariable } from "uniwind";
 import { useQueryScope } from "@/features/auth/context/mobile-session-context";
@@ -28,6 +27,7 @@ import { queryKeys } from "@/features/workspace/model/query-keys";
 import { haptics } from "@/shared/lib/haptics";
 import { readFileBase64 } from "@/shared/lib/read-file-base64";
 import { useText } from "@/shared/lib/text";
+import { Check } from "@/shared/ui/icons";
 
 const PAGE_SIZE = 12;
 const THUMBNAIL_SIZE = 40;

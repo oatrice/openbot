@@ -7,9 +7,10 @@ import { useRemoteChatContent } from "@/features/servers/model/use-remote-chat-c
 import { useMobileWorkspaceActions } from "@/features/workspace/context/mobile-workspace-context";
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
+import { Share } from "@/shared/ui/icons";
 import { attachmentPreviewKind } from "../model/attachment-file-preview";
 import { noteChatMediaWritten } from "../model/chat-media-folder";
-import { largeDownloadOf } from "../model/large-files";
+import { savedDownloadOf } from "../model/large-files";
 import type { MessageFileTarget } from "../model/message-file-target";
 import { attachmentTypeLabel, shareLocalAttachment, showFileFailure } from "./attachment-preview";
 import { AttachmentPreviewSheet } from "./attachment-preview-sheet";
@@ -78,7 +79,7 @@ async function localAttachment(
     const data = await downloadAttachment(
       serverId,
       attachment.id,
-      largeDownloadOf(attachment, copy.uri),
+      savedDownloadOf(attachment, copy.uri),
       undefined,
       true,
     );

@@ -3,7 +3,6 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import type { NativeStackNavigationProp } from "expo-router/native-stack";
 import { type ParamListBase, useNavigation } from "expo-router/react-navigation";
 import { Typography } from "heroui-native";
-import Square from "lucide-react-native/icons/square";
 import { useMemo, useState } from "react";
 import { Alert, Linking, View } from "react-native";
 import { SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
@@ -31,6 +30,7 @@ import { haptics } from "@/shared/lib/haptics";
 import { isAndroid } from "@/shared/lib/platform";
 import { useText } from "@/shared/lib/text";
 import { typeScale } from "@/shared/lib/type-scale";
+import { Square } from "@/shared/ui/icons";
 
 export function WorkflowRunScreen() {
   const { t, format, errorMessage } = useText();

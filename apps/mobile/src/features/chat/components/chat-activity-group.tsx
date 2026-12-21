@@ -13,6 +13,7 @@ import type {
 } from "@/features/chat/model/chat-messages";
 import type { MobileAgent } from "@/features/workspace/context/mobile-workspace-context";
 import { useText } from "@/shared/lib/text";
+import { CircleX, Layers } from "@/shared/ui/icons";
 import { ACTIVITY_ICON_SIZE, ChatActivityLine, ExpandChevron, useActivityColors } from "./chat-activity-line";
 import { ChatExchangeGroup, ChatExchangeMarker } from "./chat-exchange-marker";
 import { RoutineGroupsContext, RoutineMarkerRow, RoutineRunGroupRow } from "./chat-routine-marker";

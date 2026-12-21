@@ -1,8 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Typography } from "heroui-native";
-import Check from "lucide-react-native/icons/check";
-import ChevronsDownUp from "lucide-react-native/icons/chevrons-down-up";
-import ChevronsUpDown from "lucide-react-native/icons/chevrons-up-down";
 import { useState } from "react";
 import { View } from "react-native";
 import { useCSSVariable } from "uniwind";
@@ -12,6 +9,7 @@ import { useMobileWorkspaceActions } from "@/features/workspace/context/mobile-w
 import { queryKeys } from "@/features/workspace/model/query-keys";
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
+import { Check, ChevronsDownUp, ChevronsUpDown } from "@/shared/ui/icons";
 import { Divider, GroupLabel } from "./routine-trigger-picker";
 
 export interface RoutineResultChoice {

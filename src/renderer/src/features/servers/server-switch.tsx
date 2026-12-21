@@ -16,6 +16,8 @@ const ServerSwitch = createSimpleContext({
       threadId: string;
     } | null>(null);
     const [pendingMessageSelection, setPendingMessageSelection] = createSignal<{
+      serverId: string;
+      accountId: string | null;
       agentId: string;
       messageId: string;
     } | null>(null);

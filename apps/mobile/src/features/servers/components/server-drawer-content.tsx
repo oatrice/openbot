@@ -71,6 +71,27 @@ import { isAndroid, longPressDelay } from "@/shared/lib/platform";
 import { currentText, useText } from "@/shared/lib/text";
 import { MIRROR_IN_RTL } from "@/shared/lib/text-direction";
 import { typeScale } from "@/shared/lib/type-scale";
+import {
+  CalendarClock,
+  ChartArea,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  GalleryVerticalEnd,
+  LayoutDashboard,
+  ListChecks,
+  Monitor,
+  type OpenBotIcon,
+  Pin,
+  PinOff,
+  Plus,
+  Settings,
+  Sparkles,
+  Store,
+  UsersRound,
+  Waypoints,
+} from "@/shared/ui/icons";
 import { SERVER_AVATAR_CORNER_RATIO } from "../model/server-logo";
 import { DrawerCredits } from "./drawer-credits";
 import { DrawerHeaderBlur } from "./drawer-header-blur";
@@ -662,7 +683,7 @@ export const ServerDrawerContent = memo(function ServerDrawerContent({
       </View>
 
       <View className="mr-6 pt-2">
-        <DrawerCredits serverId={activeServer?.id ?? null} open={open} onNavigate={onNavigate} />
+        <DrawerCredits server={activeServer ?? null} open={open} onNavigate={onNavigate} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${displayName}, ${session.user.email}`}
@@ -695,7 +716,7 @@ export const ServerDrawerContent = memo(function ServerDrawerContent({
 });
 
 interface DrawerTool {
-  icon: LucideIcon;
+  icon: OpenBotIcon;
   label: string;
   value?: string | null;
   accentValue?: boolean;
@@ -931,7 +952,7 @@ function DrawerEditRow({
   onMove,
   onPinnedChange,
 }: {
-  icon: LucideIcon;
+  icon: OpenBotIcon;
   label: string;
   pinned: boolean;
   canMoveUp: boolean;
@@ -1041,7 +1062,7 @@ function DrawerDivider() {
 }
 
 interface DrawerRowProps {
-  icon: LucideIcon;
+  icon: OpenBotIcon;
   label: string;
   value?: string | null;
   accentValue?: boolean;

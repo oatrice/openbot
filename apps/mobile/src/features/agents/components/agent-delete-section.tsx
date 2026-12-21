@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { Typography } from "heroui-native";
-import Trash2 from "lucide-react-native/icons/trash";
 import { useRef, useState } from "react";
 import { Alert } from "react-native";
 import { showFailureAlert } from "@/features/analytics/failure-reports";
@@ -9,6 +8,7 @@ import { RowIcon } from "@/features/settings/components/settings-row-icon";
 import { type MobileAgent, useMobileWorkspaceReader } from "@/features/workspace/context/mobile-workspace-context";
 import { haptics } from "@/shared/lib/haptics";
 import { currentText, useText } from "@/shared/lib/text";
+import { Trash2 } from "@/shared/ui/icons";
 
 export function AgentDeleteSection({ agent, disabled }: { agent: MobileAgent; disabled: boolean }) {
   const { t } = useText();

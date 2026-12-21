@@ -1,6 +1,5 @@
 import { router, Stack } from "expo-router";
 import { Typography } from "heroui-native";
-import Trash2 from "lucide-react-native/icons/trash-2";
 import { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import {
@@ -12,6 +11,7 @@ import {
 import { RowIcon } from "@/features/settings/components/settings-row-icon";
 import { haptics } from "@/shared/lib/haptics";
 import { currentText, useText } from "@/shared/lib/text";
+import { Trash2 } from "@/shared/ui/icons";
 import { useVoicePreview } from "../components/use-voice-preview";
 import { elevenLabsVoiceParts } from "../model/elevenlabs";
 import { clearElevenLabsVoices, loadElevenLabsVoices, useElevenLabsVoices } from "../model/elevenlabs-voices";

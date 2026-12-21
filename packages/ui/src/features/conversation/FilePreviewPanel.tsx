@@ -1,4 +1,3 @@
-import type { ChatVisualKey } from "@openbot/contracts/chat-visual";
 import { ATTACHMENT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   type FilePreview,
@@ -55,8 +54,6 @@ import { MediaFilePreview } from "./MediaFilePreview";
 
 const PANEL_MIN = SETTINGS_PANEL_DEFAULT;
 const TEXT_LIMIT = 1_000_000;
-const HIGHLIGHT_LIMIT = 200_000;
-const HIGHLIGHT_LINE_LIMIT = 5_000;
 const BLOB_PREVIEW_KINDS = new Set<FilePreview["previewKind"]>(["image", "pdf", "audio", "video"]);
 const SEARCH_DEBOUNCE_MS = 120;
 const SEARCH_MATCH_LIMIT = 1_000;
@@ -97,7 +94,7 @@ interface FilePreviewPanelProps {
   onPageQuote?: ((text: string) => void) | undefined;
   onPageContext?: ((text: string) => void) | undefined;
   onPageMessage?: ((text: string) => void) | undefined;
-  isPageAppShortcut?: ((key: ChatVisualKey) => boolean) | undefined;
+  isPageAppShortcut?: ((event: KeyboardEvent) => boolean) | undefined;
   quoteShortcut?: QuoteShortcutModifier | undefined;
   macWindowControls?: boolean | undefined;
   remoteContent?: boolean | undefined;
@@ -370,9 +367,9 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
   onCleanup(clearSearchTimer);
 
   createEffect(
-    () => panelWidth(),
-    (width) => {
-      props.onWidthChange(width);
+    () => ({ width: panelWidth(), onWidthChange: props.onWidthChange }),
+    ({ width, onWidthChange }) => {
+      onWidthChange(width);
     },
   );
   const shownFile = createMemo(() => props.fileKey ?? file());
@@ -382,25 +379,25 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
     setBusyActions(new Set<FileToolbarAction>());
   });
   createEffect(
-    () => ({ preview: file(), sourceUrl: props.sourceUrl, pageUrl: props.pageUrl }),
-    ({ preview, sourceUrl, pageUrl }) => {
+    () => {
+      const preview = file();
+      if (!preview || !BLOB_PREVIEW_KINDS.has(preview.previewKind)) return null;
+      const directUrl = props.sourceUrl || (preview.previewKind === "pdf" ? props.pageUrl : null);
+      return { directUrl, kind: preview.previewKind, bytes: preview.bytes, mimeType: preview.mimeType };
+    },
+    (preview) => {
       if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
       currentPreviewUrl = null;
       if (!preview) {
         setPreviewUrl(null);
         return;
       }
-      const directUrl = sourceUrl || (preview.previewKind === "pdf" ? pageUrl : null);
-      if (directUrl && BLOB_PREVIEW_KINDS.has(preview.previewKind)) {
-        setPreviewUrl(directUrl);
-        return;
-      }
-      if (!preview.bytes || !BLOB_PREVIEW_KINDS.has(preview.previewKind)) {
-        setPreviewUrl(null);
+      if (preview.directUrl || !preview.bytes) {
+        setPreviewUrl(preview.directUrl || null);
         return;
       }
       const blob = new Blob([new Uint8Array(preview.bytes).buffer], { type: preview.mimeType });
-      if (preview.previewKind === "image") {
+      if (preview.kind === "image") {
         let current = true;
         setPreviewUrl(null);
         const reader = new FileReader();
@@ -885,8 +882,6 @@ function FileSourceText(props: {
     ({ language, text }) => {
       const run = ++highlightRun;
       setTokens(null);
-      if (language === "plain" || text.length > HIGHLIGHT_LIMIT) return;
-      if (text.split("\n").some((line) => line.length > HIGHLIGHT_LINE_LIMIT)) return;
       void highlightedCodeLines(text, language).then((lines) => {
         if (run !== highlightRun || !lines) return;
         setTokens(lines.flatMap((line, index) => (index === 0 ? line : [{ text: "\n" }, ...line])));

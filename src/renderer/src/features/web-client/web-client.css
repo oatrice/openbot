@@ -40,10 +40,6 @@
   top: 0;
 }
 
-.web-mobile-navigation {
-  display: none;
-}
-
 .web-phone-app-stores {
   width: 100%;
   display: grid;
@@ -304,12 +300,6 @@
 
   .web-app .ui-dialog-content {
     max-width: calc(100vw - 24px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .web-mobile-navigation-button {
-    transition: none;
   }
 }
 

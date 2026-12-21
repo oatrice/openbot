@@ -10,13 +10,6 @@ import {
 } from "@openbot/contracts/ipc";
 import { router, Stack, useLocalSearchParams, useNavigation } from "expo-router";
 import { Typography } from "heroui-native";
-import Check from "lucide-react-native/icons/check";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
-import Ellipsis from "lucide-react-native/icons/ellipsis";
-import Files from "lucide-react-native/icons/files";
-import FolderIcon from "lucide-react-native/icons/folder";
-import FolderPlus from "lucide-react-native/icons/folder-plus";
-import UserX from "lucide-react-native/icons/user-x";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { useCSSVariable, useUniwind } from "uniwind";
@@ -49,6 +42,7 @@ import { haptics } from "@/shared/lib/haptics";
 import { isAndroid } from "@/shared/lib/platform";
 import { currentText, useText } from "@/shared/lib/text";
 import { MIRROR_IN_RTL } from "@/shared/lib/text-direction";
+import { Check, ChevronRight, Ellipsis, Files, Folder as FolderIcon, FolderPlus, UserX } from "@/shared/ui/icons";
 
 const INDENT = 18;
 const ICON_BOX = 28;

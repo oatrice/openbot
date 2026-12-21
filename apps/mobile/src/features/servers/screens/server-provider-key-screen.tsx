@@ -2,8 +2,6 @@ import { type AgentProviderId, agentProviderName, isAgentProvider } from "@openb
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { Typography } from "heroui-native";
-import KeyRound from "lucide-react-native/icons/key-round";
-import Trash2 from "lucide-react-native/icons/trash";
 import { useRef, useState } from "react";
 import { Alert } from "react-native";
 import { useQueryScope } from "@/features/auth/context/mobile-session-context";
@@ -26,6 +24,7 @@ import { SheetFormField } from "@/shared/components/sheet-form-field";
 import { SheetSaveAction } from "@/shared/components/sheet-save-action";
 import { haptics } from "@/shared/lib/haptics";
 import { currentText, useText } from "@/shared/lib/text";
+import { KeyRound, Trash2 } from "@/shared/ui/icons";
 
 export function ServerProviderKeyScreen() {
   const { t, errorMessage } = useText();

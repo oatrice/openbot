@@ -141,12 +141,52 @@ describe("messaging allowed senders migration", () => {
         projection_messaging_history: [],
         ...CRM_TABLES_AFTER_MIGRATION,
         ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
+        thread_file_history: [],
+        proactive_follow_ups: [],
         projection_pinned_thread_messages: [],
         sync_message_changes: [],
 
         projection_mailbox_idempotency: [],
-      }),
-    );
+
+        workflow_trigger_queue: [],
+      });
+      expectHealthy(db);
+    },
+  );
+
+  it("rolls back the table and the marker after a late failure, then retries", () => {
+    const db = databaseAt(50);
+    seed(db, 50);
+    const before = contents(db);
+    db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=51
+      BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
+    expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 51 failed");
+    expect(contents(db)).toEqual(before);
+    expect(senderTables(db)).toEqual([]);
+    expect(db.prepare("SELECT version FROM schema_migrations WHERE version=51").all()).toEqual([]);
+    expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
+    db.exec("DROP TRIGGER fail_marker");
+    migrateOpenBotDatabase(db);
+    expect(contents(db)).toEqual({
+      ...withNoMemorySite(before),
+      projection_messaging_allowed_senders: [],
+      projection_deleted_thread_messages: [],
+      browser_proxies: [],
+      browser_profile_proxies: [],
+      agent_usage_skill_loads: [],
+      projection_messaging_pings: [],
+      projection_messaging_history: [],
+      ...CRM_TABLES_AFTER_MIGRATION,
+      ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
+      thread_file_history: [],
+      proactive_follow_ups: [],
+      projection_pinned_thread_messages: [],
+      sync_message_changes: [],
+
+      projection_mailbox_idempotency: [],
+
+      workflow_trigger_queue: [],
+    });
     expectHealthy(db);
   });
 

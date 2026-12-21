@@ -129,7 +129,9 @@ describe("agent thread workflow migration", () => {
     for (const [table, rows] of Object.entries(before)) {
       if (table !== "projection_agent_threads") expect(after[table], table).toEqual(rows);
     }
-    expect(Object.keys(after)).toEqual(expect.arrayContaining(Object.keys(before)));
+    const addedTables = ["thread_file_history", "workflow_trigger_queue", "proactive_follow_ups"];
+    expect(Object.keys(after).filter((table) => !addedTables.includes(table))).toEqual(Object.keys(before));
+    for (const table of addedTables) expect(after[table], table).toEqual([]);
     expectThreadsKept(before, after);
   });
 
