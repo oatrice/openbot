@@ -61,6 +61,16 @@ export function deleteComposerDrafts(): void {
   useComposerDrafts.setState({ drafts: {} });
 }
 
+// v0.88 session-context compatibility: the fork persists drafts per account in
+// composer-draft-persistence, so these only reset the in-memory store.
+export function openAccountComposerDrafts(_account: string | null): void {
+  useComposerDrafts.setState({ drafts: {} });
+}
+
+export function deleteSavedComposerDrafts(): void {
+  useComposerDrafts.setState({ drafts: {} });
+}
+
 export function exportComposerDrafts(): ({ key: string } & ComposerDraftEntry)[] {
   return Object.entries(useComposerDrafts.getState().drafts).map(([key, draft]) => ({ key, ...draft }));
 }

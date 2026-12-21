@@ -97,6 +97,7 @@ export function sidebarPinsChanged(
 export function withHostSidebarPins(
   current: RemoteWorkspacePreferences,
   items: readonly SidebarPin[],
+  folderItems?: readonly SidebarPin[],
 ): RemoteWorkspacePreferences {
   const { pinsPending: _pending, ...rest } = current;
   return {
@@ -104,6 +105,7 @@ export function withHostSidebarPins(
     pinned: items.flatMap((pin) => (pin.kind === "agent" ? [pin.id] : [])),
     pinnedChannels: items.flatMap((pin) => (pin.kind === "channel" ? [pin.id] : [])),
     pinOrder: items.map(({ kind, id }) => ({ kind, id })),
+    ...(folderItems ? { folderPins: folderItems.map(({ kind, id }) => ({ kind, id })) } : {}),
   };
 }
 
