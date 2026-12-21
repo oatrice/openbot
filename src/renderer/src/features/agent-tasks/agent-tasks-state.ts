@@ -968,8 +968,8 @@ export function createAgentTasks(options: AgentTasksOptions) {
     return undefined;
   }
 
-  function markUnreadDisabledReason(taskId: string) {
-    if (!unreadable()) return "serverUnavailable";
+  function markUnreadReason(taskId: string, supported: boolean) {
+    if (!supported) return "serverUnavailable";
     const task = listedTask(taskId);
     if (!task) return "serverUnavailable";
     if (task.state === "running") return "busy";
@@ -979,6 +979,25 @@ export function createAgentTasks(options: AgentTasksOptions) {
     const messages = state.conversations[taskId]?.messages;
     if (messages !== undefined && !messages.some(isIncomingConversationMessage)) return "noIncomingMessage";
     return undefined;
+  }
+
+  function markUnreadDisabledReason(taskId: string) {
+    const supported = unreadable();
+    const reason = markUnreadReason(taskId, supported);
+    if (reason === undefined) return undefined;
+    const task = listedTask(taskId);
+    const messages = state.conversations[taskId]?.messages;
+    console.debug("[mark-unread] disabled", {
+      taskId,
+      reason,
+      unreadable: supported,
+      taskFound: task !== undefined,
+      taskState: task?.state ?? null,
+      unreadCount: task ? unreadCount(task) : null,
+      messagesLoaded: messages !== undefined,
+      hasIncomingMessage: messages?.some(isIncomingConversationMessage) ?? null,
+    });
+    return reason;
   }
 
   function canMarkUnread(taskId: string): boolean {

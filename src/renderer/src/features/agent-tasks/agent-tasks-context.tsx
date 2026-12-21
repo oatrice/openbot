@@ -21,6 +21,32 @@ const AgentTasks = createSimpleContext({
       const server = activeServer();
       return !server || server.kind === "local";
     };
+    const loggedUnreadStates = new Set<string>();
+    const logUnreadCapability = (
+      outcome: "bypassed" | "unavailable",
+      serverId: string | null,
+      serverKind: string | null,
+    ) => {
+      const key = `${outcome}:${serverId ?? ""}:${serverKind ?? ""}`;
+      if (loggedUnreadStates.has(key)) return;
+      loggedUnreadStates.add(key);
+      console.debug(
+        outcome === "bypassed"
+          ? "[mark-unread] capability check bypassed on local server"
+          : "[mark-unread] capability unavailable",
+        { serverId, serverKind, capability: AGENT_THREAD_UNREADS_CAPABILITY },
+      );
+    };
+    const unreadable = () => {
+      const server = activeServer();
+      if (!server || server.kind === "local") {
+        logUnreadCapability("bypassed", server?.id ?? null, server?.kind ?? null);
+        return true;
+      }
+      const supported = activeServerSupportsCapability(AGENT_THREAD_UNREADS_CAPABILITY);
+      if (!supported) logUnreadCapability("unavailable", server.id, server.kind);
+      return supported;
+    };
     return createAgentTasks({
       port: () => agentTasksPort(scopeServerId),
       activeAgentId,
@@ -28,7 +54,7 @@ const AgentTasks = createSimpleContext({
       available: () => local() || activeServerSupportsCapability("agent-tasks-v1"),
       editable: () => local() || activeServerSupportsCapability("agent-threads-v1"),
       readable: () => local() || activeServerSupportsCapability("agent-thread-reads-v1"),
-      unreadable: () => local() || activeServerSupportsCapability(AGENT_THREAD_UNREADS_CAPABILITY),
+      unreadable,
       branchable: () => local() || activeServerSupportsCapability("agent-thread-branches-v1"),
       filesAccepted: () => local() || activeServerSupportsCapability("agent-thread-files-v1"),
       repliable: () => local() || activeServerSupportsCapability("agent-thread-replies-v1"),
