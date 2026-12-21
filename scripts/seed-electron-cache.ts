@@ -57,7 +57,9 @@ function parseChecksums(content: string): Map<string, string> {
   const checksums = new Map<string, string>();
   for (const line of content.split("\n")) {
     const match = /^([a-fA-F0-9]{64})\s+\*?(.+)$/u.exec(line.trim());
-    if (match !== null) checksums.set(match[2], match[1].toLowerCase());
+    if (match === null) continue;
+    const [, checksum, name] = match;
+    if (checksum !== undefined && name !== undefined) checksums.set(name, checksum.toLowerCase());
   }
   return checksums;
 }
