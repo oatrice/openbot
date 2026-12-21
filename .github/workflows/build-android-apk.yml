@@ -1,0 +1,93 @@
+name: Build a debug Android APK
+
+# A test build on a GitHub-hosted runner: Expo prebuild, then Gradle `assembleDebug`.
+#
+# This workflow needs no secret. The debug keystore that the Android project generates
+# signs the APK, so the file installs on a phone but cannot update the Play Store app.
+# `release-android.yml` stays the release path: it needs `EXPO_TOKEN` and the signing
+# credentials that EAS holds, and it makes a signed AAB.
+#
+# Why it exists: the Android build used to run on a GCE build VM, and the disk that VM
+# booted from was deleted. This workflow checks whether a GitHub-hosted runner can build
+# the app instead. See apps/mobile/README.md#android-apk.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/android-apk-build]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build the debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CI: "1"
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun and Node
+        uses: ./.github/actions/setup-bun
+        with:
+          install: none
+
+      - name: Set up Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # React Native compiles C++ during a debug build too, and the runner has 16 GB of
+      # memory shared with Gradle, CMake and R8. The release workflow does the same.
+      - name: Free runner disk and add swap
+        shell: bash
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 8G /swapfile-build
+          sudo chmod 600 /swapfile-build
+          sudo mkswap /swapfile-build
+          sudo swapon /swapfile-build
+          mkdir -p ~/.gradle
+          echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
+          echo 'org.gradle.workers.max=2' >> ~/.gradle/gradle.properties
+          df -h "$GITHUB_WORKSPACE"
+          free -h
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        run: bunx expo prebuild --platform android --no-install
+
+      - name: Build the debug APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Report the APK
+        shell: bash
+        run: |
+          ls -lh apps/mobile/android/app/build/outputs/apk/debug/
+          {
+            echo "### Debug APK"
+            echo ""
+            du -h apps/mobile/android/app/build/outputs/apk/debug/*.apk
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the APK
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: android-apk-${{ github.run_id }}
+          path: apps/mobile/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
