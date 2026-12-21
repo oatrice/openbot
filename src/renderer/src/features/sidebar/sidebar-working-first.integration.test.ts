@@ -6,7 +6,7 @@ import {
 import type { AgentProfile } from "@openbot/ui/data";
 import type { SidebarAgentState, SidebarProps } from "@openbot/ui/features/sidebar/sidebar-types";
 import { createSidebarDataStore } from "@openbot/ui/features/sidebar/stores/data-store";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 function agent(id: string, name: string): AgentProfile {
   return {
@@ -121,5 +121,59 @@ describe("working-first sidebar order", () => {
   it("does not reorder sections when an agent works", () => {
     expect(store({ charlie: { kind: "working" } }).visibleSectionIds()).toEqual(store({}).visibleSectionIds());
     expect(store({ charlie: { kind: "working" } }).visibleSectionIds()).toEqual(["one", "two"]);
+  });
+
+  it("logs the effective order, states and sections", () => {
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    try {
+      const sidebar = store({
+        bravo: { kind: "working" },
+        charlie: { kind: "waiting", reason: "question", detail: null },
+      });
+      sidebar.filteredChats();
+      const entry = debug.mock.calls.find((call) => call[0] === "[sidebar-order] working-first");
+      expect(entry).toBeDefined();
+      expect(entry?.[1]).toMatchObject({
+        chatOrder: "working-first",
+        workingIds: ["bravo"],
+        inputIds: ["alpha", "bravo"],
+        outputIds: ["bravo", "alpha"],
+        orderChanged: true,
+      });
+      expect(entry?.[1]).toMatchObject({
+        chats: expect.arrayContaining([
+          expect.objectContaining({
+            id: "charlie",
+            stateKind: "waiting",
+            agentWorks: false,
+            sectionId: "two",
+            inSortedList: false,
+          }),
+        ]),
+      });
+    } finally {
+      debug.mockRestore();
+    }
+  });
+
+  it("logs a pinned working agent that the order cannot move", () => {
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    try {
+      const sidebar = store({ bravo: { kind: "working" } }, [{ kind: "agent", id: "alpha" }]);
+      sidebar.filteredChats();
+      const entry = debug.mock.calls.find((call) => call[0] === "[sidebar-order] working-first");
+      expect(entry).toBeDefined();
+      expect(entry?.[1]).toMatchObject({
+        workingIds: ["bravo"],
+        inputIds: ["bravo", "charlie"],
+        outputIds: ["bravo", "charlie"],
+        orderChanged: false,
+        chats: expect.arrayContaining([
+          expect.objectContaining({ id: "alpha", pinned: true, inSortedList: false, sectionId: "one" }),
+        ]),
+      });
+    } finally {
+      debug.mockRestore();
+    }
   });
 });

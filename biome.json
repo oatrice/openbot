@@ -137,7 +137,8 @@
     {
       "includes": [
         "src/renderer/src/features/agent-tasks/agent-tasks-state.ts",
-        "src/renderer/src/features/agent-tasks/agent-tasks-context.tsx"
+        "src/renderer/src/features/agent-tasks/agent-tasks-context.tsx",
+        "packages/ui/src/features/sidebar/stores/data-store.ts"
       ],
       "linter": {
         "rules": {
