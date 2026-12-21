@@ -272,13 +272,47 @@ export function createSidebarDataStore(deps: {
     const activity = activityById();
     return [...items].sort((left, right) => (activity.get(right.id) ?? 0) - (activity.get(left.id) ?? 0));
   };
+  let lastWorkingFirstLog = "";
+  const logWorkingFirstOrder = (items: SidebarChatItem[], ordered: SidebarChatItem[], working: ReadonlySet<string>) => {
+    const sectionOf = sectionOfChat();
+    const chatIds = [
+      ...props.agents.map((agent) => agent.id),
+      ...items.filter((item) => item.kind === "channel").map((item) => item.id),
+    ];
+    const payload = {
+      chatOrder: chatOrder(),
+      workingIds: [...working],
+      inputIds: items.map((item) => item.id),
+      outputIds: ordered.map((item) => item.id),
+      orderChanged: items.some((item, index) => item.id !== ordered[index]?.id),
+      chats: chatIds.map((chatId) => {
+        const kind: "agent" | "channel" = agentById().has(chatId) ? "agent" : "channel";
+        return {
+          id: chatId,
+          kind,
+          stateKind: props.agentStates[chatId]?.kind ?? "none",
+          agentWorks: agentWorks(chatId),
+          sectionId: sectionOf(chatId),
+          pinned: pinnedKeys().has(sidebarPinnedItemKey({ kind, id: chatId })),
+          userHidden: agentIsUserHidden(chatId),
+          inSortedList: items.some((item) => item.id === chatId),
+        };
+      }),
+    };
+    const line = JSON.stringify(payload);
+    if (line === lastWorkingFirstLog) return;
+    lastWorkingFirstLog = line;
+    console.debug("[sidebar-order] working-first", payload);
+  };
   const filteredChats = createChatItems(
     () => ({ channels: filteredChannels(), agents: filteredAgents() }),
     (items) => {
       if (chatOrder() === "recent") return byRecent(items);
       if (chatOrder() === "working-first") {
         const working = new Set(props.agents.filter((agent) => agentWorks(agent.id)).map((agent) => agent.id));
-        return orderChatsByWorking(items, working);
+        const ordered = orderChatsByWorking(items, working);
+        logWorkingFirstOrder(items, ordered, working);
+        return ordered;
       }
       if (chatOrder() !== "unread-first") return items;
       const recent = byRecent(items);
