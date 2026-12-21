@@ -203,6 +203,11 @@ build:macos:
           exit 1
         fi
       fi
+      # Put the Electron zip and its checksums in the @electron/get cache
+      # before electron-builder runs. Without them it re-downloads
+      # SHASUMS256.txt on every build, and a stalled GitHub request hangs the
+      # build until the 10-minute timeout (issue #214).
+      bun scripts/seed-electron-cache.ts
       signed=0
       if [ -n "${CSC_LINK:-}" ] && [ -n "${CSC_KEY_PASSWORD:-}" ] && [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
         signed=1
