@@ -958,23 +958,9 @@ function MarkdownInline(props: {
                   />
                 );
               if (workspace && openAttachment)
-                return (
-                  <LocalFileLink
-                    path={workspace}
-                    label={label}
-                    kind="attachment"
-                    onOpen={openAttachment}
-                  />
-                );
+                return <LocalFileLink path={workspace} label={label} kind="attachment" onOpen={openAttachment} />;
               if (workspace && openLibrary)
-                return (
-                  <LocalFileLink
-                    path={workspace}
-                    label={label}
-                    kind="library"
-                    onOpen={openLibrary}
-                  />
-                );
+                return <LocalFileLink path={workspace} label={label} kind="library" onOpen={openLibrary} />;
               if (workspace && openWorkspace)
                 return (
                   <LocalFileLink

@@ -1,25 +1,6 @@
 import type { MobileTranslate } from "@openbot/i18n/mobile";
 import type { Href } from "expo-router";
 import { Typography } from "heroui-native";
-import type { LucideIcon } from "lucide-react-native";
-import CalendarClock from "lucide-react-native/icons/calendar-clock";
-import ChartArea from "lucide-react-native/icons/chart-area";
-import Check from "lucide-react-native/icons/check";
-import ChevronDown from "lucide-react-native/icons/chevron-down";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
-import Folder from "lucide-react-native/icons/folder";
-import GalleryVerticalEnd from "lucide-react-native/icons/gallery-vertical-end";
-import LayoutDashboard from "lucide-react-native/icons/layout-dashboard";
-import ListChecks from "lucide-react-native/icons/list-checks";
-import Monitor from "lucide-react-native/icons/monitor";
-import Pin from "lucide-react-native/icons/pin";
-import PinOff from "lucide-react-native/icons/pin-off";
-import Plus from "lucide-react-native/icons/plus";
-import Settings from "lucide-react-native/icons/settings";
-import Sparkles from "lucide-react-native/icons/sparkles";
-import Store from "lucide-react-native/icons/store";
-import UsersRound from "lucide-react-native/icons/users-round";
-import Waypoints from "lucide-react-native/icons/waypoints";
 import {
   Fragment,
   memo,

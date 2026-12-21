@@ -637,8 +637,8 @@ import { routeChannelCompactAvailability, routeChatHistory } from "./team-api/ro
 import { routeClaudeCompactWindow } from "./team-api/route-claude-compact-window";
 import { routeClaudeUserSetup } from "./team-api/route-claude-user-setup";
 import { routeClientBrowser } from "./team-api/route-client-browser";
-import { routeComposerDrafts } from "./team-api/route-composer-drafts";
 import { routeClientComputer } from "./team-api/route-client-computer";
+import { routeComposerDrafts } from "./team-api/route-composer-drafts";
 import { routeComputerActivity } from "./team-api/route-computer-activity";
 import { routeConnectors } from "./team-api/route-connectors";
 import { routeContextCompact } from "./team-api/route-context-compact";

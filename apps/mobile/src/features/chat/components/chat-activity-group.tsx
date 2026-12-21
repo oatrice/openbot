@@ -1,6 +1,4 @@
 import type { MobileTranslate } from "@openbot/i18n/mobile";
-import CircleX from "lucide-react-native/icons/circle-x";
-import Layers from "lucide-react-native/icons/layers";
 import { useContext } from "react";
 import { View } from "react-native";
 import { BloubAvatarThumbnail } from "@/features/agents/components/bloub-avatar";

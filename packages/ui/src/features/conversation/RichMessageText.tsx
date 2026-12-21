@@ -2,7 +2,17 @@ import { type ChatTagKind, chatTagReferences } from "@openbot/contracts/chat-tag
 import type { AttachmentSummary } from "@openbot/contracts/ipc";
 import { isMaskedLinkTarget } from "@openbot/contracts/masked-text";
 import type { AppTextKey } from "@openbot/i18n";
-import { AppWindow, ArrowUp, Blocks, Button, ContextMenu, Puzzle, Split, SquareArrowOutUpRight, TextQuote } from "@openbot/ui";
+import {
+  AppWindow,
+  ArrowUp,
+  Blocks,
+  Button,
+  ContextMenu,
+  Puzzle,
+  Split,
+  SquareArrowOutUpRight,
+  TextQuote,
+} from "@openbot/ui";
 import { ReferenceChip } from "@openbot/ui/reference-chip";
 import { usesTouchLayout } from "@openbot/ui/utils";
 import type { JSX } from "@solidjs/web";

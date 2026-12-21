@@ -83,6 +83,7 @@ import {
 } from "@openbot/ui/features/conversation/new-message-tally";
 import { type ChatBubbleStyle, ownMessageAuthor } from "@openbot/ui/features/conversation/own-bubble";
 import { QueuePanel } from "@openbot/ui/features/conversation/QueuePanel";
+import { ScrollEndpoints } from "@openbot/ui/features/conversation/ScrollEndpoints";
 import {
   MessageSelectionActions,
   type QuoteShortcutModifier,
@@ -106,7 +107,6 @@ import {
   Show,
   untrack,
 } from "solid-js";
-import { ScrollEndpoints } from "@openbot/ui/features/conversation/ScrollEndpoints";
 import { ConversationLoadStatus } from "../ConversationLoadStatus";
 import { createComposerRowsResize } from "../createComposerRowsResize";
 import { type AgentThreadBranchSource, BranchDivider } from "./BranchDivider";

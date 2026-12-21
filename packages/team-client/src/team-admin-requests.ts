@@ -348,13 +348,13 @@ import {
   type WebhookSecret,
   type WebhookTestResult,
 } from "@openbot/contracts/ipc-events";
-import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import type { McpSignInReturnClient } from "@openbot/contracts/mcp-sign-in-return";
 import {
   decodeMcpManagementState,
   type McpManagementInput,
   type McpManagementState,
 } from "@openbot/contracts/openbot-mcp";
+import { isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { AGENT_ACCESS_ROUTES } from "@openbot/contracts/team-protocol/agent-access-v1";
 import { AGENT_ADMIN_ROUTES } from "@openbot/contracts/team-protocol/agent-admin-v1";

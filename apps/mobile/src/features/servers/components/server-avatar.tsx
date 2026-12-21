@@ -3,7 +3,6 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { Typography } from "heroui-native";
-import Monitor from "lucide-react-native/icons/monitor";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import Svg, { Path } from "react-native-svg";

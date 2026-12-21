@@ -114,6 +114,13 @@ import {
 } from "@openbot/contracts/team-protocol/channel-picture-v1";
 import { CHAT_COLORS_CAPABILITY, CHAT_COLORS_ROUTES } from "@openbot/contracts/team-protocol/chat-colors-v1";
 import {
+  CLIENT_COMPUTER_CAPABILITY,
+  CLIENT_COMPUTER_LIMITS,
+  type ClientComputerAccess,
+  type ClientComputerEvent,
+  clientComputerName,
+} from "@openbot/contracts/team-protocol/client-computer-v1";
+import {
   COMPOSER_DRAFTS_CAPABILITY,
   COMPOSER_DRAFTS_ROUTES,
   type ComposerDraftRecord,
@@ -121,13 +128,6 @@ import {
   type DeleteComposerDraftInput,
   isComposerDraftRecord,
 } from "@openbot/contracts/team-protocol/composer-drafts-v1";
-import {
-  CLIENT_COMPUTER_CAPABILITY,
-  CLIENT_COMPUTER_LIMITS,
-  type ClientComputerAccess,
-  type ClientComputerEvent,
-  clientComputerName,
-} from "@openbot/contracts/team-protocol/client-computer-v1";
 import {
   COMPUTER_ACTIVITY_CAPABILITY,
   COMPUTER_ACTIVITY_ROUTES,

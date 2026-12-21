@@ -287,31 +287,6 @@ function AuthenticatedStack() {
     [closeDrawer, openFromOutside],
   );
   useEffect(() => setShortcutNavigator(openShortcutTarget), [openShortcutTarget]);
-  const openWidgetTarget = useCallback(
-    (target: WidgetTarget) => {
-      if (target.type === "routines") {
-        openQuickAction(target);
-        return;
-      }
-      if (target.type === "shortcutSettings") {
-        openShortcutTarget({ screen: "settings" });
-        return;
-      }
-      const { agentId, serverId } = target;
-      if (target.type === "compose") {
-        const { action } = target;
-        if (action === "voice") {
-          whenUnlocked(() => startShortcutVoiceCall(agentId, serverId));
-          return;
-        }
-        if (action === "ask") requestComposerFocus({ serverId, agentId });
-        else requestComposerAction({ serverId, agentId }, action);
-      }
-      openFromOutside(agentId, serverId);
-    },
-    [openFromOutside, openQuickAction, openShortcutTarget],
-  );
-  useEffect(() => setWidgetNavigator(openWidgetTarget), [openWidgetTarget]);
   useEffect(() => setShareSheetOpener(() => whenUnlocked(() => router.push("/share"))), []);
   useEffect(() => (isAndroid ? watchAndroidShares() : undefined), []);
   useMcpSignInReturns();
