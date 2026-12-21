@@ -135,6 +135,19 @@
       }
     },
     {
+      "includes": [
+        "src/renderer/src/features/agent-tasks/agent-tasks-state.ts",
+        "src/renderer/src/features/agent-tasks/agent-tasks-context.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/**/*.ts", "src/**/*.tsx"],
       "linter": {
         "rules": {
