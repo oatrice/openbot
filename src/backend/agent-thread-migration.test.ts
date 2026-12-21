@@ -173,6 +173,13 @@ describe("agent thread migration", () => {
         ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
         thread_file_history: [],
         proactive_follow_ups: [],
+        model_approved_models: [],
+        agent_model_expectations: [],
+        model_audit_state: [],
+        model_audit_findings: [],
+        model_audit_alerts: [],
+        agent_change_previews: [],
+        model_change_log: [],
       });
       expect(threads(db)).toEqual(THREADS);
       expect(agentTables(db)).toEqual([

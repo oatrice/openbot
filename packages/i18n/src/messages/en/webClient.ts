@@ -1,6 +1,9 @@
 import { defineMessages } from "../../message";
 
 export const messages = defineMessages("webClient", {
+  "webClient.pane.navigation": "Workspace navigation",
+  "webClient.pane.chat": "Chat",
+  "webClient.pane.workspace": "Workspace",
   "webClient.loading": "Loading OpenBot…",
   "webClient.loadingLine.wake": "Waking up the agents…",
   "webClient.loadingLine.coffee": "Pouring coffee for the agents…",

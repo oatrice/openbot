@@ -2,6 +2,9 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/webClient";
 
 export const messages = {
+  "webClient.pane.navigation": "Navigatie in werkruimte",
+  "webClient.pane.chat": "Chat",
+  "webClient.pane.workspace": "Werkruimte",
   "webClient.loading": "OpenBot laden…",
   "webClient.loadingLine.wake": "De agents wakker maken…",
   "webClient.loadingLine.coffee": "Koffie inschenken voor de agents…",

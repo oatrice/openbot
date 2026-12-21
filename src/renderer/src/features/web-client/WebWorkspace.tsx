@@ -483,6 +483,7 @@ import { createWorkflowMediaCredits } from "../workflows/workflow-media-credits"
 import { createWrappedController } from "../wrapped/wrapped-controller";
 import { WebAgentSettings } from "./WebAgentSettings";
 import { WebConnectComputer } from "./WebConnectComputer";
+import { WebMobileNavigation } from "./WebMobileNavigation";
 import { WebServerOtherTab } from "./WebServerOtherTab";
 import { createWebAccountCalls } from "./web-account";
 import type { WebAccountLiveFactory } from "./web-account-live";
@@ -4290,6 +4291,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                               onDismiss={communityCard.dismiss}
                             />
                           </Show>
+                          <WebMobileNavigation activePane={mobilePane()} onChange={setMobilePane} />
                         </>
                       }
                       emptyAction={

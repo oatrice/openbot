@@ -3,6 +3,9 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/webClient";
 
 export const messages = {
+  "webClient.pane.navigation": "工作區導航",
+  "webClient.pane.chat": "對話",
+  "webClient.pane.workspace": "工作區",
   "webClient.loading": "OpenBot 載入中…",
   "webClient.loadingLine.wake": "助手們正在醒來…",
   "webClient.loadingLine.coffee": "正在為助手衝咖啡…",

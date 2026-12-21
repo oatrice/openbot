@@ -599,6 +599,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
         setFollowing(false);
       } else if (scrollTop < lastTop && atEnd) element.scrollTop = element.scrollHeight;
       lastTop = scrollTop;
+      measureEndpoints();
       rememberPlace(element);
       loadOlderNearTop(element);
     };
@@ -617,6 +618,7 @@ export function AgentThreadView(props: AgentThreadViewProps) {
     endpointsResize.observe(list);
     if (atEnd) element.scrollTop = element.scrollHeight;
     else restorePlace(element);
+    measureEndpoints();
     loadOlderNearTop(element);
     element.addEventListener("scroll", onScroll, { passive: true });
     element.addEventListener("wheel", onWheel, { passive: true });

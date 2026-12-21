@@ -39,6 +39,13 @@ const EMPTY_WORKFLOW_TABLES = {
   ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
   thread_file_history: [],
   proactive_follow_ups: [],
+  model_approved_models: [],
+  agent_model_expectations: [],
+  model_audit_state: [],
+  model_audit_findings: [],
+  model_audit_alerts: [],
+  agent_change_previews: [],
+  model_change_log: [],
   projection_pinned_thread_messages: [],
   sync_message_changes: [],
 
@@ -293,6 +300,13 @@ const EMPTY_V54_TABLES = {
   ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
   thread_file_history: [],
   proactive_follow_ups: [],
+  model_approved_models: [],
+  agent_model_expectations: [],
+  model_audit_state: [],
+  model_audit_findings: [],
+  model_audit_alerts: [],
+  agent_change_previews: [],
+  model_change_log: [],
   projection_pinned_thread_messages: [],
   sync_message_changes: [],
 
@@ -798,7 +812,18 @@ describe("workflow email migration", () => {
     expect(() => db.exec(emailRun("run-6", 6))).toThrow("constraint failed");
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual({ ...withLaterColumns(before), workflow_trigger_queue: [], proactive_follow_ups: [] });
+    expect(contents(db)).toEqual({
+      ...withLaterColumns(before),
+      workflow_trigger_queue: [],
+      proactive_follow_ups: [],
+      model_approved_models: [],
+      agent_model_expectations: [],
+      model_audit_state: [],
+      model_audit_findings: [],
+      model_audit_alerts: [],
+      agent_change_previews: [],
+      model_change_log: [],
+    });
     expectHealthy(db);
     db.exec(emailRun("run-6", 6));
     expect(count(db, "workflow_runs")).toBe(6);
@@ -810,9 +835,11 @@ describe("workflow email migration", () => {
     seedEveryRunSource(db);
     const before = contents(db);
     const check = runSourceCheck(db);
-    db.exec("INSERT INTO schema_migrations VALUES(83,'now')");
+    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec("DELETE FROM schema_migrations WHERE version=83; DELETE FROM schema_migrations WHERE version=48");
+    db.exec(
+      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=48`,
+    );
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 48");
     expect(contents(db)).toEqual(before);
     expect(runSourceCheck(db)).toBe(check);

@@ -162,6 +162,13 @@ describe("CRM migration", () => {
         projection_mailbox_idempotency: [],
 
         workflow_trigger_queue: [],
+        model_approved_models: [],
+        agent_model_expectations: [],
+        model_audit_state: [],
+        model_audit_findings: [],
+        model_audit_alerts: [],
+        agent_change_previews: [],
+        model_change_log: [],
       });
       expectHealthy(db);
     },
@@ -191,6 +198,13 @@ describe("CRM migration", () => {
       projection_mailbox_idempotency: [],
 
       workflow_trigger_queue: [],
+      model_approved_models: [],
+      agent_model_expectations: [],
+      model_audit_state: [],
+      model_audit_findings: [],
+      model_audit_alerts: [],
+      agent_change_previews: [],
+      model_change_log: [],
     });
     expectHealthy(db);
   });

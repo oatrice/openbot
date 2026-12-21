@@ -542,7 +542,7 @@ export const messages = {
   "chat.row.unavailable": "Não foi possível mostrar esta mensagem",
   "chat.day.today": "Hoje, {time}",
   "chat.day.yesterday": "Ontem, {time}",
-  "chat.day.date": "{date} {time}",
+  "chat.day.date": "{date}",
   "chat.empty.agent.ready": "{name} está pronto.",
   "chat.empty.agent.watch": "Peça e veja-o {word}.",
   "chat.empty.agent.watchWord": "trabalhar",

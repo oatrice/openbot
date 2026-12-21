@@ -538,7 +538,7 @@ export const messages = {
   "chat.row.unavailable": "Bu mesaj gösterilemiyor",
   "chat.day.today": "Bugün, {time}",
   "chat.day.yesterday": "Dün, {time}",
-  "chat.day.date": "{date} {time}",
+  "chat.day.date": "{date}",
   "chat.empty.agent.ready": "{name} hazır.",
   "chat.empty.agent.watch": "Sor, sonra {word} izle.",
   "chat.empty.agent.watchWord": "çalışmasını",

@@ -198,6 +198,11 @@ describe("OpenBotDatabase", () => {
       { version: 75 },
       { version: 76 },
       { version: 77 },
+      { version: 78 },
+      { version: 79 },
+      { version: 80 },
+      { version: 81 },
+      { version: 82 },
       { version: LATEST_SCHEMA_VERSION },
     ]);
     database.close();
@@ -1551,6 +1556,11 @@ describe("OpenBotDatabase", () => {
       { version: 75 },
       { version: 76 },
       { version: 77 },
+      { version: 78 },
+      { version: 79 },
+      { version: 80 },
+      { version: 81 },
+      { version: 82 },
       { version: LATEST_SCHEMA_VERSION },
     ]);
     expect(migrated.connection.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
@@ -2006,6 +2016,11 @@ describe("OpenBotDatabase", () => {
       { version: 75 },
       { version: 76 },
       { version: 77 },
+      { version: 78 },
+      { version: 79 },
+      { version: 80 },
+      { version: 81 },
+      { version: 82 },
       { version: LATEST_SCHEMA_VERSION },
     ]);
     migrated.close();
@@ -2142,6 +2157,11 @@ describe("OpenBotDatabase", () => {
       { version: 75 },
       { version: 76 },
       { version: 77 },
+      { version: 78 },
+      { version: 79 },
+      { version: 80 },
+      { version: 81 },
+      { version: 82 },
       { version: LATEST_SCHEMA_VERSION },
     ]);
     retried.close();

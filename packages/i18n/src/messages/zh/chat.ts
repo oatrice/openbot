@@ -550,7 +550,7 @@ export const messages = {
   "chat.row.unavailable": "无法显示此消息",
   "chat.day.today": "今日 {time}",
   "chat.day.yesterday": "昨日 {time}",
-  "chat.day.date": "{date} {time}",
+  "chat.day.date": "{date}",
   "chat.empty.agent.ready": "{name}已就绪。",
   "chat.empty.agent.watch": "提出问题，然后看它{word}。",
   "chat.empty.agent.watchWord": "工作",
