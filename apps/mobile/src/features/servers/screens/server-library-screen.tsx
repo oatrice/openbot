@@ -22,6 +22,8 @@ import { ChatGalleryTile } from "@/features/chat/components/chat-image-gallery";
 import { ChatImageViewerProvider, isViewableImage } from "@/features/chat/components/chat-image-viewer";
 import { useAttachmentPreview } from "@/features/chat/components/use-attachment-preview";
 import { LibraryPathCapsule, useLibraryCapsuleRoom } from "@/features/servers/components/library-path-capsule";
+import { ServerLoadFailedView } from "@/features/servers/components/server-load-failed-view";
+import { ServerUnavailableView } from "@/features/servers/components/server-unavailable-view";
 import { bentoBlocks } from "@/features/servers/model/library-bento";
 import {
   canHoldFolder,
@@ -30,6 +32,7 @@ import {
   resolveLibraryPlace,
   useLibraryPlace,
 } from "@/features/servers/model/library-place";
+import { useServerUnavailableCause } from "@/features/servers/model/server-unavailable-cause";
 import { useLibrary } from "@/features/servers/model/use-library-folders";
 import { useMobileWorkspaceSelector } from "@/features/workspace/context/mobile-workspace-context";
 import { AndroidBlurTarget } from "@/shared/components/android-header-blur";
@@ -80,12 +83,13 @@ function isLibraryPicture(file: StoredFileRow): boolean {
 }
 
 export function ServerLibraryScreen() {
-  const { t, errorMessage } = useText();
+  const { t } = useText();
   const { serverId } = useLocalSearchParams<{ serverId: string }>();
   const server = useMobileWorkspaceSelector((workspace) => workspace.servers.find((item) => item.id === serverId));
   const agents = useMobileWorkspaceSelector((workspace) => workspace.agents);
   const { storage, folders, canOrganize } = useLibrary(serverId);
   const { available, query, rescan } = storage;
+  const unavailable = useServerUnavailableCause(serverId, (checks) => checks.canReadServerStorage(serverId), "member");
   const snapshot = folders.snapshot;
   const living = folders.livingAgentIds;
   const capsuleRoom = useLibraryCapsuleRoom();
@@ -167,13 +171,19 @@ export function ServerLibraryScreen() {
 
   const note: ReactNode = !server ? (
     <LibraryNote title={t("mobile.server.unavailable")} />
-  ) : !available ? (
-    <LibraryNote title={t("mobile.workspace.error.filesUnsupported")} />
+  ) : unavailable ? (
+    <ServerUnavailableView
+      serverId={serverId}
+      cause={unavailable}
+      message={unavailable === "update" ? t("mobile.workspace.error.filesUnsupported") : undefined}
+    />
   ) : !query.data ? (
     query.isError ? (
-      <LibraryNote
-        title={errorMessage(query.error, t("mobile.server.storage.loadFailed"))}
-        action={{ label: t("mobile.server.storage.retry"), disabled: query.isFetching, onPress: refresh }}
+      <ServerLoadFailedView
+        title={t("mobile.server.storage.loadFailed")}
+        error={query.error}
+        retrying={query.isFetching}
+        onRetry={refresh}
       />
     ) : (
       <LibraryNote title={t("mobile.server.storage.measuring")} />
@@ -338,15 +348,7 @@ function TypeFilters({
   );
 }
 
-function LibraryNote({
-  title,
-  body,
-  action,
-}: {
-  title: string;
-  body?: string;
-  action?: { label: string; disabled: boolean; onPress: () => void };
-}) {
+function LibraryNote({ title, body }: { title: string; body?: string }) {
   return (
     <View className="gap-1 px-5 py-4">
       <Typography.Paragraph className="text-muted" style={typeScale.preview}>
@@ -356,20 +358,6 @@ function LibraryNote({
         <Typography.Paragraph className="text-muted" style={typeScale.caption}>
           {body}
         </Typography.Paragraph>
-      ) : null}
-      {action ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: action.disabled }}
-          disabled={action.disabled}
-          className="self-start py-2"
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-          onPress={action.onPress}
-        >
-          <Typography.Paragraph className="font-medium text-accent-text" style={typeScale.preview}>
-            {action.label}
-          </Typography.Paragraph>
-        </Pressable>
       ) : null}
     </View>
   );

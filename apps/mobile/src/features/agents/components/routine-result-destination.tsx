@@ -3,10 +3,12 @@ import { Typography } from "heroui-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { useCSSVariable } from "uniwind";
+import { showFailureAlert } from "@/features/analytics/failure-reports";
 import { useQueryScope } from "@/features/auth/context/mobile-session-context";
 import { SettingsNote, SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
 import { useMobileWorkspaceActions } from "@/features/workspace/context/mobile-workspace-context";
 import { queryKeys } from "@/features/workspace/model/query-keys";
+import { RetryLine } from "@/shared/components/states/state-views";
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
 import { Check, ChevronsDownUp, ChevronsUpDown } from "@/shared/ui/icons";
@@ -53,7 +55,6 @@ export function RoutineResultDestinationSection({
   const accent = String(useCSSVariable("--openbot-accent"));
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const destinationKey = queryKeys.agentRoutineResultDestination(queryScope, serverId, agentId, routineId ?? "");
   const options = useQuery({
     retry: false,
@@ -68,7 +69,18 @@ export function RoutineResultDestinationSection({
   });
 
   if (options.isError || destination.isError)
-    return <SettingsNote>{t("mobile.agent.record.resultDestination.loadFailed")}</SettingsNote>;
+    return (
+      <View className="px-4">
+        <RetryLine
+          message={t("mobile.agent.record.resultDestination.loadFailed")}
+          retrying={options.isFetching || destination.isFetching}
+          onRetry={() => {
+            if (options.isError) void options.refetch();
+            if (destination.isError) void destination.refetch();
+          }}
+        />
+      </View>
+    );
   const value = draft ? draft.value : destination.data;
   if (!options.data || value === undefined) return null;
   const saved: RoutineResultChoice | null = value;
@@ -105,7 +117,6 @@ export function RoutineResultDestinationSection({
       return;
     }
     setPending(true);
-    setError(null);
     workspace
       .setRoutineResultDestination({ agentId, routineId, destination: choice }, serverId)
       .then((next) => {
@@ -113,8 +124,12 @@ export function RoutineResultDestinationSection({
         void haptics.notification("success");
       })
       .catch((cause: unknown) => {
-        void haptics.notification("error");
-        setError(errorMessage(cause, t("mobile.agent.record.resultDestination.saveFailed")));
+        showFailureAlert(
+          cause,
+          "routine",
+          t("mobile.agent.record.resultDestination.saveFailedTitle"),
+          errorMessage(cause, t("mobile.agent.record.resultDestination.saveFailed")),
+        );
       })
       .finally(() => setPending(false));
   }
@@ -183,11 +198,6 @@ export function RoutineResultDestinationSection({
           {t("mobile.agent.record.resultDestination.placesFailed", { connection: connection.connectionName })}
         </SettingsNote>
       ))}
-      {error ? (
-        <Typography.Paragraph accessibilityRole="alert" className="px-4 text-danger-text">
-          {error}
-        </Typography.Paragraph>
-      ) : null}
     </View>
   );
 }

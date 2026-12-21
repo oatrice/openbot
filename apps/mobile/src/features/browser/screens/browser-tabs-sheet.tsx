@@ -4,6 +4,7 @@ import { Button, Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Share, TextInput, type TextInputInstance, View } from "react-native";
+import { showFailureAlert } from "@/features/analytics/failure-reports";
 import { useAgentBrowserTabs } from "@/features/workspace/components/use-live-workspace";
 import { useMobileWorkspace } from "@/features/workspace/context/mobile-workspace-context";
 import { SheetScrollView } from "@/shared/components/sheet-scroll-view";
@@ -65,8 +66,8 @@ export function BrowserTabsSheet() {
       await Clipboard.setStringAsync(tab.url);
       void haptics.notification("success");
       setCopied(true);
-    } catch {
-      void haptics.notification("error");
+    } catch (error) {
+      showFailureAlert(error, "browser", t("mobile.browser.notice.copyLinkFailed"));
     }
   };
 

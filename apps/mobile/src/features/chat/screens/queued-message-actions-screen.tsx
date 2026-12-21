@@ -4,7 +4,6 @@ import { StackActions } from "expo-router/react-navigation";
 import { Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
 import { useState } from "react";
-import { Alert } from "react-native";
 import { useCSSVariable } from "uniwind";
 import {
   SettingsContent,
@@ -12,8 +11,10 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/features/settings/components/settings-content";
+import { SaveError } from "@/shared/components/save-error";
 import { formatUpdatedAt } from "@/shared/lib/format-updated-at";
 import { haptics } from "@/shared/lib/haptics";
+import { showConfirmSheet } from "@/shared/lib/state-feedback";
 import { useText } from "@/shared/lib/text";
 import { MIRROR_IN_RTL } from "@/shared/lib/text-direction";
 import { ArrowUpToLine, CornerDownRight, ExternalLink, GitBranch, Pencil, Trash2 } from "@/shared/ui/icons";
@@ -147,7 +148,7 @@ export function QueuedMessageActionsScreen() {
             disclosure={false}
             disabled={locked}
             onPress={() =>
-              Alert.alert(t("mobile.chat.queue.deleteTitle"), t("mobile.chat.queue.deleteMessage"), [
+              showConfirmSheet(t("mobile.chat.queue.deleteTitle"), t("mobile.chat.queue.deleteMessage"), [
                 { text: t("mobile.chat.queue.keep"), style: "cancel" },
                 { text: t("common.delete"), style: "destructive", onPress: () => finish(queue.remove(delivery)) },
               ])
@@ -164,11 +165,7 @@ export function QueuedMessageActionsScreen() {
           {t(queue.steers ? "mobile.chat.queue.steerNeedsTurn" : "mobile.chat.queue.sendNowNeedsTurn")}
         </SettingsNote>
       )}
-      {queue.error ? (
-        <Typography.Paragraph accessibilityRole="alert" className="px-4 text-danger-text">
-          {queue.error}
-        </Typography.Paragraph>
-      ) : null}
+      <SaveError error={queue.error} cause={queue.errorCause} className="px-4" />
     </SettingsContent>
   );
 }
@@ -186,7 +183,9 @@ function QueuedAttachmentRow({ attachment, serverId }: { attachment: AttachmentS
       trailing={<ExternalLink size={18} color={String(muted)} />}
       onPress={file.share}
     >
-      <Typography numberOfLines={1}>{attachment.name}</Typography>
+      <Typography numberOfLines={1} ellipsizeMode="middle">
+        {attachment.name}
+      </Typography>
     </SettingsRow>
   );
 }

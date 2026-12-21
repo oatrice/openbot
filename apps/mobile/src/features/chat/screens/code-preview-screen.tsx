@@ -2,7 +2,7 @@ import { parseChatChart } from "@openbot/contracts/chat-chart";
 import { GlassView } from "expo-glass-effect";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import { Spinner, Typography } from "heroui-native";
+import { Button, Spinner, Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { FlatList, ScrollView, useWindowDimensions, View, type ViewStyle } from "react-native";
@@ -93,6 +93,7 @@ function PreviewContent({ entry }: { entry: CodePreviewEntry }) {
   const [wrap, setWrap] = useState(false);
   const remoteContent = entry.remoteContent === true;
   const [pageRun, setPageRun] = useState(remoteContent);
+  const [pageFailed, setPageFailed] = useState(false);
   const runnablePage = entry.kind === "html" && Boolean(entry.file) && HtmlPage !== null;
   const headerBottom = insets.top + HEADER_OFFSET + HEADER_HEIGHT + HEADER_OFFSET;
   const title =
@@ -190,13 +191,18 @@ function PreviewContent({ entry }: { entry: CodePreviewEntry }) {
         ) : entry.kind === "spreadsheet" && file ? (
           <SpreadsheetFilePreview uri={file.uri} title={title} insets={{ top: headerBottom, bottom: insets.bottom }} />
         ) : entry.kind === "html" && file && HtmlPage ? (
-          <HtmlPage
-            source={entry.source}
-            title={title}
-            mode="screen"
-            scripts={pageRun}
-            insets={{ top: headerBottom, bottom: insets.bottom }}
-          />
+          pageFailed ? (
+            <PageFailed file={file} />
+          ) : (
+            <HtmlPage
+              source={entry.source}
+              title={title}
+              mode="screen"
+              scripts={pageRun}
+              insets={{ top: headerBottom, bottom: insets.bottom }}
+              onFailed={() => setPageFailed(true)}
+            />
+          )
         ) : entry.kind === "html" ? (
           <HtmlPreview
             source={entry.source}
@@ -250,7 +256,7 @@ function PreviewContent({ entry }: { entry: CodePreviewEntry }) {
           />
         </SwitchLayer>
       )}
-      {view === "preview" && runnablePage && !pageRun ? (
+      {view === "preview" && runnablePage && !pageRun && !pageFailed ? (
         <View
           className="absolute inset-x-0 z-20 flex-row items-center justify-center"
           pointerEvents="box-none"
@@ -403,6 +409,20 @@ const PART_GAP = 10;
 const CHART_SIDE_SPACE = 16;
 const CHART_MIN_HEIGHT = 240;
 const CHART_HEIGHT_SHARE = 1.25;
+
+function PageFailed({ file }: { file: NonNullable<CodePreviewEntry["file"]> }) {
+  const { t } = useText();
+  return (
+    <View className="flex-1 items-center justify-center gap-4 px-6">
+      <Typography.Paragraph className="text-center text-muted">
+        {t("mobile.chat.preview.pageFailed")}
+      </Typography.Paragraph>
+      <Button variant="secondary" size="sm" onPress={() => void shareLocalAttachment(file)}>
+        <Button.Label>{t("mobile.chat.preview.share")}</Button.Label>
+      </Button>
+    </View>
+  );
+}
 
 function MarkdownPreview({
   source,

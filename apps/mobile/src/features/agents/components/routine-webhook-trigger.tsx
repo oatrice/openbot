@@ -9,12 +9,13 @@ import { webhookUrlWithToken } from "@openbot/contracts/signal-protocol/webhook-
 import * as Clipboard from "expo-clipboard";
 import { Button, Typography } from "heroui-native";
 import { type ReactNode, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { useCSSVariable } from "uniwind";
 import { showFailureAlert } from "@/features/analytics/failure-reports";
 import { SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
 import { SheetFormField } from "@/shared/components/sheet-form-field";
 import { haptics } from "@/shared/lib/haptics";
+import { showConfirmSheet } from "@/shared/lib/state-feedback";
 import { useText } from "@/shared/lib/text";
 import { MIRROR_IN_RTL } from "@/shared/lib/text-direction";
 import { Bot, Check, ChevronDown, ChevronRight, Copy, RefreshCw } from "@/shared/ui/icons";
@@ -49,7 +50,6 @@ function useCopy() {
         void haptics.notification("success");
       })
       .catch((error: unknown) => {
-        void haptics.notification("error");
         showFailureAlert(error, "agent", t("mobile.agent.webhook.copyFailed"));
       });
   }
@@ -188,7 +188,7 @@ export function RoutineWebhookTrigger({
                     label={t("mobile.agent.webhook.giveToAgent", { name: agentSecret.agentName })}
                     disabled={disabled || rotatePending || agentSecret.pending}
                     onPress={() =>
-                      Alert.alert(
+                      showConfirmSheet(
                         t("mobile.agent.webhook.giveTitle", { name: agentSecret.agentName }),
                         t("mobile.agent.webhook.giveBody", { name: agentSecret.agentName }),
                         [
@@ -210,7 +210,7 @@ export function RoutineWebhookTrigger({
                     label={t("mobile.agent.webhook.rotate")}
                     disabled={disabled || rotatePending || agentSecret?.pending === true}
                     onPress={() =>
-                      Alert.alert(t("mobile.agent.webhook.rotateTitle"), t("mobile.agent.webhook.rotateBody"), [
+                      showConfirmSheet(t("mobile.agent.webhook.rotateTitle"), t("mobile.agent.webhook.rotateBody"), [
                         { text: t("common.cancel"), style: "cancel" },
                         { text: t("mobile.agent.webhook.rotateConfirm"), style: "destructive", onPress: onRotate },
                       ])

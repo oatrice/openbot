@@ -7,6 +7,7 @@ import { Typography } from "heroui-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useCSSVariable } from "uniwind";
+import { showFailureAlert } from "@/features/analytics/failure-reports";
 import { SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
 import { type MobileAgent, useMobileWorkspaceActions } from "@/features/workspace/context/mobile-workspace-context";
 import { haptics } from "@/shared/lib/haptics";
@@ -29,12 +30,10 @@ export function AgentRoutines({
   const workspace = useMobileWorkspaceActions();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<ReadonlyMap<string, boolean>>(new Map());
-  const [error, setError] = useState<string | null>(null);
 
   function setActive(routine: RoutineRecord, active: boolean) {
     if (pending.has(routine.id)) return;
     void haptics.selection();
-    setError(null);
     setPending((current) => new Map(current).set(routine.id, active));
     saveRoutineActive(workspace, { kind: "agent", id: agent.id }, agent.serverId, routine, active)
       .then(() => {
@@ -42,8 +41,12 @@ export function AgentRoutines({
         return queryClient.invalidateQueries({ queryKey });
       })
       .catch((cause: unknown) => {
-        void haptics.notification("error");
-        setError(errorMessage(cause, t("mobile.agent.record.saveFailed")));
+        showFailureAlert(
+          cause,
+          "routine",
+          t("mobile.agent.record.changeFailedTitle"),
+          errorMessage(cause, t("mobile.agent.record.saveFailed")),
+        );
       })
       .finally(() =>
         setPending((current) => {
@@ -71,11 +74,6 @@ export function AgentRoutines({
           }
         />
       ))}
-      {error ? (
-        <Typography.Paragraph accessibilityRole="alert" className="px-4 text-danger-text">
-          {error}
-        </Typography.Paragraph>
-      ) : null}
       <SettingsSection>
         {!routines.length ? (
           <SettingsRow>

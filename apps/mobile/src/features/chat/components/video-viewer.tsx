@@ -67,6 +67,7 @@ import {
   shouldDismiss,
 } from "../model/image-viewer-geometry";
 import { ChatGlassButton, ChatGlassIconButton, ChatGlassLabel } from "./chat-glass-icon-button";
+import { restoreMediaPlaybackAudio } from "./media-playback-audio";
 import { useVideoProgress, VideoSeekBar } from "./video-seek-bar";
 import { VideoVolumeSlider } from "./video-volume-slider";
 
@@ -263,6 +264,7 @@ function VideoViewerContent({
   const [firstFrame, setFirstFrame] = useState(false);
   const player = useVideoPlayer(uri, (created) => {
     created.loop = false;
+    restoreMediaPlaybackAudio();
     created.play();
   });
   const playback = usePlaybackState(player);
@@ -362,6 +364,7 @@ function VideoViewerContent({
     }
     if (player.duration > 0 && player.currentTime >= player.duration - END_SLACK) progress.seekTo(0);
     player.playbackRate = speed;
+    restoreMediaPlaybackAudio();
     player.play();
   }
 

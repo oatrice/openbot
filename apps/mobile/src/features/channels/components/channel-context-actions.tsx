@@ -1,10 +1,10 @@
 import { Typography } from "heroui-native";
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
 import { showFailureAlert } from "@/features/analytics/failure-reports";
 import { SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
 import { RowIcon } from "@/features/settings/components/settings-row-icon";
 import { haptics } from "@/shared/lib/haptics";
+import { showConfirmSheet } from "@/shared/lib/state-feedback";
 import { currentText, useText } from "@/shared/lib/text";
 import { FoldVertical, SquarePen, Trash2 } from "@/shared/ui/icons";
 import type { MobileChannelStore } from "../model/channel-store";
@@ -67,7 +67,6 @@ export function ChannelContextActions({
         void haptics.notification("success");
       })
       .catch((cause: unknown) => {
-        void haptics.notification("error");
         const text = currentText();
         const [title, body] =
           action === "clear"
@@ -89,7 +88,7 @@ export function ChannelContextActions({
         disclosure={false}
         leading={<RowIcon icon={SquarePen} tone="accent" />}
         onPress={() =>
-          Alert.alert(
+          showConfirmSheet(
             t("mobile.channel.newConversation.confirmTitle", { name: channelName }),
             t("mobile.channel.newConversation.confirmBody"),
             [
@@ -123,7 +122,7 @@ export function ChannelContextActions({
           disclosure={false}
           leading={<RowIcon icon={Trash2} tone="danger" />}
           onPress={() =>
-            Alert.alert(
+            showConfirmSheet(
               t("mobile.channel.deleteHistory.confirmTitle", { name: channelName }),
               t("mobile.channel.deleteHistory.confirmBody"),
               [

@@ -24,7 +24,10 @@ type SizedWidgetEnvironment = WidgetEnvironment & {
   widgetSize?: { width: number; height: number };
 };
 
-function openBotWidget(props: WidgetProps, environment: SizedWidgetEnvironment): ReactElement {
+function openBotWidget(
+  props: Exclude<WidgetProps, { kind: "agentActions" }>,
+  environment: SizedWidgetEnvironment,
+): ReactElement {
   "widget";
   const dark = environment.colorScheme === "dark";
   const widthDp = environment.widgetSize?.width ?? 276;
@@ -371,10 +374,10 @@ const routines = createWidget(WIDGET_NAMES.routines, openBotWidget);
 export const nativeWidgets: WidgetKit = {
   dir: widgetsDirectory ?? "",
   update(set) {
-    needsYou.updateSnapshot(set.needsYou);
-    favoriteAgents.updateSnapshot(set.favoriteAgents);
-    recentChats.updateSnapshot(set.recentChats);
-    routines.updateSnapshot(set.routines);
+    if (set.needsYou) needsYou.updateSnapshot(set.needsYou);
+    if (set.favoriteAgents) favoriteAgents.updateSnapshot(set.favoriteAgents);
+    if (set.recentChats) recentChats.updateSnapshot(set.recentChats);
+    if (set.routines) routines.updateSnapshot(set.routines);
   },
   configure() {},
   updateCustom(props) {

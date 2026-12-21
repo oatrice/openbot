@@ -296,7 +296,7 @@ export class MobileServerSync {
     }
     server.online = true;
     if (update.resync) {
-      server.paused = true;
+      this.#pause(server);
       return;
     }
     if (!server.confirmed) {

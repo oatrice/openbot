@@ -1,3 +1,4 @@
+import type { CameraRange } from "expo-camera";
 import { Typography } from "heroui-native";
 import { useEffect, useMemo, useRef } from "react";
 import { View } from "react-native";
@@ -38,15 +39,6 @@ const SETTLE = { duration: 260, dampingRatio: 1, reduceMotion: ReduceMotion.Syst
 const LABEL_SHADOW = { textShadowColor: "rgba(0, 0, 0, 0.7)", textShadowRadius: 3 };
 
 export const CAMERA_DIAL_CUT = CUT;
-
-/** expo-camera 58 no longer exports this shape; the dial only reads these fields. */
-export interface CameraRange {
-  lensFactors: readonly number[];
-  minFactor: number;
-  maxFactor: number;
-  minExposure: number;
-  maxExposure: number;
-}
 
 export interface DialScale {
   span: number;
