@@ -87,8 +87,9 @@ export function ServerSharedInstructionsSection({ serverId }: { serverId: string
     <HostSettingSection
       title={t("mobile.server.settings.sharedInstructions")}
       footer={t("mobile.server.settings.sharedInstructionsDescription")}
-      failure={null}
-      error={setting.error}
+      failure={setting.failure}
+      query={setting.query}
+      loadFailed={setting.loadFailed}
     >
       <SettingsRow leading={<RowIcon icon={SlidersHorizontal} />}>
         <SettingsSwitch
