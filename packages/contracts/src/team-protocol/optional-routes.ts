@@ -8,6 +8,7 @@ import { AGENT_BACKUP_MODELS_CODECS } from "./agent-backup-models-v1";
 import { AGENT_BUILTIN_MEMORY_CODECS } from "./agent-builtin-memory-v1";
 import { AGENT_COLORS_CODECS } from "./agent-colors-v1";
 import { AGENT_DEFAULTS_CODECS } from "./agent-defaults-v1";
+import { AGENT_EMAIL_SEND_CODECS } from "./agent-email-send-v1";
 import { AGENT_FAST_MODE_CODECS } from "./agent-fast-mode-v1";
 import { AGENT_FOLDERS_CODECS } from "./agent-folders-v1";
 import { AGENT_HIDDEN_CODECS } from "./agent-hidden-v1";
@@ -45,6 +46,7 @@ import { AGENT_USAGE_LIMIT_CODECS } from "./agent-usage-limit-v1";
 import { AGENT_VOICES_CODECS } from "./agent-voices-v1";
 import { AGENT_WAITS_CODECS } from "./agent-waits-v1";
 import { ATTENTION_QUEUE_CODECS } from "./attention-queue-v1";
+import { BACKGROUND_COMPACTION_CODECS } from "./background-compaction-v1";
 import { BACKGROUND_PROCESSES_CODECS } from "./background-processes-v1";
 import { BITWARDEN_CONNECTOR_CODECS } from "./bitwarden-connector-v1";
 import { BROWSER_ELEMENT_NOTES_CODECS } from "./browser-element-notes-v1";
@@ -67,6 +69,7 @@ import { CHAT_HISTORY_CODECS } from "./chat-history-v1";
 import { CLAUDE_COMPACT_WINDOW_CODECS } from "./claude-compact-window-v1";
 import { CLAUDE_USER_SETUP_CODECS } from "./claude-user-setup-v1";
 import { CLIENT_BROWSER_CODECS } from "./client-browser-v1";
+import { CLIENT_COMPUTER_CODECS } from "./client-computer-v1";
 import { COMPOSER_DRAFTS_CODECS } from "./composer-drafts-v1";
 import { COMPUTER_ACTIVITY_CODECS } from "./computer-activity-v1";
 import { CONNECTORS_CODECS } from "./connectors-v1";
@@ -81,6 +84,9 @@ import { CUSTOM_AGENTS_CODECS } from "./custom-agents-v1";
 import { CUSTOM_PROVIDER_EDIT_CODECS } from "./custom-provider-edit-v1";
 import { CUSTOM_PROVIDER_HARNESS_CHOICE_CODECS } from "./custom-provider-harness-choice-v1";
 import { CUSTOM_PROVIDER_HARNESS_CODECS } from "./custom-provider-harness-v1";
+import { CUSTOM_PROVIDER_MODEL_SETTINGS_CODECS } from "./custom-provider-model-settings-v1";
+import { CUSTOM_WIDGETS_CODECS } from "./custom-widgets-v1";
+import { DASHBOARD_PAGES_CODECS } from "./dashboard-pages-v1";
 import { DASHBOARD_CODECS } from "./dashboard-v1";
 import { DISCORD_ACCESS_CODECS } from "./discord-access-v1";
 import { EMAIL_DRAFTS_CODECS } from "./email-drafts-v1";
@@ -88,6 +94,7 @@ import { EMAIL_CODECS } from "./email-v1";
 import { EVENTS_CODECS } from "./events-v1";
 import { FEEDBACK_WITHDRAW_CODECS } from "./feedback-withdraw-v1";
 import { FOCUS_USE_CODECS } from "./focus-use-v1";
+import { FOLLOW_UP_CODECS } from "./follow-ups-v1";
 import { GEMINI_LIVE_VOICE_CODECS } from "./gemini-live-voice-v1";
 import { GITHUB_SKILLS_CODECS } from "./github-skills-v1";
 import { GOOGLE_APPS_USAGE_CODECS } from "./google-apps-usage-v1";
@@ -110,6 +117,7 @@ import { HOST_VOICE_MODEL_CODECS } from "./host-voice-model-v1";
 import { HOSTED_SITES_CODECS } from "./hosted-sites-v1";
 import { INSTANCE_TRANSFER_CHUNKS_CODECS } from "./instance-transfer-chunks-v1";
 import { INSTANCE_TRANSFER_FULL_COPY_CODECS } from "./instance-transfer-full-copy-v1";
+import { INSTANCE_TRANSFER_LARGE_CODECS } from "./instance-transfer-large-v1";
 import { INSTANCE_TRANSFER_CODECS } from "./instance-transfer-v1";
 import { LIBRARY_FOLDERS_CODECS } from "./library-folders-v1";
 import { ANDROID_LIVE_ACTIVITY_PUSH_CODECS } from "./live-activity-push-android-v1";
@@ -123,6 +131,7 @@ import { MCP_SIGN_IN_APP_CODECS } from "./mcp-sign-in-app-v1";
 import { MCP_SIGN_IN_CODECS } from "./mcp-sign-in-v1";
 import { MEDIA_APPROVAL_CHOICE_CODECS } from "./media-approval-choice-v1";
 import { MEDIA_APPROVAL_CREDITS_CODECS } from "./media-approval-credits-v1";
+import { MEMBER_MESSAGE_STATS_CODECS } from "./member-message-stats-v1";
 import { MEMORY_REVIEW_CODECS } from "./memory-review-v1";
 import { MESSAGE_DELETE_CODECS } from "./message-delete-v1";
 import { MESSAGE_PINS_CODECS } from "./message-pins-v1";
@@ -132,11 +141,13 @@ import { MODEL_VISIBILITY_CODECS } from "./model-visibility-v1";
 import { NEAR_WALLET_CODECS } from "./near-wallet-v1";
 import { NOTIFICATION_RULES_CODECS } from "./notification-rules-v1";
 import { ONEPASSWORD_CONNECTOR_CODECS } from "./onepassword-connector-v1";
+import { OPENBOT_MCP_CODECS } from "./openbot-mcp-v1";
 import { PASSWORD_MANAGERS_CODECS } from "./password-managers-v1";
 import { PENDING_APPROVAL_CODECS } from "./pending-approval-v1";
 import { PENDING_PROMPTS_CODECS } from "./pending-prompts-v1";
 import { PHONE_FEEDBACK_CODECS } from "./phone-feedback-v1";
 import { PROMPT_CACHE_TTL_CODECS } from "./prompt-cache-ttl-v1";
+import { PROMPT_SUGGESTION_CODECS } from "./prompt-suggestion-v1";
 import { PROVIDER_ACCOUNT_CODE_CODECS } from "./provider-account-code-v1";
 import { PROVIDER_ACCOUNT_KEYS_CODECS } from "./provider-account-keys-v1";
 import { PROVIDER_ACCOUNT_MODELS_CODECS } from "./provider-account-models-v1";
@@ -166,6 +177,8 @@ import { ANDROID_PUSH_NOTIFICATIONS_CODECS } from "./push-notifications-android-
 import { PUSH_NOTIFICATIONS_CODECS } from "./push-notifications-v1";
 import { REMOTE_CHAT_CONTENT_CODECS } from "./remote-chat-content-v1";
 import { teamRoutePathname } from "./route-pathname";
+import { ROUTINE_CALENDAR_CODECS } from "./routine-calendar-v1";
+import { ROUTINE_CALENDAR_WORKFLOWS_CODECS } from "./routine-calendar-workflows-v1";
 import { ROUTINE_CHECK_SCRIPTS_CODECS } from "./routine-check-scripts-v1";
 import { ROUTINE_FLOW_STOP_CODECS } from "./routine-flow-stop-v1";
 import { ROUTINE_FLOWS_CODECS } from "./routine-flows-v1";
@@ -183,13 +196,16 @@ import { SIDE_QUESTION_CODECS } from "./side-question-v1";
 import { SIDEBAR_FOLDERS_CODECS } from "./sidebar-folders-v1";
 import { SIDEBAR_PINS_CODECS } from "./sidebar-pins-v1";
 import { SIGN_IN_RELAY_DEEP_LINK_CODECS } from "./sign-in-relay-deep-link-v1";
+import { SIGN_IN_RELAY_RETURN_CODECS } from "./sign-in-relay-return-v1";
 import { SIGN_IN_RELAY_CODECS } from "./sign-in-relay-v1";
 import { SKILL_LEARNING_CODECS } from "./skill-learning-v1";
 import { SKILL_LIBRARY_CODECS } from "./skill-library-v1";
 import { SKILLS_ADMIN_CODECS } from "./skills-admin-v1";
+import { SPOKEN_MESSAGE_CODECS } from "./spoken-message-v1";
 import { STORAGE_CHANNEL_CODECS } from "./storage-channel-v1";
 import { STORAGE_DISK_CODECS } from "./storage-disk-v1";
 import { STORAGE_USER_FILES_CODECS } from "./storage-user-files-v1";
+import { T3_CODE_CODECS } from "./t3-code-v1";
 import { THREAD_MESSAGE_SEARCH_CODECS } from "./thread-message-search-v1";
 import { USAGE_CREDITS_CODECS } from "./usage-credits-v1";
 import { VAULT_IMPORT_CODECS } from "./vault-import-v1";
@@ -197,6 +213,8 @@ import { VAULT_CODECS } from "./vault-v1";
 import { VAULT_V2_CODECS } from "./vault-v2";
 import { VAULT_V3_CODECS } from "./vault-v3";
 import { VAULT_V4_CODECS } from "./vault-v4";
+import { VOICE_AGENT_PREPARE_CODEC, VOICE_AGENT_PREPARE_ROUTE } from "./voice-agent-prepare-v1";
+import { VOICE_MESSAGE_AUDIO_CODECS } from "./voice-message-audio-v1";
 import { VOICE_TRANSCRIPTION_CODECS } from "./voice-transcription-v1";
 import { WATCH_RELAY_CODECS } from "./watch-relay-v1";
 import { WEBHOOK_AGENT_SECRET_CODECS } from "./webhook-agent-secret-v1";
@@ -211,6 +229,7 @@ import { WHATSAPP_STATUS_REACTIONS_CODECS } from "./whatsapp-status-reactions-v1
 import { WHATSAPP_WORKING_MESSAGE_CODECS } from "./whatsapp-working-message-v1";
 import { WORKFLOW_BUILDER_CODECS } from "./workflow-builder-v1";
 import { WORKFLOW_FOLDERS_CODECS } from "./workflow-folders-v1";
+import { WORKFLOWS_CONCURRENCY_CODECS } from "./workflows-concurrency-v1";
 import { WORKFLOWS_CREDIT_MEDIA_UNAVAILABLE_CODECS } from "./workflows-credit-media-unavailable-v1";
 import { WORKFLOWS_CREDIT_MEDIA_CODECS } from "./workflows-credit-media-v1";
 import { WORKFLOWS_GITHUB_CODECS } from "./workflows-github-v1";
@@ -245,6 +264,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...CUSTOM_PROVIDER_HARNESS_CODECS,
   ...CUSTOM_PROVIDER_EDIT_CODECS,
   ...CUSTOM_PROVIDER_HARNESS_CHOICE_CODECS,
+  ...CUSTOM_PROVIDER_MODEL_SETTINGS_CODECS,
   ...FEEDBACK_WITHDRAW_CODECS,
   ...CUSTOM_AGENTS_CODECS,
   ...AGENT_SESSION_SETTINGS_CODECS,
@@ -258,6 +278,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...HOST_TURN_LIMITS_CODECS,
   ...HOST_AGENT_LIMIT_CODECS,
   ...ATTENTION_QUEUE_CODECS,
+  ...FOLLOW_UP_CODECS,
   ...HOST_PERSONALITY_CODECS,
   ...HOST_SHARED_INSTRUCTIONS_CODECS,
   ...HOST_KEY_ROTATION_CODECS,
@@ -269,6 +290,8 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...REMOTE_CHAT_CONTENT_CODECS,
   ...PROMPT_CACHE_TTL_CODECS,
   ...MODEL_STEERING_CODECS,
+  ...VOICE_MESSAGE_AUDIO_CODECS,
+  ...SPOKEN_MESSAGE_CODECS,
   ...AGENT_MODEL_INPUTS_CODECS,
   ...PROVIDER_MODEL_SOURCE_CODECS,
   ...MODEL_VISIBILITY_CODECS,
@@ -311,6 +334,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...MCP_SIGN_IN_APP_CODECS,
   ...SIGN_IN_RELAY_CODECS,
   ...SIGN_IN_RELAY_DEEP_LINK_CODECS,
+  ...SIGN_IN_RELAY_RETURN_CODECS,
   ...FOCUS_USE_CODECS,
   ...COMPUTER_ACTIVITY_CODECS,
   ...CONNECTORS_CODECS,
@@ -324,6 +348,8 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...CLAUDE_COMPACT_WINDOW_CODECS,
   ...CONTEXT_COMPACTION_SIZES_CODECS,
   ...CACHE_EXPIRY_COMPACTION_CODECS,
+  ...BACKGROUND_COMPACTION_CODECS,
+  ...PROMPT_SUGGESTION_CODECS,
   ...MEDIA_APPROVAL_CREDITS_CODECS,
   ...GOOGLE_APPS_USAGE_CODECS,
   ...MEDIA_APPROVAL_CHOICE_CODECS,
@@ -375,6 +401,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...BITWARDEN_CONNECTOR_CODECS,
   ...AGENT_ACCESS_CODECS,
   ...MCP_ACCESS_CODECS,
+  ...OPENBOT_MCP_CODECS,
   ...AGENT_HIDDEN_CODECS,
   ...AGENT_COLORS_CODECS,
   ...CHAT_COLORS_CODECS,
@@ -396,6 +423,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...NOTIFICATION_RULES_CODECS,
   ...SIDEBAR_PINS_CODECS,
   ...AGENT_PLAN_CARD_CODECS,
+  ...AGENT_EMAIL_SEND_CODECS,
   ...AGENT_BUILTIN_MEMORY_CODECS,
   ...AGENT_MEMORY_SOURCE_CODECS,
   ...AGENT_DEFAULTS_CODECS,
@@ -416,10 +444,12 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...AGENT_THREAD_PAGES_CODECS,
   ...SIDE_QUESTION_CODECS,
   ...LIVE_VOICE_CODECS,
+  [VOICE_AGENT_PREPARE_ROUTE, VOICE_AGENT_PREPARE_CODEC],
   ...LIVE_VOICE_ACCOUNT_CODECS,
   ...GEMINI_LIVE_VOICE_CODECS,
   ...VOICE_TRANSCRIPTION_CODECS,
   ...CLIENT_BROWSER_CODECS,
+  ...CLIENT_COMPUTER_CODECS,
   ...BROWSER_PROFILES_CODECS,
   ...WORKFLOWS_CODECS,
   ...CRM_CODECS,
@@ -436,11 +466,14 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...WORKFLOWS_CREDIT_MEDIA_UNAVAILABLE_CODECS,
   ...WORKFLOWS_STEP_SETTINGS_CODECS,
   ...WORKFLOWS_PAUSE_CODECS,
+  ...WORKFLOWS_CONCURRENCY_CODECS,
   ...WORKFLOW_BUILDER_CODECS,
   ...WORKFLOWS_PORTABLE_CODECS,
   ...SIDEBAR_FOLDERS_CODECS,
   ...LIBRARY_FOLDERS_CODECS,
   ...DASHBOARD_CODECS,
+  ...DASHBOARD_PAGES_CODECS,
+  ...CUSTOM_WIDGETS_CODECS,
   ...WORKFLOW_FOLDERS_CODECS,
   ...VAULT_CODECS,
   ...BROWSER_SECRET_VAULT_CODECS,
@@ -451,9 +484,14 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...NEAR_WALLET_CODECS,
   ...INSTANCE_TRANSFER_CHUNKS_CODECS,
   ...INSTANCE_TRANSFER_FULL_COPY_CODECS,
+  ...INSTANCE_TRANSFER_LARGE_CODECS,
+  ...MEMBER_MESSAGE_STATS_CODECS,
+  ...T3_CODE_CODECS,
   ...SERVER_RECAP_CODECS,
   ...AGENT_THREAD_UNREAD_CODECS,
   ...AGENT_THREAD_UNREADS_CODECS,
+  ...ROUTINE_CALENDAR_CODECS,
+  ...ROUTINE_CALENDAR_WORKFLOWS_CODECS,
 ]);
 
 export function optionalRouteCodec(path: string): OptionalRouteCodec | undefined {

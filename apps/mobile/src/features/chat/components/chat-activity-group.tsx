@@ -1,6 +1,4 @@
 import type { MobileTranslate } from "@openbot/i18n/mobile";
-import CircleX from "lucide-react-native/icons/circle-x";
-import Layers from "lucide-react-native/icons/layers";
 import { useContext } from "react";
 import { View } from "react-native";
 import { BloubAvatarThumbnail } from "@/features/agents/components/bloub-avatar";
@@ -13,6 +11,7 @@ import type {
 } from "@/features/chat/model/chat-messages";
 import type { MobileAgent } from "@/features/workspace/context/mobile-workspace-context";
 import { useText } from "@/shared/lib/text";
+import { CircleX, Layers } from "@/shared/ui/icons";
 import { ACTIVITY_ICON_SIZE, ChatActivityLine, ExpandChevron, useActivityColors } from "./chat-activity-line";
 import { ChatExchangeGroup, ChatExchangeMarker } from "./chat-exchange-marker";
 import { RoutineGroupsContext, RoutineMarkerRow, RoutineRunGroupRow } from "./chat-routine-marker";

@@ -1,8 +1,10 @@
 # Account live socket
 
 Status: on in production since 2026-11-29 (developer decision), and in `env.test`. `env.preview`
-has no binding and no mode. To stop it, set `ACCOUNT_LIVE_MODE` to `off`: the routes return 404 and
-the clients go back to the 15-minute checks.
+has no binding. Since 2026-12-06 the socket is always on when the `ACCOUNT_LIVE` binding is present:
+the old `ACCOUNT_LIVE_MODE` setting is gone. To stop it, revert that code change and set
+`ACCOUNT_LIVE_MODE` to `off`, or remove the binding: the routes return 404 and the clients go back
+to the 15-minute checks.
 
 Decided by the developer on 2026-11-29: one Durable Object for each user that tells the clients of
 that user when the server list, the profile or the credits change. D1 stays the source of truth.
@@ -136,21 +138,21 @@ With `SESSION_TRUTH_MODE` set to `off`, no sync occurs, and so no push.
   after the response, with no outbox and no retry. When it fails, D1 still has the request: the
   clients read the list again at a window focus and when the mobile app returns to the foreground.
   A client that does not know the message ignores it.
-- How a client finds a sign-in request that arrived while its socket was closed depends on the
-  Worker setting `ACCOUNT_LIVE_SIGN_IN_STATE`:
-  - Not `on` (production default): the object writes 0 rows for the notice, and the clients read
-    the list again at each `state` message. Measured on 2026-12-04: this was 6.5% of all Worker
-    requests, the same count as the socket upgrades.
-  - `on`: the `state` message lists the feature `sign-in-requests`. The object keeps the time of
-    the last notice in `sign_in_notice.at` (3 rows for the first notice of a user: the table one
-    time, then the time; 1 row for each later notice; 0 rows for an upgrade or a reconnect). At an
-    upgrade, when that time is less than `EXTENSION_SIGN_IN_TTL_MS` (5 min) ago, the object sends
-    `{type: "sign-in-requests"}` after `state`. A client that sees the feature does not read the
-    list at `state`; an older client ignores the feature and reads the list at `state` as before.
-    A notice that fails to reach the object is not kept, so a client that reconnects later finds
-    that request only at a window focus or a foreground start. Rollback: remove the setting.
-    Not confirmed: the request cut in production, until the setting is on and the clients are
-    released.
+- When `EXTENSION_SIGN_IN_LIST_MODE=object`, sign-in replay is on by default. This includes
+  production. The optional setting `ACCOUNT_LIVE_SIGN_IN_STATE` overrides the default.
+  - With replay off, the object writes no rows for the notice. Clients read the list at each
+    `state` message.
+  - With replay on, `state` lists the feature `sign-in-requests`. Clients that know this feature
+    skip the list read at `state`. Older clients still read the list.
+    The object keeps the time of the last notice in `sign_in_notice.at`. The first notice writes
+    3 rows. Each later notice writes 1 row. A reconnect writes no rows. If the last notice is
+    less than 5 min old (`EXTENSION_SIGN_IN_TTL_MS`), the object sends it again after `state`.
+    If the notice never reached the object, desktop and web check for the request on window
+    focus. They limit these checks to one per minute. The phone checks when the app returns
+    to the foreground. Without one of these events, a missed request can expire.
+  - To stop replay, revert the default in `account-live.ts` or set `ACCOUNT_LIVE_SIGN_IN_STATE=off`
+    if the environment has space for a variable. Deploy the account Worker. The change applies
+    to new connections.
 - A member of a server gets no `credits` message when the server wallet changes. Only the user who
   made the credit action gets one.
 - Without `REMOTE_AUTH_WEBHOOK_SECRET`, the dispatch sends no webhook. When the mode is `on`, it
@@ -190,7 +192,14 @@ Security:
   A browser cookie socket gets tickets only for remote sessions of the same sign-in, as
   `/api/browser/v2/remote/sessions/<id>/ticket` does. A bearer socket gets tickets for each remote
   session of its user, as `/v2/remote/sessions/<id>/ticket` does.
-  D1 checks the sign-in each time, so a revoked sign-in gets 401 on its next request.
+  The object uses the same truth dependencies as the HTTP route. With the object source
+  (`HOST_TRUTH_SOURCE` `object`, `TICKET_TRUTH_MODE` `read`), HostState and the AccountLive session
+  copy answer the check, as for the HTTP route, so an ended session or a revoked sign-in is refused at
+  once, also when the D1 replica still has the old row. When HostState does not answer, the request
+  gets a 503 `ticket-error`, not 401, and the client sends the request to the HTTP route. Without the
+  object source, D1 checks the sign-in each time, so a revoked sign-in gets 401 on its next request.
+- The object reads its own session copy for its user directly (`localTicketAccount` in
+  `account-live-object.ts`), not through a call to its own stub.
 - A socket opened with an access token gets 401 `sign_in_required` after the token expires. The
   client then opens a new socket with a new token.
 - One object handles at most 8 ticket requests at the same time; more get 429.
@@ -208,15 +217,17 @@ Clients:
 - `scripts/account-live-client-probe.ts` drives the real client in `bun run test:account-live`.
 
 Cost: a ticket request is a WebSocket message, billed at 1/20 of a request, and writes no object
-row (E2E write-budget check). It does not reduce D1 reads: the session check still reads D1, as the
-HTTP route does. A D1 cut needs the object to keep the session state and get revocations as events.
-That is a separate decision.
+row (E2E write-budget check). With the object source, the session check reads the objects, as the
+HTTP route does. A ticket that the objects answer makes no main D1 read; a miss uses the same
+fallback as the HTTP route. Without the object source, the session check reads D1.
+`bun run test:account-live` checks a valid ticket, an ended session that D1 still shows as open, and a
+HostState outage, with the object source on.
 
 ### Ticket in the session start
 
 A client that starts a new remote session can get its first ticket in the same request. The Worker
-setting `SESSION_START_TICKET` turns it on (`on`). It is `off` in the production `vars` of
-`apps/auth-api/wrangler.jsonc` and `on` in `env.test`.
+setting `SESSION_START_TICKET` turns it on (`on`). It is not set in the production `vars` of
+`apps/auth-api/wrangler.jsonc` (off) and is `on` in `env.test`.
 
 - `POST /v2/remote/sessions/` and `POST /api/browser/v2/remote/sessions/` take an optional
   `clientPublicKey`. When the setting is `on` and the key is text, the response adds
@@ -299,10 +310,74 @@ Browser extension:
   the 15 minutes end, after a sign-in, or after a server error that can come from an old list
   (`identity_changed` or `unavailable`). An offline server (`server_off`) and `update_required` keep
   the list. Sign-out deletes it.
+- When Signal reports `signal/host_unavailable`, the extension skips the four short retries.
+  The first automatic retry for that server waits 15 to 18 seconds. The base delay then
+  doubles to a maximum of 5 minutes. Jitter adds up to 20%. If all visible servers are offline,
+  the panel tries each once, then waits to retry the saved server. A manual retry or a network
+  recovery can start a connection at once. Other temporary errors keep the short retries.
 - The side panel does not read this copy. Each time it opens or lists again, it loads the list,
   so a new server shows at once, and it saves the new list for the offscreen document.
 - `scripts/browser-extension-retry-e2e.ts` checks it: the side panel sends 1 list request, 6 send
   cycles inside the 15 minutes send 0, and 1 after the 15 minutes end.
+
+## Host list copy
+
+On 2026-12-04, at the peak, `GET /v2/remote/hosts/` made about 1,060 requests a minute. Each one
+read the host list in one D1 statement (`hostsWithIncomingTransfers` with the key handovers and the
+incoming owner transfers). The reads use a replica session, but about 40% still went to the primary.
+
+With `HOST_LIST_COPY_MODE` set to `on`, the route asks the `AccountLive` object of the user
+(`hostList(user, bookmark)` in `src/server/host-list-copy.ts`) and does not read D1 itself. The
+object keeps the last list of its user in memory. It reads D1 again only when:
+
+- it has no copy (a new or evicted object),
+- the copy is 120 s old or older (`HOST_LIST_COPY_MAX_AGE_MS`; 45 s until 2026-12-15),
+- the request bookmark is newer than the bookmark of the copy, so a list after a change that the
+  client made shows that change,
+- the user ID or the email is different (the email selects the incoming owner transfers).
+
+Each `changed` call with the topic `servers` or `profile` deletes the copy. A read that started
+before the delete does not become the copy. Requests that arrive during a read wait for the same
+read.
+
+Changes that delete the copy:
+
+- The outbox events that already exist: a new host, an invitation, a membership change, an owner
+  transfer (to the recipient, the old owner and the new owner), a host deletion, a plan or license
+  change, and a profile change.
+- With the mode on, each `#hostChanged` of a whole host (not the `access` scope) also adds
+  `account-servers-changed` for each active member. This covers a key handover, a host
+  registration again and a credential revoke. A logo change, a plan change, a license change and a
+  host deletion already notify each active member, so they do not add this notice a second time. An
+  accepted owner transfer notifies the old and the new owner, and with the mode on also each other
+  active member in the same batch: the new auth epoch and the member limit of the new owner are in
+  their list. An invitation
+  accept, a join by company sign-in and a membership change notify only the member whose list
+  changes, so they do not notify each member of the host.
+
+Revoke rule: a removed member must lose the host in 130 s or less. A removal sends a notice, so the
+next list does not show the host. When the notice does not arrive, the copy is too old after 120 s
+and the next list reads D1.
+
+Failures: when the call to the object fails (for example, the binding is not there), the route reads
+D1 as before. When the D1 read in the object fails, the route returns the same error and does not
+read D1 again, so an overload does not double the reads. A `RemoteControlPlaneError` keeps its
+status and code. The object marks a failed reply as `overloaded` when its D1 had an overload that a
+retry did not fix. The route then records the overload in its own isolate, so the 500 answer gets
+`Retry-After`.
+
+The response body does not change. The socket `hosts-request` path and the browser route
+`/api/browser/v2/remote/hosts` do not use the copy yet.
+
+Switch and rollback: `HOST_LIST_COPY_MODE` is `on` in production from 2026-12-06, and `off` in
+`env.preview` and in `env.test`. It needs the `ACCOUNT_LIVE` binding. To roll back, set it to
+`off` and deploy. No data changes.
+
+E2E: `apps/auth-api/scripts/host-list-copy-e2e.ts` (`bun run test:host-list-copy`). With the mode
+off, each list reads D1. With the mode on, the body is the same, and 5 repeated lists make 0 D1
+queries in the Worker and in the object. A new host, a key handover, an owner transfer (new,
+cancelled and accepted) and a member removal each show in the next list. A removal with no notice
+stays more than 100 s and shows in 130 s or less. The report is in `.openbot-build/host-list-copy-e2e/`.
 
 ## Host presence
 
@@ -316,11 +391,12 @@ Route and setting:
   `Authorization: Bearer`. The route checks it with `assertHostCredential`, as the other host routes
   do, removes the header, and sets `x-openbot-live-host` to the host ID. The object never sees the
   credential.
-- The Worker setting `HOST_LIVE_MODE` turns the route on (`on`). When it is not `on`, or the
-  `HOST_STATE` binding is missing, the route answers 404. A request that is not GET gets 405, and a
-  request that is not a WebSocket upgrade gets 426. It is `on` in the production `vars` of
-  `apps/auth-api/wrangler.jsonc`. The preview and test Workers do not set it. To stop it, remove the
-  setting: the route answers 404 again, and hosts try again after 22.5 min to 37.5 min.
+- The route is on when the `HOST_STATE` binding is present. When the binding is missing, the route
+  answers 404. A request that is not GET gets 405, and a request that is not a WebSocket upgrade gets
+  426. The Worker setting `HOST_LIVE_MODE` turned it on in production from 2026-11-30; since
+  2026-12-06 the code always takes that value, and the setting is gone. Production and the test
+  Worker have the binding; the preview Worker does not. To stop it, revert that code change: the
+  route answers 404 again, and hosts try again after 22.5 min to 37.5 min.
 - The object accepts the socket with hibernation, and answers `ping` with `pong` with no wake-up. It
   keeps at most 4 sockets for each host and closes the oldest.
 
@@ -419,8 +495,7 @@ less than 30 s after its open, can wait more than 3 s and send a false `offline`
 `bun run test:host-live-client` (`scripts/host-live-client-e2e.ts`) drives the real service against
 a local Bun WebSocket server and writes `.openbot-build/host-live-client/report.json`. It checks the
 path and the bearer, the reconnect delay after a server close, ping and pong, the backoff after
-failed opens, 404, 401, 403, a new credential, sign-out and shutdown. CI runs it in the Signal E2E
-job.
+failed opens, 404, 401, 403, a new credential, sign-out and shutdown. It is a manual check.
 
 ### Presence client
 
@@ -448,7 +523,7 @@ the shared client, the desktop account live connection and `RemoteServerManager`
 server, and the shared recovery and router directly. It writes
 `.openbot-build/account-live-presence-client/report.json`. It checks the cap, an older `at`, offline
 and the slow retry, `online` in about 1 s, an unknown host, `offline` while Signal is connected, and
-no host list. It does not drive the web or mobile UI. CI runs it in the Signal E2E job.
+no host list. It does not drive the web or mobile UI. It is a manual check.
 
 ## Live Activity pushes
 
@@ -459,8 +534,7 @@ WebSocket message to a Durable Object at 1/20 of a request.
 
 Switch:
 
-- The Worker setting `HOST_LIVE_PUSH` turns it on (`on`). It needs `HOST_LIVE_MODE` `on` and the
-  `HOST_STATE` binding too. It is not set in production, preview or test: the pushes use HTTP.
+- The Worker setting `HOST_LIVE_PUSH` turns it on (`on`). It needs the `HOST_STATE` binding too. It is not set in production, preview or test: the pushes use HTTP.
 - To turn it on, add `"HOST_LIVE_PUSH": "on"` to the production `vars` of
   `apps/auth-api/wrangler.jsonc`. `HostState` reads the setting from the objects Worker, not from
   the route. The deploy script deploys the objects Worker first, and that deploy closes all
@@ -472,7 +546,7 @@ Switch:
 
 Wire, in `packages/contracts/src/account-live.ts`:
 
-- While `HOST_LIVE_MODE` is `on`, the route gives the SHA-256 of the machine credential (base64url)
+- The route gives the SHA-256 of the machine credential (base64url)
   to the object in `x-openbot-live-credential`. The route removes this header from the client
   request first. The object keeps the hash in the socket attachment. When its own
   `HOST_LIVE_PUSH` is `on`, it sends the hello `{"type":"state","features":["live-activity"]}`. The

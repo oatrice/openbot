@@ -78,6 +78,10 @@ export interface PromptAnswerOptions {
   onError?: ((error: unknown) => void) | undefined;
 }
 
+export interface ApprovalAnswerOptions extends PromptAnswerOptions {
+  scope?: "request" | undefined;
+}
+
 export interface ConversationChannelSource {
   id: string;
   loading?: () => boolean;
@@ -125,7 +129,9 @@ export interface ConversationProps {
   platform?: import("@openbot/contracts/ipc").AppInfo["platform"] | undefined;
   onOpenGoogleAppsSettings?: (() => void) | undefined;
   googleAppsUsageCalls?: HostGoogleAppsUsageCalls | undefined;
-  onRestAtLatest?: ((stillAtLatest: () => boolean) => void) | undefined;
+  onRestAtLatest?: ((stillAtLatest: () => boolean, oldestMessageInView: string | undefined) => void) | undefined;
+  onOpenDashboardPage?: ((pageId: string, trigger: HTMLElement | null) => void) | undefined;
+  onAllowForRequestApproval?: (() => Promise<boolean>) | undefined;
 
   agentStatus: AgentStatus;
   agentsConnecting?: boolean | undefined;

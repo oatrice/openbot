@@ -12,7 +12,9 @@ import type { RemoteMemberRole } from "@openbot/contracts/signal-protocol/ticket
 import { Effect, Option, Schema, Semaphore } from "effect";
 import { runApiEffect } from "./effect-runtime";
 import { HOST_AUTH_PUSH_TABLE, HostAuthPush, hostAuthPushOn } from "./host-auth-push";
+import { hostCopySinkName } from "./host-copy-sink-shard";
 import { sameHash } from "./host-credential-cache";
+import { hostD1WriteTruth } from "./host-d1";
 import {
   announceHostPresence,
   HOST_LIVE_CREDENTIAL_HEADER,
@@ -40,8 +42,10 @@ import {
   type HostTruthEnded,
   type HostTruthEndInput,
   type HostTruthExpected,
+  type HostTruthHostSessionsAnswer,
   type HostTruthMembersAnswer,
   type HostTruthMembershipAnswer,
+  type HostTruthOutboxRow,
   type HostTruthPending,
   type HostTruthSessionAnswer,
   type HostTruthSnapshot,
@@ -55,11 +59,13 @@ import {
   HOST_TRUTH_OUTBOX_GAP_MS,
   type HostTruthSource,
   hostTruthSource,
+  type OutboxFlush,
   outboxRetriesSpent,
   outboxRetryAt,
 } from "./host-truth-outbox";
 import { OBJECT_RESTORE_RESTART, type ObjectRestorePoint, objectRestorePoint } from "./object-restore-point";
 import { primaryD1, replicaD1 } from "./observed-d1";
+import { truthAddBackCuts } from "./truth-add-back-cuts";
 import type { WorkerBindings } from "./types";
 
 export interface HostStateCredential {
@@ -116,6 +122,7 @@ export interface HostStateSnapshot {
   sessions: Record<string, HostStateCopy<HostStateSession>>;
   listing: HostStateCopy<HostStateListing> | null;
   bookmark?: string | null;
+  hostBookmark?: string | null;
 }
 
 export interface HostStateFill {
@@ -123,6 +130,7 @@ export interface HostStateFill {
   sessions?: readonly HostStateCopy<HostStateSession>[];
   listing?: HostStateCopy<HostStateListing>;
   bookmark?: HostStateCopy<string>;
+  hostBookmark?: HostStateCopy<string>;
 }
 
 export type HostStateInvalidation = "all" | "access";
@@ -134,6 +142,7 @@ const HOST_TRUTH_OUTBOX_ROWS = 1_000;
 const CREDENTIAL_KEY = "v1:credential";
 const LISTING_KEY = "v1:listing";
 const BOOKMARK_KEY = "v1:bookmark";
+const HOST_BOOKMARK_KEY = "v1:host-bookmark";
 const SESSION_KEY_PREFIX = "v1:session:";
 
 const TABLES = `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${["host_copy", "host_presence", HOST_AUTH_PUSH_TABLE, ...HOST_TRUTH_TABLES].map((name) => `'${name}'`).join(", ")})`;
@@ -213,7 +222,7 @@ function closeSocket(socket: WebSocket, code: number): void {
 }
 
 function emptySnapshot(generation: number): HostStateSnapshot {
-  return { generation, credential: null, sessions: {}, listing: null, bookmark: null };
+  return { generation, credential: null, sessions: {}, listing: null, bookmark: null, hostBookmark: null };
 }
 
 export class HostState extends DurableObject<WorkerBindings> {
@@ -355,8 +364,13 @@ export class HostState extends DurableObject<WorkerBindings> {
       Effect.tryPromise(() =>
         database.prepare(HOST_CREDENTIAL).bind(hostId).first<{ machine_token_hash: string | null }>(),
       ).pipe(Effect.map((row) => (row?.machine_token_hash ? sameHash(row.machine_token_hash, credential) : false)));
-    return read(replicaD1(this.env.DB)).pipe(
-      Effect.flatMap((matches) => (matches ? Effect.succeed(true) : read(primaryD1(this.env.DB)))),
+    const hostTruth = this.#hostTruth();
+    const checked = hostTruth
+      ? read(primaryD1(hostTruth))
+      : read(replicaD1(this.env.DB)).pipe(
+          Effect.flatMap((matches) => (matches ? Effect.succeed(true) : read(primaryD1(this.env.DB)))),
+        );
+    return checked.pipe(
       Effect.map((matches): HostLiveCredentialCheck => (matches ? "valid" : "invalid")),
       Effect.catch(() =>
         Effect.sync(() => console.error("Host live credential check failed.")).pipe(
@@ -474,7 +488,11 @@ export class HostState extends DurableObject<WorkerBindings> {
     const rows = this.#truth.pending(HOST_TRUTH_OUTBOX_ROWS);
     if (rows.length === 0) return 0;
     const startedAt = Date.now();
-    const flushed = await flushHostTruthOutbox(this.env.DB, rows, startedAt);
+    const cuts = truthAddBackCuts(this.env);
+    const flushed =
+      !force && cuts.has("batch")
+        ? await this.#copyThroughSink(rows, startedAt)
+        : await flushHostTruthOutbox(this.env.DB, rows, startedAt, cuts.has("flush"), this.#hostTruth());
     if (!flushed.copied) {
       if (!force) {
         this.#flushFailures = outboxRetriesSpent(this.#flushFailures) ? 1 : this.#flushFailures + 1;
@@ -485,9 +503,26 @@ export class HostState extends DurableObject<WorkerBindings> {
     }
     this.#flushFailures = 0;
     this.#retryAt = null;
-    this.#truth.flushed(rows, startedAt, flushed.bookmark);
+    this.#truth.flushed(rows, startedAt, flushed.bookmark, flushed.database ?? "main");
     if (flushed.diverged) this.#truth.markStale(Date.now());
     return rows.length;
+  }
+
+  async #copyThroughSink(rows: readonly HostTruthOutboxRow[], startedAt: number): Promise<OutboxFlush> {
+    const sinks = this.env.HOST_COPY_SINK;
+    const hostId = rows[0]?.host_id;
+    if (sinks && hostId) {
+      try {
+        return await sinks.get(sinks.idFromName(hostCopySinkName(hostId))).copy(rows);
+      } catch {
+        console.error("Host copy sink call failed.");
+      }
+    }
+    return await flushHostTruthOutbox(this.env.DB, rows, startedAt, true, this.#hostTruth());
+  }
+
+  #hostTruth(): D1Database | undefined {
+    return hostD1WriteTruth(this.env) ?? undefined;
   }
 
   #markOnline(hostId: string): void {
@@ -549,13 +584,17 @@ export class HostState extends DurableObject<WorkerBindings> {
     ];
     if (keys.length === 0) return snapshot;
     const rows = this.ctx.storage.sql
-      .exec<{ key: string; value: string; checked_at: number }>(COPIES, JSON.stringify([...keys, BOOKMARK_KEY]))
+      .exec<{ key: string; value: string; checked_at: number }>(
+        COPIES,
+        JSON.stringify([...keys, BOOKMARK_KEY, HOST_BOOKMARK_KEY]),
+      )
       .toArray();
     for (const row of rows) {
       const checkedAt = row.checked_at;
       if (row.key === CREDENTIAL_KEY) snapshot.credential = { value: JSON.parse(row.value), checkedAt };
       else if (row.key === LISTING_KEY) snapshot.listing = { value: JSON.parse(row.value), checkedAt };
       else if (row.key === BOOKMARK_KEY) snapshot.bookmark = storedBookmark(row.value);
+      else if (row.key === HOST_BOOKMARK_KEY) snapshot.hostBookmark = storedBookmark(row.value);
       else snapshot.sessions[row.key.slice(SESSION_KEY_PREFIX.length)] = { value: JSON.parse(row.value), checkedAt };
     }
     return snapshot;
@@ -572,6 +611,7 @@ export class HostState extends DurableObject<WorkerBindings> {
       if (entries.credential) store(CREDENTIAL_KEY, entries.credential);
       if (entries.listing) store(LISTING_KEY, entries.listing);
       if (entries.bookmark) store(BOOKMARK_KEY, entries.bookmark);
+      if (entries.hostBookmark) store(HOST_BOOKMARK_KEY, entries.hostBookmark);
       for (const session of entries.sessions ?? []) store(sessionKey(session.value.session_id), session);
       sql.exec(PRUNE_STALE, staleBefore);
       if (entries.sessions?.length) sql.exec(PRUNE_SESSIONS, HOST_STATE_SESSION_COPY_LIMIT);
@@ -620,18 +660,21 @@ export class HostState extends DurableObject<WorkerBindings> {
     return this.#truth.readSession(sessionId, now);
   }
 
-  async readTruthMembership(userId: string): Promise<HostTruthMembershipAnswer> {
+  async readTruthHostSessions(sessionIds: readonly string[], now: number): Promise<HostTruthHostSessionsAnswer> {
     await this.#drainOnRead();
-    return this.#truth.readMembership(userId);
-  }
-
-  async readTruthMembers(): Promise<HostTruthMembersAnswer> {
-    await this.#drainOnRead();
-    return this.#truth.readMembers();
+    return this.#truth.readHostSessions(sessionIds, now);
   }
 
   async #drainOnRead(): Promise<void> {
     if (this.truthSource() === "drain") await this.#resetAlarm();
+  }
+
+  readTruthMembership(userId: string): HostTruthMembershipAnswer {
+    return this.#truth.readMembership(userId);
+  }
+
+  readTruthMembers(): HostTruthMembersAnswer {
+    return this.#truth.readMembers();
   }
 
   readTruthStart(userId: string, authSessionHash: string, now: number): HostTruthStartAnswer {

@@ -1,6 +1,4 @@
 import { Button, Typography } from "heroui-native";
-import Maximize from "lucide-react-native/icons/maximize";
-import X from "lucide-react-native/icons/x";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import Animated, { FadeInDown, FadeOut, ReduceMotion } from "react-native-reanimated";
@@ -12,6 +10,7 @@ import {
 import { haptics } from "@/shared/lib/haptics";
 import { useReducedMotion } from "@/shared/lib/motion";
 import { useText } from "@/shared/lib/text";
+import { Maximize2, X } from "@/shared/ui/icons";
 
 const TIP_INSET = 10;
 const TIP_PADDING = 14;
@@ -102,7 +101,7 @@ export function FullScreenCameraTip({
         className="self-start rounded-full bg-white"
         onPress={() => void switchToFullScreen()}
       >
-        <Maximize color="black" size={16} />
+        <Maximize2 color="black" size={16} />
         <Button.Label className="font-sans font-semibold text-black">
           {t("mobile.chat.camera.fullScreenTipUse")}
         </Button.Label>

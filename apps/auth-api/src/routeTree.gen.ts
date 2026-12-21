@@ -23,6 +23,7 @@ import { Route as CommercialLicenseRouteImport } from './routes/commercial-licen
 import { Route as CommerciallicenseRouteImport } from './routes/commerciallicense'
 import { Route as CreditsRouteImport } from './routes/credits'
 import { Route as DpaRouteImport } from './routes/dpa'
+import { Route as HumanCheckRouteImport } from './routes/human-check'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -52,6 +53,7 @@ import { Route as HomeZhRouteImport } from './routes/_home/zh'
 import { Route as PricingPricingRouteImport } from './routes/_pricing/pricing'
 import { Route as TeamsTeamsRouteImport } from './routes/_teams/teams'
 import { Route as AgentsTemplateIdRouteImport } from './routes/agents/$templateId'
+import { Route as ArtifactsLabelRouteImport } from './routes/artifacts/$label'
 import { Route as BillingReturnRouteImport } from './routes/billing/return'
 import { Route as BrandIndexRouteImport } from './routes/brand/index'
 import { Route as BrandFileRouteImport } from './routes/brand/$file'
@@ -69,6 +71,8 @@ import { Route as HealthLiveRouteImport } from './routes/health/live'
 import { Route as HealthReadyRouteImport } from './routes/health/ready'
 import { Route as MarketplaceIndexRouteImport } from './routes/marketplace/index'
 import { Route as MarketplaceAppsRouteImport } from './routes/marketplace/apps'
+import { Route as McpSignInAppRouteImport } from './routes/mcp-sign-in/app'
+import { Route as McpSignInWebRouteImport } from './routes/mcp-sign-in/web'
 import { Route as NearSignRouteImport } from './routes/near/sign'
 import { Route as NearSignedRouteImport } from './routes/near/signed'
 import { Route as NewsIndexRouteImport } from './routes/news/index'
@@ -143,12 +147,14 @@ import { Route as V1AgentTemplatesTemplateIdRouteImport } from './routes/v1/agen
 import { Route as V1AgentTemplatesMineRouteImport } from './routes/v1/agent-templates/mine'
 import { Route as V1AppMinimumVersionRouteImport } from './routes/v1/app/minimum-version'
 import { Route as V1AuthAccessTokenRouteImport } from './routes/v1/auth/access-token'
+import { Route as V1AuthHumanCheckRouteImport } from './routes/v1/auth/human-check'
 import { Route as V1AuthLogoutRouteImport } from './routes/v1/auth/logout'
 import { Route as V1AvatarsUserIdRouteImport } from './routes/v1/avatars/$userId'
 import { Route as V1BrowserExtensionXRulesRouteImport } from './routes/v1/browser-extension/x-rules'
 import { Route as V1ExtensionSignInPollRouteImport } from './routes/v1/extension-sign-in/poll'
 import { Route as V1ExtensionSignInSnoozeRouteImport } from './routes/v1/extension-sign-in/snooze'
 import { Route as V1ExtensionSignInStartRouteImport } from './routes/v1/extension-sign-in/start'
+import { Route as V1FeedbackFollowUpRouteImport } from './routes/v1/feedback/follow-up'
 import { Route as V1FeedbackSimilarRouteImport } from './routes/v1/feedback/similar'
 import { Route as V1FeedbackWithdrawRouteImport } from './routes/v1/feedback/withdraw'
 import { Route as V1GithubInstallationTokensRouteImport } from './routes/v1/github/installation-tokens'
@@ -159,6 +165,7 @@ import { Route as V1MeAnalyticsRouteImport } from './routes/v1/me/analytics'
 import { Route as V1MeAvatarRouteImport } from './routes/v1/me/avatar'
 import { Route as V1MeChatColorRouteImport } from './routes/v1/me/chat-color'
 import { Route as V1MeDeletionRouteImport } from './routes/v1/me/deletion'
+import { Route as V1MeFollowUpsRouteImport } from './routes/v1/me/follow-ups'
 import { Route as V1MeProfileRouteImport } from './routes/v1/me/profile'
 import { Route as V1MeReferralsRouteImport } from './routes/v1/me/referrals'
 import { Route as V1MeServerUsageRouteImport } from './routes/v1/me/server-usage'
@@ -207,6 +214,7 @@ import { Route as V1AuthCompanyStartRouteImport } from './routes/v1/auth/company
 import { Route as V1AuthEmailStartRouteImport } from './routes/v1/auth/email/start'
 import { Route as V1AuthEmailVerifyRouteImport } from './routes/v1/auth/email/verify'
 import { Route as V1EmailResendWebhookRouteImport } from './routes/v1/email/resend/webhook'
+import { Route as V1EmailSesWebhookRouteImport } from './routes/v1/email/ses/webhook'
 import { Route as V1ExtensionSignInRequestsIndexRouteImport } from './routes/v1/extension-sign-in/requests/index'
 import { Route as V1MarketplaceAgentsIndexRouteImport } from './routes/v1/marketplace/agents/index'
 import { Route as V1MarketplaceAgentsAgentIdRouteImport } from './routes/v1/marketplace/agents/$agentId'
@@ -300,6 +308,7 @@ import { Route as V2RemoteHostsHostIdLogoRouteImport } from './routes/v2/remote/
 import { Route as V2RemoteHostsHostIdNotificationRouteImport } from './routes/v2/remote/hosts/$hostId/notification'
 import { Route as V2RemoteHostsHostIdOwnerSessionRouteImport } from './routes/v2/remote/hosts/$hostId/owner-session'
 import { Route as V2RemoteHostsHostIdOwnerTransferRouteImport } from './routes/v2/remote/hosts/$hostId/owner-transfer'
+import { Route as V2RemoteHostsHostIdPeerTicketRouteImport } from './routes/v2/remote/hosts/$hostId/peer-ticket'
 import { Route as V2RemoteHostsHostIdRevokeCredentialRouteImport } from './routes/v2/remote/hosts/$hostId/revoke-credential'
 import { Route as V2RemoteHostsHostIdSignalHomesRouteImport } from './routes/v2/remote/hosts/$hostId/signal-homes'
 import { Route as V2RemoteHostsHostIdSlackDisconnectRouteImport } from './routes/v2/remote/hosts/$hostId/slack-disconnect'
@@ -394,6 +403,11 @@ const CreditsRoute = CreditsRouteImport.update({
 const DpaRoute = DpaRouteImport.update({
   id: '/dpa',
   path: '/dpa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HumanCheckRoute = HumanCheckRouteImport.update({
+  id: '/human-check',
+  path: '/human-check',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinRoute = JoinRouteImport.update({
@@ -542,6 +556,11 @@ const AgentsTemplateIdRoute = AgentsTemplateIdRouteImport.update({
   path: '/agents/$templateId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArtifactsLabelRoute = ArtifactsLabelRouteImport.update({
+  id: '/artifacts/$label',
+  path: '/artifacts/$label',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BillingReturnRoute = BillingReturnRouteImport.update({
   id: '/billing/return',
   path: '/billing/return',
@@ -625,6 +644,16 @@ const MarketplaceIndexRoute = MarketplaceIndexRouteImport.update({
 const MarketplaceAppsRoute = MarketplaceAppsRouteImport.update({
   id: '/marketplace/apps',
   path: '/marketplace/apps',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpSignInAppRoute = McpSignInAppRouteImport.update({
+  id: '/mcp-sign-in/app',
+  path: '/mcp-sign-in/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpSignInWebRoute = McpSignInWebRouteImport.update({
+  id: '/mcp-sign-in/web',
+  path: '/mcp-sign-in/web',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NearSignRoute = NearSignRouteImport.update({
@@ -1000,6 +1029,11 @@ const V1AuthAccessTokenRoute = V1AuthAccessTokenRouteImport.update({
   path: '/v1/auth/access-token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const V1AuthHumanCheckRoute = V1AuthHumanCheckRouteImport.update({
+  id: '/v1/auth/human-check',
+  path: '/v1/auth/human-check',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const V1AuthLogoutRoute = V1AuthLogoutRouteImport.update({
   id: '/v1/auth/logout',
   path: '/v1/auth/logout',
@@ -1030,6 +1064,11 @@ const V1ExtensionSignInStartRoute = V1ExtensionSignInStartRouteImport.update({
   id: '/v1/extension-sign-in/start',
   path: '/v1/extension-sign-in/start',
   getParentRoute: () => rootRouteImport,
+} as any)
+const V1FeedbackFollowUpRoute = V1FeedbackFollowUpRouteImport.update({
+  id: '/follow-up',
+  path: '/follow-up',
+  getParentRoute: () => V1FeedbackRoute,
 } as any)
 const V1FeedbackSimilarRoute = V1FeedbackSimilarRouteImport.update({
   id: '/similar',
@@ -1081,6 +1120,11 @@ const V1MeChatColorRoute = V1MeChatColorRouteImport.update({
 const V1MeDeletionRoute = V1MeDeletionRouteImport.update({
   id: '/deletion',
   path: '/deletion',
+  getParentRoute: () => V1MeRoute,
+} as any)
+const V1MeFollowUpsRoute = V1MeFollowUpsRouteImport.update({
+  id: '/follow-ups',
+  path: '/follow-ups',
   getParentRoute: () => V1MeRoute,
 } as any)
 const V1MeProfileRoute = V1MeProfileRouteImport.update({
@@ -1323,6 +1367,11 @@ const V1AuthEmailVerifyRoute = V1AuthEmailVerifyRouteImport.update({
 const V1EmailResendWebhookRoute = V1EmailResendWebhookRouteImport.update({
   id: '/v1/email/resend/webhook',
   path: '/v1/email/resend/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1EmailSesWebhookRoute = V1EmailSesWebhookRouteImport.update({
+  id: '/v1/email/ses/webhook',
+  path: '/v1/email/ses/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const V1ExtensionSignInRequestsIndexRoute =
@@ -1843,6 +1892,12 @@ const V2RemoteHostsHostIdOwnerTransferRoute =
     path: '/v2/remote/hosts/$hostId/owner-transfer',
     getParentRoute: () => rootRouteImport,
   } as any)
+const V2RemoteHostsHostIdPeerTicketRoute =
+  V2RemoteHostsHostIdPeerTicketRouteImport.update({
+    id: '/v2/remote/hosts/$hostId/peer-ticket',
+    path: '/v2/remote/hosts/$hostId/peer-ticket',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const V2RemoteHostsHostIdRevokeCredentialRoute =
   V2RemoteHostsHostIdRevokeCredentialRouteImport.update({
     id: '/v2/remote/hosts/$hostId/revoke-credential',
@@ -2030,6 +2085,7 @@ export interface FileRoutesByFullPath {
   '/commerciallicense': typeof CommerciallicenseRoute
   '/credits': typeof CreditsRoute
   '/dpa': typeof DpaRoute
+  '/human-check': typeof HumanCheckRoute
   '/join': typeof JoinRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -2058,6 +2114,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingPricingRoute
   '/teams': typeof TeamsTeamsRoute
   '/agents/$templateId': typeof AgentsTemplateIdRoute
+  '/artifacts/$label': typeof ArtifactsLabelRoute
   '/billing/return': typeof BillingReturnRoute
   '/brand/$file': typeof BrandFileRoute
   '/compare/$slug': typeof CompareSlugRoute
@@ -2070,6 +2127,8 @@ export interface FileRoutesByFullPath {
   '/health/live': typeof HealthLiveRoute
   '/health/ready': typeof HealthReadyRoute
   '/marketplace/apps': typeof MarketplaceAppsRoute
+  '/mcp-sign-in/app': typeof McpSignInAppRoute
+  '/mcp-sign-in/web': typeof McpSignInWebRoute
   '/near/sign': typeof NearSignRoute
   '/near/signed': typeof NearSignedRoute
   '/news/$slug': typeof NewsSlugRoute
@@ -2147,12 +2206,14 @@ export interface FileRoutesByFullPath {
   '/v1/agent-templates/mine': typeof V1AgentTemplatesMineRoute
   '/v1/app/minimum-version': typeof V1AppMinimumVersionRoute
   '/v1/auth/access-token': typeof V1AuthAccessTokenRoute
+  '/v1/auth/human-check': typeof V1AuthHumanCheckRoute
   '/v1/auth/logout': typeof V1AuthLogoutRoute
   '/v1/avatars/$userId': typeof V1AvatarsUserIdRoute
   '/v1/browser-extension/x-rules': typeof V1BrowserExtensionXRulesRoute
   '/v1/extension-sign-in/poll': typeof V1ExtensionSignInPollRoute
   '/v1/extension-sign-in/snooze': typeof V1ExtensionSignInSnoozeRoute
   '/v1/extension-sign-in/start': typeof V1ExtensionSignInStartRoute
+  '/v1/feedback/follow-up': typeof V1FeedbackFollowUpRoute
   '/v1/feedback/similar': typeof V1FeedbackSimilarRoute
   '/v1/feedback/withdraw': typeof V1FeedbackWithdrawRoute
   '/v1/github/installation-tokens': typeof V1GithubInstallationTokensRoute
@@ -2163,6 +2224,7 @@ export interface FileRoutesByFullPath {
   '/v1/me/avatar': typeof V1MeAvatarRoute
   '/v1/me/chat-color': typeof V1MeChatColorRoute
   '/v1/me/deletion': typeof V1MeDeletionRoute
+  '/v1/me/follow-ups': typeof V1MeFollowUpsRoute
   '/v1/me/profile': typeof V1MeProfileRoute
   '/v1/me/referrals': typeof V1MeReferralsRoute
   '/v1/me/server-usage': typeof V1MeServerUsageRoute
@@ -2212,6 +2274,7 @@ export interface FileRoutesByFullPath {
   '/v1/auth/email/start': typeof V1AuthEmailStartRoute
   '/v1/auth/email/verify': typeof V1AuthEmailVerifyRoute
   '/v1/email/resend/webhook': typeof V1EmailResendWebhookRoute
+  '/v1/email/ses/webhook': typeof V1EmailSesWebhookRoute
   '/v1/marketplace/agents/$agentId': typeof V1MarketplaceAgentsAgentIdRouteWithChildren
   '/v1/marketplace/agents/mine': typeof V1MarketplaceAgentsMineRoute
   '/v1/me/billing/details': typeof V1MeBillingDetailsRoute
@@ -2302,6 +2365,7 @@ export interface FileRoutesByFullPath {
   '/v2/remote/hosts/$hostId/notification': typeof V2RemoteHostsHostIdNotificationRoute
   '/v2/remote/hosts/$hostId/owner-session': typeof V2RemoteHostsHostIdOwnerSessionRoute
   '/v2/remote/hosts/$hostId/owner-transfer': typeof V2RemoteHostsHostIdOwnerTransferRoute
+  '/v2/remote/hosts/$hostId/peer-ticket': typeof V2RemoteHostsHostIdPeerTicketRoute
   '/v2/remote/hosts/$hostId/revoke-credential': typeof V2RemoteHostsHostIdRevokeCredentialRoute
   '/v2/remote/hosts/$hostId/signal-homes': typeof V2RemoteHostsHostIdSignalHomesRoute
   '/v2/remote/hosts/$hostId/slack-disconnect': typeof V2RemoteHostsHostIdSlackDisconnectRoute
@@ -2348,6 +2412,7 @@ export interface FileRoutesByTo {
   '/commerciallicense': typeof CommerciallicenseRoute
   '/credits': typeof CreditsRoute
   '/dpa': typeof DpaRoute
+  '/human-check': typeof HumanCheckRoute
   '/join': typeof JoinRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -2376,6 +2441,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingPricingRoute
   '/teams': typeof TeamsTeamsRoute
   '/agents/$templateId': typeof AgentsTemplateIdRoute
+  '/artifacts/$label': typeof ArtifactsLabelRoute
   '/billing/return': typeof BillingReturnRoute
   '/brand/$file': typeof BrandFileRoute
   '/compare/$slug': typeof CompareSlugRoute
@@ -2388,6 +2454,8 @@ export interface FileRoutesByTo {
   '/health/live': typeof HealthLiveRoute
   '/health/ready': typeof HealthReadyRoute
   '/marketplace/apps': typeof MarketplaceAppsRoute
+  '/mcp-sign-in/app': typeof McpSignInAppRoute
+  '/mcp-sign-in/web': typeof McpSignInWebRoute
   '/near/sign': typeof NearSignRoute
   '/near/signed': typeof NearSignedRoute
   '/news/$slug': typeof NewsSlugRoute
@@ -2465,12 +2533,14 @@ export interface FileRoutesByTo {
   '/v1/agent-templates/mine': typeof V1AgentTemplatesMineRoute
   '/v1/app/minimum-version': typeof V1AppMinimumVersionRoute
   '/v1/auth/access-token': typeof V1AuthAccessTokenRoute
+  '/v1/auth/human-check': typeof V1AuthHumanCheckRoute
   '/v1/auth/logout': typeof V1AuthLogoutRoute
   '/v1/avatars/$userId': typeof V1AvatarsUserIdRoute
   '/v1/browser-extension/x-rules': typeof V1BrowserExtensionXRulesRoute
   '/v1/extension-sign-in/poll': typeof V1ExtensionSignInPollRoute
   '/v1/extension-sign-in/snooze': typeof V1ExtensionSignInSnoozeRoute
   '/v1/extension-sign-in/start': typeof V1ExtensionSignInStartRoute
+  '/v1/feedback/follow-up': typeof V1FeedbackFollowUpRoute
   '/v1/feedback/similar': typeof V1FeedbackSimilarRoute
   '/v1/feedback/withdraw': typeof V1FeedbackWithdrawRoute
   '/v1/github/installation-tokens': typeof V1GithubInstallationTokensRoute
@@ -2481,6 +2551,7 @@ export interface FileRoutesByTo {
   '/v1/me/avatar': typeof V1MeAvatarRoute
   '/v1/me/chat-color': typeof V1MeChatColorRoute
   '/v1/me/deletion': typeof V1MeDeletionRoute
+  '/v1/me/follow-ups': typeof V1MeFollowUpsRoute
   '/v1/me/profile': typeof V1MeProfileRoute
   '/v1/me/referrals': typeof V1MeReferralsRoute
   '/v1/me/server-usage': typeof V1MeServerUsageRoute
@@ -2530,6 +2601,7 @@ export interface FileRoutesByTo {
   '/v1/auth/email/start': typeof V1AuthEmailStartRoute
   '/v1/auth/email/verify': typeof V1AuthEmailVerifyRoute
   '/v1/email/resend/webhook': typeof V1EmailResendWebhookRoute
+  '/v1/email/ses/webhook': typeof V1EmailSesWebhookRoute
   '/v1/marketplace/agents/$agentId': typeof V1MarketplaceAgentsAgentIdRouteWithChildren
   '/v1/marketplace/agents/mine': typeof V1MarketplaceAgentsMineRoute
   '/v1/me/billing/details': typeof V1MeBillingDetailsRoute
@@ -2620,6 +2692,7 @@ export interface FileRoutesByTo {
   '/v2/remote/hosts/$hostId/notification': typeof V2RemoteHostsHostIdNotificationRoute
   '/v2/remote/hosts/$hostId/owner-session': typeof V2RemoteHostsHostIdOwnerSessionRoute
   '/v2/remote/hosts/$hostId/owner-transfer': typeof V2RemoteHostsHostIdOwnerTransferRoute
+  '/v2/remote/hosts/$hostId/peer-ticket': typeof V2RemoteHostsHostIdPeerTicketRoute
   '/v2/remote/hosts/$hostId/revoke-credential': typeof V2RemoteHostsHostIdRevokeCredentialRoute
   '/v2/remote/hosts/$hostId/signal-homes': typeof V2RemoteHostsHostIdSignalHomesRoute
   '/v2/remote/hosts/$hostId/slack-disconnect': typeof V2RemoteHostsHostIdSlackDisconnectRoute
@@ -2670,6 +2743,7 @@ export interface FileRoutesById {
   '/commerciallicense': typeof CommerciallicenseRoute
   '/credits': typeof CreditsRoute
   '/dpa': typeof DpaRoute
+  '/human-check': typeof HumanCheckRoute
   '/join': typeof JoinRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -2698,6 +2772,7 @@ export interface FileRoutesById {
   '/_pricing/pricing': typeof PricingPricingRoute
   '/_teams/teams': typeof TeamsTeamsRoute
   '/agents/$templateId': typeof AgentsTemplateIdRoute
+  '/artifacts/$label': typeof ArtifactsLabelRoute
   '/billing/return': typeof BillingReturnRoute
   '/brand/$file': typeof BrandFileRoute
   '/compare/$slug': typeof CompareSlugRoute
@@ -2710,6 +2785,8 @@ export interface FileRoutesById {
   '/health/live': typeof HealthLiveRoute
   '/health/ready': typeof HealthReadyRoute
   '/marketplace/apps': typeof MarketplaceAppsRoute
+  '/mcp-sign-in/app': typeof McpSignInAppRoute
+  '/mcp-sign-in/web': typeof McpSignInWebRoute
   '/near/sign': typeof NearSignRoute
   '/near/signed': typeof NearSignedRoute
   '/news/$slug': typeof NewsSlugRoute
@@ -2788,12 +2865,14 @@ export interface FileRoutesById {
   '/v1/agent-templates/mine': typeof V1AgentTemplatesMineRoute
   '/v1/app/minimum-version': typeof V1AppMinimumVersionRoute
   '/v1/auth/access-token': typeof V1AuthAccessTokenRoute
+  '/v1/auth/human-check': typeof V1AuthHumanCheckRoute
   '/v1/auth/logout': typeof V1AuthLogoutRoute
   '/v1/avatars/$userId': typeof V1AvatarsUserIdRoute
   '/v1/browser-extension/x-rules': typeof V1BrowserExtensionXRulesRoute
   '/v1/extension-sign-in/poll': typeof V1ExtensionSignInPollRoute
   '/v1/extension-sign-in/snooze': typeof V1ExtensionSignInSnoozeRoute
   '/v1/extension-sign-in/start': typeof V1ExtensionSignInStartRoute
+  '/v1/feedback/follow-up': typeof V1FeedbackFollowUpRoute
   '/v1/feedback/similar': typeof V1FeedbackSimilarRoute
   '/v1/feedback/withdraw': typeof V1FeedbackWithdrawRoute
   '/v1/github/installation-tokens': typeof V1GithubInstallationTokensRoute
@@ -2804,6 +2883,7 @@ export interface FileRoutesById {
   '/v1/me/avatar': typeof V1MeAvatarRoute
   '/v1/me/chat-color': typeof V1MeChatColorRoute
   '/v1/me/deletion': typeof V1MeDeletionRoute
+  '/v1/me/follow-ups': typeof V1MeFollowUpsRoute
   '/v1/me/profile': typeof V1MeProfileRoute
   '/v1/me/referrals': typeof V1MeReferralsRoute
   '/v1/me/server-usage': typeof V1MeServerUsageRoute
@@ -2853,6 +2933,7 @@ export interface FileRoutesById {
   '/v1/auth/email/start': typeof V1AuthEmailStartRoute
   '/v1/auth/email/verify': typeof V1AuthEmailVerifyRoute
   '/v1/email/resend/webhook': typeof V1EmailResendWebhookRoute
+  '/v1/email/ses/webhook': typeof V1EmailSesWebhookRoute
   '/v1/marketplace/agents/$agentId': typeof V1MarketplaceAgentsAgentIdRouteWithChildren
   '/v1/marketplace/agents/mine': typeof V1MarketplaceAgentsMineRoute
   '/v1/me/billing/details': typeof V1MeBillingDetailsRoute
@@ -2943,6 +3024,7 @@ export interface FileRoutesById {
   '/v2/remote/hosts/$hostId/notification': typeof V2RemoteHostsHostIdNotificationRoute
   '/v2/remote/hosts/$hostId/owner-session': typeof V2RemoteHostsHostIdOwnerSessionRoute
   '/v2/remote/hosts/$hostId/owner-transfer': typeof V2RemoteHostsHostIdOwnerTransferRoute
+  '/v2/remote/hosts/$hostId/peer-ticket': typeof V2RemoteHostsHostIdPeerTicketRoute
   '/v2/remote/hosts/$hostId/revoke-credential': typeof V2RemoteHostsHostIdRevokeCredentialRoute
   '/v2/remote/hosts/$hostId/signal-homes': typeof V2RemoteHostsHostIdSignalHomesRoute
   '/v2/remote/hosts/$hostId/slack-disconnect': typeof V2RemoteHostsHostIdSlackDisconnectRoute
@@ -2991,6 +3073,7 @@ export interface FileRouteTypes {
     | '/commerciallicense'
     | '/credits'
     | '/dpa'
+    | '/human-check'
     | '/join'
     | '/llms.txt'
     | '/privacy'
@@ -3019,6 +3102,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/teams'
     | '/agents/$templateId'
+    | '/artifacts/$label'
     | '/billing/return'
     | '/brand/$file'
     | '/compare/$slug'
@@ -3031,6 +3115,8 @@ export interface FileRouteTypes {
     | '/health/live'
     | '/health/ready'
     | '/marketplace/apps'
+    | '/mcp-sign-in/app'
+    | '/mcp-sign-in/web'
     | '/near/sign'
     | '/near/signed'
     | '/news/$slug'
@@ -3108,12 +3194,14 @@ export interface FileRouteTypes {
     | '/v1/agent-templates/mine'
     | '/v1/app/minimum-version'
     | '/v1/auth/access-token'
+    | '/v1/auth/human-check'
     | '/v1/auth/logout'
     | '/v1/avatars/$userId'
     | '/v1/browser-extension/x-rules'
     | '/v1/extension-sign-in/poll'
     | '/v1/extension-sign-in/snooze'
     | '/v1/extension-sign-in/start'
+    | '/v1/feedback/follow-up'
     | '/v1/feedback/similar'
     | '/v1/feedback/withdraw'
     | '/v1/github/installation-tokens'
@@ -3124,6 +3212,7 @@ export interface FileRouteTypes {
     | '/v1/me/avatar'
     | '/v1/me/chat-color'
     | '/v1/me/deletion'
+    | '/v1/me/follow-ups'
     | '/v1/me/profile'
     | '/v1/me/referrals'
     | '/v1/me/server-usage'
@@ -3173,6 +3262,7 @@ export interface FileRouteTypes {
     | '/v1/auth/email/start'
     | '/v1/auth/email/verify'
     | '/v1/email/resend/webhook'
+    | '/v1/email/ses/webhook'
     | '/v1/marketplace/agents/$agentId'
     | '/v1/marketplace/agents/mine'
     | '/v1/me/billing/details'
@@ -3263,6 +3353,7 @@ export interface FileRouteTypes {
     | '/v2/remote/hosts/$hostId/notification'
     | '/v2/remote/hosts/$hostId/owner-session'
     | '/v2/remote/hosts/$hostId/owner-transfer'
+    | '/v2/remote/hosts/$hostId/peer-ticket'
     | '/v2/remote/hosts/$hostId/revoke-credential'
     | '/v2/remote/hosts/$hostId/signal-homes'
     | '/v2/remote/hosts/$hostId/slack-disconnect'
@@ -3309,6 +3400,7 @@ export interface FileRouteTypes {
     | '/commerciallicense'
     | '/credits'
     | '/dpa'
+    | '/human-check'
     | '/join'
     | '/llms.txt'
     | '/privacy'
@@ -3337,6 +3429,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/teams'
     | '/agents/$templateId'
+    | '/artifacts/$label'
     | '/billing/return'
     | '/brand/$file'
     | '/compare/$slug'
@@ -3349,6 +3442,8 @@ export interface FileRouteTypes {
     | '/health/live'
     | '/health/ready'
     | '/marketplace/apps'
+    | '/mcp-sign-in/app'
+    | '/mcp-sign-in/web'
     | '/near/sign'
     | '/near/signed'
     | '/news/$slug'
@@ -3426,12 +3521,14 @@ export interface FileRouteTypes {
     | '/v1/agent-templates/mine'
     | '/v1/app/minimum-version'
     | '/v1/auth/access-token'
+    | '/v1/auth/human-check'
     | '/v1/auth/logout'
     | '/v1/avatars/$userId'
     | '/v1/browser-extension/x-rules'
     | '/v1/extension-sign-in/poll'
     | '/v1/extension-sign-in/snooze'
     | '/v1/extension-sign-in/start'
+    | '/v1/feedback/follow-up'
     | '/v1/feedback/similar'
     | '/v1/feedback/withdraw'
     | '/v1/github/installation-tokens'
@@ -3442,6 +3539,7 @@ export interface FileRouteTypes {
     | '/v1/me/avatar'
     | '/v1/me/chat-color'
     | '/v1/me/deletion'
+    | '/v1/me/follow-ups'
     | '/v1/me/profile'
     | '/v1/me/referrals'
     | '/v1/me/server-usage'
@@ -3491,6 +3589,7 @@ export interface FileRouteTypes {
     | '/v1/auth/email/start'
     | '/v1/auth/email/verify'
     | '/v1/email/resend/webhook'
+    | '/v1/email/ses/webhook'
     | '/v1/marketplace/agents/$agentId'
     | '/v1/marketplace/agents/mine'
     | '/v1/me/billing/details'
@@ -3581,6 +3680,7 @@ export interface FileRouteTypes {
     | '/v2/remote/hosts/$hostId/notification'
     | '/v2/remote/hosts/$hostId/owner-session'
     | '/v2/remote/hosts/$hostId/owner-transfer'
+    | '/v2/remote/hosts/$hostId/peer-ticket'
     | '/v2/remote/hosts/$hostId/revoke-credential'
     | '/v2/remote/hosts/$hostId/signal-homes'
     | '/v2/remote/hosts/$hostId/slack-disconnect'
@@ -3630,6 +3730,7 @@ export interface FileRouteTypes {
     | '/commerciallicense'
     | '/credits'
     | '/dpa'
+    | '/human-check'
     | '/join'
     | '/llms.txt'
     | '/privacy'
@@ -3658,6 +3759,7 @@ export interface FileRouteTypes {
     | '/_pricing/pricing'
     | '/_teams/teams'
     | '/agents/$templateId'
+    | '/artifacts/$label'
     | '/billing/return'
     | '/brand/$file'
     | '/compare/$slug'
@@ -3670,6 +3772,8 @@ export interface FileRouteTypes {
     | '/health/live'
     | '/health/ready'
     | '/marketplace/apps'
+    | '/mcp-sign-in/app'
+    | '/mcp-sign-in/web'
     | '/near/sign'
     | '/near/signed'
     | '/news/$slug'
@@ -3748,12 +3852,14 @@ export interface FileRouteTypes {
     | '/v1/agent-templates/mine'
     | '/v1/app/minimum-version'
     | '/v1/auth/access-token'
+    | '/v1/auth/human-check'
     | '/v1/auth/logout'
     | '/v1/avatars/$userId'
     | '/v1/browser-extension/x-rules'
     | '/v1/extension-sign-in/poll'
     | '/v1/extension-sign-in/snooze'
     | '/v1/extension-sign-in/start'
+    | '/v1/feedback/follow-up'
     | '/v1/feedback/similar'
     | '/v1/feedback/withdraw'
     | '/v1/github/installation-tokens'
@@ -3764,6 +3870,7 @@ export interface FileRouteTypes {
     | '/v1/me/avatar'
     | '/v1/me/chat-color'
     | '/v1/me/deletion'
+    | '/v1/me/follow-ups'
     | '/v1/me/profile'
     | '/v1/me/referrals'
     | '/v1/me/server-usage'
@@ -3813,6 +3920,7 @@ export interface FileRouteTypes {
     | '/v1/auth/email/start'
     | '/v1/auth/email/verify'
     | '/v1/email/resend/webhook'
+    | '/v1/email/ses/webhook'
     | '/v1/marketplace/agents/$agentId'
     | '/v1/marketplace/agents/mine'
     | '/v1/me/billing/details'
@@ -3903,6 +4011,7 @@ export interface FileRouteTypes {
     | '/v2/remote/hosts/$hostId/notification'
     | '/v2/remote/hosts/$hostId/owner-session'
     | '/v2/remote/hosts/$hostId/owner-transfer'
+    | '/v2/remote/hosts/$hostId/peer-ticket'
     | '/v2/remote/hosts/$hostId/revoke-credential'
     | '/v2/remote/hosts/$hostId/signal-homes'
     | '/v2/remote/hosts/$hostId/slack-disconnect'
@@ -3953,6 +4062,7 @@ export interface RootRouteChildren {
   CommerciallicenseRoute: typeof CommerciallicenseRoute
   CreditsRoute: typeof CreditsRoute
   DpaRoute: typeof DpaRoute
+  HumanCheckRoute: typeof HumanCheckRoute
   JoinRoute: typeof JoinRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -3963,6 +4073,7 @@ export interface RootRouteChildren {
   DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
   DotwellKnownJwksDotjsonRoute: typeof DotwellKnownJwksDotjsonRoute
   AgentsTemplateIdRoute: typeof AgentsTemplateIdRoute
+  ArtifactsLabelRoute: typeof ArtifactsLabelRoute
   BillingReturnRoute: typeof BillingReturnRoute
   BrandFileRoute: typeof BrandFileRoute
   CompareSlugRoute: typeof CompareSlugRoute
@@ -3975,6 +4086,8 @@ export interface RootRouteChildren {
   HealthLiveRoute: typeof HealthLiveRoute
   HealthReadyRoute: typeof HealthReadyRoute
   MarketplaceAppsRoute: typeof MarketplaceAppsRoute
+  McpSignInAppRoute: typeof McpSignInAppRoute
+  McpSignInWebRoute: typeof McpSignInWebRoute
   NearSignRoute: typeof NearSignRoute
   NearSignedRoute: typeof NearSignedRoute
   NewsSlugRoute: typeof NewsSlugRoute
@@ -4007,6 +4120,7 @@ export interface RootRouteChildren {
   V1AgentTemplatesMineRoute: typeof V1AgentTemplatesMineRoute
   V1AppMinimumVersionRoute: typeof V1AppMinimumVersionRoute
   V1AuthAccessTokenRoute: typeof V1AuthAccessTokenRoute
+  V1AuthHumanCheckRoute: typeof V1AuthHumanCheckRoute
   V1AuthLogoutRoute: typeof V1AuthLogoutRoute
   V1AvatarsUserIdRoute: typeof V1AvatarsUserIdRoute
   V1BrowserExtensionXRulesRoute: typeof V1BrowserExtensionXRulesRoute
@@ -4060,6 +4174,7 @@ export interface RootRouteChildren {
   V1AuthEmailVerifyRoute: typeof V1AuthEmailVerifyRoute
   V1EmailResendWebhookRoute: typeof V1EmailResendWebhookRoute
   V1GoogleAppsCreditsRoute: typeof V1GoogleAppsCreditsRoute
+  V1EmailSesWebhookRoute: typeof V1EmailSesWebhookRoute
   V1MarketplaceAgentsAgentIdRoute: typeof V1MarketplaceAgentsAgentIdRouteWithChildren
   V1MarketplaceAgentsMineRoute: typeof V1MarketplaceAgentsMineRoute
   V1MobileAuthCompanyExchangeRoute: typeof V1MobileAuthCompanyExchangeRoute
@@ -4123,6 +4238,7 @@ export interface RootRouteChildren {
   V2RemoteHostsHostIdNotificationRoute: typeof V2RemoteHostsHostIdNotificationRoute
   V2RemoteHostsHostIdOwnerSessionRoute: typeof V2RemoteHostsHostIdOwnerSessionRoute
   V2RemoteHostsHostIdOwnerTransferRoute: typeof V2RemoteHostsHostIdOwnerTransferRoute
+  V2RemoteHostsHostIdPeerTicketRoute: typeof V2RemoteHostsHostIdPeerTicketRoute
   V2RemoteHostsHostIdRevokeCredentialRoute: typeof V2RemoteHostsHostIdRevokeCredentialRoute
   V2RemoteHostsHostIdSignalHomesRoute: typeof V2RemoteHostsHostIdSignalHomesRoute
   V2RemoteHostsHostIdSlackDisconnectRoute: typeof V2RemoteHostsHostIdSlackDisconnectRoute
@@ -4253,6 +4369,13 @@ declare module '@tanstack/solid-router' {
       path: '/dpa'
       fullPath: '/dpa'
       preLoaderRoute: typeof DpaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/human-check': {
+      id: '/human-check'
+      path: '/human-check'
+      fullPath: '/human-check'
+      preLoaderRoute: typeof HumanCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join': {
@@ -4458,6 +4581,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof AgentsTemplateIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/artifacts/$label': {
+      id: '/artifacts/$label'
+      path: '/artifacts/$label'
+      fullPath: '/artifacts/$label'
+      preLoaderRoute: typeof ArtifactsLabelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/billing/return': {
       id: '/billing/return'
       path: '/billing/return'
@@ -4575,6 +4705,20 @@ declare module '@tanstack/solid-router' {
       path: '/marketplace/apps'
       fullPath: '/marketplace/apps'
       preLoaderRoute: typeof MarketplaceAppsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp-sign-in/app': {
+      id: '/mcp-sign-in/app'
+      path: '/mcp-sign-in/app'
+      fullPath: '/mcp-sign-in/app'
+      preLoaderRoute: typeof McpSignInAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp-sign-in/web': {
+      id: '/mcp-sign-in/web'
+      path: '/mcp-sign-in/web'
+      fullPath: '/mcp-sign-in/web'
+      preLoaderRoute: typeof McpSignInWebRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/near/sign': {
@@ -5095,6 +5239,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof V1AuthAccessTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v1/auth/human-check': {
+      id: '/v1/auth/human-check'
+      path: '/v1/auth/human-check'
+      fullPath: '/v1/auth/human-check'
+      preLoaderRoute: typeof V1AuthHumanCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/v1/auth/logout': {
       id: '/v1/auth/logout'
       path: '/v1/auth/logout'
@@ -5136,6 +5287,13 @@ declare module '@tanstack/solid-router' {
       fullPath: '/v1/extension-sign-in/start'
       preLoaderRoute: typeof V1ExtensionSignInStartRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/v1/feedback/follow-up': {
+      id: '/v1/feedback/follow-up'
+      path: '/follow-up'
+      fullPath: '/v1/feedback/follow-up'
+      preLoaderRoute: typeof V1FeedbackFollowUpRouteImport
+      parentRoute: typeof V1FeedbackRoute
     }
     '/v1/feedback/similar': {
       id: '/v1/feedback/similar'
@@ -5205,6 +5363,11 @@ declare module '@tanstack/solid-router' {
       path: '/chat-color'
       fullPath: '/v1/me/chat-color'
       preLoaderRoute: typeof V1MeChatColorRouteImport
+    '/v1/me/follow-ups': {
+      id: '/v1/me/follow-ups'
+      path: '/follow-ups'
+      fullPath: '/v1/me/follow-ups'
+      preLoaderRoute: typeof V1MeFollowUpsRouteImport
       parentRoute: typeof V1MeRoute
     }
     '/v1/me/profile': {
@@ -5541,6 +5704,11 @@ declare module '@tanstack/solid-router' {
       path: '/v1/auth/email/verify'
       fullPath: '/v1/auth/email/verify'
       preLoaderRoute: typeof V1AuthEmailVerifyRouteImport
+    '/v1/email/ses/webhook': {
+      id: '/v1/email/ses/webhook'
+      path: '/v1/email/ses/webhook'
+      fullPath: '/v1/email/ses/webhook'
+      preLoaderRoute: typeof V1EmailSesWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/v1/extension-sign-in/requests/': {
@@ -6194,6 +6362,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof V2RemoteHostsHostIdOwnerTransferRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v2/remote/hosts/$hostId/peer-ticket': {
+      id: '/v2/remote/hosts/$hostId/peer-ticket'
+      path: '/v2/remote/hosts/$hostId/peer-ticket'
+      fullPath: '/v2/remote/hosts/$hostId/peer-ticket'
+      preLoaderRoute: typeof V2RemoteHostsHostIdPeerTicketRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/v2/remote/hosts/$hostId/revoke-credential': {
       id: '/v2/remote/hosts/$hostId/revoke-credential'
       path: '/v2/remote/hosts/$hostId/revoke-credential'
@@ -6563,11 +6738,13 @@ const TeamsRouteChildren: TeamsRouteChildren = {
 const TeamsRouteWithChildren = TeamsRoute._addFileChildren(TeamsRouteChildren)
 
 interface V1FeedbackRouteChildren {
+  V1FeedbackFollowUpRoute: typeof V1FeedbackFollowUpRoute
   V1FeedbackSimilarRoute: typeof V1FeedbackSimilarRoute
   V1FeedbackWithdrawRoute: typeof V1FeedbackWithdrawRoute
 }
 
 const V1FeedbackRouteChildren: V1FeedbackRouteChildren = {
+  V1FeedbackFollowUpRoute: V1FeedbackFollowUpRoute,
   V1FeedbackSimilarRoute: V1FeedbackSimilarRoute,
   V1FeedbackWithdrawRoute: V1FeedbackWithdrawRoute,
 }
@@ -6582,6 +6759,7 @@ interface V1MeRouteChildren {
   V1MeAvatarRoute: typeof V1MeAvatarRoute
   V1MeChatColorRoute: typeof V1MeChatColorRoute
   V1MeDeletionRoute: typeof V1MeDeletionRoute
+  V1MeFollowUpsRoute: typeof V1MeFollowUpsRoute
   V1MeProfileRoute: typeof V1MeProfileRoute
   V1MeReferralsRoute: typeof V1MeReferralsRoute
   V1MeServerUsageRoute: typeof V1MeServerUsageRoute
@@ -6610,6 +6788,7 @@ const V1MeRouteChildren: V1MeRouteChildren = {
   V1MeAvatarRoute: V1MeAvatarRoute,
   V1MeChatColorRoute: V1MeChatColorRoute,
   V1MeDeletionRoute: V1MeDeletionRoute,
+  V1MeFollowUpsRoute: V1MeFollowUpsRoute,
   V1MeProfileRoute: V1MeProfileRoute,
   V1MeReferralsRoute: V1MeReferralsRoute,
   V1MeServerUsageRoute: V1MeServerUsageRoute,
@@ -6766,6 +6945,7 @@ const rootRouteChildren: RootRouteChildren = {
   CommerciallicenseRoute: CommerciallicenseRoute,
   CreditsRoute: CreditsRoute,
   DpaRoute: DpaRoute,
+  HumanCheckRoute: HumanCheckRoute,
   JoinRoute: JoinRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   PrivacyRoute: PrivacyRoute,
@@ -6777,6 +6957,7 @@ const rootRouteChildren: RootRouteChildren = {
     DotwellKnownAppleAppSiteAssociationRoute,
   DotwellKnownJwksDotjsonRoute: DotwellKnownJwksDotjsonRoute,
   AgentsTemplateIdRoute: AgentsTemplateIdRoute,
+  ArtifactsLabelRoute: ArtifactsLabelRoute,
   BillingReturnRoute: BillingReturnRoute,
   BrandFileRoute: BrandFileRoute,
   CompareSlugRoute: CompareSlugRoute,
@@ -6789,6 +6970,8 @@ const rootRouteChildren: RootRouteChildren = {
   HealthLiveRoute: HealthLiveRoute,
   HealthReadyRoute: HealthReadyRoute,
   MarketplaceAppsRoute: MarketplaceAppsRoute,
+  McpSignInAppRoute: McpSignInAppRoute,
+  McpSignInWebRoute: McpSignInWebRoute,
   NearSignRoute: NearSignRoute,
   NearSignedRoute: NearSignedRoute,
   NewsSlugRoute: NewsSlugRoute,
@@ -6821,6 +7004,7 @@ const rootRouteChildren: RootRouteChildren = {
   V1AgentTemplatesMineRoute: V1AgentTemplatesMineRoute,
   V1AppMinimumVersionRoute: V1AppMinimumVersionRoute,
   V1AuthAccessTokenRoute: V1AuthAccessTokenRoute,
+  V1AuthHumanCheckRoute: V1AuthHumanCheckRoute,
   V1AuthLogoutRoute: V1AuthLogoutRoute,
   V1AvatarsUserIdRoute: V1AvatarsUserIdRoute,
   V1BrowserExtensionXRulesRoute: V1BrowserExtensionXRulesRoute,
@@ -6874,6 +7058,7 @@ const rootRouteChildren: RootRouteChildren = {
   V1AuthEmailVerifyRoute: V1AuthEmailVerifyRoute,
   V1EmailResendWebhookRoute: V1EmailResendWebhookRoute,
   V1GoogleAppsCreditsRoute: V1GoogleAppsCreditsRoute,
+  V1EmailSesWebhookRoute: V1EmailSesWebhookRoute,
   V1MarketplaceAgentsAgentIdRoute: V1MarketplaceAgentsAgentIdRouteWithChildren,
   V1MarketplaceAgentsMineRoute: V1MarketplaceAgentsMineRoute,
   V1MobileAuthCompanyExchangeRoute: V1MobileAuthCompanyExchangeRoute,
@@ -6945,6 +7130,7 @@ const rootRouteChildren: RootRouteChildren = {
   V2RemoteHostsHostIdNotificationRoute: V2RemoteHostsHostIdNotificationRoute,
   V2RemoteHostsHostIdOwnerSessionRoute: V2RemoteHostsHostIdOwnerSessionRoute,
   V2RemoteHostsHostIdOwnerTransferRoute: V2RemoteHostsHostIdOwnerTransferRoute,
+  V2RemoteHostsHostIdPeerTicketRoute: V2RemoteHostsHostIdPeerTicketRoute,
   V2RemoteHostsHostIdRevokeCredentialRoute:
     V2RemoteHostsHostIdRevokeCredentialRoute,
   V2RemoteHostsHostIdSignalHomesRoute: V2RemoteHostsHostIdSignalHomesRoute,

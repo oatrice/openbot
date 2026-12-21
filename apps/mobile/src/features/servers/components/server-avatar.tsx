@@ -3,7 +3,6 @@ import MaskedView from "@react-native-masked-view/masked-view";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { Typography } from "heroui-native";
-import Monitor from "lucide-react-native/icons/monitor";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -22,6 +21,7 @@ import { queryKeys } from "@/features/workspace/model/query-keys";
 import type { MobileServer } from "@/features/workspace/model/workspace-types";
 import { useReducedMotion } from "@/shared/lib/motion";
 import { END_X } from "@/shared/lib/text-direction";
+import { Monitor } from "@/shared/ui/icons";
 
 const INK = "rgba(0, 0, 0, 0.72)";
 const DOT = 12;

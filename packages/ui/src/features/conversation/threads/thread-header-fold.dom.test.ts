@@ -51,7 +51,7 @@ describe("thread header layering", () => {
     expect(stickyZ).toBeLessThan(60);
     expect(timeline).toMatch(/\.conversation-panel\s*>\s*\.chat-sticky-day\s*\{[^}]*position:\s*absolute/s);
     const appShell = read("src/renderer/src/styles/app-shell.css");
-    expect(appShell).toMatch(/\.app-frame-edge\s+\.conversation-panel[^{]*\{[^}]*isolation:\s*isolate/s);
+    expect(appShell).toMatch(/\.app-frame-edge(?:-layout)?\s+\.conversation-panel[^{]*\{[^}]*isolation:\s*isolate/s);
   });
 
   it("keeps the thread menu and side panel header above the sticky day marker", () => {

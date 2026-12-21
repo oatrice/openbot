@@ -114,10 +114,14 @@ function withoutRepeats(rows: Rows): Rows {
     projection_messaging_history: [],
     ...CRM_TABLES_AFTER_MIGRATION,
     ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
+    thread_file_history: [],
+    proactive_follow_ups: [],
     projection_pinned_thread_messages: [],
     sync_message_changes: [],
 
     projection_mailbox_idempotency: [],
+
+    workflow_trigger_queue: [],
   };
 }
 
@@ -202,7 +206,7 @@ describe("mailbox reconcile cleanup migration", () => {
 
     const legacy = new DatabaseSync(path);
     legacy.exec(
-      "DELETE FROM schema_migrations WHERE version IN (38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78)",
+      "DELETE FROM schema_migrations WHERE version IN (38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)",
     );
     legacy.close();
     const migrated = new OpenBotDatabase(root);

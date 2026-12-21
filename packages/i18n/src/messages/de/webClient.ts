@@ -2,6 +2,9 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/webClient";
 
 export const messages = {
+  "webClient.pane.navigation": "Arbeitsbereich-Navigation",
+  "webClient.pane.chat": "Chat",
+  "webClient.pane.workspace": "Arbeitsbereich",
   "webClient.loading": "OpenBot wird geladen…",
   "webClient.loadingLine.wake": "Agenten werden geweckt…",
   "webClient.loadingLine.coffee": "Kaffee für die Agenten wird eingeschenkt…",
@@ -18,9 +21,6 @@ export const messages = {
   "webClient.login.wait": "Warte, bevor du einen weiteren Code anforderst.",
   "webClient.login.accountInvalid": "Die Kontoantwort ist ungültig.",
   "webClient.login.responseInvalid": "Die Anmeldeantwort ist ungültig.",
-  "webClient.pane.navigation": "Arbeitsbereich-Navigation",
-  "webClient.pane.chat": "Chat",
-  "webClient.pane.workspace": "Arbeitsbereich",
   "webClient.phoneApp.title": "Nutze die OpenBot-App",
   "webClient.phoneApp.description":
     "Auf dem Handy funktioniert OpenBot am besten in der App. Melde dich mit derselben E-Mail an.",
@@ -55,6 +55,8 @@ export const messages = {
   "webClient.error.desktopOnly": "Diese Aktion ist in der Desktop-App verfügbar.",
   "webClient.voice.notSetUp":
     "Die Spracherkennung ist auf diesem Server nicht eingerichtet. Der Eigentümer oder ein Admin kann unter Servereinstellungen → Agenten → Spracherkennung ein Modell auswählen.",
+  "webClient.voice.notUnderstood":
+    "OpenBot konnte diese Aufnahme nicht verstehen. Sprich noch einmal. Wenn das öfter passiert, kann der Eigentümer oder ein Admin dieses Servers unter Servereinstellungen → Agenten → Spracherkennung ein anderes Modell auswählen.",
   "webClient.settings.preferences.title": "Einstellungen",
   "webClient.settings.preferences.description": "Wähle die Sprache und Töne von OpenBot in diesem Browser.",
   "webClient.error.checkConversation": "Prüfe die Unterhaltung, bevor du erneut sendest.",

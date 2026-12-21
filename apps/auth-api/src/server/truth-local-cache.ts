@@ -7,7 +7,12 @@ const ENTRY_PATH = "/__openbot/truth-answer/v1/";
 const DEFAULT_TTL_S = 30;
 const MAX_TTL_S = 60;
 
-export type TruthAnswerKey = `session:${string}` | `user:${string}` | `host:${string}`;
+export type TruthAnswerKey =
+  | `session:${string}`
+  | `user:${string}`
+  | `host:${string}`
+  | `credential:${string}`
+  | `hostsession:${string}`;
 
 export interface TruthLocalCacheBindings {
   readonly TRUTH_LOCAL_CACHE?: string | undefined;
