@@ -5059,7 +5059,6 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     target,
                     clientMessageId,
                     voiceRecordingDraftId,
-                    spoken,
                   ) => {
                     requestWebNotificationPermission();
                     const id = target?.agentId ?? workspace.state.selectedId;
@@ -5072,7 +5071,6 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       replyTo,
                       clientMessageId,
                       voiceRecordingDraftId,
-                      spoken,
                     );
                   }}
                   onMarkRead={workspace.markRead}

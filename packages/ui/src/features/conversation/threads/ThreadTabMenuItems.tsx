@@ -1,5 +1,5 @@
 import type { AppTextKey } from "@openbot/i18n";
-import { Archive, ArrowRightToLine, CircleX, ContextMenu, Mail, PanelRight, PencilLine, Trash2, X } from "@openbot/ui";
+import { Archive, ContextMenu, Mail, PanelRight, PencilLine, Trash2 } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { Show } from "solid-js";
 import { TabCloseMenu } from "./TabCloseMenu";

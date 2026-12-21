@@ -344,7 +344,6 @@ export const queryKeys = {
   agentVoices: (scope: QueryScope, serverId: string) => ["agent-voices", ...scope, serverId],
   googleAppsUsage: (scope: QueryScope, serverId: string) => ["google-apps-usage", ...scope, serverId],
   serverSharedInstructions: (scope: QueryScope, serverId: string) => ["server-shared-instructions", ...scope, serverId],
-  serverDashboard: (scope: QueryScope, serverId: string) => ["server-dashboard", ...scope, serverId],
   chatAttachments: (serverId: string) => ["chat-attachment", serverId],
   chatAttachmentCopies: (serverId: string) => ["chat-attachment-copy", serverId],
 };

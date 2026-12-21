@@ -70,7 +70,7 @@ export function TasksPanel(props: TasksPanelProps) {
 
   const respondApproval = (approval: AgentApproval, decision: "accept" | "decline") =>
     respondToApprovalRequest(approval.agentId, approval.requestId, decision, {
-      onError: (error) => {
+      onError: (error: unknown) => {
         const { t, errorMessage } = currentText();
         actionToast.error(errorMessage(error, t("app.errorStatus.approval")));
       },

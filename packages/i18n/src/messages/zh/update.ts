@@ -11,12 +11,6 @@ export const messages = {
   "update.action.retryDownload": "重新下载",
   "update.managedByHost": "交由主机管理",
   "update.upToDate": "已是最新版本",
-  "update.provider.update": "升级",
-  "update.provider.upToDate": "{name} 已是最新版本",
-  "update.provider.checking": "正在检查 {name} 的更新",
-  "update.provider.available": "{name} 可更新",
-  "update.provider.updating": "{name} 更新中",
-
   "update.provider.update": "更新",
   "update.provider.closeAll": "全部关闭",
   "update.provider.upToDate": "{name} 已是最新",

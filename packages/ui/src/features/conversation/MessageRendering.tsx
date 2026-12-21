@@ -273,6 +273,7 @@ export function MessageBody(props: {
   skills?: InstalledSkill[] | undefined;
   onSelectAgent: (agentId: string) => void;
   onOpenLink: (url: string) => void;
+  onOpenLinkExternally?: ((url: string) => void) | undefined;
   onPreview: (attachment: AttachmentSummary) => void;
   onAttachmentAction: (attachment: AttachmentSummary, action: "open" | "reveal" | "download") => void;
   onOpenSharedFile?: ((path: string, asWritten?: string) => void) | undefined;
@@ -1059,6 +1060,8 @@ export interface MessageMenuItemsProps {
   onReact: (emoji: MessageReaction | null) => void;
   onReply?: (() => void) | undefined;
   onCopy: () => void;
+  onForward?: (() => void) | undefined;
+  onCopyLink?: (() => void) | undefined;
   readAloud?: { reading: boolean; onToggle: () => void } | undefined;
   onMarkUnread?: (() => void) | undefined;
   onBranch?: (() => void) | undefined;

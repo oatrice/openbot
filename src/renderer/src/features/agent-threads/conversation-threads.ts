@@ -87,7 +87,7 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
       onSend: (text, attachmentDraftIds, replyToMessageId) =>
         tabs.send(agentId, task.id, text, attachmentDraftIds, replyToMessageId),
       onStop: () => tasks.stopTask(agentId, task.id),
-      onRead: tasks.taskReadHandler(agentId, task.id),
+      onRead: tasks.taskReadHandler(agentId, task.id) ?? (() => undefined),
       onRespondApproval: (decision, options) =>
         sideApproval ? input.onRespondApproval(sideApproval, decision, options) : Promise.resolve(false),
       get contextState() {
@@ -168,7 +168,9 @@ export function conversationThreads(input: ConversationThreadsInput): Conversati
     onStop: () => {
       if (open) tasks.stopTask(agentId, open.id);
     },
-    onRead: open ? tasks.taskReadHandler(agentId, open.id) : undefined,
+    onRead: (messageId: string) => {
+      if (open) tasks.taskReadHandler(agentId, open.id)?.(messageId);
+    },
     onRespondApproval: (decision, options) =>
       approval ? input.onRespondApproval(approval, decision, options) : Promise.resolve(false),
     get contextState() {

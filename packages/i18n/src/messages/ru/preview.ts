@@ -33,6 +33,10 @@ export const messages = {
   "preview.search.position": "{current} из {total}",
   "preview.search.entriesPosition": {
     one: "{shown} из {count} файла",
+    few: "{shown} из {count} файлов",
+    many: "{shown} из {count} файлов",
+    other: "{shown} из {count} файла",
+  },
   "preview.search.loadedOnly": "Поиск по загруженной части этого файла.",
   "preview.search.capped": "{limit}+ совпадений",
   "preview.unsupported.openExternally": "Открыть в программе",

@@ -43,6 +43,7 @@ export interface ThreadReadingPlace {
 export interface ThreadReadingPlaces {
   read: (taskId: string) => ThreadReadingPlace | undefined;
   write: (taskId: string, place: ThreadReadingPlace | undefined) => void;
+}
 
 export function threadBusy(status: ThreadStatus): boolean {
   return status.kind === "working" || status.kind === "waiting";

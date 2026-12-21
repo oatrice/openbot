@@ -135,4 +135,5 @@ export const messages = {
   "mobile.marketplace.try.skillNotReady": "請在某個助手上開啟或更新此技能，再試用。",
   "mobile.marketplace.try.appNotConnected": "連線應用後才能試用。",
   "mobile.marketplace.permission.unavailable":
+    "該伺服器已離線，或其 OpenBot 版本過舊。請更新執行它的電腦上的 OpenBot。",
 } as const satisfies PartialTranslation<typeof source>;

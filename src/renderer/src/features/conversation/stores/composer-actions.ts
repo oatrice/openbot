@@ -884,7 +884,6 @@ export function createComposerActions(deps: ComposerActionsDeps) {
         target,
         pending.clientMessageId,
         pending.voiceRecordingDraftId ?? undefined,
-        pending.spoken,
       );
       if ("messageId" in result) {
         dictatedSent?.(result.messageId);

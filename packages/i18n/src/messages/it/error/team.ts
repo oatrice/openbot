@@ -8,6 +8,7 @@ export const messages = {
   "error.team.alreadyConfigured": "Il server del team risulta già configurato.",
   "error.team.identityCreateFailed": "Non è stato possibile creare l’identità del team.",
   "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.accountChangedDuringCreate":
     "L'account con cui hai effettuato l'accesso è cambiato mentre il server veniva creato.",
   "error.team.notConfigured": "Questa installazione di OpenBot non è stata configurata.",

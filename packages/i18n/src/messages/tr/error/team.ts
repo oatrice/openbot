@@ -10,6 +10,7 @@ export const messages = {
   "error.team.accountChangedDuringCreate": "Bu sunucu oluşturulurken oturum açılan hesap değişti.",
   "error.team.notConfigured": "Bu OpenBot yapılandırılmadı.",
   "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.keyRotationMissing": "Bekleyen bir sunucu anahtarı değişikliği yok.",
   "error.team.serverNotActive": "Bu sunucu artık oturum açılan hesap için etkin sunucu değil.",
   "error.team.logoInvalid": "En fazla 512 KB boyutunda geçerli bir PNG, JPEG veya WebP görseli seçin.",

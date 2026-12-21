@@ -7,7 +7,6 @@ export {
   Ellipsis as MoreIcon,
   Pencil as EditIcon,
   Reply as ReplyIcon,
-  Smile as ReactionIcon,
   Trash2 as TrashIcon,
 } from "../../icons";
 
@@ -51,9 +50,14 @@ export function ForwardIcon() {
 }
 
 export function ReactionIcon() {
+  return (
     <svg aria-hidden="true" viewBox="0 0 20 20" class="ui-glyph-20">
       <circle cx="10" cy="10" r="7.25" />
       <path d="M7.25 8h.01M12.75 8h.01M6.9 11.5c.85 1.25 1.88 1.85 3.1 1.85s2.25-.6 3.1-1.85" />
+    </svg>
+  );
+}
+
 export const BranchIcon = interfaceIcon("branch", () => (
   <path data-icon-motion="up" d="M2.5 7V2.5H7m6 0h4.5V7M10 17.5v-6a4 4 0 0 0-1.17-2.83L2.5 2.5M12.5 7.5l5-5" />
 ));

@@ -8,6 +8,7 @@ export const messages = {
   "attachment.notFound": "找不到該檔案",
   "attachment.download": "下載「{name}」",
   "attachment.error.fileOutsideWorkspace":
+    "「{name}」不在該智慧體的資料夾內。請在智慧體設定 → 資料夾中新增其所在資料夾，然後重試。",
   "attachment.downloadProgress": "{received} / {total}",
   "attachment.stopDownload": "停止下載 {name}，{percent}%",
   "attachment.downloadFailed": "下載失敗",

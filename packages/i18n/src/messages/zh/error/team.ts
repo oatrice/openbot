@@ -53,6 +53,7 @@ export const messages = {
   "error.team.clientUpdateRequired": "连接此主机之前，请先更新此 OpenBot 客户端。",
   "error.team.hostUpdateRequired": "连接之前，请先在主机上更新 OpenBot。",
   "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.serverSafeMode": "此服务器处于安全模式，因为 OpenBot 无法在其上启动。",
   "error.team.serverSafeModeNewerDatabase":
     "此服务器上的 OpenBot {version} 无法打开其数据，因为更新版本的 OpenBot 保存过这些数据。在服务器上安装更新的 OpenBot 版本即可解决。",

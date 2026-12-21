@@ -332,7 +332,7 @@ export function teamSyncCollections(sources: TeamSyncSources): SyncHostCollectio
           process.env.OPENBOT_COMPOSER_DRAFT_SYNC === "0"
         )
           return null;
-        return listRows(COMPOSER_DRAFTS_SYNC_COLLECTION, drafts.records(viewer.member.id));
+        return listRows(drafts.records(viewer.member.id));
       },
       readKeys(viewer, _param, keys) {
         const drafts = sources.composerDrafts();

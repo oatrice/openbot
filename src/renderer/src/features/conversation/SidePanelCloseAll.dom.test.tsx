@@ -101,6 +101,7 @@ describe("SidePanelHeader close all", () => {
             selectedId: null,
             onSelect: vi.fn(),
             onClose: vi.fn(),
+            onCloseMany: vi.fn(),
             onMove: vi.fn(),
           },
         })}

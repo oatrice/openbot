@@ -121,15 +121,17 @@ export interface ConversationProps {
   onOpenMarketplace?: (() => void) | undefined;
   onOpenMarketplaceApp?: ((request: { appId: string; connect: boolean }) => void) | undefined;
   appSettingOpener?: ((settingId: AppSettingLinkId) => (() => void) | undefined) | undefined;
-  onOpenDashboardPage?: ((pageId: string, trigger: HTMLElement | null) => void) | undefined;
   connectors?: ConnectorRegistry | undefined;
   onOpenMcpSignIn?: ((mcpServerId: string, trigger: HTMLElement | null) => void) | undefined;
-  onOpenGoogleAppsSettings?: (() => void) | undefined;
-  googleAppsUsageCalls?: HostGoogleAppsUsageCalls | undefined;
   mcpSignedIn?: ((mcpServerId: string) => boolean) | undefined;
   refreshMcpSignIns?: (() => void) | undefined;
   serverInstall?: ServerInstallWatch | undefined;
   platform?: import("@openbot/contracts/ipc").AppInfo["platform"] | undefined;
+  onOpenGoogleAppsSettings?: (() => void) | undefined;
+  googleAppsUsageCalls?: HostGoogleAppsUsageCalls | undefined;
+  onRestAtLatest?: ((stillAtLatest: () => boolean, oldestMessageInView: string | undefined) => void) | undefined;
+  onOpenDashboardPage?: ((pageId: string, trigger: HTMLElement | null) => void) | undefined;
+  onAllowForRequestApproval?: (() => Promise<boolean>) | undefined;
 
   agentStatus: AgentStatus;
   agentsConnecting?: boolean | undefined;
@@ -159,6 +161,9 @@ export interface ConversationProps {
   unreadCount: number;
   firstUnreadMessageId: string | null;
   loaded: boolean;
+  loading?: boolean | undefined;
+  loadError?: string | null | undefined;
+  onRetryLoad?: (() => void) | undefined;
   hasOlder?: boolean | undefined;
   unloadedHistory?: UnloadedHistory | undefined;
   discontinuous?: boolean | undefined;
@@ -218,7 +223,6 @@ export interface ConversationProps {
     target?: ConversationTarget,
     clientMessageId?: string,
     voiceRecordingDraftId?: string,
-    spoken?: boolean,
   ) => Promise<SendMessageResult>;
   onMarkRead: () => Promise<void>;
   onMarkUnread?: ((messageId: string) => Promise<void>) | undefined;
@@ -231,7 +235,6 @@ export interface ConversationProps {
     | undefined;
   onLoadOlder?: (() => void) | undefined;
   onLoadLatest?: (() => Promise<void>) | undefined;
-  onRestAtLatest?: ((stillAtLatest: () => boolean, oldestMessageInView: string | undefined) => void) | undefined;
   onSentMessageMissing?:
     | ((agentId: string, messageIds: readonly string[], sentSince: number) => Promise<readonly string[]>)
     | undefined;
@@ -243,7 +246,6 @@ export interface ConversationProps {
   onPromptResolutionPresented?: ((agentId: string, turnId: string, requestId: string | number) => void) | undefined;
   onRespondToApproval: (decision: "accept" | "decline") => Promise<boolean>;
   onAlwaysAllowApproval?: (() => Promise<boolean>) | undefined;
-  onAllowForRequestApproval?: (() => Promise<boolean>) | undefined;
   mediaApproval?: MediaApprovalControls | undefined;
   agentAutoApproves?: boolean | undefined;
   remoteBackupModelsLoaded?: boolean | undefined;
@@ -289,26 +291,36 @@ export interface ComposerDraft {
   replyToMessageId: string | null;
 }
 
-type SidebarFilePreviewSource =
+export type SidebarFilePreviewSource =
   | { kind: "shared"; path: string }
   | { kind: "workspace"; agentId: string; path: string; folder?: string | undefined }
   | { kind: "attachment"; attachment: AttachmentSummary };
 
+interface SidebarFilePreviewBase {
+  ownerAgentId: string;
+  threadId?: string | undefined;
+}
+
 export type SidebarFilePreview =
-  | {
-      ownerAgentId: string;
-      threadId?: string | undefined;
+  | (SidebarFilePreviewBase & {
       source: SidebarFilePreviewSource;
       preview: FilePreview;
       directory?: undefined;
-    }
-  | {
-      ownerAgentId: string;
-      threadId?: string | undefined;
+      pending?: undefined;
+    })
+  | (SidebarFilePreviewBase & {
       source: { kind: "workspace-folder"; agentId: string; path: string };
       preview: null;
       directory: WorkspaceDirectory;
-    };
+      pending?: undefined;
+    })
+  | (SidebarFilePreviewBase & {
+      source: SidebarFilePreviewSource;
+      preview: null;
+      directory?: undefined;
+      pending: true;
+      name: string;
+    });
 
 export type RightPanelMode =
   | "none"
@@ -329,6 +341,11 @@ export interface ConversationMessagePins {
   subscribe: (agentId: string, changed: () => void) => () => void;
 }
 
+export interface ConversationThreadLoad {
+  loading: boolean;
+  error: string | null;
+}
+
 export interface ConversationThreads {
   header: ThreadHeaderProps;
   side: SideThreads;
@@ -337,6 +354,8 @@ export interface ConversationThreads {
   limit: number;
   running: number;
   conversation: ConversationSnapshot | undefined;
+  loadStatus: (taskId: string) => ConversationThreadLoad | undefined;
+  onRetryLoad: (taskId: string) => void;
   olderMessages: AgentThreadOlderMessages | undefined;
   newerMessages: AgentThreadOlderMessages | undefined;
   approval: AgentApproval | undefined;
@@ -344,7 +363,7 @@ export interface ConversationThreads {
   acceptsReplies: boolean;
   onSend: (text: string, attachmentDraftIds: string[], replyToMessageId?: string | null) => Promise<boolean>;
   onStop: () => void;
-  onRead: ((messageId: string) => void) | undefined;
+  onRead: (messageId: string) => void;
   onRespondApproval: (decision: "accept" | "decline", options?: PromptAnswerOptions) => Promise<boolean>;
   contextState: AgentContextState | undefined;
   onCompactContext?: (() => Promise<void>) | undefined;
@@ -385,13 +404,15 @@ interface SideThreads {
 export interface SideThread {
   task: AgentTask;
   conversation: ConversationSnapshot | undefined;
+  loadStatus: ConversationThreadLoad | undefined;
+  onRetryLoad: () => void;
   olderMessages: AgentThreadOlderMessages | undefined;
   newerMessages: AgentThreadOlderMessages | undefined;
   focusMessage: { messageId: string; nonce: number } | undefined;
   approval: AgentApproval | undefined;
   onSend: (text: string, attachmentDraftIds: string[], replyToMessageId?: string | null) => Promise<boolean>;
   onStop: () => void;
-  onRead: ((messageId: string) => void) | undefined;
+  onRead: (messageId: string) => void;
   onRespondApproval: (decision: "accept" | "decline", options?: PromptAnswerOptions) => Promise<boolean>;
   contextState: AgentContextState | undefined;
   onCompactContext?: (() => Promise<void>) | undefined;

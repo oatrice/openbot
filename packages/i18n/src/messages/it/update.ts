@@ -11,12 +11,6 @@ export const messages = {
   "update.action.retryDownload": "Riprova a scaricare",
   "update.managedByHost": "Gestito dall’host",
   "update.upToDate": "Nessun aggiornamento",
-  "update.provider.update": "Aggiorna ora",
-  "update.provider.upToDate": "{name} è già aggiornato",
-  "update.provider.checking": "Ricerca di aggiornamenti di {name}",
-  "update.provider.available": "È disponibile un aggiornamento per {name}",
-  "update.provider.updating": "{name} si sta aggiornando",
-
   "update.provider.update": "Aggiorna",
   "update.provider.closeAll": "Chiudi tutto",
   "update.provider.upToDate": "{name} è aggiornato",
