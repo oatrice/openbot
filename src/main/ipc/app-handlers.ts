@@ -46,6 +46,7 @@ import type { RemoteSessionCache } from "../remote-session-cache";
 import type { RemoteSessionReusePreferenceStore } from "../remote-session-reuse-preference-store";
 import { readSetupState, writeSetupState } from "../setup-store";
 import { systemHourCycle } from "../system-hour-cycle";
+import type { TelemetrySwitch } from "../telemetry-preference";
 import type { UpdateService } from "../update-service";
 import {
   parseAnalyticsPreference,
@@ -63,6 +64,7 @@ import {
   parseRemoteSessionReusePreference,
   parseRendererTimingReport,
   parseSetup,
+  parseTelemetryPreference,
 } from "./app-inputs";
 import { stringPayload } from "./validation";
 
@@ -73,7 +75,7 @@ function draftPost(translate: AppTranslate): string {
 }
 
 const EXTERNAL_DESTINATIONS: Record<ExternalDestination, string | ((translate: AppTranslate) => string)> = {
-  "agent-setup": "https://github.com/nightly-labs/openbot/blob/main/docs/TROUBLESHOOTING.md",
+  "agent-setup": "https://github.com/openbot-hub/openbot/blob/main/docs/TROUBLESHOOTING.md",
   "opencode-install": "https://opencode.ai/docs/",
   "opencode-auth": "https://opencode.ai/auth",
   "claude-install": "https://code.claude.com/docs",
@@ -84,7 +86,7 @@ const EXTERNAL_DESTINATIONS: Record<ExternalDestination, string | ((translate: A
   changelog: "https://openbot.run/changelog",
   guides: "https://openbot.run/guides",
   discord: "https://discord.openbot.run",
-  github: "https://github.com/nightly-labs/openbot",
+  github: "https://github.com/openbot-hub/openbot",
   x: "https://x.com/OpenBot_",
   threads: "https://www.threads.com/@openbot.run",
   instagram: "https://www.instagram.com/openbot.run/",
@@ -141,7 +143,7 @@ export interface AppIpcDependencies {
   initializeAgent: () => Promise<void>;
   appVariant: AppVariant;
   analyticsCaptureUrl: string | null;
-  analyticsInstallId: string | null;
+  telemetry: TelemetrySwitch;
   dynamicIslandAvailable: boolean;
   getMainWindow: () => BrowserWindow | null;
   isMainWindow: (sender: WebContents) => boolean;
@@ -181,7 +183,7 @@ export function appIpcHandlers({
   initializeAgent,
   appVariant,
   analyticsCaptureUrl,
-  analyticsInstallId,
+  telemetry,
   dynamicIslandAvailable,
   getMainWindow,
   isMainWindow,
@@ -205,6 +207,7 @@ export function appIpcHandlers({
         const softwareRendering = !app.getGPUFeatureStatus().gpu_compositing.startsWith("enabled");
         const hourCycle = systemHourCycle();
         const aboveAppsSupport = aboveAppsScreenSupport();
+        const { off: telemetryOff, installId: analyticsInstallId } = telemetry.state();
         return {
           name: app.getName(),
           version,
@@ -212,6 +215,7 @@ export function appIpcHandlers({
           variant: appVariant,
           ...(analyticsCaptureUrl ? { analyticsCaptureUrl } : {}),
           ...(analyticsInstallId ? { analyticsInstallId } : {}),
+          ...(telemetryOff ? { telemetryOff } : {}),
           ...(softwareRendering ? { softwareRendering } : {}),
           ...(hourCycle ? { hourCycle } : {}),
           ...(aboveAppsSupport ? { aboveAppsSupport } : {}),
@@ -233,6 +237,9 @@ export function appIpcHandlers({
       ),
       setAnalyticsPreference: payloadHandler(parseAnalyticsPreference, (parsed) =>
         runCauseEffect(analyticsPreferences.set(parsed.enabled, parsed.chosen === true)),
+      ),
+      setTelemetryPreference: payloadHandler(parseTelemetryPreference, (parsed) =>
+        runCauseEffect(telemetry.set(parsed.off)),
       ),
       reportRendererTiming: eventPayloadHandler(parseRendererTimingReport, (event, report) => {
         if (report.workspaceReady && isMainWindow(event.sender)) startup?.workspaceReady();

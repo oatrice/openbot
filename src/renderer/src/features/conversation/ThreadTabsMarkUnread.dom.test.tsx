@@ -41,6 +41,7 @@ function renderTabs(
       onNew={vi.fn()}
       onClose={vi.fn()}
       onCloseOthers={vi.fn()}
+      onCloseToTheLeft={vi.fn()}
       onCloseToTheRight={vi.fn()}
       onMove={vi.fn()}
       onRestore={vi.fn()}

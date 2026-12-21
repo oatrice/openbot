@@ -122,6 +122,7 @@ export const MarkAsUnread: Story = {
           onNew={() => undefined}
           onClose={() => undefined}
           onCloseOthers={() => undefined}
+          onCloseToTheLeft={() => undefined}
           onCloseToTheRight={() => undefined}
           onMove={() => undefined}
           onRestore={() => undefined}

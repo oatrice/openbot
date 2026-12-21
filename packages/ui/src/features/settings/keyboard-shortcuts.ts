@@ -1,10 +1,13 @@
+import { isScreenAskShortcut } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
+import { type HotkeyChord, matchesKeyboardEvent, normalizeHotkey, PUNCTUATION_CODE_MAP } from "@tanstack/hotkeys";
 import {
   isTalkKeyCode,
   sameTalkKey,
   type TalkKey,
   type TalkKeyPlatform,
   type TalkKeySymbol,
+  talkKeyOfEvent,
   talkKeyParts,
 } from "../conversation/talk-key";
 
@@ -22,7 +25,8 @@ export const SHORTCUT_COMMANDS = [
   "showShortcuts",
 ] as const;
 
-export type ShortcutCommand = (typeof SHORTCUT_COMMANDS)[number];
+const ALL_SHORTCUT_COMMANDS = ["askScreen", ...SHORTCUT_COMMANDS] as const;
+export type ShortcutCommand = (typeof ALL_SHORTCUT_COMMANDS)[number];
 
 export interface ShortcutChord extends TalkKey {
   readonly code: string;
@@ -33,6 +37,7 @@ export type ShortcutOverrides = Partial<Record<ShortcutCommand, ShortcutChord>>;
 export interface ShortcutEnvironment {
   readonly platform: TalkKeyPlatform;
   readonly browser: boolean;
+  readonly development?: boolean;
 }
 
 type ShortcutModifiers = Partial<Pick<TalkKey, "ctrl" | "alt" | "shift" | "meta">> & { readonly primary?: true };
@@ -57,6 +62,10 @@ function both(code: string, modifiers: ShortcutModifiers): { mac: ShortcutChord;
 }
 
 const DEFAULTS: Record<ShortcutCommand, ShortcutDefaults> = {
+  askScreen: {
+    mac: chord("Space", { alt: true }, true),
+    other: chord("KeyQ", { alt: true }, false),
+  },
   newThread: both("KeyO", { primary: true, shift: true }),
   previousThread: both("ArrowUp", { alt: true, shift: true }),
   nextThread: both("ArrowDown", { alt: true, shift: true }),
@@ -71,6 +80,7 @@ const DEFAULTS: Record<ShortcutCommand, ShortcutDefaults> = {
 };
 
 export const SHORTCUT_TITLES: Record<ShortcutCommand, AppTextKey> = {
+  askScreen: "agent.screenAsk.title",
   newThread: "settings.shortcuts.command.newThread",
   previousThread: "settings.shortcuts.command.previousThread",
   nextThread: "settings.shortcuts.command.nextThread",
@@ -84,17 +94,22 @@ export const SHORTCUT_TITLES: Record<ShortcutCommand, AppTextKey> = {
   showShortcuts: "settings.shortcuts.command.showShortcuts",
 };
 
-export type FixedShortcut = "openSettings" | "stopAllAgents" | "switchServer" | "zoom";
+export type FixedShortcut = "openSettings" | "stopAllAgents" | "switchAgent" | "switchServer" | "zoom";
+
+export type NumberedShortcut = Extract<FixedShortcut, "switchAgent" | "switchServer">;
 
 export const FIXED_SHORTCUT_TITLES: Record<FixedShortcut, AppTextKey> = {
   openSettings: "settings.shortcuts.command.openSettings",
   stopAllAgents: "settings.shortcuts.command.stopAllAgents",
+  switchAgent: "settings.shortcuts.command.switchAgent",
   switchServer: "settings.shortcuts.command.switchServer",
   zoom: "settings.shortcuts.command.zoom",
 };
 
 export function fixedShortcuts(environment: ShortcutEnvironment): readonly FixedShortcut[] {
-  return environment.browser ? ["openSettings"] : ["openSettings", "stopAllAgents", "switchServer", "zoom"];
+  return environment.browser
+    ? ["openSettings"]
+    : ["openSettings", "stopAllAgents", "switchAgent", "switchServer", "zoom"];
 }
 
 export function fixedShortcutChords(fixed: FixedShortcut, environment: ShortcutEnvironment): readonly ShortcutChord[] {
@@ -102,13 +117,52 @@ export function fixedShortcutChords(fixed: FixedShortcut, environment: ShortcutE
   const primary = (code: string) => chord(code, { primary: true }, mac);
   if (fixed === "openSettings") return [primary("Comma")];
   if (fixed === "stopAllAgents") return [primary("Period")];
-  if (fixed === "switchServer") return [primary("Digit1"), primary("Digit9")];
+  if (fixed === "switchAgent") return [primary("Digit1"), primary("Digit9")];
+  if (fixed === "switchServer") return [serverChord("Digit1", mac), serverChord("Digit9", mac)];
   return [primary("Equal"), primary("Minus"), primary("Digit0")];
+}
+
+function serverChord(code: string, mac: boolean): ShortcutChord {
+  return chord(code, mac ? { meta: true, ctrl: true } : { ctrl: true, shift: true }, mac);
+}
+
+const NUMBERED_CODE = /^(?:Digit|Numpad)([1-9])$/;
+
+function numberedIndex(
+  key: ShortcutChord,
+  numbered: NumberedShortcut,
+  environment: ShortcutEnvironment,
+): number | null {
+  const digit = NUMBERED_CODE.exec(key.code)?.[1];
+  const [first] = fixedShortcutChords(numbered, environment);
+  if (!digit || !first || !sameModifiers(key, first)) return null;
+  return Number(digit) - 1;
+}
+
+function sameModifiers(key: ShortcutChord, other: ShortcutChord): boolean {
+  return key.ctrl === other.ctrl && key.alt === other.alt && key.shift === other.shift && key.meta === other.meta;
+}
+
+export function numberedShortcutIndex(
+  event: Pick<KeyboardEvent, "code" | "ctrlKey" | "altKey" | "shiftKey" | "metaKey">,
+  numbered: NumberedShortcut,
+  environment: ShortcutEnvironment,
+): number | null {
+  const pressed = {
+    ctrl: event.ctrlKey,
+    alt: event.altKey,
+    shift: event.shiftKey,
+    meta: event.metaKey,
+    code: event.code,
+  };
+  return numberedIndex(pressed, numbered, environment);
 }
 
 export function defaultShortcut(command: ShortcutCommand, environment: ShortcutEnvironment): ShortcutChord {
   const defaults = DEFAULTS[command];
-  return environment.platform === "darwin" ? defaults.mac : defaults.other;
+  const shortcut = environment.platform === "darwin" ? defaults.mac : defaults.other;
+  if (command === "askScreen" && environment.development && !environment.browser) return { ...shortcut, shift: true };
+  return shortcut;
 }
 
 export function resolveShortcut(
@@ -132,6 +186,10 @@ function isFunctionKey(code: string): boolean {
 export function isValidShortcut(key: TalkKey): key is ShortcutChord {
   if (key.code === null || !isShortcutCode(key.code)) return false;
   return key.ctrl || key.alt || key.meta || isFunctionKey(key.code) || (key.shift && key.code === "Escape");
+}
+
+function validForCommand(command: ShortcutCommand, key: TalkKey): key is ShortcutChord {
+  return command === "askScreen" ? isScreenAskShortcut(key) : isValidShortcut(key);
 }
 
 const PRIMARY_RESERVED_CODES = new Set([
@@ -188,7 +246,7 @@ export function withShortcut(
   key: ShortcutChord | null,
 ): ShortcutOverrides {
   const next: ShortcutOverrides = {};
-  for (const name of SHORTCUT_COMMANDS) {
+  for (const name of ALL_SHORTCUT_COMMANDS) {
     const value = name === command ? key : overrides[name];
     if (value) next[name] = value;
   }
@@ -205,24 +263,23 @@ export function shortcutRefusal(
   key: TalkKey,
   overrides: ShortcutOverrides,
   environment: ShortcutEnvironment,
+  screenAskEnabled = false,
+  recording?: KeyboardEvent,
 ): ShortcutRefusal | null {
-  if (!isValidShortcut(key)) return { kind: "invalid" };
+  if (!validForCommand(command, key)) return { kind: "invalid" };
   if (isReservedShortcut(key, environment)) return { kind: "reserved" };
-  const owner = SHORTCUT_COMMANDS.find(
-    (other) => other !== command && sameShortcut(resolveShortcut(other, overrides, environment), key),
-  );
-  return owner ? { kind: "taken", command: owner } : null;
-}
-
-export interface ShortcutKeyEvent {
-  readonly code: string;
-  readonly key?: string;
-  readonly ctrlKey: boolean;
-  readonly altKey: boolean;
-  readonly shiftKey: boolean;
-  readonly metaKey: boolean;
-  readonly isComposing?: boolean;
-  readonly target?: EventTarget | null;
+  const commands = screenAskEnabled ? ALL_SHORTCUT_COMMANDS : SHORTCUT_COMMANDS;
+  const owner = commands.find((other) => {
+    if (other === command) return false;
+    const binding = resolveShortcut(other, overrides, environment);
+    if (sameShortcut(binding, key)) return true;
+    if (!recording || command === "askScreen" || other === "askScreen") return false;
+    return shortcutKeyMatches(recording, binding);
+  });
+  if (owner) return { kind: "taken", command: owner };
+  if (recording && !environment.browser && numberedIndex(key, "switchServer", environment) !== null)
+    return { kind: "reserved" };
+  return null;
 }
 
 function editableTarget(target: EventTarget | null | undefined): boolean {
@@ -230,36 +287,45 @@ function editableTarget(target: EventTarget | null | undefined): boolean {
   return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
 }
 
-const CHARACTER_CODES: Readonly<Record<string, string>> = {
-  "[": "BracketLeft",
-  "]": "BracketRight",
-  "/": "Slash",
-  "\\": "Backslash",
-  ",": "Comma",
-  ".": "Period",
-  ";": "Semicolon",
-  "'": "Quote",
-  "`": "Backquote",
-  "-": "Minus",
-  "=": "Equal",
-};
+const CHARACTER_CODES = new Map(Object.entries(PUNCTUATION_CODE_MAP).map(([code, key]) => [key, code]));
 
-export function shortcutCodeOfEvent(event: Pick<ShortcutKeyEvent, "code" | "key">): string {
-  const character = event.key ?? "";
-  if (/^[a-z]$/i.test(character)) return `Key${character.toUpperCase()}`;
-  if (/^[0-9]$/.test(character)) return `Digit${character}`;
-  return CHARACTER_CODES[character] ?? (event.code || character);
+export function shortcutHotkey({ code, ...modifiers }: ShortcutChord): HotkeyChord {
+  if (code === "IntlBackslash") return normalizeHotkey({ code, ...modifiers });
+  const symbol = PUNCTUATION_CODE_MAP[code];
+  const key = typeof symbol === "string" ? symbol : code.replace(/^(?:Key|Digit)/, "");
+  return normalizeHotkey({ key, ...modifiers });
 }
 
-function movesCaret(key: ShortcutChord): boolean {
-  return !key.ctrl && !key.meta && !key.shift && key.code.startsWith("Arrow");
+export function punctuationPosition(key: ShortcutChord): HotkeyChord | undefined {
+  return Object.hasOwn(PUNCTUATION_CODE_MAP, key.code) ? normalizeHotkey(key) : undefined;
 }
 
-export function shortcutMatches(event: ShortcutKeyEvent, key: ShortcutChord): boolean {
-  if (event.isComposing === true || shortcutCodeOfEvent(event) !== key.code) return false;
-  if (event.ctrlKey !== key.ctrl || event.altKey !== key.alt) return false;
-  if (event.shiftKey !== key.shift || event.metaKey !== key.meta) return false;
-  return !(movesCaret(key) && editableTarget(event.target));
+function shortcutCodeOfEvent({ key = "", code }: KeyboardEvent): string {
+  if (/^[a-z]$/i.test(key)) return `Key${key.toUpperCase()}`;
+  if (/^[0-9]$/.test(key)) return `Digit${key}`;
+  return CHARACTER_CODES.get(key) ?? (code || key);
+}
+
+function shortcutKeyMatches(event: KeyboardEvent, key: ShortcutChord): boolean {
+  if (matchesKeyboardEvent(event, shortcutHotkey(key))) return true;
+  if (!/^[!-~]$/.test(event.key) || shortcutCodeOfEvent(event) !== key.code) return false;
+  const position = punctuationPosition(key);
+  return position !== undefined && matchesKeyboardEvent(event, position);
+}
+
+export function recordedShortcut(command: ShortcutCommand, event: KeyboardEvent): ShortcutChord | null {
+  const key = { ...talkKeyOfEvent(event), code: shortcutCodeOfEvent(event) };
+  if (command === "askScreen" || !isShortcutCode(key.code)) return key;
+  if (key.shift && CHARACTER_CODES.has(event.key)) {
+    const symbol = { ...key, shift: false };
+    if (matchesKeyboardEvent(event, shortcutHotkey(symbol))) return symbol;
+  }
+  return shortcutKeyMatches(event, key) ? key : null;
+}
+
+export function shortcutMatches(event: KeyboardEvent, key: ShortcutChord): boolean {
+  const movesCaret = !key.ctrl && !key.meta && !key.shift && key.code.startsWith("Arrow");
+  return !(movesCaret && editableTarget(event.target)) && shortcutKeyMatches(event, key);
 }
 
 export function parseShortcutOverrides(value: string | null): ShortcutOverrides {
@@ -273,14 +339,14 @@ export function parseShortcutOverrides(value: string | null): ShortcutOverrides 
   if (typeof parsed !== "object" || parsed === null) return {};
   const overrides: ShortcutOverrides = {};
   for (const [name, entry] of Object.entries(parsed)) {
-    const command = SHORTCUT_COMMANDS.find((candidate) => candidate === name);
-    const key = command ? parseShortcutChord(entry) : null;
+    const command = ALL_SHORTCUT_COMMANDS.find((candidate) => candidate === name);
+    const key = command ? parseShortcutChord(command, entry) : null;
     if (command && key) overrides[command] = key;
   }
   return overrides;
 }
 
-function parseShortcutChord(value: unknown): ShortcutChord | null {
+function parseShortcutChord(command: ShortcutCommand, value: unknown): ShortcutChord | null {
   if (typeof value !== "object" || value === null || !("code" in value)) return null;
   const code = value.code;
   if (typeof code !== "string") return null;
@@ -291,11 +357,11 @@ function parseShortcutChord(value: unknown): ShortcutChord | null {
     meta: "meta" in value && value.meta === true,
     code,
   };
-  return isValidShortcut(key) ? key : null;
+  return validForCommand(command, key) ? key : null;
 }
 
 export function serializeShortcutOverrides(overrides: ShortcutOverrides): string {
-  const entries = SHORTCUT_COMMANDS.flatMap((command) => {
+  const entries = ALL_SHORTCUT_COMMANDS.flatMap((command) => {
     const key = overrides[command];
     return key ? [[command, { ctrl: key.ctrl, alt: key.alt, shift: key.shift, meta: key.meta, code: key.code }]] : [];
   });

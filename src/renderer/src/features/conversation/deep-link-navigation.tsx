@@ -58,7 +58,12 @@ export function DeepLinkBridge() {
           setPendingAgentSelection(link.agentId);
           setPendingThreadSelection({ agentId: link.agentId, threadId: link.threadKey });
         }
-        setPendingMessageSelection({ agentId: link.agentId, messageId: link.messageId });
+        setPendingMessageSelection({
+          serverId: link.serverId ?? activeServerId(),
+          accountId: null,
+          agentId: link.agentId,
+          messageId: link.messageId,
+        });
         return;
     }
   }

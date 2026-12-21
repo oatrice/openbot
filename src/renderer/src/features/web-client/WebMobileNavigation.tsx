@@ -3,16 +3,15 @@ import { Button, Globe2, MessageCircle } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { Dynamic } from "@solidjs/web";
 import { For } from "solid-js";
-
-export type WebMobilePane = "conversation" | "workspace";
+import type { NarrowPane } from "../window/narrow-window";
 
 interface WebMobileNavigationProps {
-  activePane: WebMobilePane;
-  onChange: (pane: WebMobilePane) => void;
+  activePane: NarrowPane;
+  onChange: (pane: NarrowPane) => void;
 }
 
 interface PaneButton {
-  id: WebMobilePane;
+  id: NarrowPane;
   label: AppTextKey;
   Icon: typeof MessageCircle;
 }

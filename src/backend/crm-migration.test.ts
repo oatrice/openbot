@@ -151,16 +151,25 @@ describe("CRM migration", () => {
       if (version < 62) migrateUpTo(db, 62);
       const before = contents(db);
       migrateOpenBotDatabase(db);
-      expect(contents(db)).toEqual(
-        expect.objectContaining({
-          ...before,
-          ...CRM_TABLES_AFTER_MIGRATION,
-          ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
-          sync_message_changes: [],
+      expect(contents(db)).toEqual({
+        ...before,
+        ...CRM_TABLES_AFTER_MIGRATION,
+        ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
+        thread_file_history: [],
+        proactive_follow_ups: [],
+        sync_message_changes: [],
 
-          projection_mailbox_idempotency: [],
-        }),
-      );
+        projection_mailbox_idempotency: [],
+
+        workflow_trigger_queue: [],
+        model_approved_models: [],
+        agent_model_expectations: [],
+        model_audit_state: [],
+        model_audit_findings: [],
+        model_audit_alerts: [],
+        agent_change_previews: [],
+        model_change_log: [],
+      });
       expectHealthy(db);
     },
   );
@@ -178,16 +187,25 @@ describe("CRM migration", () => {
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(
-      expect.objectContaining({
-        ...before,
-        ...CRM_TABLES_AFTER_MIGRATION,
-        ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
-        sync_message_changes: [],
+    expect(contents(db)).toEqual({
+      ...before,
+      ...CRM_TABLES_AFTER_MIGRATION,
+      ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
+      thread_file_history: [],
+      proactive_follow_ups: [],
+      sync_message_changes: [],
 
-        projection_mailbox_idempotency: [],
-      }),
-    );
+      projection_mailbox_idempotency: [],
+
+      workflow_trigger_queue: [],
+      model_approved_models: [],
+      agent_model_expectations: [],
+      model_audit_state: [],
+      model_audit_findings: [],
+      model_audit_alerts: [],
+      agent_change_previews: [],
+      model_change_log: [],
+    });
     expectHealthy(db);
   });
 
