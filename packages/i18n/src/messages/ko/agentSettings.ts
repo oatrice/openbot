@@ -90,6 +90,7 @@ export const messages = {
   "agentSettings.backupModels.add": "백업 모델 추가",
   "agentSettings.backupModels.moveUp": "{model} 위로 이동",
   "agentSettings.backupModels.moveDown": "{model} 아래로 이동",
+  "agentSettings.backupModels.dragHandle": "{model}을(를) 끌어 순서 변경",
   "agentSettings.backupModels.remove": "{model} 삭제",
   "agentSettings.backupModels.limited": "사용 한도 도달 · 건너뜀",
   "agentSettings.backupModels.unavailable": "지금 사용할 수 없음 · 건너뜀",

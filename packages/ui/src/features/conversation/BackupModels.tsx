@@ -23,6 +23,7 @@ import {
   ChevronDown,
   ChevronUp,
   ErrorReference,
+  GripVertical,
   IconButton,
   Plus,
   SearchSelect,
@@ -35,6 +36,7 @@ import { errorReference } from "@openbot/user-errors";
 import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import { ProviderModelPicker } from "../../components/ProviderModelPicker";
 import { findModelOption, providerAccountName } from "../../components/provider-accounts";
+import { createSortableList } from "../../components/sortable-list";
 import { currentText, useText } from "../../text";
 import { formatUsageReset } from "./ComposerNotice";
 import { UiBlockCard } from "./ui-blocks/UiBlockCard";
@@ -254,6 +256,36 @@ export function BackupModelsPage(props: BackupModelsPageProps) {
       ),
     });
   };
+  const [preview, setPreview] = createSignal<BackupModelOption[] | null>(null);
+  let pendingRows: BackupModelOption[] | null = null;
+  let listElement: HTMLOListElement | undefined;
+  const shown = () => preview() ?? entries();
+  const sortable = createSortableList({
+    container: () => listElement,
+    onStart: () => {
+      pendingRows = entries();
+      setPreview(pendingRows);
+    },
+    onMove: (from, to) => {
+      if (!pendingRows) return;
+      const next = [...pendingRows];
+      const [row] = next.splice(from, 1);
+      if (!row) return;
+      next.splice(to, 0, row);
+      pendingRows = next;
+      setPreview(next);
+    },
+    onEnd: (moved) => {
+      const next = pendingRows;
+      pendingRows = null;
+      setPreview(null);
+      if (moved && next) save({ automatic: automatic(), order: next.map((row) => row.choice) });
+    },
+    onCancel: () => {
+      pendingRows = null;
+      setPreview(null);
+    },
+  });
   return (
     <div class="backup-models-page">
       <Text as="p" variant="body-sm" tone="secondary" class="backup-models-intro">
@@ -287,10 +319,37 @@ export function BackupModelsPage(props: BackupModelsPageProps) {
             </Text>
           }
         >
-          <ol class="backup-models-list" aria-label={t("agentSettings.backupModels.listLabel")}>
-            <For each={entries()} keyed={false}>
+          <ol
+            class="backup-models-list"
+            aria-label={t("agentSettings.backupModels.listLabel")}
+            ref={(element) => (listElement = element)}
+          >
+            <For each={shown()} keyed={false}>
               {(entry, index) => (
-                <li class="backup-models-row" data-state={entry().state} data-picker={props.picker ? "" : undefined}>
+                <li
+                  class={["backup-models-row", { "backup-models-row-dragging": sortable.dragging() === index }]}
+                  data-state={entry().state}
+                  data-picker={props.picker ? "" : undefined}
+                  data-sortable-index={index}
+                >
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    class="backup-models-grip"
+                    aria-label={t("agentSettings.backupModels.dragHandle", { model: label(entry()) })}
+                    aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                    onPointerDown={sortable.handle(() => index).onPointerDown}
+                    onKeyDown={(event) => {
+                      if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+                      event.preventDefault();
+                      save({
+                        automatic: automatic(),
+                        order: move(order(), index, event.key === "ArrowUp" ? -1 : 1),
+                      });
+                    }}
+                  >
+                    <GripVertical aria-hidden="true" />
+                  </Button>
                   <span class="backup-models-number" aria-hidden="true">
                     {index + 1}
                   </span>

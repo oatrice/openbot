@@ -95,6 +95,7 @@ export const messages = {
   "agentSettings.backupModels.add": "Añadir modelo de respaldo",
   "agentSettings.backupModels.moveUp": "Subir {model}",
   "agentSettings.backupModels.moveDown": "Bajar {model}",
+  "agentSettings.backupModels.dragHandle": "Arrastra {model} para reordenar",
   "agentSettings.backupModels.remove": "Quitar {model}",
   "agentSettings.backupModels.limited": "Límite de uso alcanzado · omitido",
   "agentSettings.backupModels.unavailable": "No disponible ahora · omitido",

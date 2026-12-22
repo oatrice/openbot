@@ -95,6 +95,7 @@ export const messages = {
   "agentSettings.backupModels.add": "Adicionar modelo de reserva",
   "agentSettings.backupModels.moveUp": "Mover {model} para cima",
   "agentSettings.backupModels.moveDown": "Mover {model} para baixo",
+  "agentSettings.backupModels.dragHandle": "Arraste {model} para reordenar",
   "agentSettings.backupModels.remove": "Remover {model}",
   "agentSettings.backupModels.limited": "Limite de uso atingido · ignorado",
   "agentSettings.backupModels.unavailable": "Indisponível agora · ignorado",

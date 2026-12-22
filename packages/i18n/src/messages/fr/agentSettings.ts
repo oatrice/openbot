@@ -96,6 +96,7 @@ export const messages = {
   "agentSettings.backupModels.add": "Ajouter un modèle de secours",
   "agentSettings.backupModels.moveUp": "Monter {model}",
   "agentSettings.backupModels.moveDown": "Descendre {model}",
+  "agentSettings.backupModels.dragHandle": "Faites glisser {model} pour réordonner",
   "agentSettings.backupModels.remove": "Retirer {model}",
   "agentSettings.backupModels.limited": "Limite d’utilisation atteinte · ignoré",
   "agentSettings.backupModels.unavailable": "Indisponible pour le moment · ignoré",
