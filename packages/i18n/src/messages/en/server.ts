@@ -306,6 +306,8 @@ export const messages = defineMessages("server", {
   "server.menu.layout": "Server layout",
   "server.menu.layoutRail": "Server rail",
   "server.menu.layoutMenu": "Server menu",
+  "server.menu.moveUp": "Move up",
+  "server.menu.moveDown": "Move down",
   "server.rail.moved": "Moved server to position {position} of {total}.",
   "server.rail.label": "Servers",
   "server.rail.addRemote": "Add remote server",

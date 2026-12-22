@@ -67,6 +67,7 @@
     "./components/createScrollFades": "./src/components/createScrollFades.ts",
     "./components/ScrollEdges": "./src/components/ScrollEdges.tsx",
     "./components/createVerticalDragPreview": "./src/components/createVerticalDragPreview.ts",
+    "./components/sortable-list": "./src/components/sortable-list.ts",
     "./components/provider-model-options": "./src/components/provider-model-options.ts",
     "./data": "./src/data.ts",
     "./digit-roll": "./src/digit-roll.ts",

@@ -1182,6 +1182,33 @@ textarea {
   gap: var(--openbot-space-2);
 }
 
+.server-menu-grip {
+  display: grid;
+  flex: none;
+  cursor: grab;
+  touch-action: none;
+  place-items: center;
+  color: var(--openbot-text-muted);
+}
+
+.server-menu-grip > svg {
+  width: var(--openbot-icon-sm);
+  height: var(--openbot-icon-sm);
+}
+
+.server-menu-row[data-dragging] {
+  position: relative;
+  z-index: 1;
+  background: var(--openbot-bg-control-hover);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  outline: 1px dashed var(--openbot-border-strong);
+  outline-offset: -1px;
+}
+
+.server-menu-row[data-dragging] .server-menu-grip {
+  cursor: grabbing;
+}
+
 .server-menu-mark,
 .server-menu-hidden-folder-icon {
   display: grid;

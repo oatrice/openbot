@@ -227,6 +227,8 @@ export const messages = {
   "server.menu.layout": "Disposizione dei server",
   "server.menu.layoutRail": "Colonna dei server",
   "server.menu.layoutMenu": "Menu server",
+  "server.menu.moveUp": "Sposta su",
+  "server.menu.moveDown": "Sposta giù",
   "server.rail.moved": "Server spostato alla posizione {position} di {total}.",
   "server.rail.label": "Server",
   "server.rail.addRemote": "Aggiungi server remoto",

@@ -235,6 +235,8 @@ export const messages = {
   "server.menu.layout": "서버 레이아웃",
   "server.menu.layoutRail": "서버 레일",
   "server.menu.layoutMenu": "서버 메뉴",
+  "server.menu.moveUp": "위로 이동",
+  "server.menu.moveDown": "아래로 이동",
   "server.rail.moved": "서버를 {total}개 중 {position}번째로 옮겼어요.",
   "server.rail.label": "서버",
   "server.rail.addRemote": "원격 서버 추가",

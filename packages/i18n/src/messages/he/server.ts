@@ -239,6 +239,8 @@ export const messages = {
   "server.menu.layout": "פריסת השרתים",
   "server.menu.layoutRail": "פס שרתים",
   "server.menu.layoutMenu": "תפריט שרתים",
+  "server.menu.moveUp": "הזז למעלה",
+  "server.menu.moveDown": "הזז למטה",
   "server.rail.moved": "השרת הועבר למיקום {position} מתוך {total}.",
   "server.rail.label": "שרתים",
   "server.rail.addRemote": "הוספת שרת מרוחק",

@@ -226,6 +226,8 @@ export const messages = {
   "server.menu.layout": "服务器排列方式",
   "server.menu.layoutRail": "服务器栏",
   "server.menu.layoutMenu": "服务器的菜单",
+  "server.menu.moveUp": "上移",
+  "server.menu.moveDown": "下移",
   "server.rail.moved": "已将服务器移到第 {position} 位，共 {total} 位。",
   "server.rail.label": "服务器列表",
   "server.rail.addRemote": "新增远程服务器",

@@ -6,11 +6,14 @@ import {
   BellOff,
   buttonVariants,
   Check,
+  ChevronDown,
   ChevronRight,
   ChevronsUpDown,
+  ChevronUp,
   ContextMenu,
   DropdownMenu,
   dialogShown,
+  GripVertical,
   Moon,
   MotionTooltip,
   PanelLeft,
@@ -19,6 +22,7 @@ import {
 } from "@openbot/ui";
 import { SwapLabel } from "@openbot/ui/components/SwapLabel";
 import { createEffect, createSignal, For, Show, untrack } from "solid-js";
+import { createSortableList } from "../../components/sortable-list";
 import { useText } from "../../text";
 import { CreditAmount, CreditIcon } from "../credits/CreditIcon";
 import { type CreditsMenu, creditsServer, singleServerCreditSummary } from "../credits/credits-store";
@@ -62,6 +66,7 @@ export interface ServerMenuProps extends ServerActionCallbacks {
   view: ServerView;
   onViewChange: (view: ServerView) => void;
   onSelect: (serverId: string) => void;
+  onReorder?: ((serverIds: string[]) => void) | undefined;
   onAdd?: () => void;
   addCreatesServer?: boolean | undefined;
   onCreateLocal?: (() => void) | undefined;
@@ -125,6 +130,65 @@ export function ServerMenu(props: ServerMenuProps) {
   let trigger: HTMLElement | undefined;
   const activeServer = () => props.servers.find((server) => server.active);
   const activeServers = () => props.servers.filter((server) => server.active);
+  const remoteServers = () => props.servers.filter((server) => server.kind === "remote");
+  const reorderable = () => props.onReorder !== undefined && remoteServers().length > 1;
+  const remoteIndex = (serverId: string) => remoteServers().findIndex((server) => server.id === serverId);
+  const [orderPreview, setOrderPreview] = createSignal<string[] | null>(null);
+  let pendingOrder: string[] | null = null;
+  const [reorderAnnouncement, setReorderAnnouncement] = createSignal("");
+  let serverList: HTMLDivElement | undefined;
+  const orderedServers = () => {
+    const preview = orderPreview();
+    const remote = preview
+      ? preview.flatMap((id) => remoteServers().filter((server) => server.id === id))
+      : remoteServers();
+    return [...props.servers.filter((server) => server.kind !== "remote"), ...remote];
+  };
+  const displayIndex = (serverId: string) =>
+    orderedServers()
+      .filter((server) => server.kind === "remote")
+      .findIndex((server) => server.id === serverId);
+  const announcedMove = (position: number, total: number) =>
+    setReorderAnnouncement(t("server.rail.moved", { position, total }));
+  function reorderServer(serverId: string, direction: -1 | 1): void {
+    const ids = remoteServers().map((server) => server.id);
+    const index = ids.indexOf(serverId);
+    const target = index + direction;
+    const moved = ids[index];
+    const displaced = ids[target];
+    if (index < 0 || moved === undefined || displaced === undefined) return;
+    ids[index] = displaced;
+    ids[target] = moved;
+    props.onReorder?.(ids);
+    announcedMove(target + 1, ids.length);
+  }
+  const sortable = createSortableList({
+    container: () => serverList,
+    onStart: () => {
+      pendingOrder = remoteServers().map((server) => server.id);
+      setOrderPreview(pendingOrder);
+    },
+    onMove: (from, to) => {
+      if (!pendingOrder) return;
+      const next = [...pendingOrder];
+      const [id] = next.splice(from, 1);
+      if (!id) return;
+      next.splice(to, 0, id);
+      pendingOrder = next;
+      setOrderPreview(next);
+      announcedMove(to + 1, next.length);
+    },
+    onEnd: (moved) => {
+      const next = pendingOrder;
+      pendingOrder = null;
+      setOrderPreview(null);
+      if (moved && next) props.onReorder?.(next);
+    },
+    onCancel: () => {
+      pendingOrder = null;
+      setOrderPreview(null);
+    },
+  });
   const activeSleep = () => {
     const server = activeServer();
     return server ? serverHostedSleep(server) : null;
@@ -196,6 +260,13 @@ export function ServerMenu(props: ServerMenuProps) {
 
   function selectOnKey(row: HTMLElement, server: () => ServerSummary): void {
     row.addEventListener("keydown", (event) => {
+      if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+        if (!reorderable() || remoteIndex(server().id) < 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        reorderServer(server().id, event.key === "ArrowUp" ? -1 : 1);
+        return;
+      }
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
       event.stopPropagation();
@@ -329,8 +400,8 @@ export function ServerMenu(props: ServerMenuProps) {
               <div class="ui-menu-label" aria-hidden="true">
                 {t("server.rail.label")}
               </div>
-              <div class="server-menu-list">
-                <For each={props.servers} keyed={(server) => server.id}>
+              <div class="server-menu-list" ref={(element) => (serverList = element)}>
+                <For each={orderedServers()} keyed={(server) => server.id}>
                   {(server) => (
                     <DropdownMenu.Sub>
                       <DropdownMenu.SubTrigger
@@ -341,11 +412,30 @@ export function ServerMenu(props: ServerMenuProps) {
                           ...serverPlanStatusLabels(server(), planDeletesAt(server().id), t, format),
                         ].join(", ")}
                         aria-current={server().active ? "true" : undefined}
+                        aria-keyshortcuts={
+                          reorderable() && server().kind === "remote" ? "Alt+ArrowUp Alt+ArrowDown" : undefined
+                        }
                         data-cuelume-navigate=""
+                        data-sortable-index={server().kind === "remote" ? displayIndex(server().id) : undefined}
+                        data-dragging={
+                          sortable.dragging() !== null && sortable.dragging() === displayIndex(server().id)
+                            ? ""
+                            : undefined
+                        }
                         onClick={() => selectServer(server())}
                         ref={(row) => selectOnKey(row, server)}
                       >
                         <CheckCircle checked={server().active} />
+                        <Show when={reorderable() && server().kind === "remote"}>
+                          <span
+                            class="server-menu-grip"
+                            aria-hidden="true"
+                            onClick={(event) => event.stopPropagation()}
+                            onPointerDown={sortable.handle(() => displayIndex(server().id)).onPointerDown}
+                          >
+                            <GripVertical />
+                          </span>
+                        </Show>
                         <span class="server-menu-mark" aria-hidden="true">
                           <ServerMark server={server()} />
                         </span>
@@ -362,6 +452,25 @@ export function ServerMenu(props: ServerMenuProps) {
                           class="ui-action-menu agent-context-menu server-submenu"
                           aria-label={t("server.rail.actions")}
                         >
+                          <Show when={reorderable() && server().kind === "remote"}>
+                            <DropdownMenu.Item
+                              disabled={remoteIndex(server().id) === 0}
+                              closeOnSelect={false}
+                              onSelect={() => reorderServer(server().id, -1)}
+                            >
+                              <ChevronUp class="agent-context-icon size-4" aria-hidden="true" />
+                              <span>{t("server.menu.moveUp")}</span>
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item
+                              disabled={remoteIndex(server().id) === remoteServers().length - 1}
+                              closeOnSelect={false}
+                              onSelect={() => reorderServer(server().id, 1)}
+                            >
+                              <ChevronDown class="agent-context-icon size-4" aria-hidden="true" />
+                              <span>{t("server.menu.moveDown")}</span>
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Separator />
+                          </Show>
                           {creditsCard(server)}
                           <ServerActionItems
                             menu={DropdownMenu}
@@ -475,6 +584,9 @@ export function ServerMenu(props: ServerMenuProps) {
                 </DropdownMenu.SubContent>
               </DropdownMenu.Portal>
             </DropdownMenu.Sub>
+            <span class="sr-only" aria-live="polite">
+              {reorderAnnouncement()}
+            </span>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
