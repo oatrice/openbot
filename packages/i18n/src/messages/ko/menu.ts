@@ -4,6 +4,8 @@ import type { messages as source } from "../en/menu";
 export const messages = {
   "menu.stopAllAgents": "모든 에이전트 중지",
   "menu.checkForUpdates": "업데이트 확인…",
+  "menu.about": "OpenBot 정보",
+  "menu.aboutVersion": "버전 {version}",
   "menu.preferences": "설정…",
   "menu.actualSize": "실제 크기",
   "menu.zoomIn": "확대",

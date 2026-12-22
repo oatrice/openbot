@@ -1343,6 +1343,15 @@ export type MenuQuitSource = "menu" | "shortcut";
 
 let quitConfirmationOpen = false;
 
+export function showAboutDialog(translate: AppTranslate): void {
+  void dialog.showMessageBox({
+    type: "info",
+    title: translate("menu.about"),
+    message: app.getName(),
+    detail: translate("menu.aboutVersion", { version: app.getVersion() }),
+  });
+}
+
 function macQuitItem(
   translate: AppTranslate,
   guarded: () => boolean,
@@ -1410,6 +1419,10 @@ export function configureApplicationMenu(
               }
               Effect.runFork(updater.checkForUpdates());
             },
+          },
+          {
+            label: translate("menu.about"),
+            click: () => showAboutDialog(translate),
           },
           { type: "separator" },
           {
