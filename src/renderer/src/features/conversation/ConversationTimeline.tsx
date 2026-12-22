@@ -174,6 +174,37 @@ function routineMarkerAvailable(
 
 const REPLY_KINDS: ReadonlySet<MessageKind> = new Set(["text", "question"]);
 
+/**
+ * Day label to pin above the visible rows, or null when nothing should be pinned.
+ *
+ * Returns null while another workspace page covers the conversation, so the
+ * sticky date cannot float over Dashboard, Workflows or Settings.
+ */
+export function stickyDayLabel(input: {
+  covered: boolean;
+  scroller: HTMLElement | undefined;
+  panel: HTMLElement | undefined;
+  sections: readonly { index: number; label: string }[];
+}): string | null {
+  const { scroller } = input;
+  if (input.covered || !scroller || !input.panel) return null;
+  const top = scroller.getBoundingClientRect().top;
+  let firstIndex: number | undefined;
+  for (const row of scroller.querySelectorAll<HTMLElement>(".virtual-chat-row[data-index]")) {
+    if (row.getBoundingClientRect().bottom <= top + 4) continue;
+    const index = Number(row.dataset.index);
+    if (Number.isInteger(index)) firstIndex = index;
+    break;
+  }
+  if (firstIndex === undefined) return null;
+  let current: { index: number; label: string } | undefined;
+  for (const section of input.sections) {
+    if (section.index > firstIndex) break;
+    current = section;
+  }
+  return current !== undefined && firstIndex > current.index ? current.label : null;
+}
+
 export function ConversationTimelineLoadStatus(props: {
   loaded: boolean;
   loading?: boolean | undefined;
@@ -917,32 +948,14 @@ export function ConversationTimeline() {
   const updateStickyDay = () => {
     const scroller = timelineScrollElement;
     const panel = conversationPanelElement();
-    if (props.workspaceCovered || !scroller || !panel) {
-      setStickyDay(null);
-      setStickyFrame(null);
-      return;
-    }
-    const top = scroller.getBoundingClientRect().top;
-    let firstIndex: number | undefined;
-    for (const row of scroller.querySelectorAll<HTMLElement>(".virtual-chat-row[data-index]")) {
-      if (row.getBoundingClientRect().bottom <= top + 4) continue;
-      const index = Number(row.dataset.index);
-      if (Number.isInteger(index)) firstIndex = index;
-      break;
-    }
-    if (firstIndex === undefined) {
-      setStickyDay(null);
-      setStickyFrame(null);
-      return;
-    }
-    let current: { index: number; label: string } | undefined;
-    for (const section of daySections()) {
-      if (section.index > firstIndex) break;
-      current = section;
-    }
-    const label = current !== undefined && firstIndex > current.index ? current.label : null;
+    const label = stickyDayLabel({
+      covered: props.workspaceCovered === true,
+      scroller,
+      panel,
+      sections: daySections(),
+    });
     setStickyDay(label);
-    if (label === null) {
+    if (label === null || !scroller || !panel) {
       setStickyFrame(null);
       return;
     }
