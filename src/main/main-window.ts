@@ -1353,7 +1353,7 @@ export function showAboutDialog(translate: AppTranslate): void {
       version: aboutVersion({
         packaged: app.isPackaged,
         runtimeVersion: app.getVersion(),
-        bundledVersion: __OPENBOT_APP_VERSION__,
+        bundledVersion: typeof __OPENBOT_APP_VERSION__ === "string" ? __OPENBOT_APP_VERSION__ : app.getVersion(),
       }),
     }),
   });
