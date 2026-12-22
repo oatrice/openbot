@@ -1200,7 +1200,7 @@ textarea {
   position: relative;
   z-index: 1;
   background: var(--openbot-bg-control-hover);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  box-shadow: var(--openbot-shadow-raised);
   outline: 1px dashed var(--openbot-border-strong);
   outline-offset: -1px;
 }
