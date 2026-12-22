@@ -12,12 +12,28 @@
 
 ## #202 investigation (2026-12-22)
 - Issue still open; latest comment (2026-12-20, main `b6869cea5c`) confirms the DOM leak.
-- `ConversationTimeline.updateStickyDay()` only checks that the scroller and `.conversation-panel`
-  exist. It never checks that the conversation is the active view.
+- `ConversationTimeline.updateStickyDay()` only checked that the scroller and `.conversation-panel`
+  exist. It never checked that the conversation is the active view.
 - The panel stays laid out while other tabs are shown, so `visibility`, `opacity` and rect checks do
-  not distinguish the states. The active view lives in workspace state, so the fix needs that
-  signal (or unmounting inactive views), not a CSS-only change.
-- Decision: do not ship a speculative fix; record the blocker and the needed seam.
+  not distinguish the states.
+- Fix: the active-view signal already exists as `windowPage.conversationCovered()`, passed down as
+  `workspaceCovered`. `updateStickyDay()` now clears the label and frame when it is true, and the
+  effect tracks it, so the overlay returns when the conversation is shown again.
+- Stayed away from CSS stacking rules, so the #188 stacking fix is untouched.
+
+## #162 implementation (2026-12-22)
+- Skill badges in message bodies were plain `ReferenceChip` spans. The modal plumbing already
+  existed (`panels-store.openSkillSettings` → `skillSelectionRequest` → `AgentSkillsModal`), used by
+  skill-suggestion cards via `changeMarkerActions.onOpenSkill`.
+- Added an optional `onSelectSkill` prop down the message path and wired it to that existing action;
+  uninstalled skills still render as plain unavailable text.
+
+## Checks run (B)
+| Check | Command | Result |
+| --- | --- | --- |
+| Skill badge | `vitest run src/renderer/src/features/conversation/RichMessageText.dom.test.tsx` | 3 passed |
+| Sticky day | `vitest run src/renderer/src/features/conversation/StickyDayOverlay.dom.test.tsx` | 5 passed |
+| Types | `bun run typecheck:renderer` | clean |
 
 ## Environment note
 - Symlinking the main checkout's `node_modules` made typecheck resolve the main checkout's
