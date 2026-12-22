@@ -1965,6 +1965,7 @@ export function ConversationTimeline() {
                             }}
                             data-chat-search-message={message()?.id}
                             onSelectAgent={props.onSelectAgent}
+                            onSelectSkill={(skillId) => changeMarkerActions.onOpenSkill?.({ skillId })}
                             onOpenLink={(url) => void openExternalMessageUrl(url)}
                             onOpenLinkExternally={(url) => void openExternalMessageUrl(url, { ownBrowser: true })}
                             onPreview={(attachment) => void previewAttachment(attachment)}

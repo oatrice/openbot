@@ -274,6 +274,7 @@ export function MessageBody(props: {
   agents: AgentProfile[];
   skills?: InstalledSkill[] | undefined;
   onSelectAgent: (agentId: string) => void;
+  onSelectSkill?: ((skillId: string) => void) | undefined;
   onOpenLink: (url: string) => void;
   onOpenLinkExternally?: ((url: string) => void) | undefined;
   onPreview: (attachment: AttachmentSummary) => void;
@@ -730,6 +731,7 @@ export function MessageBody(props: {
                   attachments={props.message.attachments}
                   citations={props.message.citations}
                   onSelectAgent={props.onSelectAgent}
+                  onSelectSkill={props.onSelectSkill}
                   onOpenLink={props.onOpenLink}
                   onOpenAttachment={openAttachment}
                   onOpenImage={openMarkdownImage}
