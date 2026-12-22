@@ -112,6 +112,26 @@ describe("BackupModelsPage row sorting", () => {
     expect(rowOrder(container)).toEqual(before);
   });
 
+  it("drops the drag listeners when the page unmounts mid-drag", () => {
+    stubRows();
+    const onChange = vi.fn();
+    const { unmount } = renderPage(onChange);
+    const [grip] = grips();
+    if (!grip) throw new Error("no drag handle");
+    fireEvent.pointerDown(grip, {
+      button: 0,
+      pointerId: 1,
+      isPrimary: true,
+      clientY: 20,
+    });
+    unmount();
+
+    fireEvent.pointerMove(window, { pointerId: 1, clientY: 100 });
+    fireEvent.pointerUp(window, { pointerId: 1 });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("keeps the move buttons working", () => {
     const onChange = vi.fn();
     renderPage(onChange);

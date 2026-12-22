@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, onCleanup } from "solid-js";
 
 export interface SortableListOptions {
   /** Element that holds the sortable rows. */
@@ -36,6 +36,9 @@ export interface SortableList {
 export function createSortableList(options: SortableListOptions): SortableList {
   const [dragging, setDragging] = createSignal<number | null>(null);
   let release: (() => void) | undefined;
+
+  // Drop the window listeners if the component unmounts in the middle of a drag.
+  onCleanup(() => release?.());
 
   function rows(): HTMLElement[] {
     const container = options.container();
