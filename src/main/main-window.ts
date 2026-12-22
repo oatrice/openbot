@@ -45,6 +45,7 @@ import {
   isToggleDevToolsShortcut,
 } from "../backend/browser-shortcuts";
 import { allowPinchZoom } from "../backend/pinch-zoom";
+import { aboutVersion } from "./about-version";
 import type { HighlightDisplay } from "./computer-use-highlight-window";
 import type { PermissionGuide } from "./computer-use-permission-help-window";
 import { shouldShowDevelopmentWindow } from "./development-profile";
@@ -1348,7 +1349,13 @@ export function showAboutDialog(translate: AppTranslate): void {
     type: "info",
     title: translate("menu.about"),
     message: app.getName(),
-    detail: translate("menu.aboutVersion", { version: app.getVersion() }),
+    detail: translate("menu.aboutVersion", {
+      version: aboutVersion({
+        packaged: app.isPackaged,
+        runtimeVersion: app.getVersion(),
+        bundledVersion: __OPENBOT_APP_VERSION__,
+      }),
+    }),
   });
 }
 
