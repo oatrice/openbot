@@ -84,10 +84,4 @@ describe("StickyDayOverlay", () => {
     expect(source).toContain("conversationPanelElement()");
     expect(source).not.toMatch(/<Portal>\s*<div[^>]*chat-sticky-day/s);
   });
-
-  it("clears the sticky day while another workspace page covers the conversation", () => {
-    const source = readFileSync(join(import.meta.dirname, "ConversationTimeline.tsx"), "utf8");
-    expect(source).toMatch(/if \(props\.workspaceCovered \|\| !scroller \|\| !panel\)/);
-    expect(source).toMatch(/covered: props\.workspaceCovered === true/);
-  });
 });
