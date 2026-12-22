@@ -1261,6 +1261,10 @@ export const messages = {
   "mobile.server.connectors.whatsapp.statusReactions": "Reakcje stanu",
   "mobile.server.connectors.whatsapp.statusReactionsDescription":
     "OpenBot reaguje 👀, gdy przychodzi wiadomość, i ✅, gdy odpowiedź jest gotowa. Wyłącz, aby nie wysyłać reakcji.",
+  "mobile.server.connectors.whatsapp.privateGroupFailures": "Wysyłaj powiadomienia o błędach w grupach prywatnie",
+  "mobile.server.connectors.whatsapp.privateGroupFailuresDescription":
+    "OpenBot wysyła powiadomienie, nazwę grupy i godzinę na czat „Wiadomość do siebie”. Grupa nie dostaje powiadomienia ani reakcji ❌.",
+  "mobile.server.connectors.whatsapp.failureLanguage": "Język powiadomienia",
   "mobile.server.connectors.whatsapp.orchestratorTitle": "WhatsApp Orchestrator",
   "mobile.server.connectors.whatsapp.orchestratorDescription":
     "Ten agent odbiera wiadomości do OpenBot ze wszystkich twoich połączonych numerów. Na krótkie odpowiada sam, inną pracę przekazuje odpowiedniemu agentowi i odpowiada w WhatsApp.",
@@ -1619,6 +1623,8 @@ export const messages = {
   "mobile.server.mcp.gone": "Tego serwera MCP nie ma już na tym serwerze.",
   "mobile.server.mcp.addTitle": "Dodaj serwer MCP",
   "mobile.server.mcp.addConfirm": "Dodaj",
+  "mobile.server.mcp.fromLink":
+    "Te wartości pochodzą z zewnętrznego linku. Sprawdź nazwę i adres przed dodaniem serwera.",
   "mobile.server.mcp.name": "Nazwa",
   "mobile.server.mcp.namePlaceholder": "Nazwa serwera MCP",
   "mobile.server.mcp.nameReserved": "OpenBot już używa nazwy {name}.",
@@ -1866,6 +1872,11 @@ export const messages = {
   "mobile.server.sites.openFailed": "Nie udało się otworzyć witryny.",
   "mobile.server.sites.unsupported": "Zaktualizuj OpenBot na tym serwerze, aby zobaczyć tutaj jego witryny.",
   "mobile.server.sites.offline": "Połącz się z tym serwerem, aby zobaczyć jego witryny.",
+  "mobile.server.settings.experimentalSection": "Eksperymentalne",
+  "mobile.server.route.experimental": "Eksperymentalne",
+  "mobile.server.experimental.email": "E-mail",
+  "mobile.server.experimental.footer": "Te funkcje nie są gotowe. Mogą się zmienić lub zniknąć.",
+  "mobile.server.experimental.empty": "Ten serwer nie ma funkcji eksperymentalnych na telefon.",
   "mobile.server.route.roles": "Uprawnienia",
   "mobile.server.route.role": "Rola",
   "mobile.server.roles.description":
@@ -2238,6 +2249,26 @@ export const messages = {
   "mobile.server.dashboard.autoUpdate": "Aktualizuje się automatycznie",
   "mobile.server.dashboard.autoUpdateFailed": "Ostatnia automatyczna aktualizacja się nie powiodła",
   "mobile.server.dashboard.source": "{agent} · „{request}”",
+  "mobile.server.dashboard.updatedNow": "Zaktualizowano przed chwilą",
+  "mobile.server.dashboard.updatedMinutes": {
+    one: "Zaktualizowano {count} minutę temu",
+    few: "Zaktualizowano {count} minuty temu",
+    many: "Zaktualizowano {count} minut temu",
+    other: "Zaktualizowano {count} minuty temu",
+  },
+  "mobile.server.dashboard.updatedHours": {
+    one: "Zaktualizowano {count} godzinę temu",
+    few: "Zaktualizowano {count} godziny temu",
+    many: "Zaktualizowano {count} godzin temu",
+    other: "Zaktualizowano {count} godziny temu",
+  },
+  "mobile.server.dashboard.updatedDays": {
+    one: "Zaktualizowano {count} dzień temu",
+    few: "Zaktualizowano {count} dni temu",
+    many: "Zaktualizowano {count} dni temu",
+    other: "Zaktualizowano {count} dnia temu",
+  },
+  "mobile.server.dashboard.updatedOn": "Zaktualizowano {date}",
   "mobile.server.dashboard.askUpdatePrompt": "Zaktualizuj kartę pulpitu „{title}” (ID {id}) aktualnymi danymi.",
   "mobile.server.dashboard.changeFailed": "Nie zapisano zmiany na pulpicie.",
   "mobile.server.dashboard.tryAgain": "Spróbuj ponownie.",
@@ -2292,22 +2323,4 @@ export const messages = {
   "mobile.server.googleApps.app.gmail": "Gmail",
   "mobile.server.googleApps.app.calendar": "Google Calendar",
   "mobile.server.googleApps.app.drive": "Google Drive",
-  "mobile.server.audit.unavailable": "Dziennik zmian może zobaczyć tylko właściciel lub administrator serwera online.",
-  "mobile.server.mcp.access.unavailable":
-    "Tylko właściciel lub administrator serwera online może wybrać, kto dostaje ten serwer MCP.",
-  "mobile.server.mcp.unavailable":
-    "Połącz się z tym serwerem jako właściciel lub administrator, aby zarządzać jego serwerami MCP.",
-  "mobile.server.members.invitationsLoadFailed": "Nie udało się wczytać zaproszeń. Odśwież, aby spróbować ponownie.",
-  "mobile.server.members.loadFailed": "Nie udało się wczytać członków. Odśwież, aby spróbować ponownie.",
-  "mobile.server.members.retry": "Spróbuj ponownie",
-  "mobile.server.roles.unavailable": "Rolami może zarządzać tylko właściciel lub administrator serwera online.",
-  "mobile.server.settings.agentsUnavailable":
-    "Połącz się z tym serwerem jako właściciel lub administrator, aby zmienić ustawienia agentów.",
-  "mobile.server.settings.signalHomeUnavailable":
-    "Połącz się z tym serwerem jako właściciel lub administrator, aby zmienić jego serwer Signal.",
-  "mobile.server.settings.timezoneUnavailable":
-    "Połącz się z tym serwerem jako właściciel lub administrator, aby zmienić jego strefę czasową.",
-  "mobile.server.sites.retry": "Spróbuj ponownie",
-  "mobile.server.storage.retry": "Spróbuj ponownie",
-  "mobile.server.transfer.retry": "Spróbuj ponownie",
 } as const satisfies PartialTranslation<typeof source>;

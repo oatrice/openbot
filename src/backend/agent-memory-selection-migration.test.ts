@@ -64,7 +64,7 @@ describe("agent memory selection migration", () => {
       seedMemories(db);
       const before = rows(db);
       migrateOpenBotDatabase(db);
-      expect(rows(db)).toEqual(before.map((row) => ({ ...row, site: null })));
+      expect(rows(db)).toEqual(before.map((row) => ({ ...row, site: null, archived_at: null, last_used_at: null })));
       expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({
         version: LATEST_SCHEMA_VERSION,
       });
@@ -120,7 +120,7 @@ describe("agent memory selection migration", () => {
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(rows(db)).toEqual(before.map((row) => ({ ...row, site: null })));
+    expect(rows(db)).toEqual(before.map((row) => ({ ...row, site: null, archived_at: null, last_used_at: null })));
     expect(db.prepare("SELECT COUNT(*) AS count FROM agent_memory_selections").get()).toEqual({ count: 25 });
     db.prepare("DELETE FROM projection_agent_memories WHERE memory_id='other'").run();
     expect(db.prepare("SELECT * FROM agent_memory_selections WHERE memory_id='other'").all()).toEqual([]);
@@ -133,11 +133,10 @@ describe("agent memory selection migration", () => {
     const db = databaseAt(31);
     seedMemories(db);
     const before = rows(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec(
-      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=20`,
-    );
+    db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
+    db.exec("DELETE FROM schema_migrations WHERE version = 20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
     expect(rows(db)).toEqual(before);
   });

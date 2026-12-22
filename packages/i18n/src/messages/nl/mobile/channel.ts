@@ -2,6 +2,9 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/mobile/channel";
 
 export const messages = {
+  "mobile.channel.parallel.label": "Agents tegelijk",
+  "mobile.channel.parallel.hint": "Hoeveel leden tegelijk kunnen werken.",
+  "mobile.channel.parallel.default": "{count} (standaard)",
   "mobile.channel.retry.when": "Geen antwoord van de agent",
   "mobile.channel.retry.wait": "Op mij wachten",
   "mobile.channel.retry.backup": "Maximaal 3 keer opnieuw proberen, dan een reservemodel gebruiken",
@@ -62,6 +65,20 @@ export const messages = {
   "mobile.channel.chat.waitLimit": "Wachten - {name} heeft zijn gebruikslimiet bereikt",
   "mobile.channel.chat.waitLimitReset": "Wachten - {name} heeft zijn gebruikslimiet bereikt tot {reset}",
   "mobile.channel.chat.waitWork": "Wachten - {name} begint als het huidige werk klaar is",
+  "mobile.channel.chat.waitHere": "Wachten - {name} maakt eerst een andere taak af",
+  "mobile.channel.chat.waitReasonHere": "Maakt eerst een andere taak af",
+  "mobile.channel.chat.waitReasonElsewhere": "Is bezig in {channel}",
+  "mobile.channel.chat.waitReasonPlace": "Begint als er een plek vrij is",
+  "mobile.channel.chat.waitReasonFull": "Begint als een lopende taak klaar is",
+  "mobile.channel.chat.waitReasonFolder": "{holder} gebruikt eerst de map {folder}",
+  "mobile.channel.chat.waitReasonBrowser": "{holder} gebruikt eerst de browser",
+  "mobile.channel.chat.waitReasonWork": "Begint als het huidige werk klaar is",
+  "mobile.channel.chat.waitReasonLimit": "Heeft de gebruikslimiet bereikt",
+  "mobile.channel.chat.waitReasonLimitReset": "Heeft de gebruikslimiet bereikt tot {reset}",
+  "mobile.channel.chat.workingNow": "Nu bezig: {names}",
+  "mobile.channel.chat.workingCount": { one: "{count} bezig", other: "{count} bezig" },
+  "mobile.channel.chat.waitingCount": { one: "{count} wacht", other: "{count} wachten" },
+  "mobile.channel.chat.waitSummary": "{working} · {waiting}",
   "mobile.channel.records.loadFailed": "Kan de kanaalinstellingen niet laden.",
   "mobile.channel.records.gone": "Dit item is niet meer beschikbaar.",
   "mobile.channel.records.enabled": "Aan",
@@ -163,8 +180,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "Kan de taakacties niet laden.",
   "mobile.channel.actions.refreshFailedTitle": "Kan de geschiedenis niet vernieuwen",
   "mobile.channel.actions.changeFailedTitle": "Kan de taak niet wijzigen",
-  "mobile.channel.form.unavailable":
-    "Maak verbinding met een desktopserver die kanalen ondersteunt om wijzigingen aan te brengen.",
-  "mobile.channel.loadFailed": "Kan kanalen niet laden. Probeer opnieuw.",
-  "mobile.channel.records.connect": "Maak verbinding met de server om dit kanaal te bewerken.",
 } as const satisfies PartialTranslation<typeof source>;

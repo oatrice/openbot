@@ -48,6 +48,7 @@ export const messages = {
   "conversation.header.refreshOffline": "Maak verbinding met je server om te vernieuwen",
   "conversation.header.refreshFailed": "De chat kon niet worden vernieuwd",
   "conversation.header.mainChat": "Hoofdchat openen",
+  "conversation.newChat.mainChatStarted": "Nieuwe chat gestart in de hoofdchat. Deze zijthread is niet veranderd.",
   "conversation.header.resumeRemote": "Bediening op afstand hervatten",
   "conversation.header.openRemote": "Bediening op afstand openen",
   "conversation.header.publish": "Agent publiceren",

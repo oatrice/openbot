@@ -136,6 +136,4 @@ export const messages = {
   "mobile.marketplace.try.skillNotAdded": "사용해 보려면 에이전트에 스킬을 추가하세요.",
   "mobile.marketplace.try.skillNotReady": "사용해 보려면 에이전트에서 이 스킬을 켜거나 업데이트하세요.",
   "mobile.marketplace.try.appNotConnected": "사용해 보려면 앱을 연결하세요.",
-  "mobile.marketplace.permission.unavailable":
-    "이 서버가 오프라인이거나 서버의 OpenBot 버전이 너무 오래되었어요. 서버를 실행하는 컴퓨터에서 OpenBot을 업데이트해 주세요.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -4,6 +4,7 @@ import { AGENT_THREAD_QUEUE_CAPABILITY } from "@openbot/contracts/team-protocol/
 import { AGENT_THREAD_UNREADS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-unreads-v1";
 import { MESSAGE_DELETE_CAPABILITY } from "@openbot/contracts/team-protocol/message-delete-v1";
 import { MESSAGE_PINS_CAPABILITY } from "@openbot/contracts/team-protocol/message-pins-v1";
+import { ROUTINE_CARDS_CAPABILITY } from "@openbot/contracts/team-protocol/routine-cards-v1";
 import { untrack } from "solid-js";
 import { createSimpleContext } from "../../simple-context";
 import { useAgents } from "../agents/agents-context";
@@ -52,6 +53,7 @@ const AgentTasks = createSimpleContext({
       activeAgentId,
       queuedMessageMovable: () => local() || activeServerSupportsCapability("agent-queue-task-v1"),
       available: () => local() || activeServerSupportsCapability("agent-tasks-v1"),
+      routineCards: () => local() || activeServerSupportsCapability(ROUTINE_CARDS_CAPABILITY),
       editable: () => local() || activeServerSupportsCapability("agent-threads-v1"),
       readable: () => local() || activeServerSupportsCapability("agent-thread-reads-v1"),
       unreadable,

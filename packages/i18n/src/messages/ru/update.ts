@@ -12,12 +12,12 @@ export const messages = {
   "update.managedByHost": "Под управлением хоста",
   "update.upToDate": "Установлена последняя версия",
   "update.provider.update": "Обновить",
+
+  "update.provider.closeAll": "Закрыть все",
   "update.provider.upToDate": "{name} не требует обновления",
   "update.provider.checking": "Идёт проверка обновлений {name}",
   "update.provider.available": "Есть обновление {name}",
   "update.provider.updating": "{name} обновляется",
-
-  "update.provider.closeAll": "Закрыть все",
   "update.provider.downloading": "Загрузка {name}",
   "update.provider.downloaded": "{name}: загрузка завершена",
   "update.provider.setupFailed": "Не удалось настроить {name}",

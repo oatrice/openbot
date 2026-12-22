@@ -52,7 +52,7 @@ function contents(db: DatabaseSync): Record<string, unknown[]> {
   const tables = db
     .prepare(
       `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'
-       AND name <> 'schema_migrations' AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%'
+       AND name <> 'schema_migrations' AND name NOT IN ('agent_change_previews','agent_model_expectations','model_approved_models','model_audit_alerts','model_audit_findings','model_audit_state','model_change_log') AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%'
        AND name NOT IN ('projection_agent_tasks', 'projection_agent_threads') ORDER BY name`,
     )
     .all()
@@ -71,6 +71,8 @@ const LATER_TABLES = {
   ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
   thread_file_history: [],
   proactive_follow_ups: [],
+  proactive_assistance: [],
+  proactive_assistance_accounts: [],
   projection_pinned_thread_messages: [],
   sync_message_changes: [],
 
@@ -102,7 +104,7 @@ describe("deleted thread messages migration", () => {
       const before = contents(db);
       expect(before.projection_thread_messages).toHaveLength(2);
       migrateOpenBotDatabase(db);
-      expect(contents(db)).toEqual(expect.objectContaining({ ...before, ...LATER_TABLES }));
+      expect(contents(db)).toEqual({ ...before, ...LATER_TABLES });
       expectHealthy(db);
     },
   );
@@ -114,13 +116,13 @@ describe("deleted thread messages migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=55
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 55 failed");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(deletedTables(db)).toEqual([]);
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=55").all()).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(expect.objectContaining({ ...before, ...LATER_TABLES }));
+    expect(contents(db)).toEqual({ ...before, ...LATER_TABLES });
     expectHealthy(db);
   });
 
@@ -128,13 +130,12 @@ describe("deleted thread messages migration", () => {
     const db = databaseAt(54);
     seed(db);
     const before = contents(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec(
-      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=20`,
-    );
+    db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
+    db.exec("DELETE FROM schema_migrations WHERE version = 20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(deletedTables(db)).toEqual([]);
   });
 

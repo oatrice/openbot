@@ -48,6 +48,7 @@ export const messages = {
   "conversation.header.refreshOffline": "连接到服务器以刷新",
   "conversation.header.refreshFailed": "无法刷新聊天",
   "conversation.header.mainChat": "打开主聊天",
+  "conversation.newChat.mainChatStarted": "已在主聊天中开始新对话。该侧边线程没有变化。",
   "conversation.header.resumeRemote": "继续远程控制",
   "conversation.header.openRemote": "进入远程控制",
   "conversation.header.publish": "发布此助手",

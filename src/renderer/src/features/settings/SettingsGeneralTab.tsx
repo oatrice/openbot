@@ -39,11 +39,12 @@ import { OwnChatColorTrigger } from "@openbot/ui/features/settings/ChatColorSett
 import { FontSelect } from "@openbot/ui/features/settings/FontSelect";
 import { LanguageSelect } from "@openbot/ui/features/settings/LanguageSelect";
 import { LogoColorPicker } from "@openbot/ui/features/settings/LogoColorPicker";
-import { SendShortcutSelect } from "@openbot/ui/features/settings/SendShortcutSelect";
+import { SendShortcutRow } from "@openbot/ui/features/settings/SendShortcutSelect";
 import { SidebarChatOrderSelect } from "@openbot/ui/features/settings/SidebarChatOrderSelect";
 import { TextStyleRows } from "@openbot/ui/features/settings/TextStyleRows";
 import { useText } from "@openbot/ui/text";
 import { createSignal, createUniqueId, Show } from "solid-js";
+import { setShowAcpNotes, useShowAcpNotes } from "../../acp-notes-preference";
 import { useInstalledFonts } from "../../app-fonts";
 import { useAppearanceChoice } from "../../appearance-choice";
 import { setChatBubbleStyle, useChatBubbleStyle } from "../../chat-bubble-style-preference";
@@ -86,6 +87,10 @@ interface SettingsGeneralTabProps {
 export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
   const i18n = useI18n();
   const layout = useLayout();
+  const showAcpNotes = useShowAcpNotes();
+  function update<Key extends keyof GeneralSettingsValue>(key: Key) {
+    return (value: GeneralSettingsValue[Key]) => props.onUpdateSetting(key, value);
+  }
   const backgroundRow = () =>
     props.platform === "darwin"
       ? ({ title: "settings.menuBar.title", description: "settings.menuBar.description" } as const)
@@ -99,20 +104,13 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
       <Show when={props.part === "general"}>
         <SettingsSection title={i18n.t("settings.conversations.title")}>
           <ItemGroup class="settings-modal-card">
-            <Item data-settings-row="settings.sendShortcut.title" class="settings-modal-row">
-              <ItemContent>
-                <ItemTitle>{i18n.t("settings.sendShortcut.title")}</ItemTitle>
-                <ItemDescription>{i18n.t("settings.sendShortcut.description")}</ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <SendShortcutSelect
-                  value={props.value.sendShortcut}
-                  onChange={(mode) => props.onUpdateSetting("sendShortcut", mode)}
-                  devicePlatform={props.platform ?? "darwin"}
-                  mount={props.selectMount}
-                />
-              </ItemActions>
-            </Item>
+            <SendShortcutRow
+              rowKey="settings.sendShortcut.title"
+              value={props.value.sendShortcut}
+              devicePlatform={props.platform ?? "darwin"}
+              mount={props.selectMount}
+              onChange={update("sendShortcut")}
+            />
             <Item data-settings-row="sidebar.order.title" class="settings-modal-row">
               <ItemContent>
                 <ItemTitle>{i18n.t("sidebar.order.title")}</ItemTitle>
@@ -129,14 +127,21 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
             <SwitchField
               data-settings-row="settings.showAgentSteps.title"
               checked={props.value.showAgentSteps}
-              onChange={(checked) => props.onUpdateSetting("showAgentSteps", checked)}
+              onChange={update("showAgentSteps")}
               label={i18n.t("settings.showAgentSteps.title")}
               description={i18n.t("settings.showAgentSteps.description")}
             />
             <SwitchField
+              data-settings-row="settings.showAcpNotes.title"
+              checked={showAcpNotes()}
+              onChange={setShowAcpNotes}
+              label={i18n.t("settings.showAcpNotes.title")}
+              description={i18n.t("settings.showAcpNotes.description")}
+            />
+            <SwitchField
               data-settings-row="settings.compactMessageActions.title"
               checked={props.value.compactMessageActions}
-              onChange={(checked) => props.onUpdateSetting("compactMessageActions", checked)}
+              onChange={update("compactMessageActions")}
               label={i18n.t("settings.compactMessageActions.title")}
               description={i18n.t("settings.compactMessageActions.description")}
             />
@@ -157,7 +162,7 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
                   target={props.value.externalLinkTarget}
                   platform={props.platform}
                   mount={props.selectMount}
-                  onChange={(target) => props.onUpdateSetting("externalLinkTarget", target)}
+                  onChange={update("externalLinkTarget")}
                 />
               </ItemActions>
             </Item>
@@ -176,7 +181,7 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
               <SwitchField
                 data-settings-row="settings.launchAtLogin.title"
                 checked={props.value.launchAtLogin === true}
-                onChange={(checked) => props.onUpdateSetting("launchAtLogin", checked)}
+                onChange={update("launchAtLogin")}
                 label={i18n.t("settings.launchAtLogin.title")}
                 description={i18n.t("settings.launchAtLogin.description")}
               />
@@ -184,14 +189,14 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
             <SwitchField
               data-settings-row="settings.restoreWorkspace.title"
               checked={props.value.restoreLastWorkspace}
-              onChange={(checked) => props.onUpdateSetting("restoreLastWorkspace", checked)}
+              onChange={update("restoreLastWorkspace")}
               label={i18n.t("settings.restoreWorkspace.title")}
               description={i18n.t("settings.restoreWorkspace.description")}
             />
             <SwitchField
               data-settings-row="settings.keepRemoteSessions.title"
               checked={props.value.keepRemoteSessions}
-              onChange={(checked) => props.onUpdateSetting("keepRemoteSessions", checked)}
+              onChange={update("keepRemoteSessions")}
               label={i18n.t("settings.keepRemoteSessions.title")}
               description={i18n.t("settings.keepRemoteSessions.description")}
             />
@@ -230,7 +235,7 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
               <SwitchField
                 data-settings-row="settings.useGpu.title"
                 checked={props.value.useGpu === true}
-                onChange={(checked) => props.onUpdateSetting("useGpu", checked)}
+                onChange={update("useGpu")}
                 label={i18n.t("settings.useGpu.title")}
                 description={i18n.t("settings.useGpu.description")}
               />
@@ -247,7 +252,7 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
                 <SwitchField
                   data-settings-row={backgroundRow().title}
                   checked={props.value.keepRunningInBackground === true}
-                  onChange={(checked) => props.onUpdateSetting("keepRunningInBackground", checked)}
+                  onChange={update("keepRunningInBackground")}
                   label={i18n.t(backgroundRow().title)}
                   description={i18n.t(backgroundRow().description)}
                 />
@@ -257,7 +262,7 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
                   data-settings-row="settings.showInDock.title"
                   checked={props.value.showInDock === true}
                   disabled={props.value.keepRunningInBackground !== true}
-                  onChange={(checked) => props.onUpdateSetting("showInDock", checked)}
+                  onChange={update("showInDock")}
                   label={i18n.t("settings.showInDock.title")}
                   description={i18n.t("settings.showInDock.description")}
                 />
@@ -266,7 +271,7 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
                 <SwitchField
                   data-settings-row="settings.keepAwake.title"
                   checked={props.value.keepAwake === true}
-                  onChange={(checked) => props.onUpdateSetting("keepAwake", checked)}
+                  onChange={update("keepAwake")}
                   label={i18n.t("settings.keepAwake.title")}
                   description={i18n.t("settings.keepAwake.description")}
                 />
@@ -274,7 +279,7 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
                   data-settings-row="settings.keepAwakeOnBattery.title"
                   checked={props.value.keepAwakeOnBattery === true}
                   disabled={props.value.keepAwake !== true}
-                  onChange={(checked) => props.onUpdateSetting("keepAwakeOnBattery", checked)}
+                  onChange={update("keepAwakeOnBattery")}
                   label={i18n.t("settings.keepAwakeOnBattery.title")}
                   description={i18n.t("settings.keepAwakeOnBattery.description")}
                 />

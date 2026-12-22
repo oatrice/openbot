@@ -141,9 +141,4 @@ export const messages = {
     "OpenBot konnte den Kontodienst nicht erreichen. Die Erweiterung wartet noch.",
   "mobile.auth.extensionSignIn.expiredTitle": "Anfrage abgelaufen",
   "mobile.auth.extensionSignIn.expiredBody": "Die Erweiterung wartet nicht mehr. Starte in der Erweiterung neu.",
-  "mobile.auth.camera.allow": "Kamerazugriff erlauben",
-  "mobile.auth.camera.blocked":
-    "Der Kamerazugriff ist blockiert. Aktiviere ihn für OpenBot in den Geräteeinstellungen und kehre dann hierher zurück, um den Code zu scannen.",
-  "mobile.auth.camera.openSettings": "Einstellungen öffnen",
-  "mobile.auth.camera.title": "Kamerazugriff erforderlich",
 } as const satisfies PartialTranslation<typeof source>;

@@ -45,5 +45,4 @@ export const messages = defineMessages("mobile.search", {
   "mobile.search.authorText": "{author}: {text}",
   "mobile.search.fileDetail": "{name} · {size}",
   "mobile.search.routinePaused": "Paused",
-  "mobile.search.retry": "Try again",
 });

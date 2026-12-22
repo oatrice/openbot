@@ -1155,6 +1155,10 @@ export const messages = {
   "mobile.server.connectors.whatsapp.statusReactions": "Reacciones de estado",
   "mobile.server.connectors.whatsapp.statusReactionsDescription":
     "OpenBot reacciona con 👀 cuando llega un mensaje y con ✅ cuando la respuesta está lista. Desactívalas para no enviar reacciones.",
+  "mobile.server.connectors.whatsapp.privateGroupFailures": "Enviar en privado los avisos de error de los grupos",
+  "mobile.server.connectors.whatsapp.privateGroupFailuresDescription":
+    "OpenBot envía el aviso, el nombre del grupo y la hora a «Envíate un mensaje». El grupo no recibe el aviso ni la reacción ❌.",
+  "mobile.server.connectors.whatsapp.failureLanguage": "Idioma del aviso",
   "mobile.server.connectors.whatsapp.orchestratorTitle": "Orquestador de WhatsApp",
   "mobile.server.connectors.whatsapp.orchestratorDescription":
     "Este agente recibe los mensajes para OpenBot de todos tus números vinculados. Responde él mismo a los cortos, asigna el resto del trabajo al agente adecuado y responde en WhatsApp.",
@@ -1508,6 +1512,8 @@ export const messages = {
   "mobile.server.mcp.gone": "Este servidor MCP ya no está en este servidor.",
   "mobile.server.mcp.addTitle": "Añadir servidor MCP",
   "mobile.server.mcp.addConfirm": "Añadir",
+  "mobile.server.mcp.fromLink":
+    "Estos valores vienen de un enlace externo. Revisa el nombre y la dirección antes de añadir el servidor.",
   "mobile.server.mcp.name": "Nombre",
   "mobile.server.mcp.namePlaceholder": "Nombre del servidor MCP",
   "mobile.server.mcp.nameReserved": "OpenBot ya usa el nombre {name}.",
@@ -2036,6 +2042,20 @@ export const messages = {
   "mobile.server.dashboard.autoUpdate": "Se actualiza automáticamente",
   "mobile.server.dashboard.autoUpdateFailed": "La última actualización automática falló",
   "mobile.server.dashboard.source": "{agent} · «{request}»",
+  "mobile.server.dashboard.updatedNow": "Actualizado ahora mismo",
+  "mobile.server.dashboard.updatedMinutes": {
+    one: "Actualizado hace {count} minuto",
+    other: "Actualizado hace {count} minutos",
+  },
+  "mobile.server.dashboard.updatedHours": {
+    one: "Actualizado hace {count} hora",
+    other: "Actualizado hace {count} horas",
+  },
+  "mobile.server.dashboard.updatedDays": {
+    one: "Actualizado hace {count} día",
+    other: "Actualizado hace {count} días",
+  },
+  "mobile.server.dashboard.updatedOn": "Actualizado el {date}",
   "mobile.server.dashboard.askUpdatePrompt": "Actualiza la tarjeta del panel «{title}» (ID {id}) con datos actuales.",
   "mobile.server.dashboard.changeFailed": "No se guardó el cambio en el panel.",
   "mobile.server.dashboard.tryAgain": "Inténtalo de nuevo.",
@@ -2080,25 +2100,4 @@ export const messages = {
   "mobile.server.googleApps.app.gmail": "Gmail",
   "mobile.server.googleApps.app.calendar": "Google Calendar",
   "mobile.server.googleApps.app.drive": "Google Drive",
-  "mobile.server.audit.unavailable":
-    "Solo un propietario o administrador de un servidor en línea puede ver el registro de auditoría.",
-  "mobile.server.mcp.access.unavailable":
-    "Solo un propietario o administrador de un servidor en línea puede elegir quién recibe este servidor MCP.",
-  "mobile.server.mcp.unavailable":
-    "Conéctate a este servidor como propietario o administrador para gestionar sus servidores MCP.",
-  "mobile.server.members.invitationsLoadFailed":
-    "No se pudieron cargar las invitaciones. Actualiza para intentarlo de nuevo.",
-  "mobile.server.members.loadFailed": "No se pudieron cargar los miembros. Actualiza para intentarlo de nuevo.",
-  "mobile.server.members.retry": "Reintentar",
-  "mobile.server.roles.unavailable":
-    "Solo un propietario o administrador de un servidor en línea puede gestionar roles.",
-  "mobile.server.settings.agentsUnavailable":
-    "Conéctate a este servidor como propietario o administrador para cambiar los ajustes de los agentes.",
-  "mobile.server.settings.signalHomeUnavailable":
-    "Conéctate a este servidor como propietario o administrador para cambiar su servidor de Signal.",
-  "mobile.server.settings.timezoneUnavailable":
-    "Conéctate a este servidor como propietario o administrador para cambiar su zona horaria.",
-  "mobile.server.sites.retry": "Reintentar",
-  "mobile.server.storage.retry": "Reintentar",
-  "mobile.server.transfer.retry": "Reintentar",
 } as const satisfies PartialTranslation<typeof source>;

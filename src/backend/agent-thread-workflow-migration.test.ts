@@ -54,7 +54,7 @@ function contents(db: DatabaseSync): Contents {
   const tables = db
     .prepare(
       `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'
-       AND name <> 'schema_migrations' AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%' ORDER BY name`,
+       AND name <> 'schema_migrations' AND name NOT IN ('agent_change_previews','agent_model_expectations','model_approved_models','model_audit_alerts','model_audit_findings','model_audit_state','model_change_log') AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%' ORDER BY name`,
     )
     .all()
     .map((row) => String(row.name));
@@ -133,13 +133,8 @@ describe("agent thread workflow migration", () => {
       "thread_file_history",
       "workflow_trigger_queue",
       "proactive_follow_ups",
-      "model_approved_models",
-      "agent_model_expectations",
-      "model_audit_state",
-      "model_audit_findings",
-      "model_audit_alerts",
-      "agent_change_previews",
-      "model_change_log",
+      "proactive_assistance",
+      "proactive_assistance_accounts",
     ];
     expect(Object.keys(after).filter((table) => !addedTables.includes(table))).toEqual(Object.keys(before));
     for (const table of addedTables) expect(after[table], table).toEqual([]);
@@ -154,7 +149,7 @@ describe("agent thread workflow migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=77
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 77 failed");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(threadColumns(db)).toEqual(columnsBefore);
     expect(workflowIndex(db)).toBeUndefined();
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=77").all()).toEqual([]);
@@ -186,13 +181,12 @@ describe("agent thread workflow migration", () => {
     seed(db, 76);
     const before = contents(db);
     const columnsBefore = threadColumns(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec(
-      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=54`,
-    );
+    db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
+    db.exec("DELETE FROM schema_migrations WHERE version = 54");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 54");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(threadColumns(db)).toEqual(columnsBefore);
     expect(workflowIndex(db)).toBeUndefined();
   });
@@ -202,9 +196,9 @@ describe("agent thread workflow migration", () => {
     seed(db, 76);
     migrateOpenBotDatabase(db);
     const after = contents(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    expect(contents(db)).toEqual(expect.objectContaining(after));
+    expect(contents(db)).toEqual(after);
   });
 
   it("gives an agent one thread per workflow, also when it is archived, and keeps other agents apart", () => {

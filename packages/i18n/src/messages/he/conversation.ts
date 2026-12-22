@@ -48,6 +48,7 @@ export const messages = {
   "conversation.header.refreshOffline": "התחבר לשרת שלך כדי לרענן",
   "conversation.header.refreshFailed": "לא ניתן היה לרענן את הצ׳אט",
   "conversation.header.mainChat": "פתיחת הצ'אט הראשי",
+  "conversation.newChat.mainChatStarted": "צ׳אט חדש התחיל בצ׳אט הראשי. השרשור הצדדי הזה לא השתנה.",
   "conversation.header.resumeRemote": "חידוש השליטה מרחוק",
   "conversation.header.openRemote": "פתיחת השליטה מרחוק",
   "conversation.header.publish": "פרסום הסוכן",

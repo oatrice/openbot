@@ -133,6 +133,4 @@ export const messages = {
   "mobile.marketplace.try.skillNotAdded": "เพิ่มสกิลให้เอเจนต์เพื่อทดลองใช้",
   "mobile.marketplace.try.skillNotReady": "เปิดหรืออัปเดตสกิลนี้บนเอเจนต์เพื่อทดลองใช้",
   "mobile.marketplace.try.appNotConnected": "เชื่อมต่อแอปเพื่อทดลองใช้",
-  "mobile.marketplace.permission.unavailable":
-    "เซิร์ฟเวอร์นี้ออฟไลน์ หรือ OpenBot บนเซิร์ฟเวอร์เก่าเกินไปสำหรับการทำงานนี้ อัปเดต OpenBot บนคอมพิวเตอร์ที่ใช้งานเซิร์ฟเวอร์",
 } as const satisfies PartialTranslation<typeof source>;

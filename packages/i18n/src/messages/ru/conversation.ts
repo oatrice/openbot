@@ -48,6 +48,7 @@ export const messages = {
   "conversation.header.refreshOffline": "Подключитесь к серверу, чтобы обновить",
   "conversation.header.refreshFailed": "Не удалось обновить чат",
   "conversation.header.mainChat": "Открыть основной чат",
+  "conversation.newChat.mainChatStarted": "В основном чате начат новый чат. Эта побочная ветка не изменилась.",
   "conversation.header.resumeRemote": "Продолжить удалённое управление",
   "conversation.header.openRemote": "Перейти к удалённому управлению",
   "conversation.header.publish": "Опубликовать этого агента",

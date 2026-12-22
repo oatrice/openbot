@@ -3,6 +3,8 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/team";
 
 export const messages = {
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.ownerNotLinked": "該主機尚未關聯到 OpenBot 所有者帳戶。",
   "error.team.ownerEmailRequired": "請使用建立此主機的 OpenBot 電子郵件登入。",
   "error.team.hostNotConfigured": "團隊主機尚未配置。",
@@ -15,8 +17,6 @@ export const messages = {
   "error.team.logoInvalid": "請選擇 512 KB 以內的有效 PNG、JPEG 或 WebP 圖片。",
   "error.team.ownerMembershipConflict": "控制平面的所有者成員身份與該主機衝突。",
   "error.team.ownerIdentityMismatch": "控制平面的所有者身份與該主機不匹配。",
-  "error.team.composerDraftsUnsupported":
-    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.permanentInviteEmail": "永久邀請連結不能指定電子郵件地址。",
   "error.team.permanentInviteLimit": "一台主機最多可以有 {limit} 個永久邀請連結。",
   "error.team.activeInviteLimit": "一台主機最多可以有 {limit} 個有效邀請。",
@@ -68,6 +68,7 @@ export const messages = {
   "error.team.channelPictureUnsupported": "目前連線不支援頻道圖片。",
   "error.team.channelDeleteUnsupported": "此連線不支援刪除頻道。",
   "error.team.routineCheckScriptsUnsupported": "此連線不支援自動化任務的檢查指令碼。",
+  "error.team.routineEndTimesUnsupported": "此連線不支援自動化任務的結束時間。",
   "error.team.historyDeleteUnsupported": "目前連線不支援刪除歷史記錄。",
   "error.team.channelTaskCancelUnsupported": "目前連線不支援取消頻道任務。",
   "error.team.membersCannotDeleteChannels": "成員沒有刪除頻道的權限。",
@@ -115,6 +116,7 @@ export const messages = {
   "error.team.contextCompactUnsupported": "此連線不支援壓縮上下文。",
   "error.team.messageDeleteUnsupported": "此連線不支援刪除訊息。",
   "error.team.workspaceDirectoryUnsupported": "此連線不支援顯示資料夾。",
+  "error.team.spreadsheetCellsUnsupported": "此連線不支援編輯電子表格。",
   "error.team.conversationFileSearchUnsupported": "此連線不支援搜尋檔案。",
   "error.team.threadMessageSearchUnsupported": "目前連線不支援搜尋支線對話。",
   "error.team.sideQuestionUnsupported": "此連線不支援順帶提問。",
@@ -145,6 +147,7 @@ export const messages = {
   "error.team.localServersUnsupported": "目前連線不支援此電腦上的伺服器。",
   "error.team.routineResultsUnsupported": "此連線不支援自動化任務的結果去向。",
   "error.team.agentMemoryLimitUnsupported": "此連線不支援助手的記憶上限。",
+  "error.team.agentMemoryArchiveUnsupported": "此伺服器無法歸檔記憶。請更新伺服器。",
   "error.team.agentFoldersUnsupported": "目前連線不支援助手的資料夾。",
   "error.team.channelFoldersUnsupported": "目前連線不支援頻道的資料夾。",
   "error.team.folderUnavailable": "此資料夾在主機電腦上不可用。",

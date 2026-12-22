@@ -66,7 +66,7 @@ describe("event type index migration", () => {
     seedEvents(db);
     const before = contents(db);
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(typeIndexColumns(db)).toEqual(TYPE_INDEX_COLUMNS);
     expectHealthy(db);
   });
@@ -79,11 +79,11 @@ describe("event type index migration", () => {
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 43 failed");
     expect(typeIndexColumns(db)).toEqual([]);
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version = 43").all()).toEqual([]);
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(typeIndexColumns(db)).toEqual(TYPE_INDEX_COLUMNS);
     expectHealthy(db);
   });
@@ -95,10 +95,10 @@ describe("event type index migration", () => {
     db.exec("CREATE TABLE orchestration_events_thread_type (conflict TEXT)");
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 43 failed");
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version = 43").all()).toEqual([]);
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     db.exec("DROP TABLE orchestration_events_thread_type");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(typeIndexColumns(db)).toEqual(TYPE_INDEX_COLUMNS);
     expectHealthy(db);
   });
@@ -107,13 +107,12 @@ describe("event type index migration", () => {
     const db = databaseAt(42);
     seedEvents(db);
     const before = contents(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec(
-      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version = 20`,
-    );
+    db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
+    db.exec("DELETE FROM schema_migrations WHERE version = 20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(typeIndexColumns(db)).toEqual([]);
   });
 });

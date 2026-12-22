@@ -1367,6 +1367,10 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.connectors.whatsapp.statusReactions": "Status reactions",
   "mobile.server.connectors.whatsapp.statusReactionsDescription":
     "OpenBot reacts with 👀 when a message arrives and with ✅ when the answer is ready. Turn off to send no reactions.",
+  "mobile.server.connectors.whatsapp.privateGroupFailures": "Send group failure notices privately",
+  "mobile.server.connectors.whatsapp.privateGroupFailuresDescription":
+    "OpenBot sends the notice, group name and time to “Message yourself”. The group gets no notice or ❌ reaction.",
+  "mobile.server.connectors.whatsapp.failureLanguage": "Notice language",
   "mobile.server.connectors.whatsapp.orchestratorTitle": "WhatsApp Orchestrator",
   "mobile.server.connectors.whatsapp.orchestratorDescription":
     "This agent receives the messages for OpenBot from all your linked numbers. It answers short ones itself, gives other work to the right agent, and answers in WhatsApp.",
@@ -1886,6 +1890,8 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.mcp.gone": "This MCP server is no longer on this server.",
   "mobile.server.mcp.addTitle": "Add MCP server",
   "mobile.server.mcp.addConfirm": "Add",
+  "mobile.server.mcp.fromLink":
+    "These values come from an external link. Check the name and the address before you add the server.",
   "mobile.server.mcp.name": "Name",
   "mobile.server.mcp.namePlaceholder": "MCP server name",
   "mobile.server.mcp.nameReserved": "OpenBot already uses the name {name}.",
@@ -2101,6 +2107,11 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.sites.openFailed": "Could not open the site.",
   "mobile.server.sites.unsupported": "Update OpenBot on this server to see its sites here.",
   "mobile.server.sites.offline": "Connect to this server to see its sites.",
+  "mobile.server.settings.experimentalSection": "Experimental",
+  "mobile.server.route.experimental": "Experimental",
+  "mobile.server.experimental.email": "Email",
+  "mobile.server.experimental.footer": "These features are not complete. They can change or go away.",
+  "mobile.server.experimental.empty": "This server has no experimental features for the phone.",
   "mobile.server.route.roles": "Permissions",
   "mobile.server.route.role": "Role",
   "mobile.server.roles.description": "Choose the agents that members can use. Owners and admins can use all agents.",
@@ -2401,6 +2412,11 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.dashboard.autoUpdate": "Updates automatically",
   "mobile.server.dashboard.autoUpdateFailed": "The last automatic update failed",
   "mobile.server.dashboard.source": "{agent} · “{request}”",
+  "mobile.server.dashboard.updatedNow": "Updated just now",
+  "mobile.server.dashboard.updatedMinutes": { one: "Updated {count} minute ago", other: "Updated {count} minutes ago" },
+  "mobile.server.dashboard.updatedHours": { one: "Updated {count} hour ago", other: "Updated {count} hours ago" },
+  "mobile.server.dashboard.updatedDays": { one: "Updated {count} day ago", other: "Updated {count} days ago" },
+  "mobile.server.dashboard.updatedOn": "Updated {date}",
   "mobile.server.dashboard.askUpdatePrompt": "Update the Dashboard card “{title}” (ID {id}) with current data.",
   "mobile.server.dashboard.changeFailed": "The Dashboard change was not saved.",
   "mobile.server.dashboard.tryAgain": "Try again.",
@@ -2441,21 +2457,4 @@ export const messages = defineMessages("mobile.server", {
   "mobile.server.googleApps.app.gmail": "Gmail",
   "mobile.server.googleApps.app.calendar": "Google Calendar",
   "mobile.server.googleApps.app.drive": "Google Drive",
-  "mobile.server.audit.unavailable": "Only an owner or admin of an online server can see the audit log.",
-  "mobile.server.mcp.access.unavailable":
-    "Only an owner or admin of an online server can choose who gets this MCP server.",
-  "mobile.server.mcp.unavailable": "Connect to this server as an owner or admin to manage its MCP servers.",
-  "mobile.server.members.invitationsLoadFailed": "Could not load invitations. Refresh to try again.",
-  "mobile.server.members.loadFailed": "Could not load members. Refresh to try again.",
-  "mobile.server.members.retry": "Try again",
-  "mobile.server.roles.unavailable": "Only an owner or admin of an online server can manage roles.",
-  "mobile.server.settings.agentsUnavailable":
-    "Connect to this server as an owner or admin to change its agent settings.",
-  "mobile.server.settings.signalHomeUnavailable":
-    "Connect to this server as an owner or admin to change its Signal server.",
-  "mobile.server.settings.timezoneUnavailable": "Connect to this server as an owner or admin to change its timezone.",
-  "mobile.server.sites.retry": "Try again",
-  "mobile.server.storage.retry": "Try again",
-  "mobile.server.transfer.retry": "Try again",
-  "mobile.server.vault.retry": "Try again",
 });

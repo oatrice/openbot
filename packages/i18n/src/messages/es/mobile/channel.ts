@@ -2,6 +2,9 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/mobile/channel";
 
 export const messages = {
+  "mobile.channel.parallel.label": "Agentes a la vez",
+  "mobile.channel.parallel.hint": "Cuántos miembros pueden trabajar al mismo tiempo.",
+  "mobile.channel.parallel.default": "{count} (predeterminado)",
   "mobile.channel.retry.when": "El agente no responde",
   "mobile.channel.retry.wait": "Esperar mi intervención",
   "mobile.channel.retry.backup": "Reintentar hasta 3 veces y luego usar un modelo de respaldo",
@@ -62,6 +65,20 @@ export const messages = {
   "mobile.channel.chat.waitLimit": "En espera: {name} alcanzó su límite de uso",
   "mobile.channel.chat.waitLimitReset": "En espera: {name} alcanzó su límite de uso hasta {reset}",
   "mobile.channel.chat.waitWork": "En espera: {name} empieza cuando termine su trabajo actual",
+  "mobile.channel.chat.waitHere": "En espera: {name} termina primero otra tarea",
+  "mobile.channel.chat.waitReasonHere": "Termina primero otra tarea",
+  "mobile.channel.chat.waitReasonElsewhere": "Está trabajando en {channel}",
+  "mobile.channel.chat.waitReasonPlace": "Empieza cuando haya un lugar libre",
+  "mobile.channel.chat.waitReasonFull": "Empieza cuando termine una tarea en curso",
+  "mobile.channel.chat.waitReasonFolder": "{holder} usa primero la carpeta {folder}",
+  "mobile.channel.chat.waitReasonBrowser": "{holder} usa primero el navegador",
+  "mobile.channel.chat.waitReasonWork": "Empieza cuando termine su trabajo actual",
+  "mobile.channel.chat.waitReasonLimit": "Alcanzó su límite de uso",
+  "mobile.channel.chat.waitReasonLimitReset": "Alcanzó su límite de uso hasta {reset}",
+  "mobile.channel.chat.workingNow": "Trabajando ahora: {names}",
+  "mobile.channel.chat.workingCount": { one: "{count} trabajando", other: "{count} trabajando" },
+  "mobile.channel.chat.waitingCount": { one: "{count} en espera", other: "{count} en espera" },
+  "mobile.channel.chat.waitSummary": "{working} · {waiting}",
   "mobile.channel.records.loadFailed": "No se pudieron cargar los ajustes del canal.",
   "mobile.channel.records.gone": "Este elemento ya no está disponible.",
   "mobile.channel.records.enabled": "Activada",
@@ -163,7 +180,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "No se pudieron cargar las acciones de la tarea.",
   "mobile.channel.actions.refreshFailedTitle": "No se pudo actualizar el historial",
   "mobile.channel.actions.changeFailedTitle": "No se pudo cambiar la tarea",
-  "mobile.channel.form.unavailable": "Conéctate a un servidor de escritorio que admita canales para hacer cambios.",
-  "mobile.channel.loadFailed": "No se pudieron cargar los canales. Inténtalo de nuevo.",
-  "mobile.channel.records.connect": "Conéctate al servidor para editar este canal.",
 } as const satisfies PartialTranslation<typeof source>;
