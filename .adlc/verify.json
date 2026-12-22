@@ -1,0 +1,8 @@
+{
+  "testMap": [
+    { "paths": ["src/backend/**"], "command": "bunx vitest run src/backend" },
+    { "paths": ["src/renderer/**"], "command": "bunx vitest run src/renderer" },
+    { "paths": ["apps/auth-api/**"], "command": "bun run --cwd apps/auth-api test" }
+  ],
+  "timeoutMs": 900000
+}
