@@ -20,6 +20,7 @@ interface MacMenuBar {
   toggle: () => void;
   settings: () => void;
   checkForUpdates: () => void;
+  about: () => void;
 }
 
 function macMenuItems(
@@ -54,6 +55,11 @@ function macMenuItems(
       label: translate("menu.checkForUpdates"),
       icon: nativeImage.createMenuSymbol("arrow.triangle.2.circlepath"),
       click: bar.checkForUpdates,
+    },
+    {
+      label: translate("menu.about"),
+      icon: nativeImage.createMenuSymbol("info.circle"),
+      click: bar.about,
     },
     { type: "separator" },
     { label: translate("menu.trayQuit"), icon: nativeImage.createMenuSymbol("xmark.rectangle"), click: quit },

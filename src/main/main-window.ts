@@ -45,6 +45,7 @@ import {
   isToggleDevToolsShortcut,
 } from "../backend/browser-shortcuts";
 import { allowPinchZoom } from "../backend/pinch-zoom";
+import { aboutVersion } from "./about-version";
 import type { HighlightDisplay } from "./computer-use-highlight-window";
 import type { PermissionGuide } from "./computer-use-permission-help-window";
 import { shouldShowDevelopmentWindow } from "./development-profile";
@@ -1343,6 +1344,21 @@ export type MenuQuitSource = "menu" | "shortcut";
 
 let quitConfirmationOpen = false;
 
+export function showAboutDialog(translate: AppTranslate): void {
+  void dialog.showMessageBox({
+    type: "info",
+    title: translate("menu.about"),
+    message: app.getName(),
+    detail: translate("menu.aboutVersion", {
+      version: aboutVersion({
+        packaged: app.isPackaged,
+        runtimeVersion: app.getVersion(),
+        bundledVersion: typeof __OPENBOT_APP_VERSION__ === "string" ? __OPENBOT_APP_VERSION__ : app.getVersion(),
+      }),
+    }),
+  });
+}
+
 function macQuitItem(
   translate: AppTranslate,
   guarded: () => boolean,
@@ -1410,6 +1426,10 @@ export function configureApplicationMenu(
               }
               Effect.runFork(updater.checkForUpdates());
             },
+          },
+          {
+            label: translate("menu.about"),
+            click: () => showAboutDialog(translate),
           },
           { type: "separator" },
           {

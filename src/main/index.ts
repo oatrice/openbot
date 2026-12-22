@@ -173,6 +173,7 @@ import {
   hideWindowsForQuit,
   keepWindowsHidden,
   openWindowsInBackground,
+  showAboutDialog,
   showMainWindow,
   windowsOpenInBackground,
 } from "./main-window";
@@ -2119,6 +2120,7 @@ if (!hasSingleInstanceLock) {
                   reopenMainWindow("updates");
                   Effect.runFork(updater.checkForUpdates());
                 },
+                about: () => showAboutDialog(language.translate),
               }
             : null,
         translate: language.translate,

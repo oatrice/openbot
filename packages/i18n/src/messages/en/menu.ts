@@ -3,6 +3,8 @@ import { defineMessages } from "../../message";
 export const messages = defineMessages("menu", {
   "menu.stopAllAgents": "Stop all agents",
   "menu.checkForUpdates": "Check for Updates…",
+  "menu.about": "About OpenBot",
+  "menu.aboutVersion": "Version {version}",
   "menu.preferences": "Settings…",
   "menu.actualSize": "Actual Size",
   "menu.zoomIn": "Zoom In",

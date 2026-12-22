@@ -4,6 +4,8 @@ import type { messages as source } from "../en/menu";
 export const messages = {
   "menu.stopAllAgents": "Arrêter tous les agents",
   "menu.checkForUpdates": "Rechercher des mises à jour…",
+  "menu.about": "À propos d’OpenBot",
+  "menu.aboutVersion": "Version {version}",
   "menu.preferences": "Réglages…",
   "menu.actualSize": "Taille réelle",
   "menu.zoomIn": "Zoom avant",

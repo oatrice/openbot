@@ -1,5 +1,6 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import solidPlugin from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, externalizeDepsPlugin } from "electron-vite";
@@ -13,6 +14,7 @@ const devWatch = { exclude: ["**/node_modules/**"] };
 
 const benchBuild = process.env.OPENBOT_BENCH_BUILD === "1";
 const perfProbesDefine = { __OPENBOT_PERF_PROBES__: JSON.stringify(benchBuild) };
+const appVersion = readAppVersion();
 
 const SIGNALS_CHUNK = "signals";
 
@@ -24,7 +26,7 @@ const benchRendererOutput = {
 
 export default defineConfig({
   main: {
-    define: perfProbesDefine,
+    define: { ...perfProbesDefine, __OPENBOT_APP_VERSION__: JSON.stringify(appVersion) },
     plugins: [
       benchBuildMarker(),
       externalizeDepsPlugin({
@@ -126,6 +128,20 @@ function benchBuildMarker(): Plugin {
       );
     },
   };
+}
+
+function readAppVersion(): string {
+  const configDir = dirname(fileURLToPath(import.meta.url));
+  const manifest = JSON.parse(readFileSync(resolve(configDir, "package.json"), "utf8"));
+  if (
+    typeof manifest === "object" &&
+    manifest !== null &&
+    "version" in manifest &&
+    typeof manifest.version === "string"
+  ) {
+    return manifest.version;
+  }
+  throw new Error("package.json has no version.");
 }
 
 function readRendererPort(value: string | undefined): number | undefined {
