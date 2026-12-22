@@ -1,4 +1,4 @@
-import { Badge, Button, badgeVariants, Clock3, Lock, Popover } from "@openbot/ui";
+import { Badge, Button, badgeVariants, Clock3, Lock, Popover, RefreshCw } from "@openbot/ui";
 import { ProviderModelPicker } from "@openbot/ui/components/ProviderModelPicker";
 import type { AgentProfile } from "@openbot/ui/data";
 import { AgentAvatar } from "@openbot/ui/features/agents/AgentAvatar";
@@ -20,6 +20,7 @@ export interface ConversationHeaderProps {
   onOpenSettings: () => void;
   onOpenChat?: (() => void) | undefined;
   remoteControl?: ConversationHeaderRemoteControl | undefined;
+  refresh?: ConversationHeaderRefresh | undefined;
   pinnedMessages?: PinnedMessagesProps | undefined;
   threads?: JSX.Element | undefined;
   titleSelected?: boolean | undefined;
@@ -80,6 +81,12 @@ export interface ConversationHeaderRemoteControl {
   active: boolean;
   visible: boolean;
   onOpen: (trigger: HTMLButtonElement) => void;
+}
+
+export interface ConversationHeaderRefresh {
+  refreshing: boolean;
+  disabledReason?: string | undefined;
+  onRefresh: () => void;
 }
 
 const AGENT_TITLE_MIN_EM = 4;
@@ -229,6 +236,30 @@ export function ConversationHeader(props: ConversationHeaderProps) {
               </Show>
             </Button>
           )}
+        </Show>
+        <Show when={props.refresh}>
+          {(refresh) => {
+            const label = () =>
+              refresh().disabledReason ??
+              t(refresh().refreshing ? "conversation.header.refreshing" : "conversation.header.refresh");
+            return (
+              <Button
+                variant="ghost"
+                type="button"
+                class="header-panel-toggle conversation-refresh-button"
+                aria-label={label()}
+                title={label()}
+                aria-busy={refresh().refreshing ? "true" : undefined}
+                disabled={refresh().refreshing || refresh().disabledReason !== undefined}
+                onClick={() => refresh().onRefresh()}
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  class={refresh().refreshing ? "conversation-refresh-spinning" : undefined}
+                />
+              </Button>
+            );
+          }}
         </Show>
         <Show when={props.pinnedMessages}>{(pins) => <PinnedMessages {...pins()} />}</Show>
       </div>

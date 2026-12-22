@@ -979,6 +979,10 @@
   animation: browser-control-pulse 1.25s ease-in-out infinite;
 }
 
+.conversation-refresh-spinning {
+  animation: ui-spin 720ms linear infinite;
+}
+
 .browser-toolbar-button:active:not(:disabled) {
   transform: scale(0.92);
   transition-duration: var(--openbot-duration-fast);

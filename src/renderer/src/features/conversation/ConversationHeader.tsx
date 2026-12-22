@@ -13,8 +13,9 @@ import { findModelOption, providerAccountName } from "@openbot/ui/components/pro
 import { ConversationHeader as SharedConversationHeader } from "@openbot/ui/features/conversation/ConversationHeader";
 import { ThreadHeader } from "@openbot/ui/features/conversation/threads/ThreadHeader";
 import { DRAFT_THREAD_ID, MAIN_THREAD_ID } from "@openbot/ui/features/conversation/threads/thread-types";
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { actionToast } from "../../action-toast";
+import { chatRefreshPlan } from "./chat-refresh";
 import { useConversationViewScope } from "./conversation-scope";
 
 const loadAgentSettingsPanel = () => import("./AgentSettingsPanel");
@@ -87,6 +88,36 @@ export function ConversationHeader() {
   };
   const working = () => agentActivity() === "Working";
 
+  const openThread = () => props.threads?.open;
+  const threadLoading = () => (openThread() ? (props.threads?.newerMessages?.loading ?? false) : false);
+  const [refreshing, setRefreshing] = createSignal(false);
+  const refreshPlan = () =>
+    chatRefreshPlan({
+      threadId: openThread()?.id,
+      online: props.server?.state === "online",
+      loaded: props.loaded,
+      threadLoading: threadLoading(),
+    });
+  const refreshDisabledReason = () => {
+    const reason = refreshPlan().disabledReason;
+    if (reason === "offline") return t("conversation.header.refreshOffline");
+    if (reason === "loading") return t("conversation.header.refreshLoading");
+    return undefined;
+  };
+  const refresh = async () => {
+    if (refreshing() || refreshDisabledReason() !== undefined) return;
+    const open = openThread();
+    setRefreshing(true);
+    try {
+      if (open) props.threads?.newerMessages?.onLoad();
+      else await props.onLoadLatest?.();
+    } catch {
+      actionToast.error(t("conversation.header.refreshFailed"));
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const accountId = (runtime: BadgeRuntime) => runtime.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID;
   const accountName = (runtime: BadgeRuntime) =>
     providerAccountName(
@@ -138,6 +169,11 @@ export function ConversationHeader() {
   };
   return (
     <SharedConversationHeader
+      refresh={{
+        refreshing: refreshing(),
+        disabledReason: refreshDisabledReason(),
+        onRefresh: () => void refresh(),
+      }}
       agent={props.agent}
       title={channel ? <channel.HeaderTitle onOpenSettings={() => setActiveRightPanel("settings")} /> : undefined}
       onSettingsIntent={() => void loadAgentSettingsPanel()}
