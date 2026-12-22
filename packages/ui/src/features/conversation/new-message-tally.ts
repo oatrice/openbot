@@ -55,10 +55,9 @@ export function countableTimelineMessage(message: AgentMessage): boolean {
     message.kind === "memory-changes"
   )
     return false;
-  if (silentAgentAnswer(message)) return false;
   if (message.itemType === ROUTINE_QUIET_ANSWER_ITEM_TYPE) return false;
-  if (message.actionMarker && !message.exchange) return false;
-  return true;
+  if (message.actionMarker) return Boolean(message.exchange);
+  return !silentAgentAnswer(message);
 }
 
 /** Threads count a reply once it is appended as a completed row, never a streaming delta. */
@@ -77,22 +76,15 @@ export function emptyEndedAnswerLabel(message: AgentMessage): AppTextKey | undef
 }
 
 export function silentAgentAnswer(message: AgentMessage): boolean {
-  return !message.status && emptyAgentAnswer(message);
+  if (message.status) return false;
+  return emptyAgentAnswer(message);
 }
 
-const VISIBLE_CHARACTER = /\S/u;
-
 function emptyAgentAnswer(message: AgentMessage): boolean {
-  return (
-    message.author === "agent" &&
-    (message.kind ?? "text") === "text" &&
-    !message.streaming &&
-    !message.actionMarker &&
-    !message.questionPrompt &&
-    !message.imageGeneration &&
-    !message.videoGeneration &&
-    !message.attachments?.length &&
-    !message.reactions?.length &&
-    !VISIBLE_CHARACTER.test(message.body)
-  );
+  if (message.author !== "agent" || message.streaming) return false;
+  if (message.kind != null && message.kind !== "text") return false;
+  if (message.attachments?.length || message.reactions?.length) return false;
+  if (message.imageGeneration || message.videoGeneration) return false;
+  if (message.questionPrompt || message.actionMarker) return false;
+  return message.body.trim().length === 0;
 }

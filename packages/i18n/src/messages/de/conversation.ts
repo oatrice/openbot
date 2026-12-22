@@ -48,6 +48,7 @@ export const messages = {
   "conversation.header.refreshOffline": "Verbinde dich mit deinem Server, um zu aktualisieren",
   "conversation.header.refreshFailed": "Der Chat konnte nicht aktualisiert werden",
   "conversation.header.mainChat": "Hauptchat öffnen",
+  "conversation.newChat.mainChatStarted": "Neuer Chat im Hauptchat gestartet. Dieser Nebenthread bleibt unverändert.",
   "conversation.header.resumeRemote": "Fernsteuerung fortsetzen",
   "conversation.header.openRemote": "Fernsteuerung öffnen",
   "conversation.header.publish": "Agenten veröffentlichen",

@@ -2,12 +2,12 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/attachment";
 
 export const messages = {
+  "attachment.error.fileOutsideWorkspace":
+    "«{name}» si trova fuori dalle cartelle di questo agente. Aggiungi la sua cartella in Impostazioni agente → Cartelle, poi riprova.",
   "attachment.openFile": "Apri file",
   "attachment.preview": "Mostra anteprima di {name}",
   "attachment.notFound": "Il file non c’è",
   "attachment.download": "Scarica l’allegato {name}",
-  "attachment.error.fileOutsideWorkspace":
-    "«{name}» si trova fuori dalle cartelle di questo agente. Aggiungi la sua cartella in Impostazioni agente → Cartelle, poi riprova.",
   "attachment.downloadProgress": "{received} di {total}",
   "attachment.stopDownload": "Interrompi il download di {name}, {percent}%",
   "attachment.downloadFailed": "Download non riuscito",

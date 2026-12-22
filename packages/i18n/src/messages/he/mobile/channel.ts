@@ -2,6 +2,9 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/mobile/channel";
 
 export const messages = {
+  "mobile.channel.parallel.label": "סוכנים בו-זמנית",
+  "mobile.channel.parallel.hint": "כמה חברים יכולים לעבוד באותו הזמן.",
+  "mobile.channel.parallel.default": "{count} (ברירת מחדל)",
   "mobile.channel.retry.when": "אין תשובה מהסוכן",
   "mobile.channel.retry.wait": "להמתין לי",
   "mobile.channel.retry.backup": "לנסות עד 3 פעמים ואז להשתמש במודל גיבוי",
@@ -64,6 +67,20 @@ export const messages = {
   "mobile.channel.chat.waitLimit": "ממתין - {name} הגיע למגבלת השימוש",
   "mobile.channel.chat.waitLimitReset": "ממתין - {name} הגיע למגבלת השימוש עד {reset}",
   "mobile.channel.chat.waitWork": "ממתין - {name} יתחיל כשהעבודה הנוכחית שלו תסתיים",
+  "mobile.channel.chat.waitHere": "ממתין - {name} מסיים קודם משימה אחרת",
+  "mobile.channel.chat.waitReasonHere": "מסיים קודם משימה אחרת",
+  "mobile.channel.chat.waitReasonElsewhere": "עובד ב-{channel}",
+  "mobile.channel.chat.waitReasonPlace": "יתחיל כשיתפנה מקום",
+  "mobile.channel.chat.waitReasonFull": "יתחיל כשמשימה פעילה תסתיים",
+  "mobile.channel.chat.waitReasonFolder": "{holder} משתמש קודם בתיקייה {folder}",
+  "mobile.channel.chat.waitReasonBrowser": "{holder} משתמש קודם בדפדפן",
+  "mobile.channel.chat.waitReasonWork": "יתחיל כשהעבודה הנוכחית שלו תסתיים",
+  "mobile.channel.chat.waitReasonLimit": "הגיע למגבלת השימוש",
+  "mobile.channel.chat.waitReasonLimitReset": "הגיע למגבלת השימוש עד {reset}",
+  "mobile.channel.chat.workingNow": "עובדים עכשיו: {names}",
+  "mobile.channel.chat.workingCount": { one: "אחד עובד", two: "שניים עובדים", other: "{count} עובדים" },
+  "mobile.channel.chat.waitingCount": { one: "אחד ממתין", two: "שניים ממתינים", other: "{count} ממתינים" },
+  "mobile.channel.chat.waitSummary": "{working} · {waiting}",
   "mobile.channel.records.loadFailed": "לא ניתן לטעון את הגדרות הערוץ.",
   "mobile.channel.records.gone": "הפריט הזה אינו זמין עוד.",
   "mobile.channel.records.enabled": "פעיל",
@@ -161,7 +178,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "לא ניתן לטעון את פעולות המשימה.",
   "mobile.channel.actions.refreshFailedTitle": "לא ניתן לרענן את ההיסטוריה",
   "mobile.channel.actions.changeFailedTitle": "לא ניתן לשנות את המשימה",
-  "mobile.channel.form.unavailable": "כדי לבצע שינויים יש להתחבר לשרת שולחני שתומך בערוצים.",
-  "mobile.channel.loadFailed": "לא ניתן לטעון את הערוצים. יש לנסות שוב.",
-  "mobile.channel.records.connect": "יש להתחבר לשרת כדי לערוך את הערוץ הזה.",
 } as const satisfies PartialTranslation<typeof source>;

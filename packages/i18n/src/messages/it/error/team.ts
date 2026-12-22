@@ -2,13 +2,13 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/team";
 
 export const messages = {
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.ownerNotLinked": "Questo host non è collegato a un account proprietario OpenBot.",
   "error.team.ownerEmailRequired": "Accedi con l’email di OpenBot che ha creato questo host.",
   "error.team.hostNotConfigured": "L’host del team non è configurato.",
   "error.team.alreadyConfigured": "Il server del team risulta già configurato.",
   "error.team.identityCreateFailed": "Non è stato possibile creare l’identità del team.",
-  "error.team.composerDraftsUnsupported":
-    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.accountChangedDuringCreate":
     "L'account con cui hai effettuato l'accesso è cambiato mentre il server veniva creato.",
   "error.team.notConfigured": "Questa installazione di OpenBot non è stata configurata.",
@@ -74,6 +74,7 @@ export const messages = {
   "error.team.channelPictureUnsupported": "Le immagini dei canali non sono supportate da questa connessione.",
   "error.team.channelDeleteUnsupported": "L’eliminazione dei canali non è supportata da questa connessione.",
   "error.team.routineCheckScriptsUnsupported": "Questa connessione non supporta gli script di controllo delle routine.",
+  "error.team.routineEndTimesUnsupported": "Questa connessione non supporta l’orario di fine delle routine.",
   "error.team.historyDeleteUnsupported": "L'eliminazione della cronologia non è supportata da questa connessione.",
   "error.team.channelTaskCancelUnsupported":
     "L'annullamento delle attività dei canali non è supportato da questa connessione.",
@@ -132,6 +133,7 @@ export const messages = {
   "error.team.contextCompactUnsupported": "Questa connessione non supporta la compattazione del contesto.",
   "error.team.messageDeleteUnsupported": "Questa connessione non supporta l’eliminazione dei messaggi.",
   "error.team.workspaceDirectoryUnsupported": "Mostrare le cartelle non è supportato da questa connessione.",
+  "error.team.spreadsheetCellsUnsupported": "Questa connessione non supporta la modifica dei fogli di calcolo.",
   "error.team.conversationFileSearchUnsupported": "La ricerca dei file non è supportata da questa connessione.",
   "error.team.threadMessageSearchUnsupported": "Questa connessione non supporta la ricerca nei thread secondari.",
   "error.team.sideQuestionUnsupported": "Questa connessione non supporta le domande a parte.",
@@ -168,6 +170,7 @@ export const messages = {
   "error.team.localServersUnsupported": "Questa connessione non supporta i server su questo computer.",
   "error.team.routineResultsUnsupported": "Questa connessione non supporta le destinazioni delle routine.",
   "error.team.agentMemoryLimitUnsupported": "Questa connessione non supporta il limite di memorie degli agenti.",
+  "error.team.agentMemoryArchiveUnsupported": "Questo server non può archiviare le memorie. Aggiorna il server.",
   "error.team.agentFoldersUnsupported": "Questa connessione non supporta le cartelle degli agenti.",
   "error.team.channelFoldersUnsupported": "Questa connessione non supporta le cartelle dei canali.",
   "error.team.folderUnavailable": "Questa cartella non è disponibile sul computer host.",

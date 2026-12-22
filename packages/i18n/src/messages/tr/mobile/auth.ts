@@ -136,9 +136,4 @@ export const messages = {
   "mobile.auth.extensionSignIn.failedBody": "OpenBot hesap hizmetine ulaşamadı. Uzantı hâlâ bekliyor.",
   "mobile.auth.extensionSignIn.expiredTitle": "İsteğin süresi doldu",
   "mobile.auth.extensionSignIn.expiredBody": "Uzantı beklemeyi bıraktı. Uzantıda yeniden başlayın.",
-  "mobile.auth.camera.allow": "Kamera erişimine izin ver",
-  "mobile.auth.camera.blocked":
-    "Kamera erişimi engellendi. Cihaz ayarlarından OpenBot için kamerayı etkinleştirin, ardından kodu taramak için buraya dönün.",
-  "mobile.auth.camera.openSettings": "Ayarları aç",
-  "mobile.auth.camera.title": "Kamera erişimi gerekli",
 } as const satisfies PartialTranslation<typeof source>;

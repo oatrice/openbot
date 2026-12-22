@@ -48,6 +48,7 @@ export const messages = {
   "conversation.header.refreshOffline": "Połącz się z serwerem, aby odświeżyć",
   "conversation.header.refreshFailed": "Nie udało się odświeżyć czatu",
   "conversation.header.mainChat": "Otwórz główny czat",
+  "conversation.newChat.mainChatStarted": "W czacie głównym rozpoczęto nowy czat. Ten wątek poboczny się nie zmienił.",
   "conversation.header.resumeRemote": "Wznów zdalne sterowanie",
   "conversation.header.openRemote": "Otwórz zdalne sterowanie",
   "conversation.header.publish": "Opublikuj agenta",

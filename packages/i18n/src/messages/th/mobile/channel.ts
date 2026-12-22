@@ -2,6 +2,9 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/mobile/channel";
 
 export const messages = {
+  "mobile.channel.parallel.label": "เอเจนต์ที่ทำงานพร้อมกัน",
+  "mobile.channel.parallel.hint": "จำนวนสมาชิกที่ทำงานได้พร้อมกัน",
+  "mobile.channel.parallel.default": "{count} (ค่าเริ่มต้น)",
   "mobile.channel.retry.when": "เมื่อเอเจนต์ไม่ตอบ",
   "mobile.channel.retry.wait": "รอฉัน",
   "mobile.channel.retry.backup": "ลองใหม่สูงสุด 3 ครั้ง แล้วใช้โมเดลสำรอง",
@@ -59,6 +62,20 @@ export const messages = {
   "mobile.channel.chat.waitLimit": "กำลังรอ - {name} ถึงขีดจำกัดการใช้งานแล้ว",
   "mobile.channel.chat.waitLimitReset": "กำลังรอ - {name} ถึงขีดจำกัดการใช้งานแล้วจนถึง {reset}",
   "mobile.channel.chat.waitWork": "กำลังรอ - {name} จะเริ่มเมื่องานปัจจุบันเสร็จสิ้น",
+  "mobile.channel.chat.waitHere": "กำลังรอ - {name} ทำงานอื่นให้เสร็จก่อน",
+  "mobile.channel.chat.waitReasonHere": "ทำงานอื่นให้เสร็จก่อน",
+  "mobile.channel.chat.waitReasonElsewhere": "กำลังทำงานใน {channel}",
+  "mobile.channel.chat.waitReasonPlace": "จะเริ่มเมื่อมีที่ว่าง",
+  "mobile.channel.chat.waitReasonFull": "จะเริ่มเมื่องานที่กำลังทำเสร็จสิ้น",
+  "mobile.channel.chat.waitReasonFolder": "{holder} ใช้โฟลเดอร์ {folder} ก่อน",
+  "mobile.channel.chat.waitReasonBrowser": "{holder} ใช้เบราว์เซอร์ก่อน",
+  "mobile.channel.chat.waitReasonWork": "จะเริ่มเมื่องานปัจจุบันเสร็จสิ้น",
+  "mobile.channel.chat.waitReasonLimit": "ถึงขีดจำกัดการใช้งานแล้ว",
+  "mobile.channel.chat.waitReasonLimitReset": "ถึงขีดจำกัดการใช้งานแล้วจนถึง {reset}",
+  "mobile.channel.chat.workingNow": "กำลังทำงาน: {names}",
+  "mobile.channel.chat.workingCount": { other: "กำลังทำงาน {count} ราย" },
+  "mobile.channel.chat.waitingCount": { other: "กำลังรอ {count} ราย" },
+  "mobile.channel.chat.waitSummary": "{working} · {waiting}",
   "mobile.channel.records.loadFailed": "โหลดการตั้งค่าช่องไม่สำเร็จ",
   "mobile.channel.records.gone": "รายการนี้ไม่มีให้ใช้แล้ว",
   "mobile.channel.records.enabled": "เปิดใช้อยู่",
@@ -156,7 +173,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "โหลดการทำงานของงานไม่สำเร็จ",
   "mobile.channel.actions.refreshFailedTitle": "รีเฟรชประวัติไม่ได้",
   "mobile.channel.actions.changeFailedTitle": "เปลี่ยนงานไม่ได้",
-  "mobile.channel.form.unavailable": "เชื่อมต่อกับเซิร์ฟเวอร์เดสก์ท็อปที่รองรับช่องเพื่อทำการเปลี่ยนแปลง",
-  "mobile.channel.loadFailed": "โหลดช่องไม่สำเร็จ ลองอีกครั้ง",
-  "mobile.channel.records.connect": "เชื่อมต่อกับเซิร์ฟเวอร์เพื่อแก้ไขช่องนี้",
 } as const satisfies PartialTranslation<typeof source>;

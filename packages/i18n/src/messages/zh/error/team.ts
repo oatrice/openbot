@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/team";
 
 export const messages = {
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.ownerNotLinked": "该主机尚未关联到 OpenBot 所有者账户。",
   "error.team.ownerEmailRequired": "请使用创建此主机的 OpenBot 邮箱登录。",
   "error.team.hostNotConfigured": "团队主机尚未配置。",
@@ -52,8 +54,6 @@ export const messages = {
   "error.team.newAddressSignInLimit": "此邮箱地址还没有 OpenBot 账号，因此只能收到少量登录验证码。请稍后重试。",
   "error.team.clientUpdateRequired": "连接此主机之前，请先更新此 OpenBot 客户端。",
   "error.team.hostUpdateRequired": "连接之前，请先在主机上更新 OpenBot。",
-  "error.team.composerDraftsUnsupported":
-    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.serverSafeMode": "此服务器处于安全模式，因为 OpenBot 无法在其上启动。",
   "error.team.serverSafeModeNewerDatabase":
     "此服务器上的 OpenBot {version} 无法打开其数据，因为更新版本的 OpenBot 保存过这些数据。在服务器上安装更新的 OpenBot 版本即可解决。",
@@ -67,6 +67,7 @@ export const messages = {
   "error.team.channelPictureUnsupported": "当前连接不支持频道图片。",
   "error.team.channelDeleteUnsupported": "此连接不支持删除频道。",
   "error.team.routineCheckScriptsUnsupported": "此连接不支持自动化任务的检查脚本。",
+  "error.team.routineEndTimesUnsupported": "此连接不支持自动化任务的结束时间。",
   "error.team.historyDeleteUnsupported": "当前连接不支持删除历史记录。",
   "error.team.channelTaskCancelUnsupported": "当前连接不支持取消频道任务。",
   "error.team.membersCannotDeleteChannels": "成员没有删除频道的权限。",
@@ -114,6 +115,7 @@ export const messages = {
   "error.team.contextCompactUnsupported": "此连接不支持压缩上下文。",
   "error.team.messageDeleteUnsupported": "此连接不支持删除消息。",
   "error.team.workspaceDirectoryUnsupported": "此连接不支持显示文件夹。",
+  "error.team.spreadsheetCellsUnsupported": "此连接不支持编辑电子表格。",
   "error.team.conversationFileSearchUnsupported": "此连接不支持搜索文件。",
   "error.team.threadMessageSearchUnsupported": "当前连接不支持搜索支线对话。",
   "error.team.sideQuestionUnsupported": "此连接不支持顺带提问。",
@@ -144,6 +146,7 @@ export const messages = {
   "error.team.localServersUnsupported": "当前连接不支持此电脑上的服务器。",
   "error.team.routineResultsUnsupported": "此连接不支持自动化任务的结果去向。",
   "error.team.agentMemoryLimitUnsupported": "此连接不支持助手的记忆上限。",
+  "error.team.agentMemoryArchiveUnsupported": "此服务器无法归档记忆。请更新服务器。",
   "error.team.agentFoldersUnsupported": "当前连接不支持助手的文件夹。",
   "error.team.channelFoldersUnsupported": "当前连接不支持频道的文件夹。",
   "error.team.folderUnavailable": "此文件夹在主机电脑上不可用。",

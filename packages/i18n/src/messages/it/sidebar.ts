@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/sidebar";
 
 export const messages = {
+  "sidebar.order.workingFirst": "Attivi prima",
   "sidebar.frame.label": "Navigazione tra gli agenti",
   "sidebar.nav.label": "Elenco chat",
   "sidebar.nav.freeArea": "Spazio libero della barra laterale",
@@ -11,7 +12,6 @@ export const messages = {
   "sidebar.deletedChannels.hide": "Nascondi i canali cancellati",
   "sidebar.new.agent": "Crea agente",
   "sidebar.new.channel": "Crea canale",
-  "sidebar.order.workingFirst": "Attivi prima",
   "sidebar.new.section": "Nuova cartella",
   "sidebar.new.menu": "Nuovo agente o cartella",
   "sidebar.new.menuWithChannel": "Nuovo agente, canale o cartella",

@@ -74,7 +74,7 @@ function contents(db: DatabaseSync): Rows {
   const tables = db
     .prepare(
       `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'
-       AND name <> 'schema_migrations' AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%'
+       AND name <> 'schema_migrations' AND name NOT IN ('agent_change_previews','agent_model_expectations','model_approved_models','model_audit_alerts','model_audit_findings','model_audit_state','model_change_log') AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%'
        AND name NOT IN ('projection_agent_tasks', 'projection_agent_threads') ORDER BY name`,
     )
     .all()
@@ -116,6 +116,8 @@ function withoutRepeats(rows: Rows): Rows {
     ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
     thread_file_history: [],
     proactive_follow_ups: [],
+    proactive_assistance: [],
+    proactive_assistance_accounts: [],
     projection_pinned_thread_messages: [],
     sync_message_changes: [],
 
@@ -134,7 +136,7 @@ describe("mailbox reconcile cleanup migration", () => {
       if (version < 38) migrateUpTo(db, 38);
       const before = contents(db);
       migrateOpenBotDatabase(db);
-      expect(contents(db)).toEqual(expect.objectContaining(withoutRepeats(before)));
+      expect(contents(db)).toEqual(withoutRepeats(before));
       expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({
         version: LATEST_SCHEMA_VERSION,
       });
@@ -152,25 +154,24 @@ describe("mailbox reconcile cleanup migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=39
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 39 failed");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=39").all()).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(expect.objectContaining(withoutRepeats(before)));
+    expect(contents(db)).toEqual(withoutRepeats(before));
   });
 
   it("rejects newer and incomplete migration histories before it deletes events", () => {
     const db = databaseAt(38);
     seed(db);
     const before = contents(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec(
-      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=20`,
-    );
+    db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
+    db.exec("DELETE FROM schema_migrations WHERE version = 20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
   });
 
   it("keeps the messages and what a replay rebuilds from the writes of a page read", async () => {
@@ -205,9 +206,7 @@ describe("mailbox reconcile cleanup migration", () => {
     database.close();
 
     const legacy = new DatabaseSync(path);
-    legacy.exec(
-      "DELETE FROM schema_migrations WHERE version IN (38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)",
-    );
+    legacy.exec("DELETE FROM schema_migrations WHERE version >= 38");
     legacy.close();
     const migrated = new OpenBotDatabase(root);
     await runCauseEffect(migrated.initialize());

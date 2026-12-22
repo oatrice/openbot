@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/sidebar";
 
 export const messages = {
+  "sidebar.order.workingFirst": "Önce çalışanlar",
   "sidebar.frame.label": "Ajanlar arasında gezinme",
   "sidebar.nav.label": "Sohbetlerin listesi",
   "sidebar.nav.freeArea": "Kenar çubuğundaki boş yer",
@@ -11,7 +12,6 @@ export const messages = {
   "sidebar.deletedChannels.hide": "Kaldırılmış kanalları sakla",
   "sidebar.new.agent": "Ajan ekle",
   "sidebar.new.channel": "Kanal ekle",
-  "sidebar.order.workingFirst": "Önce çalışanlar",
   "sidebar.new.section": "Yeni klasör",
   "sidebar.new.menu": "Yeni ajan veya klasör",
   "sidebar.new.menuWithChannel": "Yeni ajan, kanal veya klasör",

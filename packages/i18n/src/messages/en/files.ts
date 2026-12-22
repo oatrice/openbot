@@ -206,12 +206,4 @@ export const messages = defineMessages("files", {
   "files.conversation.workspaces": "Workspace folders",
   "files.conversation.emptyTitle": "No files in this chat",
   "files.conversation.emptyDescription": "Files you attach and files the agent makes show here.",
-  "files.library.linkMissing": "No Library file is named “{name}”.",
-  "files.library.linkAmbiguous": {
-    one: "1 Library file is named “{name}”. Open it from the list.",
-    other: "{count} Library files are named “{name}”. Open the one you need from the list.",
-  },
-  "files.library.linkOutside": "“{name}” is outside the Library. Open it from the agent's files.",
-  "files.library.linkFoldersUnavailable": "Library folders are still loading. Try again.",
-  "files.library.linkIncomplete": "The Library list is incomplete. Open “{name}” from the list.",
 });

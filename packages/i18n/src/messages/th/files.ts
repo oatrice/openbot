@@ -192,9 +192,4 @@ export const messages = {
   "files.conversation.workspaces": "โฟลเดอร์เวิร์กสเปซ",
   "files.conversation.emptyTitle": "ไม่มีไฟล์ในแชทนี้",
   "files.conversation.emptyDescription": "ไฟล์ที่คุณแนบและไฟล์ที่เอเจนต์สร้างจะแสดงที่นี่",
-  "files.library.linkMissing": "ไม่มีไฟล์ใน Library ชื่อ “{name}”",
-  "files.library.linkAmbiguous": { other: "มีไฟล์ใน Library ชื่อ “{name}” {count} ไฟล์ เปิดไฟล์ที่ต้องการจากรายการ" },
-  "files.library.linkOutside": "“{name}” อยู่นอก Library เปิดได้จากไฟล์ของเอเจนต์",
-  "files.library.linkFoldersUnavailable": "โฟลเดอร์ใน Library ยังโหลดไม่เสร็จ ลองอีกครั้ง",
-  "files.library.linkIncomplete": "รายการใน Library ไม่ครบ เปิด “{name}” จากรายการ",
 } as const satisfies PartialTranslation<typeof source>;

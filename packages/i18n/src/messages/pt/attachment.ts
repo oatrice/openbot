@@ -2,11 +2,11 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/attachment";
 
 export const messages = {
+  "attachment.error.fileOutsideWorkspace":
+    "“{name}” está fora das pastas deste agente. Adicione a pasta em Configurações do agente → Pastas e tente novamente.",
   "attachment.openFile": "Abrir o arquivo",
   "attachment.preview": "Pré-visualizar {name}",
   "attachment.notFound": "Arquivo não localizado",
-  "attachment.error.fileOutsideWorkspace":
-    "“{name}” está fora das pastas deste agente. Adicione a pasta em Configurações do agente → Pastas e tente novamente.",
   "attachment.download": "Baixar {name}",
   "attachment.downloadProgress": "{received} de {total}",
   "attachment.stopDownload": "Parar o download de {name}, {percent}%",

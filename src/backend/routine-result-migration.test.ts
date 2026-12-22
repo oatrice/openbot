@@ -40,6 +40,8 @@ const RESULT_TABLES = {
   ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
   thread_file_history: [],
   proactive_follow_ups: [],
+  proactive_assistance: [],
+  proactive_assistance_accounts: [],
   projection_pinned_thread_messages: [],
   sync_message_changes: [],
 
@@ -92,7 +94,7 @@ function contents(db: DatabaseSync): Contents {
   const tables = db
     .prepare(
       `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'
-       AND name <> 'schema_migrations' AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%' ORDER BY name`,
+       AND name <> 'schema_migrations' AND name NOT IN ('agent_change_previews','agent_model_expectations','model_approved_models','model_audit_alerts','model_audit_findings','model_audit_state','model_change_log') AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%' ORDER BY name`,
     )
     .all()
     .map((row) => String(row.name));
@@ -102,7 +104,17 @@ function contents(db: DatabaseSync): Contents {
 function withLaterRoutineColumns(tables: Contents): Contents {
   const routines = tables.projection_agent_routines;
   return routines
-    ? { ...tables, projection_agent_routines: routines.map((row) => ({ ...row, run_in: "chat", check_script: null })) }
+    ? {
+        ...tables,
+        projection_agent_routines: routines.map((row) => ({
+          ...row,
+          run_in: "chat",
+          check_script: null,
+          ends_at: null,
+          ended_at: null,
+          end_reason: null,
+        })),
+      }
     : tables;
 }
 
@@ -139,7 +151,7 @@ describe("routine result migration", () => {
       if (version < 25) seedConnection(db);
       const before = contents(db);
       migrateOpenBotDatabase(db);
-      expect(contents(db)).toEqual(expect.objectContaining({ ...withLaterRoutineColumns(before), ...RESULT_TABLES }));
+      expect(contents(db)).toEqual({ ...withLaterRoutineColumns(before), ...RESULT_TABLES });
       expect(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get()).toEqual({
         version: LATEST_SCHEMA_VERSION,
       });
@@ -155,25 +167,24 @@ describe("routine result migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=37
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 37 failed");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(resultTables(db)).toEqual([]);
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=37").all()).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(expect.objectContaining({ ...withLaterRoutineColumns(before), ...RESULT_TABLES }));
+    expect(contents(db)).toEqual({ ...withLaterRoutineColumns(before), ...RESULT_TABLES });
   });
 
   it("rejects newer and incomplete migration histories before it creates the tables", () => {
     const db = databaseAtWithSeed(36);
     const before = contents(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec(
-      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=20`,
-    );
+    db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
+    db.exec("DELETE FROM schema_migrations WHERE version = 20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(resultTables(db)).toEqual([]);
   });
 

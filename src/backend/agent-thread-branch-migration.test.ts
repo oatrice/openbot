@@ -41,7 +41,7 @@ function contents(db: DatabaseSync): Record<string, Record<string, SQLOutputValu
   const tables = db
     .prepare(
       `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'
-       AND name <> 'schema_migrations' AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%' ORDER BY name`,
+       AND name <> 'schema_migrations' AND name NOT IN ('agent_change_previews','agent_model_expectations','model_approved_models','model_audit_alerts','model_audit_findings','model_audit_state','model_change_log') AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%' ORDER BY name`,
     )
     .all()
     .map((row) => String(row.name));
@@ -67,6 +67,8 @@ function withBranchLink(
     ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
     thread_file_history: [],
     proactive_follow_ups: [],
+    proactive_assistance: [],
+    proactive_assistance_accounts: [],
     projection_pinned_thread_messages: [],
     sync_message_changes: [],
 
@@ -106,7 +108,7 @@ describe("agent thread branch migration", () => {
     seed(db);
     const before = contents(db);
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(expect.objectContaining(withBranchLink(before)));
+    expect(contents(db)).toEqual(withBranchLink(before));
     expect(threadColumns(db).slice(-5, -2)).toEqual(BRANCH_COLUMNS);
     expectHealthy(db);
   });
@@ -119,13 +121,13 @@ describe("agent thread branch migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=48
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 48 failed");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(threadColumns(db)).toEqual(columnsBefore);
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=48").all()).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(expect.objectContaining(withBranchLink(before)));
+    expect(contents(db)).toEqual(withBranchLink(before));
     expectHealthy(db);
   });
 
@@ -165,13 +167,12 @@ describe("agent thread branch migration", () => {
     seed(db);
     const before = contents(db);
     const columnsBefore = threadColumns(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec(
-      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=46`,
-    );
+    db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
+    db.exec("DELETE FROM schema_migrations WHERE version = 46");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 46");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(threadColumns(db)).toEqual(columnsBefore);
   });
 
@@ -180,9 +181,9 @@ describe("agent thread branch migration", () => {
     seed(db);
     migrateOpenBotDatabase(db);
     const after = contents(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    expect(contents(db)).toEqual(expect.objectContaining(after));
+    expect(contents(db)).toEqual(after);
   });
 
   it("keeps a branch when its source thread is deleted", () => {

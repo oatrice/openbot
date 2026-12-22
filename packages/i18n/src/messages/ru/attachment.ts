@@ -2,12 +2,12 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/attachment";
 
 export const messages = {
+  "attachment.error.fileOutsideWorkspace":
+    "«{name}» находится вне папок этого агента. Добавьте его папку в настройках агента → «Папки» и повторите попытку.",
   "attachment.openFile": "Открыть этот файл",
   "attachment.preview": "Просмотр: {name}",
   "attachment.notFound": "Файла нет на месте",
   "attachment.download": "Загрузить {name}",
-  "attachment.error.fileOutsideWorkspace":
-    "«{name}» находится вне папок этого агента. Добавьте его папку в настройках агента → «Папки» и повторите попытку.",
   "attachment.downloadProgress": "{received} из {total}",
   "attachment.stopDownload": "Остановить скачивание {name}, {percent} %",
   "attachment.downloadFailed": "Не удалось скачать",

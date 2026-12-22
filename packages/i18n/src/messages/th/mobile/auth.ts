@@ -120,8 +120,4 @@ export const messages = {
   "mobile.auth.extensionSignIn.failedBody": "OpenBot เชื่อมต่อบริการบัญชีไม่ได้ ส่วนขยายยังรออยู่",
   "mobile.auth.extensionSignIn.expiredTitle": "คำขอหมดอายุ",
   "mobile.auth.extensionSignIn.expiredBody": "ส่วนขยายหยุดรอแล้ว เริ่มใหม่ในส่วนขยาย",
-  "mobile.auth.camera.allow": "อนุญาตการเข้าถึงกล้อง",
-  "mobile.auth.camera.blocked": "การเข้าถึงกล้องถูกบล็อก เปิดให้ OpenBot ในการตั้งค่าอุปกรณ์ แล้วกลับมาที่นี่เพื่อสแกนรหัส",
-  "mobile.auth.camera.openSettings": "เปิดการตั้งค่า",
-  "mobile.auth.camera.title": "ต้องการสิทธิ์เข้าถึงกล้อง",
 } as const satisfies PartialTranslation<typeof source>;

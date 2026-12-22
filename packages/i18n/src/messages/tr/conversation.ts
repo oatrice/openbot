@@ -48,6 +48,7 @@ export const messages = {
   "conversation.header.refreshOffline": "Yenilemek için sunucunuza bağlanın",
   "conversation.header.refreshFailed": "Sohbet yenilenemedi",
   "conversation.header.mainChat": "Ana sohbeti aç",
+  "conversation.newChat.mainChatStarted": "Ana sohbette yeni bir sohbet başladı. Bu yan konu değişmedi.",
   "conversation.header.resumeRemote": "Uzaktan kontrole devam et",
   "conversation.header.openRemote": "Uzaktan denetim ekranını aç",
   "conversation.header.publish": "Ajanı yayımla",

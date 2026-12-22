@@ -27,7 +27,7 @@ import { ChatScrollRail, createChatScrollRail, type UnloadedHistory } from "./Ch
 import { calculateChatScrollMargin, chatHistoryBoundaryReached, createChatVirtualizer } from "./createChatVirtualizer";
 import { anchorNewMessages, type NewMessageTally, tallyNewMessages } from "./new-message-tally";
 import { NEAR_ENTER_PX, scrollNavigationEnabled, showsFloatingScrollButton } from "./scroll-navigation";
-import { isSendShortcutKey, type SendShortcut, sendShortcutAriaKey, sendShortcutHintKey } from "./send-shortcut";
+import { type SendShortcut, sendShortcutAriaKey, sendShortcutHintKey, submitsOnEnter } from "./send-shortcut";
 
 interface DirectConversationProps {
   member: TeamPresenceMember;
@@ -51,6 +51,7 @@ interface DirectConversationProps {
 
 export function DirectConversation(props: DirectConversationProps) {
   const { t, format, errorMessage } = useText();
+  const shortcut = () => props.sendShortcut ?? "enter";
   const [text, setText] = createSignal("");
   const [sending, setSending] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
@@ -458,11 +459,7 @@ export function DirectConversation(props: DirectConversationProps) {
             disabled={sending()}
             onValueChange={updateText}
             onKeyDown={(event) => {
-              if (event.isComposing || event.keyCode === 229) return;
-              const shortcut = props.sendShortcut ?? "enter";
-              if (shortcut === "enter") {
-                if (event.key !== "Enter" || event.shiftKey) return;
-              } else if (!isSendShortcutKey(event, shortcut)) return;
+              if (event.isComposing || event.keyCode === 229 || !submitsOnEnter(event, shortcut())) return;
               event.preventDefault();
               void send();
             }}
@@ -471,8 +468,8 @@ export function DirectConversation(props: DirectConversationProps) {
             variant="default"
             type="button"
             aria-label={t("conversation.direct.send")}
-            aria-keyshortcuts={sendShortcutAriaKey(props.sendShortcut ?? "enter")}
-            title={t(sendShortcutHintKey(props.sendShortcut ?? "enter", "send"))}
+            aria-keyshortcuts={sendShortcutAriaKey(shortcut())}
+            title={t(sendShortcutHintKey(shortcut(), "send"))}
             disabled={!text().trim() || sending() || props.connectionReady === false}
             onClick={() => void send()}
           >

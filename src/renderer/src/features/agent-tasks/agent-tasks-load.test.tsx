@@ -86,6 +86,7 @@ function setup() {
     const tasks = createAgentTasks({
       port: () => port,
       activeAgentId: () => AGENT,
+      routineCards: () => false,
       queuedMessageMovable: () => false,
       available: () => true,
       editable: () => false,

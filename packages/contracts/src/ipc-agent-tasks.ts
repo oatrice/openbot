@@ -78,6 +78,25 @@ export interface AgentTaskArchived {
   title: string;
 }
 
+export interface ActiveRoutineCard {
+  runId: string;
+  name: string;
+  createdAt: string;
+  sourceThreadId: string | null;
+  status: "queued" | "running" | "needs-attention";
+}
+
+export function isActiveRoutineCard(value: unknown): value is ActiveRoutineCard {
+  return (
+    isDynamicRecord(value) &&
+    isIdentifier(value.runId) &&
+    isBoundedString(value.name, INPUT_LIMITS.routineName) &&
+    isBoundedString(value.createdAt, 160) &&
+    (value.sourceThreadId === null || isIdentifier(value.sourceThreadId)) &&
+    (value.status === "queued" || value.status === "running" || value.status === "needs-attention")
+  );
+}
+
 export interface AgentTask {
   id: string;
   agentId: string;
@@ -98,8 +117,11 @@ export interface AgentTask {
   closedAt: string | null;
   branch?: AgentTaskBranch | null;
   routineId?: string | null;
+  routineThreadOpened?: boolean;
+  activeRoutineCards?: ActiveRoutineCard[];
   naming?: boolean;
   archived?: AgentTaskArchived[];
+  liveMeeting?: boolean;
 }
 
 export interface AgentTaskBranch {
@@ -113,6 +135,7 @@ export interface AgentTasksSnapshot {
   agentId: string;
   tasks: AgentTask[];
   limit: number;
+  readOnly?: true;
 }
 
 export interface StartAgentTaskInput {
@@ -249,7 +272,15 @@ export function isAgentTask(value: unknown): value is AgentTask {
     (value.archived === undefined ||
       (Array.isArray(value.archived) &&
         value.archived.length <= INPUT_LIMITS.agentTasks &&
-        value.archived.every(isAgentTaskArchived)))
+        value.archived.every(isAgentTaskArchived))) &&
+    (value.routineThreadOpened === undefined ||
+      (typeof value.routineThreadOpened === "boolean" && isIdentifier(value.routineId))) &&
+    (value.activeRoutineCards === undefined ||
+      (isIdentifier(value.routineId) &&
+        Array.isArray(value.activeRoutineCards) &&
+        value.activeRoutineCards.every(isActiveRoutineCard))) &&
+    (value.naming === undefined || typeof value.naming === "boolean") &&
+    (value.liveMeeting === undefined || typeof value.liveMeeting === "boolean")
   );
 }
 
@@ -278,14 +309,19 @@ export function isArchivedAgentTasksPage(value: unknown): value is ArchivedAgent
 }
 
 export function isAgentTasksSnapshot(value: unknown): value is AgentTasksSnapshot {
-  return (
-    isDynamicRecord(value) &&
-    isIdentifier(value.agentId) &&
-    Array.isArray(value.tasks) &&
-    value.tasks.length <= INPUT_LIMITS.agentTasks &&
-    value.tasks.every(isAgentTask) &&
-    isHostAgentTaskLimit(value.limit)
-  );
+  if (
+    !isDynamicRecord(value) ||
+    (value.readOnly !== undefined && value.readOnly !== true) ||
+    !isIdentifier(value.agentId) ||
+    !Array.isArray(value.tasks) ||
+    value.tasks.length > INPUT_LIMITS.agentTasks + INPUT_LIMITS.agentRoutines ||
+    !value.tasks.every(isAgentTask) ||
+    !isHostAgentTaskLimit(value.limit)
+  )
+    return false;
+  if (value.tasks.length <= INPUT_LIMITS.agentTasks) return true;
+  const routines = value.tasks.filter((task) => task.routineId && task.state !== "closed").length;
+  return routines <= INPUT_LIMITS.agentRoutines && value.tasks.length - routines <= INPUT_LIMITS.agentTasks;
 }
 
 export function isAgentTaskArchived(value: unknown): value is AgentTaskArchived {

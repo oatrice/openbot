@@ -22,6 +22,7 @@ import { sidebarAgentWaits } from "@openbot/ui/features/sidebar/sidebar-agent-st
 import { useText } from "@openbot/ui/text";
 import { createMemo } from "solid-js";
 import { actionToast } from "../../action-toast";
+import { findPromptMessage } from "../../app-message-projection";
 import { appPort } from "../../app-port";
 import { ProviderSignInDialogs } from "../../components/ProviderSignInDialogs";
 import { useNavigation } from "../../navigation";
@@ -74,14 +75,9 @@ import { backgroundWorkKey } from "./background-work-key";
 import { Conversation } from "./Conversation";
 import { useConversation } from "./conversation-context";
 import { useConversationController } from "./conversation-controller-context";
-import { messagePromptRequestKey, promptRequestKey } from "./conversation-keys";
 import type { ConversationThreads } from "./conversation-types";
 import { useDesktopMediaApproval } from "./desktop-media-approval";
-import {
-  createAgentMessageDeleteAccess,
-  desktopAgentMessageDeleteAccess,
-  readerCanDeleteMessage,
-} from "./message-delete-access";
+import { readerCanDeleteMessage } from "./message-delete-access";
 import { trackUsageLimitShown, usageLimitAskFrom } from "./usage-limit-ask";
 
 export function WorkspaceConversation(props: { account: () => CentralAuthUser }) {
@@ -124,18 +120,8 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   const responseStyle = createServerResponseStyle(activeServer, window.openbot.hostAdmin);
   const { customAgents } = useCustomAgents();
   const localEndpoints = useCustomProviders();
-  const {
-    agentStatus,
-    hostAccountLimits,
-    agentList,
-    agentListConnecting,
-    activeAgent,
-    userPausedAgentIds,
-    modelOptions,
-    settingsRequest,
-    updateAgent,
-    setAgentAvatar,
-  } = useAgents();
+  const agents = useAgents();
+  const { activeAgent, agentList, agentStatus, hostAccountLimits, userPausedAgentIds } = agents;
   const {
     contextStates,
     threadContextStates,
@@ -193,12 +179,9 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     activeBrowserTabId,
     browserVisibilitySuspended,
     browserControlState,
-    noticedBrowserTabIds,
-    noticeBrowserTabs,
     activateBrowserTab,
     closeBrowserTab,
   } = useBrowserTabs();
-  const browserTabNoticeShown = () => !platform.landingPreview && activeServerSupportsCapability("browser-control");
   const { activeRemoteDesktopSession, remoteDesktopWorkspaceVisible, openRemoteDesktopWorkspace } = useRemoteDesktop();
   const remoteLoading = () =>
     activeServer()?.kind === "remote" && (!serverScope.loaded() || !conversations[activeAgent()?.id ?? ""]?.loaded);
@@ -280,7 +263,8 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     return () => turnsPort().agent.clearContext(agent.id, server.id);
   });
 
-  const deletesAnyAgentMessage = createAgentMessageDeleteAccess(desktopAgentMessageDeleteAccess(activeServer));
+  const agentThreads = useAgentThreads();
+  const { deletesAnyAgentMessage, canChat: canChatWithAgent } = agentThreads;
 
   const deleteActiveAgentHistory = createMemo(() => {
     const agent = activeAgent();
@@ -386,9 +370,9 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   };
 
   async function updateConversationAgent(agentId: string, updates: Omit<UpdateAgentInput, "agentId">): Promise<void> {
-    if (activeServer()?.kind === "local") return updateAgent(agentId, updates);
+    if (activeServer()?.kind === "local") return agents.updateAgent(agentId, updates);
     await updateRemoteAgent(remoteAgentAdmin, { agentId, ...updates }, ({ agentId: id, ...rest }) =>
-      updateAgent(id, rest),
+      agents.updateAgent(id, rest),
     );
   }
 
@@ -444,7 +428,6 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   }
   const { t } = useText();
   const agentTasks = useAgentTasks();
-  const agentThreads = useAgentThreads();
   const mainQueue = createMemo(() => {
     const agent = activeAgent();
     const queue = activeQueue();
@@ -454,6 +437,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     const agent = activeAgent();
     if (!agent || !agentTasks.available()) return undefined;
     return conversationThreads({
+      canChat: canChatWithAgent(agent.id),
       agent: { id: agent.id, updatedAt: agent.updatedAt ?? agent.time },
       tasks: agentTasks,
       tabs: agentThreads,
@@ -491,10 +475,9 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     const agent = activeAgent();
     const prompt = pendingPromptEvent();
     if (!agent || !prompt) return undefined;
-    const requestKey = promptRequestKey(prompt.turnId, prompt.requestId);
     const messages =
       threads()?.open === undefined ? conversations[agent.id]?.messages : threads()?.conversation?.messages;
-    return (messages ?? []).findLast((message) => messagePromptRequestKey(message) === requestKey);
+    return findPromptMessage(messages, prompt);
   });
   const activePrompt = createMemo(() => {
     const prompt = pendingPromptEvent();
@@ -510,7 +493,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     usageLimits,
     waited: waitedUsageLimits,
     wait: (agentId, resetsAt) => setWaitedUsageLimits((current) => ({ ...current, [agentId]: resetsAt })),
-    modelOptions,
+    modelOptions: agents.modelOptions,
     providers: () => agentStatus().providers,
     limited: usageLimited,
     update: updateConversationAgent,
@@ -530,6 +513,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
     <>
       <Conversation
         contextState={contextStates()[activeAgent()?.id ?? ""]}
+        meetEnabled={platform.appInfo()?.meetEnabled}
         platform={platform.appInfo()?.platform}
         onOpenMarketplace={() => setSkillsMarketplaceOpen(true)}
         connectors={connectors.active}
@@ -539,7 +523,11 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
           setSkillsMarketplaceOpen(true);
         }}
         appSettingOpener={appSettingRowOpener(
-          () => ({ platform: platform.appInfo()?.platform, chatWindow: platform.secondaryWindow }),
+          () => ({
+            platform: platform.appInfo()?.platform,
+            chatWindow: platform.secondaryWindow,
+            proactivity: activeServerSupportsCapability("follow-ups-v1"),
+          }),
           openAppSettingRow,
         )}
         onOpenDashboardPage={dashboardPageOpener()}
@@ -570,7 +558,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         onOpenGoogleAppsSettings={() => openServerSettings(activeServer()?.id ?? "local", null, "google-apps")}
         googleAppsUsageCalls={window.openbot.hostAdmin}
         agentStatus={panelAgentStatus()}
-        agentsConnecting={agentListConnecting() || (remoteLoading() && activeServer()?.state === "online")}
+        agentsConnecting={agents.agentListConnecting() || (remoteLoading() && activeServer()?.state === "online")}
         accountUsage={withHostAccountUsage(auth.accountUsage(), hostAccountLimits())}
         providerRuntimeStatuses={providerDownloads() ? providerRuntimeStatuses() : undefined}
         customProviders={activeCustomProviders()}
@@ -590,7 +578,7 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         mentionAgents={agentList().filter((agent) => !userPausedAgentIds().has(agent.id))}
         availableRoutineIds={activeRoutineIds()}
         routines={activeRoutines()}
-        modelOptions={modelOptions()}
+        modelOptions={agents.modelOptions()}
         messages={activeMessages()}
         messageReferences={activeAgent() ? (conversations[activeAgent()?.id ?? ""]?.references ?? {}) : {}}
         missingMessageReferences={activeAgent() ? conversations[activeAgent()?.id ?? ""]?.missingReferences : undefined}
@@ -613,8 +601,6 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
         olderError={activeAgent() ? (conversations[activeAgent()?.id ?? ""]?.olderError ?? null) : null}
         queue={mainQueue()}
         browserTabs={browserTabs()}
-        noticedBrowserTabIds={browserTabNoticeShown() ? (noticedBrowserTabIds() ?? undefined) : undefined}
-        onNoticeBrowserTabs={noticeBrowserTabs}
         activeBrowserTabId={activeBrowserTabId()}
         browserVisibilitySuspended={browserVisibilitySuspended()}
         workspaceCovered={windowPage.conversationCovered()}
@@ -662,13 +648,13 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
           skillsMarketplaceOpen() ||
           quitShortcutHintShown()
         }
-        settingsRequest={settingsRequest()}
+        settingsRequest={agents.settingsRequest()}
         messageFocusRequest={messageFocusRequest()}
         onSelectAgent={selectAgent}
         agentWaits={agentWaits()}
         agentTakeoverTabIds={agentTakeoverTabs()}
         onUpdateAgent={updateConversationAgent}
-        onSetAgentAvatar={setAgentAvatar}
+        onSetAgentAvatar={agents.setAgentAvatar}
         onSendMessage={sendMessage}
         onMarkRead={() => markAgentMessagesRead()}
         onMarkUnread={

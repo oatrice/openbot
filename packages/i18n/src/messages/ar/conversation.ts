@@ -48,6 +48,7 @@ export const messages = {
   "conversation.header.refreshOffline": "اتصل بخادمك للتحديث",
   "conversation.header.refreshFailed": "تعذّر تحديث الدردشة",
   "conversation.header.mainChat": "فتح الدردشة الرئيسية",
+  "conversation.newChat.mainChatStarted": "بدأت دردشة جديدة في الدردشة الرئيسية. لم تتغير هذه المحادثة الجانبية.",
   "conversation.header.resumeRemote": "استئناف التحكم عن بُعد",
   "conversation.header.openRemote": "فتح التحكم عن بُعد",
   "conversation.header.publish": "نشر الوكيل",

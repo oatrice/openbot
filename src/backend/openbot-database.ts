@@ -247,6 +247,10 @@ export class OpenBotDatabase {
     return this.#conversations.readActiveTurnId(agentId, threadId);
   }
 
+  readLatestMessageTimes(notAfter: string): Map<string, number> {
+    return this.#conversations.readLatestMessageTimes(notAfter);
+  }
+
   readRunningTurnIds(): Map<string, string[]> {
     return this.#conversations.readRunningTurnIds();
   }
@@ -304,16 +308,16 @@ export class OpenBotDatabase {
     return this.#conversations.readConversationMessages(agentId, threadId, messageIds);
   }
 
+  meetingMessages(agentId: string, mainThreadId: string, threadId: string, marker: string): ConversationMessage[] {
+    return this.#conversations.meetingMessages(agentId, mainThreadId, threadId, marker);
+  }
+
   readConversationMessagesOfItemType(agentId: string, threadId: string, itemType: string): ConversationMessage[] {
     return this.#conversations.readConversationMessagesOfItemType(agentId, threadId, itemType);
   }
 
-  readConversationRecoveryMessages(
-    agentId: string,
-    threadId: string | null,
-    activeTurnId: string | null,
-  ): ConversationMessage[] {
-    return this.#conversations.readConversationRecoveryMessages(agentId, threadId, activeTurnId);
+  readConversationRecoveryMessages(agentId: string, threadId: string | null): ConversationMessage[] {
+    return this.#conversations.readConversationRecoveryMessages(agentId, threadId);
   }
 
   conversationCursorAt(threadId: string, messageId: string): string | null {
@@ -812,6 +816,10 @@ export class OpenBotDatabase {
 
   isMessageSearchReady(): boolean {
     return this.#conversations.isMessageSearchReady();
+  }
+
+  messageSearchIndexed(): Promise<void> {
+    return this.#core.messageSearchIndexed();
   }
 }
 
