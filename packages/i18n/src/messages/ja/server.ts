@@ -225,6 +225,8 @@ export const messages = {
   "server.menu.layout": "サーバーの表示",
   "server.menu.layoutRail": "サーバーバー",
   "server.menu.layoutMenu": "サーバーメニュー",
+  "server.menu.moveUp": "上へ移動",
+  "server.menu.moveDown": "下へ移動",
   "server.rail.moved": "サーバーを {total} 件中 {position} 番目に移動しました。",
   "server.rail.label": "サーバー",
   "server.rail.addRemote": "リモートサーバーを追加",

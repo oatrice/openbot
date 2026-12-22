@@ -230,6 +230,8 @@ export const messages = {
   "server.menu.layout": "Sunucunun düzeni",
   "server.menu.layoutRail": "Sunucu şeridi",
   "server.menu.layoutMenu": "Sunucunun menüsü",
+  "server.menu.moveUp": "Yukarı taşı",
+  "server.menu.moveDown": "Aşağı taşı",
   "server.rail.moved": "Sunucu {total} içinde {position}. sıraya taşındı.",
   "server.rail.label": "Sunucularım",
   "server.rail.addRemote": "Uzak sunucu bağla",

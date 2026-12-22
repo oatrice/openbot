@@ -234,6 +234,8 @@ export const messages = {
   "server.menu.layout": "Вид серверов",
   "server.menu.layoutRail": "Панель серверов",
   "server.menu.layoutMenu": "Меню серверов",
+  "server.menu.moveUp": "Переместить вверх",
+  "server.menu.moveDown": "Переместить вниз",
   "server.rail.moved": "Сервер теперь на позиции {position} из {total}.",
   "server.rail.label": "Список серверов",
   "server.rail.addRemote": "Подключить удалённый сервер",

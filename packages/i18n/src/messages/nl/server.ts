@@ -239,6 +239,8 @@ export const messages = {
   "server.menu.layout": "Serverindeling",
   "server.menu.layoutRail": "Serverbalk",
   "server.menu.layoutMenu": "Servermenu",
+  "server.menu.moveUp": "Omhoog",
+  "server.menu.moveDown": "Omlaag",
   "server.rail.moved": "Server verplaatst naar positie {position} van {total}.",
   "server.rail.label": "Servers",
   "server.rail.addRemote": "Externe server toevoegen",

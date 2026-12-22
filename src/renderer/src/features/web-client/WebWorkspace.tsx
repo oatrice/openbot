@@ -3826,6 +3826,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     view={layout.serverView()}
                     onViewChange={layout.setServerView}
                     onSelect={selectServer}
+                    onReorder={reorderShownServers}
                     onAdd={() => hostedServers.openAddServer("server_rail")}
                     addCreatesServer={hostedServers.available()}
                     credits={creditsMenu()}
