@@ -472,6 +472,10 @@ export const messages = defineMessages("error.backend", {
   "error.backend.workspacePathNotDirectory": "Workspace path is not a folder.",
   "error.backend.workspacePathMissing": "Nothing exists at {path} in the agent workspace {root}.",
   "error.backend.workspacePathMissingForMember": "Nothing exists at {path} in the agent workspace.",
+  "error.backend.workspacePathAmbiguous":
+    "More than one file matches {path}: {matches}. Open the file from its folder.",
+  "error.backend.workspacePathAmbiguousForMember":
+    "The agent has more than one file for {path}. Open the file from its folder.",
   "error.backend.useChannelTaskControls": "Use the channel task controls for this assignment.",
   "error.backend.editFinished": "This edit has already finished.",
   "error.backend.editCancelled": "This edit was cancelled, so the message keeps its original text.",

@@ -118,7 +118,7 @@ export const resolveSharedFile = Effect.fn("Workspace.resolveSharedFile")(functi
 });
 export class WorkspacePathRefused extends Error {
   constructor(
-    readonly reason: "missing" | "outside" | "not-file" | "not-directory",
+    readonly reason: "missing" | "outside" | "not-file" | "not-directory" | "ambiguous",
     message: string,
     readonly memberMessage = message,
   ) {
@@ -136,6 +136,7 @@ interface WorkspacePathAccess {
 }
 
 const WORK_FOLDER_LIMIT = 50;
+const AMBIGUOUS_MATCH_LIMIT = 5;
 
 interface ToolHistory {
   fileHistory?: readonly string[];
@@ -216,8 +217,7 @@ const findOutsideWorkspace = Effect.fn("Workspace.findOutsideWorkspace")(functio
     ? relative(agent.workspacePath, candidatePath)
     : null;
   const relativePaths = relativePath === null ? [] : withLocationVariants(relativePath);
-  const inAddedFolder = yield* onlyMatch(allowedRoots, relativePaths, mayAccess);
-  if (inAddedFolder !== null) return inAddedFolder;
+  const matches = yield* matchingPaths(allowedRoots, relativePaths, mayAccess);
   const historyEndings =
     relativePath === null ? withLocationVariants(withoutLeadingParents(requestedPath)) : relativePaths;
   const history = [...(options.fileHistory ?? [])].reverse();
@@ -226,12 +226,22 @@ const findOutsideWorkspace = Effect.fn("Workspace.findOutsideWorkspace")(functio
   );
   for (const historyPath of historyPaths) {
     const found = yield* Effect.result(attachmentCall(() => realpath(historyPath)));
-    if (Result.isSuccess(found) && mayAccess(found.success)) return found.success;
+    if (Result.isSuccess(found) && mayAccess(found.success)) matches.add(found.success);
     if (Result.isFailure(found) && !isMissing(found.failure) && options.allowOutside)
       return yield* Effect.fail(found.failure);
   }
   const workFolders = [...new Set([...(options.workFolders ?? [])].reverse())].slice(0, WORK_FOLDER_LIMIT);
-  return yield* onlyMatch(workFolders, relativePaths, mayAccess);
+  for (const match of yield* matchingPaths(workFolders, relativePaths, mayAccess)) matches.add(match);
+  if (matches.size > 1) {
+    const shown = [...matches].slice(0, AMBIGUOUS_MATCH_LIMIT).map(homeRelative).join(", ");
+    const rest = matches.size > AMBIGUOUS_MATCH_LIMIT ? ", …" : "";
+    return yield* refuse(
+      "ambiguous",
+      sourceText("error.backend.workspacePathAmbiguous", { path: requestedPath, matches: `${shown}${rest}` }),
+      sourceText("error.backend.workspacePathAmbiguousForMember", { path: requestedPath }),
+    );
+  }
+  return matches.size === 1 ? ([...matches][0] ?? null) : null;
 });
 
 function withLocationVariants(path: string): string[] {
@@ -249,26 +259,28 @@ function endsWithPath(path: string, ending: string): boolean {
   return normalized === ending || normalized.endsWith(`${sep}${ending}`);
 }
 
-const onlyMatch = Effect.fn("Workspace.onlyMatch")(function* (
+const matchingPaths = Effect.fn("Workspace.matchingPaths")(function* (
   folders: readonly string[],
   relativePaths: readonly string[],
   mayAccess: (path: string) => boolean,
 ) {
-  if (relativePaths.length === 0) return null;
-  const matches = yield* Effect.forEach(
+  const matches = new Set<string>();
+  if (relativePaths.length === 0) return matches;
+  const found = yield* Effect.forEach(
     folders,
     (folder) =>
       Effect.gen(function* () {
+        const paths: string[] = [];
         for (const path of relativePaths) {
-          const found = yield* Effect.result(attachmentCall(() => realpath(join(folder, path))));
-          if (Result.isSuccess(found) && mayAccess(found.success)) return found.success;
+          const result = yield* Effect.result(attachmentCall(() => realpath(join(folder, path))));
+          if (Result.isSuccess(result) && mayAccess(result.success)) paths.push(result.success);
         }
-        return null;
+        return paths;
       }),
     { concurrency: "unbounded" },
   );
-  const files = new Set(matches.filter((path): path is string => path !== null));
-  return files.size === 1 ? ([...files][0] ?? null) : null;
+  for (const path of found.flat()) matches.add(path);
+  return matches;
 });
 
 function homeRelative(path: string): string {

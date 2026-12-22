@@ -11,7 +11,7 @@ import { HttpError } from "./http-error";
 import type { RouteOutcome, TeamApiRequestContext } from "./request-context";
 import { readJson, stringField } from "./request-helpers";
 
-const REFUSED_STATUS = { missing: 404, outside: 404, "not-file": 400, "not-directory": 400 } as const;
+const REFUSED_STATUS = { missing: 404, outside: 404, "not-file": 400, "not-directory": 400, ambiguous: 409 } as const;
 
 export function rethrowWorkspacePathError(error: unknown): never {
   throw error instanceof WorkspacePathRefused
