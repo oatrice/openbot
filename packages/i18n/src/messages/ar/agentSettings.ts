@@ -126,6 +126,7 @@ export const messages = {
   "agentSettings.backupModels.add": "إضافة نموذج احتياطي",
   "agentSettings.backupModels.moveUp": "نقل {model} لأعلى",
   "agentSettings.backupModels.moveDown": "نقل {model} لأسفل",
+  "agentSettings.backupModels.dragHandle": "اسحب {model} لإعادة الترتيب",
   "agentSettings.backupModels.remove": "إزالة {model}",
   "agentSettings.backupModels.limited": "بلغ حد الاستخدام · تم التخطي",
   "agentSettings.backupModels.unavailable": "غير متاح الآن · تم التخطي",

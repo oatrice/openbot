@@ -90,6 +90,7 @@ export const messages = {
   "agentSettings.backupModels.add": "バックアップモデルを追加",
   "agentSettings.backupModels.moveUp": "{model} を上へ移動",
   "agentSettings.backupModels.moveDown": "{model} を下へ移動",
+  "agentSettings.backupModels.dragHandle": "{model} をドラッグして並べ替え",
   "agentSettings.backupModels.remove": "{model} を削除",
   "agentSettings.backupModels.limited": "使用量の上限に達しました · スキップ",
   "agentSettings.backupModels.unavailable": "現在使用できません · スキップ",

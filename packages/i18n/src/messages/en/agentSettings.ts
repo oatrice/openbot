@@ -92,6 +92,7 @@ export const messages = defineMessages("agentSettings", {
   "agentSettings.backupModels.add": "Add backup model",
   "agentSettings.backupModels.moveUp": "Move {model} up",
   "agentSettings.backupModels.moveDown": "Move {model} down",
+  "agentSettings.backupModels.dragHandle": "Drag {model} to reorder",
   "agentSettings.backupModels.remove": "Remove {model}",
   "agentSettings.backupModels.limited": "Usage limit reached · skipped",
   "agentSettings.backupModels.unavailable": "Not available now · skipped",

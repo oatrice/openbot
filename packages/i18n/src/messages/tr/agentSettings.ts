@@ -96,6 +96,7 @@ export const messages = {
   "agentSettings.backupModels.add": "Yedek model ekle",
   "agentSettings.backupModels.moveUp": "{model} modelini yukarı taşı",
   "agentSettings.backupModels.moveDown": "{model} modelini aşağı taşı",
+  "agentSettings.backupModels.dragHandle": "Sıralamak için {model} öğesini sürükleyin",
   "agentSettings.backupModels.remove": "{model} modelini kaldır",
   "agentSettings.backupModels.limited": "Kullanım sınırına ulaşıldı · atlandı",
   "agentSettings.backupModels.unavailable": "Şu an uygun değil · atlandı",
