@@ -15,11 +15,15 @@
 - [x] Verify: targeted vitest 5/5, `typecheck:node` clean, `typecheck:i18n` clean, i18n check has no
   new missing translations.
 
-## Phase 2 - B (next)
-- #202: find or add an active-view signal; hide the overlay when inactive; DOM test for inactive and
-  active. Do not regress #188 stacking.
-- #162: thread `onSelectSkill` like `onSelectAgent`; open `AgentSkillsModal` with `{ skillId }`;
-  test click + keyboard + unavailable skill.
+## Phase 2 - B (done)
+- [x] #202: guard `updateStickyDay()` on `props.workspaceCovered` (the existing active-view signal
+  from `windowPage.conversationCovered()`), so the sticky day label and frame clear whenever
+  Dashboard, Workflows, Settings, Tasks or the marketplace covers the conversation, and come back
+  on return. DOM/source test added next to `StickyDayOverlay.dom.test.tsx`.
+- [x] #162: added `onSelectSkill` to `RichMessageText`, `MessageBody`, `ChatMessageRow` and the
+  markdown content props, wired in `ConversationTimeline` to `changeMarkerActions.onOpenSkill`,
+  so a skill badge opens the agent's Skills modal on that skill. Test covers click, no handler,
+  and an uninstalled skill.
 
 ## Phase 3 - C (next)
 - #96: reuse `server-actions.reorder()` and the rail's drag/move logic in `ServerMenu`.
