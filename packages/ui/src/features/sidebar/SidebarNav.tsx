@@ -1,8 +1,8 @@
-import { Bot, Button, CheckCheck, ContextMenu, FolderPlus, Hash } from "@openbot/ui";
+import { Button, ContextMenu } from "@openbot/ui";
 import { For, Show } from "solid-js";
 import { useText } from "../../text";
+import { SidebarActionsMenuItems, sidebarActionsAvailable } from "./SidebarActionsMenu";
 import { SidebarChannelRow } from "./SidebarChannelRow";
-import { SidebarChatOrderSubmenu } from "./SidebarChatOrderSubmenu";
 import { SidebarEmptyState } from "./SidebarEmptyState";
 import { SidebarHiddenGroup } from "./SidebarHiddenGroup";
 import { SidebarPinnedGroup } from "./SidebarPinnedGroup";
@@ -28,7 +28,6 @@ export function SidebarNav() {
     setAgentListElement,
     setListFilter,
     shownPeople,
-    startCreateSection,
     unreadChats,
     updateSidebarNativeDrag,
     userHiddenAgentList,
@@ -89,54 +88,12 @@ export function SidebarNav() {
           {reorderAnnouncement()}
         </span>
       </div>
-      <Show
-        when={
-          props.createSupported !== false ||
-          props.onCreateChannel ||
-          layoutMutable() ||
-          props.onMarkAllRead ||
-          props.onChatOrderChange ||
-          props.onToggleArchivedChannels
-        }
-      >
+      <Show when={sidebarActionsAvailable(props, layoutMutable())}>
         <ContextMenu.Root modal={false}>
           <ContextMenu.Trigger class="sidebar-list-context-trigger" aria-label={t("sidebar.nav.freeArea")} />
           <ContextMenu.Portal>
             <ContextMenu.Content class="agent-context-menu" aria-label={t("sidebar.nav.actions")}>
-              <Show when={props.createSupported !== false}>
-                <ContextMenu.Item onSelect={() => props.onCreateAgent()}>
-                  <Bot class="agent-context-icon size-4" aria-hidden="true" />
-                  <span>{t("sidebar.new.agent")}</span>
-                </ContextMenu.Item>
-              </Show>
-              <Show when={props.onCreateChannel}>
-                <ContextMenu.Item onSelect={() => props.onCreateChannel?.()}>
-                  <Hash class="agent-context-icon size-4" aria-hidden="true" />
-                  <span>{t("sidebar.new.channel")}</span>
-                </ContextMenu.Item>
-              </Show>
-              <Show when={layoutMutable()}>
-                <ContextMenu.Item onSelectAfterClose={() => startCreateSection()}>
-                  <FolderPlus class="agent-context-icon size-4" aria-hidden="true" />
-                  <span>{t("sidebar.new.section")}</span>
-                </ContextMenu.Item>
-              </Show>
-              <Show when={props.onMarkAllRead}>
-                <ContextMenu.Item disabled={!props.hasUnread} onSelect={() => props.onMarkAllRead?.()}>
-                  <CheckCheck class="agent-context-icon size-4" aria-hidden="true" />
-                  <span>{t("sidebar.markAllRead")}</span>
-                </ContextMenu.Item>
-              </Show>
-              <Show when={props.onChatOrderChange}>
-                <SidebarChatOrderSubmenu />
-              </Show>
-              <Show when={props.onToggleArchivedChannels}>
-                <ContextMenu.Item onSelect={() => props.onToggleArchivedChannels?.()}>
-                  {props.showingArchivedChannels
-                    ? t("sidebar.deletedChannels.hide")
-                    : t("sidebar.deletedChannels.title")}
-                </ContextMenu.Item>
-              </Show>
+              <SidebarActionsMenuItems menu={ContextMenu} />
             </ContextMenu.Content>
           </ContextMenu.Portal>
         </ContextMenu.Root>

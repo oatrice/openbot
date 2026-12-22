@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Button, CircleFadingArrowUp, IconButton, PanelLe
 import { Show } from "solid-js";
 import { useText } from "../../text";
 import { ServerMenu } from "../servers/ServerMenu";
+import { SidebarActionsMenuButton } from "./SidebarActionsMenu";
 import { useSidebarScope } from "./sidebar-scope";
 
 export function SidebarTopbar() {
@@ -128,6 +129,7 @@ export function SidebarTopbar() {
             <Puzzle aria-hidden="true" />
           </Button>
         </Show>
+        <SidebarActionsMenuButton />
       </div>
       {props.topbarDetail}
     </div>
