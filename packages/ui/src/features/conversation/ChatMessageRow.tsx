@@ -65,6 +65,7 @@ export interface ChatMessageRowProps {
   class?: string | undefined;
   "data-chat-search-message"?: string | undefined;
   onSelectAgent: (agentId: string) => void;
+  onSelectSkill?: ((skillId: string) => void) | undefined;
   onOpenLink: (url: string) => void;
   onOpenLinkExternally?: ((url: string) => void) | undefined;
   onPreview: (attachment: AttachmentSummary) => void;
@@ -219,6 +220,7 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
       agents={props.agents}
       skills={props.skills}
       onSelectAgent={props.onSelectAgent}
+      onSelectSkill={props.onSelectSkill}
       onOpenLink={props.onOpenLink}
       onOpenLinkExternally={props.onOpenLinkExternally}
       onPreview={props.onPreview}
