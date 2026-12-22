@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import solidPlugin from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, externalizeDepsPlugin } from "electron-vite";
@@ -130,7 +131,8 @@ function benchBuildMarker(): Plugin {
 }
 
 function readAppVersion(): string {
-  const manifest = JSON.parse(readFileSync(resolve("package.json"), "utf8"));
+  const configDir = dirname(fileURLToPath(import.meta.url));
+  const manifest = JSON.parse(readFileSync(resolve(configDir, "package.json"), "utf8"));
   if (
     typeof manifest === "object" &&
     manifest !== null &&
