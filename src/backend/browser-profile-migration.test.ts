@@ -37,6 +37,8 @@ const NEW_TABLES = {
   ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
   thread_file_history: [],
   proactive_follow_ups: [],
+  proactive_assistance: [],
+  proactive_assistance_accounts: [],
   projection_pinned_thread_messages: [],
   sync_message_changes: [],
 
@@ -113,7 +115,12 @@ function contents(db: DatabaseSync): Contents {
 function withNoMemorySite(before: Contents): Contents {
   return {
     ...before,
-    projection_agent_memories: (before.projection_agent_memories ?? []).map((row) => ({ ...row, site: null })),
+    projection_agent_memories: (before.projection_agent_memories ?? []).map((row) => ({
+      ...row,
+      site: null,
+      archived_at: null,
+      last_used_at: null,
+    })),
   };
 }
 
@@ -142,7 +149,7 @@ describe("browser profile migration", () => {
       if (version < 25) seedConnection(db);
       const before = contents(db);
       migrateOpenBotDatabase(db);
-      expect(contents(db)).toEqual(expect.objectContaining({ ...withNoMemorySite(before), ...NEW_TABLES }));
+      expect(contents(db)).toEqual({ ...withNoMemorySite(before), ...NEW_TABLES });
       expectHealthy(db);
     },
   );
@@ -157,7 +164,7 @@ describe("browser profile migration", () => {
     migrateUpTo(db, 44);
     const before = contents(db);
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(expect.objectContaining({ ...before, ...NEW_TABLES }));
+    expect(contents(db)).toEqual({ ...before, ...NEW_TABLES });
     expectHealthy(db);
   });
 
@@ -168,13 +175,13 @@ describe("browser profile migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=45
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 45 failed");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(profileTables(db)).toEqual([]);
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=45").all()).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(expect.objectContaining({ ...withNoMemorySite(before), ...NEW_TABLES }));
+    expect(contents(db)).toEqual({ ...withNoMemorySite(before), ...NEW_TABLES });
     expectHealthy(db);
   });
 
@@ -182,13 +189,12 @@ describe("browser profile migration", () => {
     const db = databaseAt(44);
     seed(db, 44);
     const before = contents(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec(
-      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=20`,
-    );
+    db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
+    db.exec("DELETE FROM schema_migrations WHERE version = 20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(profileTables(db)).toEqual([]);
   });
 

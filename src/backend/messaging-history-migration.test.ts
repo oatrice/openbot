@@ -16,6 +16,8 @@ const HISTORY_TABLES = {
   ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
   thread_file_history: [],
   proactive_follow_ups: [],
+  proactive_assistance: [],
+  proactive_assistance_accounts: [],
   sync_message_changes: [],
 
   projection_mailbox_idempotency: [],
@@ -51,6 +53,17 @@ function seed(db: DatabaseSync, version: number): void {
 }
 
 type Contents = Record<string, Record<string, SQLOutputValue>[]>;
+
+function withMemoryArchive(before: Contents): Contents {
+  return {
+    ...before,
+    projection_agent_memories: (before.projection_agent_memories ?? []).map((row) => ({
+      ...row,
+      archived_at: null,
+      last_used_at: null,
+    })),
+  };
+}
 
 function contents(db: DatabaseSync): Contents {
   const tables = db
@@ -96,7 +109,7 @@ describe("messaging history migration", () => {
       if (version < 61) migrateUpTo(db, 61);
       const before = contents(db);
       migrateOpenBotDatabase(db);
-      expect(contents(db)).toEqual(expect.objectContaining({ ...before, ...HISTORY_TABLES }));
+      expect(contents(db)).toEqual({ ...withMemoryArchive(before), ...HISTORY_TABLES });
       expectHealthy(db);
     },
   );
@@ -108,13 +121,13 @@ describe("messaging history migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=62
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 62 failed");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(historyObjects(db)).toEqual([]);
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=62").all()).toEqual([]);
     expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
     db.exec("DROP TRIGGER fail_marker");
     migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(expect.objectContaining({ ...before, ...HISTORY_TABLES }));
+    expect(contents(db)).toEqual({ ...withMemoryArchive(before), ...HISTORY_TABLES });
     expect(historyObjects(db)).toEqual([
       { type: "index", name: "idx_projection_messaging_history_place" },
       { type: "index", name: "idx_projection_messaging_history_saved" },
@@ -130,13 +143,12 @@ describe("messaging history migration", () => {
     const db = databaseAt(61);
     seed(db, 61);
     const before = contents(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec(
-      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=20`,
-    );
+    db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
+    db.exec("DELETE FROM schema_migrations WHERE version = 20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(historyObjects(db)).toEqual([]);
   });
 

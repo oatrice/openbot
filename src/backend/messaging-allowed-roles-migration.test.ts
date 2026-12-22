@@ -64,7 +64,12 @@ function contents(db: DatabaseSync): Contents {
 function withNoMemorySite(before: Contents): Contents {
   return {
     ...before,
-    projection_agent_memories: (before.projection_agent_memories ?? []).map((row) => ({ ...row, site: null })),
+    projection_agent_memories: (before.projection_agent_memories ?? []).map((row) => ({
+      ...row,
+      site: null,
+      archived_at: null,
+      last_used_at: null,
+    })),
   };
 }
 
@@ -91,58 +96,7 @@ describe("messaging allowed roles migration", () => {
       if (version < 25) seedConnection(db);
       const before = contents(db);
       migrateOpenBotDatabase(db);
-      expect(contents(db)).toEqual(
-        expect.objectContaining({
-          ...withNoMemorySite(before),
-          projection_messaging_allowed_roles: [],
-          browser_profiles: [],
-          workflow_edges: [],
-          workflow_github_actions: [],
-          workflow_github_deliveries: [],
-          workflow_github_runs: [],
-          workflow_nodes: [],
-          workflow_output_deliveries: [],
-          workflow_runs: [],
-          workflow_steps: [],
-          workflow_trigger_webhooks: [],
-          workflow_triggers: [],
-          workflow_versions: [],
-          workflow_webhook_receipts: [],
-          workflows: [],
-          projection_messaging_allowed_senders: [],
-          projection_deleted_thread_messages: [],
-          browser_proxies: [],
-          browser_profile_proxies: [],
-          agent_usage_skill_loads: [],
-          projection_messaging_pings: [],
-          projection_messaging_history: [],
-          ...CRM_TABLES_AFTER_MIGRATION,
-          ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
-          projection_pinned_thread_messages: [],
-          sync_message_changes: [],
-
-          projection_mailbox_idempotency: [],
-        }),
-      );
-      expectHealthy(db);
-    },
-  );
-
-  it("rolls back the table and the marker after a late failure, then retries", () => {
-    const db = databaseAt(43);
-    seed(db, 43);
-    const before = contents(db);
-    db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=44
-      BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
-    expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 44 failed");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
-    expect(roleTables(db)).toEqual([]);
-    expect(db.prepare("SELECT version FROM schema_migrations WHERE version=44").all()).toEqual([]);
-    expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
-    db.exec("DROP TRIGGER fail_marker");
-    migrateOpenBotDatabase(db);
-    expect(contents(db)).toEqual(
-      expect.objectContaining({
+      expect(contents(db)).toEqual({
         ...withNoMemorySite(before),
         projection_messaging_allowed_roles: [],
         browser_profiles: [],
@@ -168,12 +122,71 @@ describe("messaging allowed roles migration", () => {
         projection_messaging_history: [],
         ...CRM_TABLES_AFTER_MIGRATION,
         ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
+        thread_file_history: [],
+        proactive_follow_ups: [],
+        proactive_assistance: [],
+        proactive_assistance_accounts: [],
         projection_pinned_thread_messages: [],
         sync_message_changes: [],
 
         projection_mailbox_idempotency: [],
-      }),
-    );
+
+        workflow_trigger_queue: [],
+      });
+      expectHealthy(db);
+    },
+  );
+
+  it("rolls back the table and the marker after a late failure, then retries", () => {
+    const db = databaseAt(43);
+    seed(db, 43);
+    const before = contents(db);
+    db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=44
+      BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
+    expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 44 failed");
+    expect(contents(db)).toEqual(before);
+    expect(roleTables(db)).toEqual([]);
+    expect(db.prepare("SELECT version FROM schema_migrations WHERE version=44").all()).toEqual([]);
+    expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
+    db.exec("DROP TRIGGER fail_marker");
+    migrateOpenBotDatabase(db);
+    expect(contents(db)).toEqual({
+      ...withNoMemorySite(before),
+      projection_messaging_allowed_roles: [],
+      browser_profiles: [],
+      workflow_edges: [],
+      workflow_github_actions: [],
+      workflow_github_deliveries: [],
+      workflow_github_runs: [],
+      workflow_nodes: [],
+      workflow_output_deliveries: [],
+      workflow_runs: [],
+      workflow_steps: [],
+      workflow_trigger_webhooks: [],
+      workflow_triggers: [],
+      workflow_versions: [],
+      workflow_webhook_receipts: [],
+      workflows: [],
+      projection_messaging_allowed_senders: [],
+      projection_deleted_thread_messages: [],
+      browser_proxies: [],
+      browser_profile_proxies: [],
+      agent_usage_skill_loads: [],
+      projection_messaging_pings: [],
+      projection_messaging_history: [],
+      ...CRM_TABLES_AFTER_MIGRATION,
+      ...THREAD_EVENT_COMPACTION_TABLES_AFTER_MIGRATION,
+      thread_file_history: [],
+      proactive_follow_ups: [],
+      proactive_assistance: [],
+      proactive_assistance_accounts: [],
+      projection_pinned_thread_messages: [],
+      sync_message_changes: [],
+
+      projection_mailbox_idempotency: [],
+
+      workflow_trigger_queue: [],
+    });
     expectHealthy(db);
   });
 
@@ -181,13 +194,12 @@ describe("messaging allowed roles migration", () => {
     const db = databaseAt(43);
     seed(db, 43);
     const before = contents(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec(
-      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=20`,
-    );
+    db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
+    db.exec("DELETE FROM schema_migrations WHERE version = 20");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 20");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(roleTables(db)).toEqual([]);
   });
 

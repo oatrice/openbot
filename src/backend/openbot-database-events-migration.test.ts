@@ -1,4 +1,3 @@
-import { LATEST_SCHEMA_VERSION } from "./openbot-database-schema";
 // @vitest-environment node
 
 import { mkdtemp, rm } from "node:fs/promises";
@@ -12,6 +11,7 @@ import { ChannelRoutineStore } from "./channel-routine-store";
 import { ChannelStore } from "./channel-store";
 import { runCauseEffect } from "./effect-boundary";
 import { OpenBotDatabase } from "./openbot-database";
+import { LATEST_SCHEMA_VERSION } from "./openbot-database-schema";
 
 const roots: string[] = [];
 
@@ -190,7 +190,7 @@ function removeWebhookSchema(database: DatabaseSync): void {
     DROP TRIGGER agent_memory_delete;
     DROP TABLE agent_memory_search;
     DROP TABLE agent_memory_selections;
-    DELETE FROM schema_migrations WHERE version IN (30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83);
+    DELETE FROM schema_migrations WHERE version >= 30;
   `);
 }
 

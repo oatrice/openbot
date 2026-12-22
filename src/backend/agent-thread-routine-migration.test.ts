@@ -126,7 +126,7 @@ describe("agent thread routine migration", () => {
     db.exec(`CREATE TEMP TRIGGER fail_marker BEFORE INSERT ON schema_migrations WHEN new.version=54
       BEGIN SELECT RAISE(ABORT, 'late failure'); END;`);
     expect(() => migrateOpenBotDatabase(db)).toThrow("migration to version 54 failed");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(threadColumns(db)).toEqual(columnsBefore);
     expect(routineIndex(db)).toBeUndefined();
     expect(db.prepare("SELECT version FROM schema_migrations WHERE version=54").all()).toEqual([]);
@@ -156,13 +156,12 @@ describe("agent thread routine migration", () => {
     seed(db);
     const before = contents(db);
     const columnsBefore = threadColumns(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    db.exec(
-      `DELETE FROM schema_migrations WHERE version=${LATEST_SCHEMA_VERSION + 1}; DELETE FROM schema_migrations WHERE version=47`,
-    );
+    db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(LATEST_SCHEMA_VERSION + 1);
+    db.exec("DELETE FROM schema_migrations WHERE version = 47");
     expect(() => migrateOpenBotDatabase(db)).toThrow("missing version 47");
-    expect(contents(db)).toEqual(expect.objectContaining(before));
+    expect(contents(db)).toEqual(before);
     expect(threadColumns(db)).toEqual(columnsBefore);
     expect(routineIndex(db)).toBeUndefined();
   });
@@ -172,9 +171,9 @@ describe("agent thread routine migration", () => {
     seed(db);
     migrateOpenBotDatabase(db);
     const after = contents(db);
-    db.exec(`INSERT INTO schema_migrations VALUES(${LATEST_SCHEMA_VERSION + 1}, 'now')`);
+    db.prepare("INSERT INTO schema_migrations VALUES (?, 'now')").run(LATEST_SCHEMA_VERSION + 1);
     expect(() => migrateOpenBotDatabase(db)).toThrow("newer than this application supports");
-    expect(contents(db)).toEqual(expect.objectContaining(after));
+    expect(contents(db)).toEqual(after);
   });
 
   it("gives a routine one thread, also when it is archived, and keeps routines of other agents apart", () => {

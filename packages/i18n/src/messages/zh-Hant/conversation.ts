@@ -49,6 +49,7 @@ export const messages = {
   "conversation.header.refreshOffline": "連線到伺服器以重新整理",
   "conversation.header.refreshFailed": "無法重新整理聊天",
   "conversation.header.mainChat": "開啟主聊天",
+  "conversation.newChat.mainChatStarted": "已在主聊天中開始新對話。該側邊執行緒沒有變化。",
   "conversation.header.resumeRemote": "繼續遠端控制",
   "conversation.header.openRemote": "進入遠端控制",
   "conversation.header.publish": "發布此助手",

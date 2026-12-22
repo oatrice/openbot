@@ -6,6 +6,8 @@ import { createInviteUrl, selfHostedApiOrigin } from "@openbot/contracts/invite-
 import type {
   AgentEvent,
   AgentTaskReadState,
+  AgentTasksSnapshot,
+  ArchivedAgentTasksPage,
   AvatarImageInput,
   BranchAgentTaskInput,
   CentralAuthUser,
@@ -24,7 +26,6 @@ import type {
   HostStatus,
   InviteSummary,
   MarkAgentTaskReadInput,
-  MarkAgentTaskUnreadInput,
   MarkConversationReadInput,
   MarkConversationUnreadInput,
   MarkDirectReadInput,
@@ -55,7 +56,6 @@ import {
   type WorkflowGraph,
 } from "@openbot/contracts/ipc";
 import type { AndroidLiveUpdateRelayPush, LiveActivityRelayPush } from "@openbot/contracts/live-activity-relay";
-import type { ComposerDraftRecord } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import type { ServerAppearance } from "@openbot/contracts/team-protocol/host-appearance-v1";
 import type { HostRestartState } from "@openbot/contracts/team-protocol/host-update-v1";
 import type { WorkflowSpotEvent, WorkflowSpotInput } from "@openbot/contracts/team-protocol/workflow-presence-v1";
@@ -85,7 +85,6 @@ import {
   type RemoteHostTicketHome,
   type VerifiedRemoteSessionTicket,
 } from "./central-auth-manager";
-import type { ComposerDraftStore } from "./composer-draft-store";
 import { LiveActivityPushService, LiveActivitySendFailure } from "./live-activity-push";
 import { notificationRulesQuietAgents } from "./notification-rule-filters";
 import type { NotificationRulesStore } from "./notification-rules-store";
@@ -114,7 +113,6 @@ import { memberAuditChanges, memberAuditName, type ServerAuditStore } from "./se
 import { OWNER_PIN_KEY, type SidebarPinStore } from "./sidebar-pin-store";
 import type {
   TeamApiAgentNotificationLevels,
-  TeamApiComposerDrafts,
   TeamApiNotificationRules,
   TeamApiSidebarPins,
 } from "./team-api/dependencies";
@@ -197,7 +195,6 @@ interface HostServiceOptions {
   hiddenAgents?: ForwardedApiOptions["hiddenAgents"];
   routineRunPlaces?: ForwardedApiOptions["routineRunPlaces"];
   agentNotificationLevels?: AgentNotificationLevelStore;
-  composerDrafts?: ComposerDraftStore;
   notificationRules?: NotificationRulesStore;
   sidebarPins?: SidebarPinStore;
   agentAccess?: AgentAccessStore;
@@ -214,7 +211,7 @@ interface HostServiceOptions {
   agents: ForwardedApiOptions["agents"] &
     Pick<
       AgentService,
-      "adoptConversationReads" | "branchTask" | "listTaskReads" | "markTaskRead" | "markTaskUnread" | "readTask"
+      "adoptConversationReads" | "branchTask" | "listTaskReads" | "markTaskRead" | "markTaskUnread" | "readTask" | "tasksForReader"
     >;
   agentsReady: NonNullable<ForwardedApiOptions["agentsReady"]>;
   skills: NonNullable<ForwardedApiOptions["skills"]>;
@@ -591,7 +588,6 @@ export class HostService extends EventEmitter<HostEvents> {
         ? {}
         : { agentNotificationLevels: this.#agentNotificationLevels(options.agentNotificationLevels) }),
       ...(options.sidebarPins === undefined ? {} : { sidebarPins: this.#sidebarPins(options.sidebarPins) }),
-      ...(options.composerDrafts === undefined ? {} : { composerDrafts: this.#composerDrafts(options.composerDrafts) }),
       ...(options.notificationRules === undefined
         ? {}
         : { notificationRules: this.#notificationRules(options.notificationRules) }),
@@ -708,6 +704,10 @@ export class HostService extends EventEmitter<HostEvents> {
     return this.#webRtcOnline ? (this.#webrtcGateway?.signalHome() ?? null) : null;
   }
 
+  localServerPublished(): boolean {
+    return this.#webRtcOnline;
+  }
+
   followSignalHome(): Effect.Effect<void> {
     return Effect.sync(() => {
       if (this.#webRtcOnline) this.#webrtcGateway?.scheduleSignalHomeFollow();
@@ -716,6 +716,10 @@ export class HostService extends EventEmitter<HostEvents> {
 
   watchTeamApi(): WatchRelayTeamApi {
     return this.#api.watchTeamApi();
+  }
+
+  phase(): HostStatus["phase"] {
+    return this.#status.phase;
   }
 
   getStatus(): HostStatus {
@@ -1454,8 +1458,22 @@ export class HostService extends EventEmitter<HostEvents> {
     );
   }
 
-  readAgentTask(agentId: string, taskId: string) {
-    return this.#options.agents.readTask(agentId, taskId);
+  #routineThreadReader(): string {
+    return this.signedInMessageSenderIds()[0] ?? SIGNED_OUT_CHANNEL_MEMBER_ID;
+  }
+
+  tasksForCurrentReader<T extends AgentTasksSnapshot | ArchivedAgentTasksPage>(snapshot: T): T {
+    if (!snapshot.tasks.some((task) => task.routineId)) return snapshot;
+    return this.#options.agents.tasksForReader(snapshot, this.#routineThreadReader());
+  }
+
+  readAgentTask(agentId: string, taskId: string, openingChat = false) {
+    return this.#options.agents.readTask(
+      agentId,
+      taskId,
+      openingChat ? "chat" : "background",
+      openingChat ? this.#routineThreadReader() : undefined,
+    );
   }
 
   readAgentConversationPage(
@@ -1517,10 +1535,6 @@ export class HostService extends EventEmitter<HostEvents> {
 
   markAgentTaskRead(input: MarkAgentTaskReadInput): AgentTaskReadState {
     return this.#options.agents.markTaskRead(input, this.#currentAgentReaderId());
-  }
-
-  markAgentTaskUnread(input: MarkAgentTaskUnreadInput): AgentTaskReadState {
-    return this.#options.agents.markTaskUnread(input, this.#currentAgentReaderId());
   }
 
   listDirectThreads(): DirectThreadSummary[] {
@@ -1722,22 +1736,6 @@ export class HostService extends EventEmitter<HostEvents> {
 
   #notificationKey(memberId: string): string {
     return memberId === this.#options.store.getOwnerMemberId() ? OWNER_NOTIFICATION_KEY : memberId;
-  }
-
-  readonly composerDraftStore = (): ComposerDraftStore | undefined => this.#options.composerDrafts;
-
-  readonly ownerMemberId = (): string | null => this.#options.store.getOwnerMemberId();
-
-  #composerDrafts(store: ComposerDraftStore): TeamApiComposerDrafts {
-    const alive = (draft: ComposerDraftRecord): boolean =>
-      draft.kind !== "agent" || this.#options.agents.listAgents().some((agent) => agent.id === draft.targetId);
-    return {
-      records: (memberId) => store.records(memberId).filter(alive),
-      upsert: (memberId, draft) => store.upsert(memberId, draft),
-      remove: (memberId, selector) => store.remove(memberId, selector),
-      removeAll: (memberId) => store.removeAll(memberId),
-      subscribe: (listener) => store.subscribe(listener),
-    };
   }
 
   #agentNotificationLevels(store: AgentNotificationLevelStore): TeamApiAgentNotificationLevels {
@@ -2224,6 +2222,12 @@ export class HostService extends EventEmitter<HostEvents> {
       .every(
         (member) => member.disabled || localIds.has(member.id) || this.#api.agentLevel(member, agentId) === "none",
       );
+  }
+
+  personRole(personId: string): TeamRole | null {
+    if (!this.#options.store.configured) return null;
+    const member = this.#options.store.getMember(personId);
+    return member && !member.disabled ? member.role : null;
   }
 
   personCanAdminister(personId: string): boolean {

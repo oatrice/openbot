@@ -48,6 +48,8 @@ export const messages = {
   "conversation.header.refreshOffline": "Connettiti al tuo server per aggiornare",
   "conversation.header.refreshFailed": "Non è stato possibile aggiornare la chat",
   "conversation.header.mainChat": "Apri la chat principale",
+  "conversation.newChat.mainChatStarted":
+    "Nuova chat avviata nella chat principale. Questo thread secondario non è cambiato.",
   "conversation.header.resumeRemote": "Riprendi il controllo da remoto",
   "conversation.header.openRemote": "Apri il controllo da remoto",
   "conversation.header.publish": "Pubblica agente",

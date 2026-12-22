@@ -48,6 +48,7 @@ export const messages = {
   "conversation.header.refreshOffline": "เชื่อมต่อเซิร์ฟเวอร์ของคุณเพื่อรีเฟรช",
   "conversation.header.refreshFailed": "รีเฟรชแชทไม่สำเร็จ",
   "conversation.header.mainChat": "เปิดแชทหลัก",
+  "conversation.newChat.mainChatStarted": "เริ่มแชทใหม่ในแชทหลักแล้ว เธรดย่อยนี้ไม่เปลี่ยนแปลง",
   "conversation.header.resumeRemote": "กลับไปควบคุมระยะไกลต่อ",
   "conversation.header.openRemote": "เปิดการควบคุมระยะไกล",
   "conversation.header.publish": "เผยแพร่เอเจนต์",

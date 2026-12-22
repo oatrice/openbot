@@ -48,6 +48,7 @@ export const messages = {
   "conversation.header.refreshOffline": "새로 고치려면 서버에 연결하세요",
   "conversation.header.refreshFailed": "채팅을 새로 고치지 못했습니다",
   "conversation.header.mainChat": "메인 채팅 열기",
+  "conversation.newChat.mainChatStarted": "메인 채팅에서 새 채팅을 시작했어요. 이 사이드 스레드는 바뀌지 않았어요.",
   "conversation.header.resumeRemote": "원격 제어 재개",
   "conversation.header.openRemote": "원격 제어 열기",
   "conversation.header.publish": "에이전트 게시",
