@@ -185,6 +185,10 @@
   pointer-events: none;
 }
 
+.agent-thread-scroll .chat-scroll-endpoints {
+  justify-content: center;
+}
+
 .chat-scroll-endpoints-button.chat-scroll-endpoints-button {
   width: 44px;
   min-width: 44px;
