@@ -32,7 +32,8 @@ import {
 } from "./request-helpers";
 
 export function agentTaskWire(task: AgentTask, capabilities: ReadonlySet<string>): AgentTask {
-  const { naming, awaitedReplies, queue, liveMeeting, routineId, routineThreadOpened, activeRoutineCards, ...rest } = task;
+  const { naming, awaitedReplies, queue, liveMeeting, routineId, routineThreadOpened, activeRoutineCards, ...rest } =
+    task;
   const held = task.hold === "sign-in" && !capabilities.has(QUEUE_HOLD_SIGN_IN_CAPABILITY);
   const named = naming === true && capabilities.has(AGENT_THREAD_NAMING_CAPABILITY);
   const meeting = liveMeeting === true && capabilities.has(AGENT_MEET_RECOVERY_CAPABILITY);
