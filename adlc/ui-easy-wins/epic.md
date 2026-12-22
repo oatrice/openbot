@@ -7,7 +7,7 @@ verified by looking at the screen instead of reading logs.
 | --- | --- | --- | --- |
 | A | #229 thread scroll endpoints not centered; #128 no About item with the running version | #229 done, #128 done | side thread: buttons centered; menu: About shows the Settings version |
 | B | #202 sticky date survives on non-conversation tabs; #162 skill badge not clickable | #202 done, #162 done | switch tabs: no sticky date; click badge: skills modal opens on that skill |
-| C | #96 reorder servers in the Server menu; #155 drag-reorder backup models | queued | drag a row, restart, order persists; up/down buttons still work |
+| C | #96 reorder servers in the Server menu; #155 drag-reorder backup models | #96 done, #155 done | drag a row, restart, order persists; up/down buttons still work |
 
 ## Non-goals
 - The upstream sync / release work (#227), done-check CI (#234, #235) and the v0.88 regressions

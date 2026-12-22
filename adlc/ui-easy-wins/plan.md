@@ -25,9 +25,13 @@
   so a skill badge opens the agent's Skills modal on that skill. Test covers click, no handler,
   and an uninstalled skill.
 
-## Phase 3 - C (next)
-- #96: reuse `server-actions.reorder()` and the rail's drag/move logic in `ServerMenu`.
-- #155: add a pointer-based sortable to `BackupModelsPage`, saving through the existing `save()`.
+## Phase 3 - C (done)
+- [x] #96: `ServerMenu` now takes `onReorder`, keeps the local server first, and reorders joined
+  servers by dragging a grip, by Move up / Move down in the row menu, or with Alt+ArrowUp /
+  Alt+ArrowDown. It reuses `server-actions.reorder()` on desktop and `reorderShownServers` on web.
+- [x] #155: `BackupModelsPage` rows drag with a pointer (mouse and touch) through the shared
+  `createSortableList`, show the live position, and save through the existing `save()`. Up / down /
+  remove buttons and Alt+Arrow keys stay. Escape cancels without saving.
 
 ## Gates
 - Each phase: targeted vitest, then `typecheck:node` for main-process changes.
