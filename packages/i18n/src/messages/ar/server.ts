@@ -255,6 +255,8 @@ export const messages = {
   "server.menu.layout": "تخطيط الخوادم",
   "server.menu.layoutRail": "شريط الخوادم",
   "server.menu.layoutMenu": "قائمة الخوادم",
+  "server.menu.moveUp": "نقل لأعلى",
+  "server.menu.moveDown": "نقل لأسفل",
   "server.rail.moved": "نُقل الخادم إلى الموضع {position} من {total}.",
   "server.rail.label": "الخوادم",
   "server.rail.addRemote": "إضافة خادم بعيد",

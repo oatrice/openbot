@@ -222,6 +222,8 @@ export const messages = {
   "server.menu.layout": "เลย์เอาต์เซิร์ฟเวอร์",
   "server.menu.layoutRail": "แถบเซิร์ฟเวอร์",
   "server.menu.layoutMenu": "เมนูเซิร์ฟเวอร์",
+  "server.menu.moveUp": "เลื่อนขึ้น",
+  "server.menu.moveDown": "เลื่อนลง",
   "server.rail.moved": "ย้ายเซิร์ฟเวอร์ไปที่ตำแหน่ง {position} จาก {total} แล้ว",
   "server.rail.label": "เซิร์ฟเวอร์",
   "server.rail.addRemote": "เพิ่มเซิร์ฟเวอร์ระยะไกล",

@@ -39,6 +39,7 @@ export interface RichMessageTextProps {
   attachments?: AttachmentSummary[] | undefined;
   citations?: MessageCitation[] | undefined;
   onSelectAgent: (agentId: string) => void;
+  onSelectSkill?: ((skillId: string) => void) | undefined;
   onOpenLink: (url: string) => void;
   onOpenLinkExternally?: ((url: string) => void) | undefined;
   onOpenAttachment?: ((attachment: AttachmentSummary) => void) | undefined;
@@ -182,8 +183,16 @@ export function RichMessageText(props: RichMessageTextProps) {
             );
           }
           if (part.skill) {
+            const skill = part.skill;
+            const onSelectSkill = props.onSelectSkill;
             return (
-              <ReferenceChip class="message-reference-chip" kind="skill" name={part.skill.name} icon={<Puzzle />} />
+              <ReferenceChip
+                class="message-reference-chip"
+                kind="skill"
+                name={skill.name}
+                icon={<Puzzle />}
+                onClick={onSelectSkill ? () => onSelectSkill(skill.skillId) : undefined}
+              />
             );
           }
           if (part.mcpName) {

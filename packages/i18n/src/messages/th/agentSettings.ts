@@ -89,6 +89,7 @@ export const messages = {
   "agentSettings.backupModels.add": "เพิ่มโมเดลสำรอง",
   "agentSettings.backupModels.moveUp": "ย้าย {model} ขึ้น",
   "agentSettings.backupModels.moveDown": "ย้าย {model} ลง",
+  "agentSettings.backupModels.dragHandle": "ลาก {model} เพื่อจัดลำดับใหม่",
   "agentSettings.backupModels.remove": "ลบ {model}",
   "agentSettings.backupModels.limited": "ถึงขีดจำกัดการใช้งาน · ข้าม",
   "agentSettings.backupModels.unavailable": "ใช้งานไม่ได้ในขณะนี้ · ข้าม",

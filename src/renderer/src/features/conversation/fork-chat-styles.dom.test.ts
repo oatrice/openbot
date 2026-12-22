@@ -14,6 +14,12 @@ describe("restored fork chat styles", () => {
     expect(css).toMatch(/\.chat-scroll-endpoints-badge\s*\{/);
   });
 
+  it("centers the scroll endpoints inside the thread view only", () => {
+    const css = read("packages/ui/src/features/conversation/styles/scroll-rail.css");
+    expect(css).toMatch(/\.agent-thread-scroll\s+\.chat-scroll-endpoints\s*\{[^}]*justify-content:\s*center/s);
+    expect(css).toMatch(/\.chat-scroll-endpoints\s*\{[^}]*justify-content:\s*flex-end/s);
+  });
+
   it("styles the file preview path menu", () => {
     const css = read("packages/ui/src/features/conversation/styles/file-preview.css");
     expect(css).toMatch(/\.file-preview-path-menu-header\s*\{/);

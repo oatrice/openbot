@@ -88,6 +88,7 @@ export const messages = {
   "agentSettings.backupModels.add": "新增備用模型",
   "agentSettings.backupModels.moveUp": "將 {model} 上移",
   "agentSettings.backupModels.moveDown": "將 {model} 下移",
+  "agentSettings.backupModels.dragHandle": "拖曳 {model} 以重新排序",
   "agentSettings.backupModels.remove": "去掉 {model}",
   "agentSettings.backupModels.limited": "已達用量上限 · 已跳過",
   "agentSettings.backupModels.unavailable": "目前不可用 · 已跳過",

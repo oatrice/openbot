@@ -100,6 +100,7 @@ export const messages = {
   "agentSettings.backupModels.add": "הוספת מודל גיבוי",
   "agentSettings.backupModels.moveUp": "הזזת {model} למעלה",
   "agentSettings.backupModels.moveDown": "הזזת {model} למטה",
+  "agentSettings.backupModels.dragHandle": "גרור את {model} כדי לשנות סדר",
   "agentSettings.backupModels.remove": "הסרת {model}",
   "agentSettings.backupModels.limited": "מגבלת השימוש הושגה · מדולג",
   "agentSettings.backupModels.unavailable": "אינו זמין כעת · מדולג",

@@ -117,6 +117,7 @@ export const messages = {
   "agentSettings.backupModels.add": "Добавить резервную модель",
   "agentSettings.backupModels.moveUp": "Переместить {model} вверх",
   "agentSettings.backupModels.moveDown": "Переместить {model} вниз",
+  "agentSettings.backupModels.dragHandle": "Перетащите {model}, чтобы изменить порядок",
   "agentSettings.backupModels.remove": "Убрать {model}",
   "agentSettings.backupModels.limited": "Лимит использования исчерпан · пропущена",
   "agentSettings.backupModels.unavailable": "Сейчас недоступна · пропущена",
