@@ -508,7 +508,7 @@ export const messages = {
   "chat.row.unavailable": "Pesan ini tidak dapat ditampilkan",
   "chat.day.today": "Hari ini {date}",
   "chat.day.yesterday": "Kemarin {date}",
-  "chat.day.date": "{date} {date}",
+  "chat.day.date": "{date}",
   "chat.empty.agent.ready": "{name} siap.",
   "chat.empty.agent.watch": "Ajukan permintaan, lalu lihat agen {word}.",
   "chat.empty.agent.watchWord": "bekerja",
