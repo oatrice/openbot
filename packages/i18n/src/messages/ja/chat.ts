@@ -609,5 +609,4 @@ export const messages = {
   "chat.link.fallback.remote": "このチャットは接続されたサーバー上にあるため、デフォルトのブラウザで開きました。",
   "chat.link.fallback.disabled": "このサーバーでは OpenBot ブラウザがオフのため、デフォルトのブラウザで開きました。",
   "chat.link.fallback.unsupported": "OpenBot ブラウザは Web リンクのみを開くため、デフォルトのアプリで開きました。",
-  "chat.link.fallback.failed": "OpenBot ブラウザでこのリンクを開けませんでした。",
 } as const satisfies PartialTranslation<typeof source>;

@@ -6,7 +6,6 @@ import { SidebarChannelRow } from "./SidebarChannelRow";
 import { SidebarEmptyState } from "./SidebarEmptyState";
 import { SidebarHiddenGroup } from "./SidebarHiddenGroup";
 import { SidebarPinnedGroup } from "./SidebarPinnedGroup";
-import { SidebarSectionAction } from "./SidebarSectionEditor";
 import { SidebarSectionList } from "./SidebarSectionList";
 import { SidebarUnreadGroup, SidebarWaitingGroup } from "./SidebarWaitingGroup";
 import { SIDEBAR_NO_LIST_FILTER } from "./sidebar-list-filter";

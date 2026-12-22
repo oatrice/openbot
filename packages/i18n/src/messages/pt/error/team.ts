@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/team";
 
 export const messages = {
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.ownerNotLinked": "Este anfitrião não está vinculado a uma conta de proprietário do OpenBot.",
   "error.team.ownerEmailRequired": "Entre com o e-mail do OpenBot que criou este anfitrião.",
   "error.team.hostNotConfigured": "O anfitrião da equipe não está configurado.",
@@ -9,8 +11,6 @@ export const messages = {
   "error.team.identityCreateFailed": "Falha ao criar a identidade da equipe.",
   "error.team.accountChangedDuringCreate": "A conta conectada mudou enquanto este servidor estava sendo criado.",
   "error.team.notConfigured": "Este OpenBot ainda não foi configurado.",
-  "error.team.composerDraftsUnsupported":
-    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.keyRotationMissing": "Nenhuma alteração de chave do servidor está pendente.",
   "error.team.serverNotActive": "Este servidor não é mais o ativo da conta conectada.",
   "error.team.logoInvalid": "Escolha uma imagem PNG, JPEG ou WebP de até 512 KB.",

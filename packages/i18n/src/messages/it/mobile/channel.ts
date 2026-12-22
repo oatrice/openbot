@@ -189,7 +189,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "Impossibile caricare le azioni dell'attività.",
   "mobile.channel.actions.refreshFailedTitle": "Impossibile aggiornare la cronologia",
   "mobile.channel.actions.changeFailedTitle": "Impossibile cambiare l'attività",
-  "mobile.channel.form.unavailable": "Connettiti a un server desktop che supporta i canali per apportare modifiche.",
-  "mobile.channel.loadFailed": "Impossibile caricare i canali. Riprova.",
-  "mobile.channel.records.connect": "Connettiti al server per modificare questo canale.",
 } as const satisfies PartialTranslation<typeof source>;

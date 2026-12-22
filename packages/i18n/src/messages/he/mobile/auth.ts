@@ -129,9 +129,4 @@ export const messages = {
   "mobile.auth.extensionSignIn.failedBody": "OpenBot לא הצליח להגיע לשירות החשבון. התוסף עדיין ממתין.",
   "mobile.auth.extensionSignIn.expiredTitle": "תוקף הבקשה פג",
   "mobile.auth.extensionSignIn.expiredBody": "התוסף הפסיק להמתין. יש להתחיל מחדש בתוסף.",
-  "mobile.auth.camera.allow": "אישור גישה למצלמה",
-  "mobile.auth.camera.blocked":
-    "הגישה למצלמה חסומה. יש להפעיל אותה עבור OpenBot בהגדרות המכשיר ולחזור לכאן כדי לסרוק את הקוד.",
-  "mobile.auth.camera.openSettings": "פתיחת ההגדרות",
-  "mobile.auth.camera.title": "נדרשת גישה למצלמה",
 } as const satisfies PartialTranslation<typeof source>;

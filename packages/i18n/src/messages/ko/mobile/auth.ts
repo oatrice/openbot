@@ -129,9 +129,4 @@ export const messages = {
     "OpenBot이 계정 서비스에 연결하지 못했어요. 확장 프로그램은 아직 기다리고 있어요.",
   "mobile.auth.extensionSignIn.expiredTitle": "요청 만료됨",
   "mobile.auth.extensionSignIn.expiredBody": "확장 프로그램이 대기를 멈췄어요. 확장 프로그램에서 다시 시작하세요.",
-  "mobile.auth.camera.allow": "카메라 접근 허용",
-  "mobile.auth.camera.blocked":
-    "카메라 접근이 차단되어 있어요. 기기 설정에서 OpenBot의 카메라 접근을 허용한 다음 여기로 돌아와 코드를 스캔해 주세요.",
-  "mobile.auth.camera.openSettings": "설정 열기",
-  "mobile.auth.camera.title": "카메라 접근 권한이 필요해요",
 } as const satisfies PartialTranslation<typeof source>;

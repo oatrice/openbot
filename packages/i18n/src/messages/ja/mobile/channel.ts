@@ -176,7 +176,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "タスクの操作を読み込めませんでした。",
   "mobile.channel.actions.refreshFailedTitle": "履歴を更新できませんでした",
   "mobile.channel.actions.changeFailedTitle": "タスクを変更できませんでした",
-  "mobile.channel.form.unavailable": "変更するには、チャンネルに対応したデスクトップサーバーに接続してください。",
-  "mobile.channel.loadFailed": "チャンネルを読み込めませんでした。もう一度お試しください。",
-  "mobile.channel.records.connect": "このチャンネルを編集するには、サーバーに接続してください。",
 } as const satisfies PartialTranslation<typeof source>;

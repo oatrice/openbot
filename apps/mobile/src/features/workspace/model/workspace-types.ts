@@ -1050,17 +1050,10 @@ export interface MobileWorkspaceContextValue {
   markAllRead: () => Promise<void>;
   toggleAgentPin: (agentId: string) => ToggleAgentPinResult;
 
-  loadDashboard: (serverId: string) => Promise<DashboardSnapshot>;
-  changeDashboard: (action: DashboardAction, serverId: string) => Promise<DashboardSnapshot>;
-  canUseDashboard: (serverId: string) => boolean;
   loadAgentVoices: (serverId: string) => Promise<AgentVoiceEntry[]>;
   canUseAgentVoices: (serverId: string) => boolean;
   setAgentLiveVoice: (agentId: string, live: CodexLiveVoice | null, serverId: string) => Promise<AgentVoiceEntry[]>;
-  loadAgentMemorySource: (agentId: string, serverId: string) => Promise<AgentMemorySourceSettings | null>;
-  updateAgentMemorySource: (
-    input: UpdateAgentMemorySourceInput,
-    serverId: string,
-  ) => Promise<AgentMemorySourceSettings>;
+  canManageServerSharedInstructions: (serverId: string) => boolean;
   loadServerSharedInstructions: (serverId: string) => Promise<HostSharedInstructions>;
   setServerSharedInstructions: (
     instructions: HostSharedInstructions,
@@ -1069,8 +1062,6 @@ export interface MobileWorkspaceContextValue {
   loadGoogleAppsUsage: (serverId: string) => Promise<GoogleAppsUsage>;
   setGoogleAppsLimit: (update: GoogleAppsLimitUpdate, serverId: string) => Promise<GoogleAppsUsage>;
   canManageGoogleAppsUsage: (serverId: string) => boolean;
-  loadOlderAgentTaskMessages: (input: ReadAgentTaskPageInput, serverId: string) => Promise<AgentTaskPage>;
-  canPageThreads: (serverId: string) => boolean;
   agentRecords: AgentRecordStore<MobileAgent>;
   canPinChatsInFolders: (serverId: string) => boolean;
   folderPinsByServer: Readonly<Record<string, readonly SidebarPin[]>>;
@@ -1240,6 +1231,7 @@ type ServerCheckKey =
   | "canManageAgentDefaults"
   | "canManageBackgroundProcesses"
   | "canManageAgentInstructions"
+  | "canManageServerSharedInstructions"
   | "canPublishAgent"
   | "canManageProviderAccounts";
 

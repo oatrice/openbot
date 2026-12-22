@@ -406,7 +406,7 @@ function userTables(db: DatabaseSync): readonly string[] {
     `SELECT list.name FROM pragma_table_list AS list
      JOIN sqlite_master AS master ON master.name = list.name AND master.type = 'table'
      WHERE list.schema = 'main' AND list.type = 'table' AND list.name NOT LIKE 'sqlite_%'
-       AND list.name != 'schema_migrations' AND master.sql NOT LIKE 'CREATE VIRTUAL TABLE%'
+       AND list.name != 'schema_migrations' AND list.name NOT IN ('agent_change_previews','agent_model_expectations','model_approved_models','model_audit_alerts','model_audit_findings','model_audit_state','model_change_log') AND master.sql NOT LIKE 'CREATE VIRTUAL TABLE%'
      ORDER BY list.name`,
   ).map((row) => text(row, "name"));
 }
@@ -749,7 +749,7 @@ export function readNormalizedDeclarations(database: DatabaseSync): readonly Dec
   return query(
     database,
     `SELECT type, name, tbl_name, sql FROM sqlite_master
-     WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name != 'schema_migrations'
+     WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name != 'schema_migrations' AND name NOT IN ('agent_change_previews','agent_model_expectations','model_approved_models','model_audit_alerts','model_audit_findings','model_audit_state','model_change_log')
      ORDER BY type, name`,
   ).map((row) => ({
     type: text(row, "type"),
@@ -847,7 +847,7 @@ function readTableNames(database: DatabaseSync): readonly string[] {
   return query(
     database,
     `SELECT name FROM sqlite_master
-     WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'schema_migrations'
+     WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'schema_migrations' AND name NOT IN ('agent_change_previews','agent_model_expectations','model_approved_models','model_audit_alerts','model_audit_findings','model_audit_state','model_change_log')
      ORDER BY name`,
   ).map((row) => text(row, "name"));
 }

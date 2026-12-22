@@ -178,7 +178,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "לא ניתן לטעון את פעולות המשימה.",
   "mobile.channel.actions.refreshFailedTitle": "לא ניתן לרענן את ההיסטוריה",
   "mobile.channel.actions.changeFailedTitle": "לא ניתן לשנות את המשימה",
-  "mobile.channel.form.unavailable": "כדי לבצע שינויים יש להתחבר לשרת שולחני שתומך בערוצים.",
-  "mobile.channel.loadFailed": "לא ניתן לטעון את הערוצים. יש לנסות שוב.",
-  "mobile.channel.records.connect": "יש להתחבר לשרת כדי לערוך את הערוץ הזה.",
 } as const satisfies PartialTranslation<typeof source>;

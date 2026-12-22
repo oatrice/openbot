@@ -712,8 +712,6 @@ export const messages = {
   "mobile.agent.home.chatListWidth": "Lebar daftar obrolan",
   "mobile.agent.home.waiting": "Menunggu koneksi",
   "mobile.agent.home.waitingBody": "Daftar agen dimuat setelah server ini terhubung.",
-  "mobile.agent.home.waitingOwnerBody":
-    "Pastikan komputer {name} menyala dan OpenBot terbuka di sana. Jika server ini berjalan di aplikasi desktop OpenBot, pastikan juga Publikasikan server ini aktif di Pengaturan server → Anggota.",
   "mobile.agent.home.noAgents": "Tidak ada agen di server ini",
   "mobile.agent.home.noAgentsBody": "Tambahkan agen untuk mulai bekerja dari ponsel Anda.",
   "mobile.agent.home.chatOptions": "Opsi obrolan",

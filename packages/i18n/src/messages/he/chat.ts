@@ -643,5 +643,4 @@ export const messages = {
   "chat.link.fallback.remote": "נפתח בדפדפן המוגדר כברירת מחדל כי הצ'אט הזה נמצא בשרת מחובר.",
   "chat.link.fallback.disabled": "נפתח בדפדפן המוגדר כברירת מחדל כי דפדפן OpenBot כבוי בשרת הזה.",
   "chat.link.fallback.unsupported": "נפתח באפליקציה המוגדרת כברירת מחדל כי דפדפן OpenBot פותח קישורי אינטרנט בלבד.",
-  "chat.link.fallback.failed": "דפדפן OpenBot לא הצליח לפתוח את הקישור הזה.",
 } as const satisfies PartialTranslation<typeof source>;

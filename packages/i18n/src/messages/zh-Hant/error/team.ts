@@ -3,6 +3,8 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/team";
 
 export const messages = {
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.ownerNotLinked": "該主機尚未關聯到 OpenBot 所有者帳戶。",
   "error.team.ownerEmailRequired": "請使用建立此主機的 OpenBot 電子郵件登入。",
   "error.team.hostNotConfigured": "團隊主機尚未配置。",
@@ -15,8 +17,6 @@ export const messages = {
   "error.team.logoInvalid": "請選擇 512 KB 以內的有效 PNG、JPEG 或 WebP 圖片。",
   "error.team.ownerMembershipConflict": "控制平面的所有者成員身份與該主機衝突。",
   "error.team.ownerIdentityMismatch": "控制平面的所有者身份與該主機不匹配。",
-  "error.team.composerDraftsUnsupported":
-    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.permanentInviteEmail": "永久邀請連結不能指定電子郵件地址。",
   "error.team.permanentInviteLimit": "一台主機最多可以有 {limit} 個永久邀請連結。",
   "error.team.activeInviteLimit": "一台主機最多可以有 {limit} 個有效邀請。",

@@ -134,6 +134,4 @@ export const messages = {
   "mobile.marketplace.try.skillNotAdded": "יש להוסיף את המיומנות לסוכן כדי לנסות אותה.",
   "mobile.marketplace.try.skillNotReady": "יש להפעיל או לעדכן את המיומנות אצל סוכן כדי לנסות אותה.",
   "mobile.marketplace.try.appNotConnected": "יש לחבר את האפליקציה כדי לנסות אותה.",
-  "mobile.marketplace.permission.unavailable":
-    "השרת הזה לא מקוון, או שגרסת OpenBot שלו ישנה מדי לכך. יש לעדכן את OpenBot במחשב שמריץ אותו.",
 } as const satisfies PartialTranslation<typeof source>;

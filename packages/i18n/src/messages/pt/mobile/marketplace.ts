@@ -135,6 +135,4 @@ export const messages = {
   "mobile.marketplace.try.skillNotAdded": "Adicione a habilidade a um agente para testá-la.",
   "mobile.marketplace.try.skillNotReady": "Ative ou atualize esta habilidade em um agente para testá-la.",
   "mobile.marketplace.try.appNotConnected": "Conecte o app para testá-lo.",
-  "mobile.marketplace.permission.unavailable":
-    "Este servidor está offline, ou o OpenBot dele é antigo demais para isso. Atualize o OpenBot no computador que o executa.",
 } as const satisfies PartialTranslation<typeof source>;

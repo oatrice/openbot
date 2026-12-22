@@ -256,6 +256,6 @@ export const messages = {
   "conversation.threads.markUnread.disabled.queued": "請等待排隊中的訊息開始。",
   "conversation.threads.markUnread.disabled.alreadyUnread": "此討論串已標記為未讀。",
   "conversation.threads.markUnread.disabled.closed": "此討論串已關閉。",
-  "conversation.threads.markUnread.disabled.serverUnavailable": "連線至伺服器以將討論串標記為未讀。",
+  "conversation.threads.markUnread.disabled.serverUnavailable": "連線到伺服器以將討論串標記為未讀。",
   "conversation.threads.markUnread.disabled.unavailable": "目前無法將此討論串標記為未讀。",
 } as const satisfies PartialTranslation<typeof source>;

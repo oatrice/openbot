@@ -377,6 +377,8 @@ export function RoutineConversation(props: { phase: RoutinePhase; showLaterMessa
         : undefined,
       olderMessages: undefined,
       newerMessages: undefined,
+      loadStatus: () => undefined,
+      onRetryLoad: () => undefined,
       approval: undefined,
       acceptsFiles: false,
       acceptsReplies: false,
@@ -387,7 +389,7 @@ export function RoutineConversation(props: { phase: RoutinePhase; showLaterMessa
       onStop: () => {
         if (current) stop(current);
       },
-      onRead: undefined,
+      onRead: () => undefined,
       onRespondApproval: async () => true,
       contextState: undefined,
       branchSource: () => undefined,

@@ -889,20 +889,9 @@ export const messages = {
   "mobile.chat.context.lastCompaction": "Son sıkıştırma: {before} → {after} token",
   "mobile.chat.context.unavailable": "Bu sohbet şu anda bağlamını bildirmiyor.",
   "mobile.chat.liveVoice.sendNow": "Şimdi gönder",
-  "mobile.chat.attachment.photosPermission":
-    "Bu görseli kaydetmek için Ayarlar'da OpenBot'un fotoğraf eklemesine izin verin.",
   "mobile.chat.camera.fullScreenTipBody":
     "Yakınlaştırma ve tüm lenslerle tam ekran kamerayı kullanın. Bunu Ayarlar > Konuşmalar bölümünden değiştirebilirsiniz.",
   "mobile.chat.camera.fullScreenTipDismiss": "İpucunu gizle",
   "mobile.chat.camera.fullScreenTipTitle": "Daha büyük görüntü mü lazım?",
   "mobile.chat.camera.fullScreenTipUse": "Tam ekranı kullan",
-  "mobile.chat.dictation.openSettings": "Ayarları aç",
-  "mobile.chat.history.retryOlder": "Eski mesajları tekrar yükle",
-  "mobile.chat.imageGallery.photosPermission":
-    "Bu görselleri kaydetmek için Ayarlar'da OpenBot'un fotoğraf eklemesine izin ver.",
-  "mobile.chat.locationRequest.deniedTitle": "Konum erişimi kapalı",
-  "mobile.chat.locationRequest.openSettings": "Ayarlar’ı aç",
-  "mobile.chat.outbox.failedHold": "Gönderilmedi. Tekrar denemek için mesaja basılı tutun.",
-  "mobile.chat.video.photosPermission": "Bu videoyu kaydetmek için Ayarlar'da OpenBot'un fotoğraf eklemesine izin ver.",
-  "mobile.chat.providerSignIn.open": "{label}. Sağlayıcı ayarlarını aç",
 } as const satisfies PartialTranslation<typeof source>;

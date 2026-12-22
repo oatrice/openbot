@@ -824,9 +824,4 @@ export const messages = {
   "mobile.settings.voice.carPlay.connect":
     "יש לחבר את הטלפון הזה ל-{car} כדי להקליט במיקרופון הרכב. מומלץ לעשות זאת כשהרכב חונה.",
   "mobile.settings.voice.carPlay.deleteBody": "שיחות קוליות ב-{car} כבויות עד שמקליטים את הקול שלך ברכב שוב.",
-  "mobile.settings.conversations.fullScreenCamera": "שימוש במצלמה במסך מלא",
-  "mobile.settings.conversations.fullScreenCameraFooter":
-    "כשהאפשרות פועלת, ״מצלמה״ פותחת את מצלמת המערכת, עם זום וכל העדשות. כשהיא כבויה, נפתחת מצלמה קטנה בתוך הצ׳אט.",
-  "mobile.settings.notificationRules.retry": "נסה שוב",
-  "mobile.settings.sessions.updateFailed": "לא ניתן לעדכן את סשני החשבון. יש לרענן ולנסות שוב.",
 } as const satisfies PartialTranslation<typeof source>;

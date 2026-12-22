@@ -649,5 +649,4 @@ export const messages = defineMessages("chat", {
   "chat.link.fallback.remote": "Opened in the default browser because this chat is on a connected server.",
   "chat.link.fallback.disabled": "Opened in the default browser because the OpenBot browser is off on this server.",
   "chat.link.fallback.unsupported": "Opened in your default app because OpenBot's browser opens web links only.",
-  "chat.link.fallback.failed": "OpenBot's browser could not open this link.",
 });

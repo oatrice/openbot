@@ -139,9 +139,4 @@ export const messages = {
   "mobile.auth.extensionSignIn.failedBody": "OpenBot nie może połączyć się z usługą kont. Rozszerzenie nadal czeka.",
   "mobile.auth.extensionSignIn.expiredTitle": "Prośba wygasła",
   "mobile.auth.extensionSignIn.expiredBody": "Rozszerzenie przestało czekać. Zacznij od nowa w rozszerzeniu.",
-  "mobile.auth.camera.allow": "Zezwól na dostęp do aparatu",
-  "mobile.auth.camera.blocked":
-    "Dostęp do aparatu jest zablokowany. Włącz go dla OpenBot w ustawieniach urządzenia, a potem wróć tutaj, aby zeskanować kod.",
-  "mobile.auth.camera.openSettings": "Otwórz ustawienia",
-  "mobile.auth.camera.title": "Wymagany dostęp do aparatu",
 } as const satisfies PartialTranslation<typeof source>;

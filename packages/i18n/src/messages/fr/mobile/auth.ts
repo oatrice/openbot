@@ -134,9 +134,4 @@ export const messages = {
     "OpenBot n’a pas pu joindre le service de compte. L’extension attend toujours.",
   "mobile.auth.extensionSignIn.expiredTitle": "Demande expirée",
   "mobile.auth.extensionSignIn.expiredBody": "L’extension n’attend plus. Recommencez dans l’extension.",
-  "mobile.auth.camera.allow": "Autoriser l’appareil photo",
-  "mobile.auth.camera.blocked":
-    "L’accès à l’appareil photo est bloqué. Activez-le pour OpenBot dans les réglages de l’appareil, puis revenez ici pour scanner le code.",
-  "mobile.auth.camera.openSettings": "Ouvrir les réglages",
-  "mobile.auth.camera.title": "Accès à l’appareil photo requis",
 } as const satisfies PartialTranslation<typeof source>;

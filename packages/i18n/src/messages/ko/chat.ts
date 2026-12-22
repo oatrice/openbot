@@ -613,5 +613,4 @@ export const messages = {
   "chat.link.fallback.remote": "이 채팅이 연결된 서버에 있어 기본 브라우저에서 열었습니다.",
   "chat.link.fallback.disabled": "이 서버에서 OpenBot 브라우저가 꺼져 있어 기본 브라우저에서 열었습니다.",
   "chat.link.fallback.unsupported": "OpenBot 브라우저는 웹 링크만 열기 때문에 기본 앱에서 열었습니다.",
-  "chat.link.fallback.failed": "OpenBot 브라우저에서 이 링크를 열 수 없습니다.",
 } as const satisfies PartialTranslation<typeof source>;

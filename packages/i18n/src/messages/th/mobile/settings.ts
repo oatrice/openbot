@@ -890,9 +890,4 @@ export const messages = {
     "บทสนทนาด้วยเสียงใน {car} จะปิดอยู่จนกว่าคุณจะบันทึกเสียงด้วยไมโครโฟนรถ ไมโครโฟนรถได้ยินเสียงของคุณต่างจากโทรศัพท์ OpenBot จึงเก็บการบันทึกแยกไว้สำหรับรถ",
   "mobile.settings.voice.carPlay.connect": "เชื่อมต่อโทรศัพท์เครื่องนี้กับ {car} เพื่อบันทึกด้วยไมโครโฟนรถ ทำขณะที่รถจอดอยู่",
   "mobile.settings.voice.carPlay.deleteBody": "บทสนทนาด้วยเสียงใน {car} จะปิดอยู่จนกว่าคุณจะบันทึกเสียงในรถอีกครั้ง",
-  "mobile.settings.conversations.fullScreenCamera": "ใช้กล้องแบบเต็มหน้าจอ",
-  "mobile.settings.conversations.fullScreenCameraFooter":
-    "เมื่อเปิด กล้อง จะเปิดกล้องของระบบพร้อมการซูมและเลนส์ทั้งหมด เมื่อปิด กล้องขนาดเล็กจะเปิดในแชท",
-  "mobile.settings.notificationRules.retry": "ลองอีกครั้ง",
-  "mobile.settings.sessions.updateFailed": "อัปเดตเซสชันบัญชีไม่สำเร็จ รีเฟรชแล้วลองอีกครั้ง",
 } as const satisfies PartialTranslation<typeof source>;

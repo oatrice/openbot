@@ -841,9 +841,4 @@ export const messages = {
     "Araba mikrofonuyla kaydetmek için bu telefonu {car} ile bağla. Bunu araba park hâlindeyken yap.",
   "mobile.settings.voice.carPlay.deleteBody":
     "Sesini arabada yeniden kaydedene kadar {car} üzerindeki sesli konuşmalar kapalı kalır.",
-  "mobile.settings.conversations.fullScreenCamera": "Tam ekran kamerayı kullan",
-  "mobile.settings.conversations.fullScreenCameraFooter":
-    "Açık olduğunda Kamera, yakınlaştırma ve tüm lenslerle sistem kamerasını açar. Kapalı olduğunda sohbette küçük bir kamera açılır.",
-  "mobile.settings.notificationRules.retry": "Yeniden dene",
-  "mobile.settings.sessions.updateFailed": "Hesap oturumları güncellenemedi. Yenileyin ve tekrar deneyin.",
 } as const satisfies PartialTranslation<typeof source>;

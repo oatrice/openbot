@@ -2,6 +2,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/sidebar";
 
 export const messages = {
+  "sidebar.order.workingFirst": "工作中优先",
   "sidebar.frame.label": "智能体导航",
   "sidebar.nav.label": "聊天列表",
   "sidebar.nav.freeArea": "侧边栏空白区域",
@@ -11,7 +12,6 @@ export const messages = {
   "sidebar.deletedChannels.hide": "收起已删除的频道",
   "sidebar.new.agent": "新建智能体",
   "sidebar.new.channel": "创建频道",
-  "sidebar.order.workingFirst": "工作中优先",
   "sidebar.new.section": "新建文件夹",
   "sidebar.new.menu": "新建助手或文件夹",
   "sidebar.new.menuWithChannel": "新建助手、频道或文件夹",

@@ -2,6 +2,8 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/team";
 
 export const messages = {
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.ownerNotLinked": "该主机尚未关联到 OpenBot 所有者账户。",
   "error.team.ownerEmailRequired": "请使用创建此主机的 OpenBot 邮箱登录。",
   "error.team.hostNotConfigured": "团队主机尚未配置。",
@@ -52,8 +54,6 @@ export const messages = {
   "error.team.newAddressSignInLimit": "此邮箱地址还没有 OpenBot 账号，因此只能收到少量登录验证码。请稍后重试。",
   "error.team.clientUpdateRequired": "连接此主机之前，请先更新此 OpenBot 客户端。",
   "error.team.hostUpdateRequired": "连接之前，请先在主机上更新 OpenBot。",
-  "error.team.composerDraftsUnsupported":
-    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.serverSafeMode": "此服务器处于安全模式，因为 OpenBot 无法在其上启动。",
   "error.team.serverSafeModeNewerDatabase":
     "此服务器上的 OpenBot {version} 无法打开其数据，因为更新版本的 OpenBot 保存过这些数据。在服务器上安装更新的 OpenBot 版本即可解决。",

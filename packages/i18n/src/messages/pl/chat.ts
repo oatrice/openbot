@@ -741,5 +741,4 @@ export const messages = {
     "Otwarto w domyślnej przeglądarce, ponieważ przeglądarka OpenBot jest wyłączona na tym serwerze.",
   "chat.link.fallback.unsupported":
     "Otwarto w domyślnej aplikacji, ponieważ przeglądarka OpenBot otwiera tylko linki internetowe.",
-  "chat.link.fallback.failed": "Przeglądarka OpenBot nie mogła otworzyć tego linku.",
 } as const satisfies PartialTranslation<typeof source>;

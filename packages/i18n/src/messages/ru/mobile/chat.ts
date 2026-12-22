@@ -1008,20 +1008,9 @@ export const messages = {
   "mobile.chat.context.lastCompaction": "Последнее сжатие: {before} → {after} токенов",
   "mobile.chat.context.unavailable": "Этот чат сейчас не сообщает о своём контексте.",
   "mobile.chat.liveVoice.sendNow": "Отправить сейчас",
-  "mobile.chat.attachment.photosPermission":
-    "Чтобы сохранить изображение, разрешите OpenBot добавлять фото в настройках.",
   "mobile.chat.camera.fullScreenTipBody":
     "Используйте полноэкранную камеру с зумом и всеми объективами. Это можно изменить в разделе «Настройки > Диалоги».",
   "mobile.chat.camera.fullScreenTipDismiss": "Скрыть подсказку",
   "mobile.chat.camera.fullScreenTipTitle": "Нужен обзор побольше?",
   "mobile.chat.camera.fullScreenTipUse": "Во весь экран",
-  "mobile.chat.dictation.openSettings": "Открыть настройки",
-  "mobile.chat.history.retryOlder": "Повторить загрузку прежних сообщений",
-  "mobile.chat.imageGallery.photosPermission":
-    "Разрешите OpenBot добавлять фото в Настройках, чтобы сохранить эти изображения.",
-  "mobile.chat.locationRequest.deniedTitle": "Доступ к геопозиции выключен",
-  "mobile.chat.locationRequest.openSettings": "Открыть Настройки",
-  "mobile.chat.outbox.failedHold": "Не отправлено. Нажмите и удерживайте сообщение, чтобы повторить.",
-  "mobile.chat.video.photosPermission": "Разрешите OpenBot добавлять фото в Настройках, чтобы сохранить это видео.",
-  "mobile.chat.providerSignIn.open": "{label}. Открыть настройки провайдера",
 } as const satisfies PartialTranslation<typeof source>;

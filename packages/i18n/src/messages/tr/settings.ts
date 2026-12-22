@@ -1195,8 +1195,6 @@ export const messages = {
   "settings.googleApps.apps.description": "Bu sunucudaki tüm Google hesapları ve üyeler.",
   "settings.googleApps.apps.bar": "{app}: {calls} ({month})",
   "settings.chatTimestamps.title": "Mesaj zaman damgaları",
-  "settings.chatTimestamps.description":
-    "Her mesajda tarih ayırıcısını ve saati göster. Varsayılan olarak açık; daha temiz bir görünüm için kapat.",
   "settings.googleApps.tierNotice":
     "Google, {date} tarihinde bu uygulamalar için politikasını değiştiriyor. Bu tarihten itibaren ücretsiz çağrılar ve fiyatlar değişebilir.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -176,7 +176,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "無法載入任務操作。",
   "mobile.channel.actions.refreshFailedTitle": "無法重新整理記錄",
   "mobile.channel.actions.changeFailedTitle": "無法更改任務",
-  "mobile.channel.form.unavailable": "請連線到支援頻道的桌面伺服器後再進行更改。",
-  "mobile.channel.loadFailed": "無法載入頻道，請重試。",
-  "mobile.channel.records.connect": "連線到伺服器後才能編輯該頻道。",
 } as const satisfies PartialTranslation<typeof source>;

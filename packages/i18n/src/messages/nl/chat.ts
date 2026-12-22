@@ -638,5 +638,4 @@ export const messages = {
   "chat.link.fallback.remote": "Geopend in de standaardbrowser omdat deze chat op een verbonden server staat.",
   "chat.link.fallback.disabled": "Geopend in de standaardbrowser omdat de OpenBot-browser uit staat op deze server.",
   "chat.link.fallback.unsupported": "Geopend in de standaardapp omdat de OpenBot-browser alleen weblinks opent.",
-  "chat.link.fallback.failed": "De OpenBot-browser kon deze link niet openen.",
 } as const satisfies PartialTranslation<typeof source>;

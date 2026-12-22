@@ -8,6 +8,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { speechTextFromMarkdown } from "@openbot/contracts/speech-text";
 import { FEEDBACK_WITHDRAW_CAPABILITY } from "@openbot/contracts/team-protocol/feedback-withdraw-v1";
+import type { ConversationUiBlock } from "@openbot/contracts/ui-blocks";
 import { feedbackApproval } from "@openbot/team-client/feedback-approval";
 import { Button } from "@openbot/ui";
 import type { AgentMessage, ChatActionMarkerModel, MessageKind } from "@openbot/ui/data";
@@ -37,7 +38,6 @@ import {
   continuesSenderRun,
   groupedMessageIds,
 } from "@openbot/ui/features/conversation/chat-grouping";
-import { CHAT_TIME_GAP_MS, continuesSenderRun } from "@openbot/ui/features/conversation/chat-grouping";
 import { formatChatClockTime } from "@openbot/ui/features/conversation/chat-timestamp";
 import {
   ForwardMessageDialog,
@@ -59,7 +59,6 @@ import { countableTimelineMessage } from "@openbot/ui/features/conversation/new-
 import { ownMessageAuthor } from "@openbot/ui/features/conversation/own-bubble";
 import { PendingSendStatus } from "@openbot/ui/features/conversation/PendingSendStatus";
 import { SubagentGroup } from "@openbot/ui/features/conversation/Subagents";
-import { SubagentDock, SubagentGroup } from "@openbot/ui/features/conversation/Subagents";
 import {
   scrollNavigationEnabled,
   showsFloatingScrollButton,
@@ -134,6 +133,11 @@ import { useTurnTrace } from "./turn-trace";
 
 function markerOnlyMessage(message: AgentMessage): boolean {
   return Boolean(message.actionMarker);
+}
+
+function frozenUiBlock(message: AgentMessage | undefined): ConversationUiBlock | undefined {
+  const block = message?.uiBlock;
+  return block && block.state.status !== "pending" ? block : undefined;
 }
 
 function linkedFileName(path: string): string {
@@ -292,46 +296,6 @@ export function ConversationTimeline() {
     messagePins,
   } = useConversationViewScope();
   const ChannelMessageStatus = channel?.MessageStatus;
-  function promptHistory(
-    message: () => AgentMessage | undefined,
-    question: NonNullable<AgentMessage["questionPrompt"]>,
-  ) {
-    const complete = () => {
-      const block = message()?.uiBlock;
-      return block?.state.status === "pending" ? undefined : block;
-    };
-    const open = (url: string) => void openExternalMessageUrl(url);
-    return (
-      <Show when={complete() || question.resolution}>
-        <article class="question-prompt-history-entry" data-chat-search-message={message()?.id}>
-          <Show
-            when={complete()}
-            fallback={
-              <Show when={question.resolution} keyed>
-                {(value) => (
-                  <QuestionPromptBubble
-                    onOpenLink={open}
-                    resolution={value}
-                    questions={question.questions}
-                    onSubmit={async () => false}
-                  />
-                )}
-              </Show>
-            }
-          >
-            {(saved) => (
-              <UiBlockPrompt
-                onOpenLink={open}
-                agents={props.agents}
-                block={saved()}
-                onSelectAgent={props.onSelectAgent}
-              />
-            )}
-          </Show>
-        </article>
-      </Show>
-    );
-  }
   const { t, format } = useText();
   const controller = useConversationController();
   const remoteChatContent = useRemoteChatContent();
@@ -877,14 +841,6 @@ export function ConversationTimeline() {
     scrollElement: () => timelineScrollElement,
     hidden: sideThreadOpen,
   });
-  const revealSubagents = async () => {
-    const cardId = runDock.cardId();
-    if (!cardId) return;
-    const row = await replyJump.reveal(cardId, undefined, props.agent?.id);
-    const header = row?.querySelector<HTMLElement>(".subagents-group-header");
-    header?.scrollIntoView({ block: "nearest" });
-    header?.focus({ preventScroll: true });
-  };
   const scrollNavigation = () => scrollNavigationEnabled();
   const rail = createChatScrollRail({
     rows: timelineMessages,

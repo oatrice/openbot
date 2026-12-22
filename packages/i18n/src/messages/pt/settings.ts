@@ -1204,8 +1204,6 @@ export const messages = {
   "settings.googleApps.apps.description": "Todas as contas do Google e membros neste servidor.",
   "settings.googleApps.apps.bar": "{app}: {calls} em {month}",
   "settings.chatTimestamps.title": "Carimbos de data e hora",
-  "settings.chatTimestamps.description":
-    "Mostra um separador de data e a hora em cada mensagem. Ativado por predefinição; desativa-o para uma vista mais limpa.",
   "settings.googleApps.tierNotice":
     "O Google muda a política para estes apps em {date}. A partir dessa data, as chamadas gratuitas e os preços podem mudar.",
 } as const satisfies PartialTranslation<typeof source>;

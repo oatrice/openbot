@@ -907,21 +907,9 @@ export const messages = {
   "mobile.chat.context.lastCompaction": "Dernier compactage : {before} → {after} jetons",
   "mobile.chat.context.unavailable": "Ce chat ne signale pas son contexte pour le moment.",
   "mobile.chat.liveVoice.sendNow": "Envoyer",
-  "mobile.chat.attachment.photosPermission":
-    "Autorisez OpenBot à ajouter des photos dans Réglages pour enregistrer cette image.",
   "mobile.chat.camera.fullScreenTipBody":
     "Utilisez l’appareil photo en plein écran, avec le zoom et tous les objectifs. Vous pouvez modifier ce choix dans Réglages > Conversations.",
   "mobile.chat.camera.fullScreenTipDismiss": "Masquer le conseil",
   "mobile.chat.camera.fullScreenTipTitle": "Besoin d’une vue plus grande ?",
   "mobile.chat.camera.fullScreenTipUse": "Passer en plein écran",
-  "mobile.chat.dictation.openSettings": "Ouvrir Réglages",
-  "mobile.chat.history.retryOlder": "Réessayer de charger les messages plus anciens",
-  "mobile.chat.imageGallery.photosPermission":
-    "Autorisez OpenBot à ajouter des photos dans Réglages pour enregistrer ces images.",
-  "mobile.chat.locationRequest.deniedTitle": "L’accès à la position est désactivé",
-  "mobile.chat.locationRequest.openSettings": "Ouvrir Réglages",
-  "mobile.chat.outbox.failedHold": "Non envoyé. Maintenez le message appuyé pour réessayer.",
-  "mobile.chat.video.photosPermission":
-    "Autorisez OpenBot à ajouter des photos dans Réglages pour enregistrer cette vidéo.",
-  "mobile.chat.providerSignIn.open": "{label}. Ouvrir les réglages du fournisseur",
 } as const satisfies PartialTranslation<typeof source>;

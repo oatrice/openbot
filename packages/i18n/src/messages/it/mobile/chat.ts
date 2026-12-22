@@ -904,21 +904,9 @@ export const messages = {
   "mobile.chat.context.lastCompaction": "Ultima compattazione: {before} → {after} token",
   "mobile.chat.context.unavailable": "Questa chat non segnala il suo contesto ora.",
   "mobile.chat.liveVoice.sendNow": "Invia ora",
-  "mobile.chat.attachment.photosPermission":
-    "Consenti a OpenBot di aggiungere foto nelle Impostazioni per salvare questa immagine.",
   "mobile.chat.camera.fullScreenTipBody":
     "Usa la fotocamera a schermo intero, con zoom e tutti gli obiettivi. Puoi cambiarlo in Impostazioni > Conversazioni.",
   "mobile.chat.camera.fullScreenTipDismiss": "Nascondi suggerimento",
   "mobile.chat.camera.fullScreenTipTitle": "Ti serve una vista più grande?",
   "mobile.chat.camera.fullScreenTipUse": "Usa schermo intero",
-  "mobile.chat.dictation.openSettings": "Apri Impostazioni",
-  "mobile.chat.history.retryOlder": "Riprova a caricare i messaggi precedenti",
-  "mobile.chat.imageGallery.photosPermission":
-    "Consenti a OpenBot di aggiungere foto in Impostazioni per salvare queste immagini.",
-  "mobile.chat.locationRequest.deniedTitle": "L’accesso alla posizione è disattivato",
-  "mobile.chat.locationRequest.openSettings": "Apri Impostazioni",
-  "mobile.chat.outbox.failedHold": "Non inviato. Tieni premuto il messaggio per riprovare.",
-  "mobile.chat.video.photosPermission":
-    "Consenti a OpenBot di aggiungere foto in Impostazioni per salvare questo video.",
-  "mobile.chat.providerSignIn.open": "{label}. Apri le impostazioni del provider",
 } as const satisfies PartialTranslation<typeof source>;

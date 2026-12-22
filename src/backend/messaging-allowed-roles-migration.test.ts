@@ -53,7 +53,7 @@ function contents(db: DatabaseSync): Contents {
   const tables = db
     .prepare(
       `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'
-       AND name <> 'schema_migrations' AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%'
+       AND name <> 'schema_migrations' AND name NOT IN ('agent_change_previews','agent_model_expectations','model_approved_models','model_audit_alerts','model_audit_findings','model_audit_state','model_change_log') AND name NOT LIKE 'agent_memory_search%' AND name NOT LIKE 'thread_message_search%'
        AND name NOT IN ('projection_agent_tasks', 'projection_agent_threads') ORDER BY name`,
     )
     .all()

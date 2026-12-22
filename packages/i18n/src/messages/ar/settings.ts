@@ -1292,7 +1292,6 @@ export const messages = {
   "settings.googleApps.apps.description": "كل حسابات Google والأعضاء على هذا الخادم.",
   "settings.googleApps.apps.bar": "{app}: {calls} في {month}",
   "settings.chatTimestamps.title": "طوابع وقت الرسائل",
-  "settings.chatTimestamps.description": "اعرض فاصل التاريخ والوقت على كل رسالة. مفعّل افتراضيًا؛ أوقفه لمظهر أنظف.",
   "settings.googleApps.tierNotice":
     "تغيّر Google سياستها لهذه التطبيقات في {date}. في ذلك التاريخ، يمكن أن تتغيّر الاستدعاءات المجانية والأسعار.",
 } as const satisfies PartialTranslation<typeof source>;

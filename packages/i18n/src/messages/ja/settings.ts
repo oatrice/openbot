@@ -1185,8 +1185,6 @@ export const messages = {
   "settings.googleApps.apps.description": "このサーバーのすべての Google アカウントとメンバー。",
   "settings.googleApps.apps.bar": "{app}: {month} に {calls}",
   "settings.chatTimestamps.title": "メッセージの日時",
-  "settings.chatTimestamps.description":
-    "各メッセージに日付の区切りと時刻を表示します。既定でオン。すっきりした表示にするにはオフにします。",
   "settings.googleApps.tierNotice":
     "Google は {date} にこれらのアプリのポリシーを変更します。その日から、無料の呼び出し回数と料金が変わる可能性があります。",
 } as const satisfies PartialTranslation<typeof source>;

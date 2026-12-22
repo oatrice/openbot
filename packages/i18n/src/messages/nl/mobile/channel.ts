@@ -180,8 +180,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "Kan de taakacties niet laden.",
   "mobile.channel.actions.refreshFailedTitle": "Kan de geschiedenis niet vernieuwen",
   "mobile.channel.actions.changeFailedTitle": "Kan de taak niet wijzigen",
-  "mobile.channel.form.unavailable":
-    "Maak verbinding met een desktopserver die kanalen ondersteunt om wijzigingen aan te brengen.",
-  "mobile.channel.loadFailed": "Kan kanalen niet laden. Probeer opnieuw.",
-  "mobile.channel.records.connect": "Maak verbinding met de server om dit kanaal te bewerken.",
 } as const satisfies PartialTranslation<typeof source>;

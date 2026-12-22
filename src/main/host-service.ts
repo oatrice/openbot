@@ -26,6 +26,7 @@ import type {
   HostStatus,
   InviteSummary,
   MarkAgentTaskReadInput,
+  MarkAgentTaskUnreadInput,
   MarkConversationReadInput,
   MarkConversationUnreadInput,
   MarkDirectReadInput,
@@ -56,6 +57,7 @@ import {
   type WorkflowGraph,
 } from "@openbot/contracts/ipc";
 import type { AndroidLiveUpdateRelayPush, LiveActivityRelayPush } from "@openbot/contracts/live-activity-relay";
+import type { ComposerDraftRecord } from "@openbot/contracts/team-protocol/composer-drafts-v1";
 import type { ServerAppearance } from "@openbot/contracts/team-protocol/host-appearance-v1";
 import type { HostRestartState } from "@openbot/contracts/team-protocol/host-update-v1";
 import type { WorkflowSpotEvent, WorkflowSpotInput } from "@openbot/contracts/team-protocol/workflow-presence-v1";
@@ -85,6 +87,7 @@ import {
   type RemoteHostTicketHome,
   type VerifiedRemoteSessionTicket,
 } from "./central-auth-manager";
+import type { ComposerDraftStore } from "./composer-draft-store";
 import { LiveActivityPushService, LiveActivitySendFailure } from "./live-activity-push";
 import { notificationRulesQuietAgents } from "./notification-rule-filters";
 import type { NotificationRulesStore } from "./notification-rules-store";
@@ -113,6 +116,7 @@ import { memberAuditChanges, memberAuditName, type ServerAuditStore } from "./se
 import { OWNER_PIN_KEY, type SidebarPinStore } from "./sidebar-pin-store";
 import type {
   TeamApiAgentNotificationLevels,
+  TeamApiComposerDrafts,
   TeamApiNotificationRules,
   TeamApiSidebarPins,
 } from "./team-api/dependencies";
@@ -195,6 +199,7 @@ interface HostServiceOptions {
   hiddenAgents?: ForwardedApiOptions["hiddenAgents"];
   routineRunPlaces?: ForwardedApiOptions["routineRunPlaces"];
   agentNotificationLevels?: AgentNotificationLevelStore;
+  composerDrafts?: ComposerDraftStore;
   notificationRules?: NotificationRulesStore;
   sidebarPins?: SidebarPinStore;
   agentAccess?: AgentAccessStore;
@@ -211,7 +216,13 @@ interface HostServiceOptions {
   agents: ForwardedApiOptions["agents"] &
     Pick<
       AgentService,
-      "adoptConversationReads" | "branchTask" | "listTaskReads" | "markTaskRead" | "markTaskUnread" | "readTask" | "tasksForReader"
+      | "adoptConversationReads"
+      | "branchTask"
+      | "listTaskReads"
+      | "markTaskRead"
+      | "markTaskUnread"
+      | "readTask"
+      | "tasksForReader"
     >;
   agentsReady: NonNullable<ForwardedApiOptions["agentsReady"]>;
   skills: NonNullable<ForwardedApiOptions["skills"]>;
@@ -588,6 +599,7 @@ export class HostService extends EventEmitter<HostEvents> {
         ? {}
         : { agentNotificationLevels: this.#agentNotificationLevels(options.agentNotificationLevels) }),
       ...(options.sidebarPins === undefined ? {} : { sidebarPins: this.#sidebarPins(options.sidebarPins) }),
+      ...(options.composerDrafts === undefined ? {} : { composerDrafts: this.#composerDrafts(options.composerDrafts) }),
       ...(options.notificationRules === undefined
         ? {}
         : { notificationRules: this.#notificationRules(options.notificationRules) }),
@@ -1537,6 +1549,10 @@ export class HostService extends EventEmitter<HostEvents> {
     return this.#options.agents.markTaskRead(input, this.#currentAgentReaderId());
   }
 
+  markAgentTaskUnread(input: MarkAgentTaskUnreadInput): AgentTaskReadState {
+    return this.#options.agents.markTaskUnread(input, this.#currentAgentReaderId());
+  }
+
   listDirectThreads(): DirectThreadSummary[] {
     if (!this.#options.store.configured) return [];
     const memberId = this.#findCurrentMemberId();
@@ -1736,6 +1752,22 @@ export class HostService extends EventEmitter<HostEvents> {
 
   #notificationKey(memberId: string): string {
     return memberId === this.#options.store.getOwnerMemberId() ? OWNER_NOTIFICATION_KEY : memberId;
+  }
+
+  readonly composerDraftStore = (): ComposerDraftStore | undefined => this.#options.composerDrafts;
+
+  readonly ownerMemberId = (): string | null => this.#options.store.getOwnerMemberId();
+
+  #composerDrafts(store: ComposerDraftStore): TeamApiComposerDrafts {
+    const alive = (draft: ComposerDraftRecord): boolean =>
+      draft.kind !== "agent" || this.#options.agents.listAgents().some((agent) => agent.id === draft.targetId);
+    return {
+      records: (memberId) => store.records(memberId).filter(alive),
+      upsert: (memberId, draft) => store.upsert(memberId, draft),
+      remove: (memberId, selector) => store.remove(memberId, selector),
+      removeAll: (memberId) => store.removeAll(memberId),
+      subscribe: (listener) => store.subscribe(listener),
+    };
   }
 
   #agentNotificationLevels(store: AgentNotificationLevelStore): TeamApiAgentNotificationLevels {

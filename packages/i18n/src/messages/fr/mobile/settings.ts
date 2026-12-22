@@ -864,10 +864,4 @@ export const messages = {
     "Connectez ce téléphone à {car} pour enregistrer avec le micro de la voiture. Faites-le à l’arrêt.",
   "mobile.settings.voice.carPlay.deleteBody":
     "Les conversations vocales dans {car} restent désactivées jusqu’à ce que vous enregistriez à nouveau votre voix dans la voiture.",
-  "mobile.settings.conversations.fullScreenCamera": "Utiliser l’appareil photo en plein écran",
-  "mobile.settings.conversations.fullScreenCameraFooter":
-    "Si cette option est activée, Appareil photo ouvre l’appareil photo du système, avec le zoom et tous les objectifs. Sinon, un petit appareil photo s’ouvre dans la conversation.",
-  "mobile.settings.notificationRules.retry": "Réessayer",
-  "mobile.settings.sessions.updateFailed":
-    "Impossible de mettre à jour les sessions du compte. Actualisez et réessayez.",
 } as const satisfies PartialTranslation<typeof source>;

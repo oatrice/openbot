@@ -599,5 +599,4 @@ export const messages = {
   "chat.link.fallback.remote": "เปิดในเบราว์เซอร์เริ่มต้นเพราะแชทนี้อยู่บนเซิร์ฟเวอร์ที่เชื่อมต่ออยู่",
   "chat.link.fallback.disabled": "เปิดในเบราว์เซอร์เริ่มต้นเพราะเบราว์เซอร์ OpenBot ปิดอยู่บนเซิร์ฟเวอร์นี้",
   "chat.link.fallback.unsupported": "เปิดในแอปเริ่มต้นเพราะเบราว์เซอร์ OpenBot เปิดได้เฉพาะลิงก์เว็บ",
-  "chat.link.fallback.failed": "เบราว์เซอร์ OpenBot เปิดลิงก์นี้ไม่ได้",
 } as const satisfies PartialTranslation<typeof source>;

@@ -2,13 +2,13 @@ import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/team";
 
 export const messages = {
+  "error.team.composerDraftsUnsupported":
+    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.ownerNotLinked": "Questo host non è collegato a un account proprietario OpenBot.",
   "error.team.ownerEmailRequired": "Accedi con l’email di OpenBot che ha creato questo host.",
   "error.team.hostNotConfigured": "L’host del team non è configurato.",
   "error.team.alreadyConfigured": "Il server del team risulta già configurato.",
   "error.team.identityCreateFailed": "Non è stato possibile creare l’identità del team.",
-  "error.team.composerDraftsUnsupported":
-    "This connection cannot keep your unsent messages for all of your devices. Update OpenBot on the computer that runs it.",
   "error.team.accountChangedDuringCreate":
     "L'account con cui hai effettuato l'accesso è cambiato mentre il server veniva creato.",
   "error.team.notConfigured": "Questa installazione di OpenBot non è stata configurata.",

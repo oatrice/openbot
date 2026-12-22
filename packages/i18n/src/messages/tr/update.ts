@@ -12,12 +12,12 @@ export const messages = {
   "update.managedByHost": "Ana makinece yönetiliyor",
   "update.upToDate": "Güncel durumda",
   "update.provider.update": "Güncelle",
+
+  "update.provider.closeAll": "Tümünü kapat",
   "update.provider.upToDate": "{name} güncel durumda",
   "update.provider.checking": "{name} güncellemeleri kontrol ediliyor",
   "update.provider.available": "{name} güncellemesi var",
   "update.provider.updating": "{name} güncellemesi uygulanıyor",
-
-  "update.provider.closeAll": "Tümünü kapat",
   "update.provider.downloading": "{name} indiriliyor",
   "update.provider.downloaded": "{name} indirildi",
   "update.provider.setupFailed": "{name} kurulamadı",

@@ -800,5 +800,4 @@ export const messages = {
   "chat.link.fallback.remote": "فُتح في المتصفح الافتراضي لأن هذه المحادثة على خادم متصل.",
   "chat.link.fallback.disabled": "فُتح في المتصفح الافتراضي لأن متصفح OpenBot متوقف على هذا الخادم.",
   "chat.link.fallback.unsupported": "فُتح في التطبيق الافتراضي لأن متصفح OpenBot يفتح روابط الويب فقط.",
-  "chat.link.fallback.failed": "تعذر على متصفح OpenBot فتح هذا الرابط.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -887,19 +887,9 @@ export const messages = {
   "mobile.chat.context.lastCompaction": "前回の圧縮: {before} → {after} トークン",
   "mobile.chat.context.unavailable": "このチャットは現在コンテキストを報告していません。",
   "mobile.chat.liveVoice.sendNow": "今すぐ送信",
-  "mobile.chat.attachment.photosPermission": "この画像を保存するには、設定で OpenBot に写真の追加を許可してください。",
   "mobile.chat.camera.fullScreenTipBody":
     "ズームとすべてのレンズを使える全画面カメラを使いましょう。「設定 > 会話」で変更できます。",
   "mobile.chat.camera.fullScreenTipDismiss": "ヒントを隠す",
   "mobile.chat.camera.fullScreenTipTitle": "もっと大きく見たいですか？",
   "mobile.chat.camera.fullScreenTipUse": "全画面を使う",
-  "mobile.chat.dictation.openSettings": "設定を開く",
-  "mobile.chat.history.retryOlder": "以前のメッセージの読み込みを再試行",
-  "mobile.chat.imageGallery.photosPermission":
-    "これらの画像を保存するには、設定で OpenBot に写真の追加を許可してください。",
-  "mobile.chat.locationRequest.deniedTitle": "位置情報へのアクセスがオフです",
-  "mobile.chat.locationRequest.openSettings": "設定を開く",
-  "mobile.chat.outbox.failedHold": "未送信です。メッセージを長押しして再試行してください。",
-  "mobile.chat.video.photosPermission": "この動画を保存するには、設定で OpenBot に写真の追加を許可してください。",
-  "mobile.chat.providerSignIn.open": "{label}。プロバイダー設定を開く",
 } as const satisfies PartialTranslation<typeof source>;

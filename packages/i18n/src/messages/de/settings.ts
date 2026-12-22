@@ -1223,8 +1223,6 @@ export const messages = {
   "settings.googleApps.apps.description": "Alle Google-Konten und Mitglieder auf diesem Server.",
   "settings.googleApps.apps.bar": "{app}: {calls} im {month}",
   "settings.chatTimestamps.title": "Zeitstempel der Nachrichten",
-  "settings.chatTimestamps.description":
-    "Zeigt eine Datumstrennung und die Uhrzeit bei jeder Nachricht. Standardmäßig an; ausschalten für ein ruhigeres Bild.",
   "settings.googleApps.tierNotice":
     "Google ändert am {date} seine Richtlinie für diese Apps. Ab diesem Datum können sich die kostenlosen Aufrufe und die Preise ändern.",
 } as const satisfies PartialTranslation<typeof source>;

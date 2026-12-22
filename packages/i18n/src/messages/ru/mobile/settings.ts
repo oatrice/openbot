@@ -884,9 +884,4 @@ export const messages = {
     "Подключите этот телефон к {car}, чтобы записать голос микрофоном машины. Делайте это на стоянке.",
   "mobile.settings.voice.carPlay.deleteBody":
     "Голосовые диалоги в {car} выключены, пока вы снова не запишете голос в машине.",
-  "mobile.settings.conversations.fullScreenCamera": "Полноэкранная камера",
-  "mobile.settings.conversations.fullScreenCameraFooter":
-    "Если включено, «Камера» открывает системную камеру с зумом и всеми объективами. Если выключено, в чате открывается маленькая камера.",
-  "mobile.settings.notificationRules.retry": "Повторить",
-  "mobile.settings.sessions.updateFailed": "Не удалось обновить сеансы аккаунта. Обновите экран и повторите попытку.",
 } as const satisfies PartialTranslation<typeof source>;

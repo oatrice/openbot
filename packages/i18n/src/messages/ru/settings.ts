@@ -1260,8 +1260,6 @@ export const messages = {
   "settings.googleApps.apps.description": "Все аккаунты Google и участники этого сервера.",
   "settings.googleApps.apps.bar": "{app}: {calls} ({month})",
   "settings.chatTimestamps.title": "Метки времени сообщений",
-  "settings.chatTimestamps.description":
-    "Показывать разделитель даты и время у каждого сообщения. Включено по умолчанию; отключите для более чистого вида.",
   "settings.googleApps.tierNotice":
     "Google меняет правила для этих приложений {date}. С этой даты бесплатные вызовы и цены могут измениться.",
 } as const satisfies PartialTranslation<typeof source>;

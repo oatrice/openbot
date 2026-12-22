@@ -173,7 +173,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "โหลดการทำงานของงานไม่สำเร็จ",
   "mobile.channel.actions.refreshFailedTitle": "รีเฟรชประวัติไม่ได้",
   "mobile.channel.actions.changeFailedTitle": "เปลี่ยนงานไม่ได้",
-  "mobile.channel.form.unavailable": "เชื่อมต่อกับเซิร์ฟเวอร์เดสก์ท็อปที่รองรับช่องเพื่อทำการเปลี่ยนแปลง",
-  "mobile.channel.loadFailed": "โหลดช่องไม่สำเร็จ ลองอีกครั้ง",
-  "mobile.channel.records.connect": "เชื่อมต่อกับเซิร์ฟเวอร์เพื่อแก้ไขช่องนี้",
 } as const satisfies PartialTranslation<typeof source>;

@@ -1,4 +1,3 @@
-import { LATEST_SCHEMA_VERSION } from "./openbot-database-schema";
 // @vitest-environment node
 
 import { randomUUID } from "node:crypto";

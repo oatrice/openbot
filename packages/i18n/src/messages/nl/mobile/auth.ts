@@ -136,9 +136,4 @@ export const messages = {
   "mobile.auth.extensionSignIn.failedBody": "OpenBot kan de accountdienst niet bereiken. De extensie wacht nog.",
   "mobile.auth.extensionSignIn.expiredTitle": "Verzoek verlopen",
   "mobile.auth.extensionSignIn.expiredBody": "De extensie wacht niet meer. Begin opnieuw in de extensie.",
-  "mobile.auth.camera.allow": "Sta cameratoegang toe",
-  "mobile.auth.camera.blocked":
-    "Cameratoegang is geblokkeerd. Zet deze aan voor OpenBot in de instellingen van je apparaat en kom dan terug om de code te scannen.",
-  "mobile.auth.camera.openSettings": "Open instellingen",
-  "mobile.auth.camera.title": "Cameratoegang nodig",
 } as const satisfies PartialTranslation<typeof source>;

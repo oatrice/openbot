@@ -649,5 +649,4 @@ export const messages = {
     "Se abrió en el navegador predeterminado porque el navegador de OpenBot está desactivado en este servidor.",
   "chat.link.fallback.unsupported":
     "Se abrió en la aplicación predeterminada porque el navegador de OpenBot solo abre enlaces web.",
-  "chat.link.fallback.failed": "El navegador de OpenBot no pudo abrir este enlace.",
 } as const satisfies PartialTranslation<typeof source>;

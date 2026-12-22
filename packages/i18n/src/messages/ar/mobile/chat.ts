@@ -1058,18 +1058,9 @@ export const messages = {
   "mobile.chat.context.lastCompaction": "آخر ضغط: {before} ← {after} رمز",
   "mobile.chat.context.unavailable": "لا تُبلغ هذه الدردشة عن سياقها الآن.",
   "mobile.chat.liveVoice.sendNow": "أرسل الآن",
-  "mobile.chat.attachment.photosPermission": "اسمح لـ OpenBot بإضافة الصور في الإعدادات لحفظ هذه الصورة.",
   "mobile.chat.camera.fullScreenTipBody":
     "استخدم الكاميرا بملء الشاشة مع التكبير وجميع العدسات. يمكنك تغيير ذلك من الإعدادات > المحادثات.",
   "mobile.chat.camera.fullScreenTipDismiss": "إخفاء النصيحة",
   "mobile.chat.camera.fullScreenTipTitle": "هل تحتاج إلى عرض أكبر؟",
   "mobile.chat.camera.fullScreenTipUse": "استخدام ملء الشاشة",
-  "mobile.chat.dictation.openSettings": "فتح الإعدادات",
-  "mobile.chat.history.retryOlder": "إعادة محاولة تحميل الرسائل الأقدم",
-  "mobile.chat.imageGallery.photosPermission": "اسمح لـ OpenBot بإضافة الصور في الإعدادات لحفظ هذه الصور.",
-  "mobile.chat.locationRequest.deniedTitle": "الوصول إلى الموقع متوقف",
-  "mobile.chat.locationRequest.openSettings": "فتح الإعدادات",
-  "mobile.chat.outbox.failedHold": "لم يُرسل. المس الرسالة مع الاستمرار لإعادة المحاولة.",
-  "mobile.chat.video.photosPermission": "اسمح لـ OpenBot بإضافة الصور في الإعدادات لحفظ هذا الفيديو.",
-  "mobile.chat.providerSignIn.open": "{label}. فتح إعدادات المزوّد",
 } as const satisfies PartialTranslation<typeof source>;

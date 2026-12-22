@@ -861,10 +861,4 @@ export const messages = {
     "Verbinde dieses Telefon mit {car}, um mit dem Automikrofon aufzunehmen. Mach das, während das Auto steht.",
   "mobile.settings.voice.carPlay.deleteBody":
     "Sprachgespräche in {car} bleiben aus, bis du deine Stimme im Auto neu aufnimmst.",
-  "mobile.settings.conversations.fullScreenCamera": "Vollbildkamera verwenden",
-  "mobile.settings.conversations.fullScreenCameraFooter":
-    "Wenn dies an ist, öffnet „Kamera“ die Systemkamera mit Zoom und allen Objektiven. Wenn dies aus ist, öffnet sich eine kleine Kamera im Chat.",
-  "mobile.settings.notificationRules.retry": "Wiederholen",
-  "mobile.settings.sessions.updateFailed":
-    "Die Kontositzungen konnten nicht aktualisiert werden. Lade sie neu und versuche es erneut.",
 } as const satisfies PartialTranslation<typeof source>;

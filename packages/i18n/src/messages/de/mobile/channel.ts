@@ -182,8 +182,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "Die Aufgabenaktionen konnten nicht geladen werden.",
   "mobile.channel.actions.refreshFailedTitle": "Der Verlauf konnte nicht aktualisiert werden",
   "mobile.channel.actions.changeFailedTitle": "Die Aufgabe konnte nicht geändert werden",
-  "mobile.channel.form.unavailable":
-    "Verbinde dich mit einem Desktop-Server, der Kanäle unterstützt, um Änderungen vorzunehmen.",
-  "mobile.channel.loadFailed": "Die Kanäle konnten nicht geladen werden. Versuche es erneut.",
-  "mobile.channel.records.connect": "Verbinde dich mit dem Server, um diesen Kanal zu bearbeiten.",
 } as const satisfies PartialTranslation<typeof source>;

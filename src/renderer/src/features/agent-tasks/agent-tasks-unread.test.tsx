@@ -74,6 +74,7 @@ function setup(read: ConversationSnapshot) {
     const tasks = createAgentTasks({
       port: () => port,
       activeAgentId: () => AGENT,
+      routineCards: () => false,
       queuedMessageMovable: () => false,
       available: () => false,
       editable: () => false,

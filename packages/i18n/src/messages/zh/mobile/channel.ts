@@ -175,7 +175,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "无法加载任务操作。",
   "mobile.channel.actions.refreshFailedTitle": "无法刷新记录",
   "mobile.channel.actions.changeFailedTitle": "无法更改任务",
-  "mobile.channel.form.unavailable": "请连接到支持频道的桌面服务器后再进行更改。",
-  "mobile.channel.loadFailed": "无法加载频道，请重试。",
-  "mobile.channel.records.connect": "连接到服务器后才能编辑该频道。",
 } as const satisfies PartialTranslation<typeof source>;

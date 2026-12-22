@@ -192,8 +192,4 @@ export const messages = {
   "mobile.channel.actions.loadFailed": "Nie udało się wczytać działań zadania.",
   "mobile.channel.actions.refreshFailedTitle": "Nie udało się odświeżyć historii",
   "mobile.channel.actions.changeFailedTitle": "Nie udało się zmienić zadania",
-  "mobile.channel.form.unavailable":
-    "Aby wprowadzić zmiany, połącz się z serwerem desktopowym, który obsługuje kanały.",
-  "mobile.channel.loadFailed": "Nie udało się wczytać kanałów. Spróbuj ponownie.",
-  "mobile.channel.records.connect": "Połącz się z serwerem, aby edytować ten kanał.",
 } as const satisfies PartialTranslation<typeof source>;

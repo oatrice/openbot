@@ -103,6 +103,7 @@ function setup() {
     const tasks = createAgentTasks({
       port: () => port,
       activeAgentId: () => AGENT,
+      routineCards: () => false,
       queuedMessageMovable: () => false,
       available: () => true,
       editable: () => false,
@@ -126,6 +127,7 @@ function setup() {
 function threadsFor(tasks: ReturnType<typeof setup>["tasks"]) {
   return conversationThreads({
     agent: { id: AGENT, updatedAt: "2026-12-02T09:10:00.000Z" },
+    canChat: true,
     tasks,
     tabs: tabs(),
     approvals: [],

@@ -133,6 +133,4 @@ export const messages = {
   "mobile.marketplace.try.skillNotAdded": "أضف المهارة إلى وكيل لتجربتها.",
   "mobile.marketplace.try.skillNotReady": "شغّل هذه المهارة أو حدّثها لدى وكيل لتجربتها.",
   "mobile.marketplace.try.appNotConnected": "وصّل التطبيق لتجربته.",
-  "mobile.marketplace.permission.unavailable":
-    "هذا الخادم غير متصل، أو إصدار OpenBot عليه قديم جدًا لهذا. حدّث OpenBot على الحاسوب الذي يشغّله.",
 } as const satisfies PartialTranslation<typeof source>;

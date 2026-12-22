@@ -2055,22 +2055,4 @@ export const messages = {
   "mobile.server.googleApps.app.gmail": "Gmail",
   "mobile.server.googleApps.app.calendar": "Google Calendar",
   "mobile.server.googleApps.app.drive": "Google Drive",
-  "mobile.server.audit.unavailable": "Alleen een eigenaar of beheerder van een online server kan het auditlog zien.",
-  "mobile.server.mcp.access.unavailable":
-    "Alleen een eigenaar of beheerder van een online server kan kiezen wie deze MCP-server krijgt.",
-  "mobile.server.mcp.unavailable":
-    "Maak verbinding met deze server als eigenaar of beheerder om de MCP-servers te beheren.",
-  "mobile.server.members.invitationsLoadFailed": "Kan uitnodigingen niet laden. Vernieuw om het opnieuw te proberen.",
-  "mobile.server.members.loadFailed": "Kan leden niet laden. Vernieuw om het opnieuw te proberen.",
-  "mobile.server.members.retry": "Probeer opnieuw",
-  "mobile.server.roles.unavailable": "Alleen een eigenaar of beheerder van een online server kan rollen beheren.",
-  "mobile.server.settings.agentsUnavailable":
-    "Maak verbinding met deze server als eigenaar of beheerder om de agentinstellingen te wijzigen.",
-  "mobile.server.settings.signalHomeUnavailable":
-    "Maak als eigenaar of beheerder verbinding met deze server om de Signal-server te wijzigen.",
-  "mobile.server.settings.timezoneUnavailable":
-    "Maak verbinding met deze server als eigenaar of beheerder om de tijdzone te wijzigen.",
-  "mobile.server.sites.retry": "Probeer opnieuw",
-  "mobile.server.storage.retry": "Probeer opnieuw",
-  "mobile.server.transfer.retry": "Probeer opnieuw",
 } as const satisfies PartialTranslation<typeof source>;

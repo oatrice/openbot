@@ -837,10 +837,4 @@ export const messages = {
   "mobile.settings.voice.carPlay.connect":
     "車のマイクで録音するには、このスマートフォンを {car} に接続してください。車を停めているときに行ってください。",
   "mobile.settings.voice.carPlay.deleteBody": "車内でもう一度声を録音するまで、{car} の音声会話はオフのままです。",
-  "mobile.settings.conversations.fullScreenCamera": "全画面カメラを使う",
-  "mobile.settings.conversations.fullScreenCameraFooter":
-    "オンにすると、「カメラ」でシステムのカメラが開き、ズームとすべてのレンズを使えます。オフにすると、チャット内に小さなカメラが開きます。",
-  "mobile.settings.notificationRules.retry": "再試行",
-  "mobile.settings.sessions.updateFailed":
-    "アカウントのセッションを更新できませんでした。更新してもう一度お試しください。",
 } as const satisfies PartialTranslation<typeof source>;

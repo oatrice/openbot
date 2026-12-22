@@ -626,7 +626,6 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const target = { agentId: ownerAgentId, serverId };
     const request = fileRequest(ownerAgentId);
     deps.setComposerError(null, target);
-    clearFileError(target, threadId);
     showPendingSidebarFile(ownerAgentId, threadId, { kind: "shared", path }, fileNameFromPath(path), place);
     void conversationRuntime(deps.props)
       .agent.previewSharedFile({ path })

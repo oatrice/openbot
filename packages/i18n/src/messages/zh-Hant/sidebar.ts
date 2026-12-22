@@ -3,6 +3,7 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/sidebar";
 
 export const messages = {
+  "sidebar.order.workingFirst": "工作中優先",
   "sidebar.frame.label": "智慧體導航",
   "sidebar.nav.label": "聊天清單",
   "sidebar.nav.freeArea": "側邊欄空白區域",
@@ -12,7 +13,6 @@ export const messages = {
   "sidebar.deletedChannels.hide": "收起已刪除的頻道",
   "sidebar.new.agent": "新建智慧體",
   "sidebar.new.channel": "建立頻道",
-  "sidebar.order.workingFirst": "工作中優先",
   "sidebar.new.section": "新建資料夾",
   "sidebar.new.menu": "新建助手或資料夾",
   "sidebar.new.menuWithChannel": "新建助手、頻道或資料夾",

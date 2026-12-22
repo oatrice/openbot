@@ -861,10 +861,4 @@ export const messages = {
     "Conecta este teléfono a {car} para grabar con el micrófono del coche. Hazlo con el coche aparcado.",
   "mobile.settings.voice.carPlay.deleteBody":
     "Las conversaciones por voz en {car} siguen desactivadas hasta que vuelvas a grabar tu voz en el coche.",
-  "mobile.settings.conversations.fullScreenCamera": "Usar la cámara a pantalla completa",
-  "mobile.settings.conversations.fullScreenCameraFooter":
-    "Si está activado, Cámara abre la cámara del sistema, con zoom y todos los objetivos. Si está desactivado, se abre una cámara pequeña en el chat.",
-  "mobile.settings.notificationRules.retry": "Reintentar",
-  "mobile.settings.sessions.updateFailed":
-    "No se pudieron actualizar las sesiones de la cuenta. Actualiza y vuelve a intentarlo.",
 } as const satisfies PartialTranslation<typeof source>;
