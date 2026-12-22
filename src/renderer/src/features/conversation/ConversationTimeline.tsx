@@ -917,7 +917,8 @@ export function ConversationTimeline() {
   const updateStickyDay = () => {
     const scroller = timelineScrollElement;
     const panel = conversationPanelElement();
-    if (!scroller || !panel) {
+    if (props.workspaceCovered || !scroller || !panel) {
+      setStickyDay(null);
       setStickyFrame(null);
       return;
     }
@@ -949,7 +950,12 @@ export function ConversationTimeline() {
   };
   onCleanup(() => setStickyFrame(null));
   createEffect(
-    () => ({ messages: timelineMessages(), rows: virtualMessageRows(), panel: conversationPanelElement() }),
+    () => ({
+      messages: timelineMessages(),
+      rows: virtualMessageRows(),
+      panel: conversationPanelElement(),
+      covered: props.workspaceCovered === true,
+    }),
     () => queueMicrotask(updateStickyDay),
   );
   createEffect(
