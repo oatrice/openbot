@@ -84,7 +84,7 @@ export class TurnFileChanges {
   }
 }
 
-export function fileChangesFromItem(item: ThreadItem): ConversationFileChange[] {
+function fileChangesFromItem(item: ThreadItem): ConversationFileChange[] {
   const direct = getArray(item, "fileChanges").flatMap((change): ConversationFileChange[] => {
     const path = getString(change, "path");
     const kind = fileChangeKind(getString(change, "kind"));

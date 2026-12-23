@@ -217,10 +217,6 @@ jobs:
       - name: Set up Bun
         uses: ./.github/actions/setup-bun
 
-      - name: Check unused files and dependencies
-        if: env.CODE == 'true'
-        run: bun run knip:check
-
       - name: Check image asset directories
         if: env.CODE == 'true'
         run: bun run check:assets
@@ -281,6 +277,26 @@ jobs:
         uses: ./.github/actions/ci-pass
         with:
           key: ${{ fromJSON(needs.detect.outputs.pass_keys)['check'] }}-${{ matrix.shard || 1 }}
+
+  check-knip:
+    # Its own job so a knip finding cannot skip the type, migration, translation and schema checks
+    # above (#92). It is deliberately not in `all-checks-pass` while the pre-existing debt is being
+    # cleared: the job still reports red, but the other checks keep their own result and the GitHub
+    # gate can go green on an unrelated change.
+    name: Check knip
+    needs: detect
+    if: ${{ !cancelled() && (needs.detect.result != 'success' || needs.detect.outputs.code == 'true') }}
+    runs-on: ${{ fromJSON(needs.detect.outputs.ci_runner == 'openbot-ci' && '["openbot-ci-big"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Check unused files and dependencies
+        run: bun run knip:check
 
   browser:
     # The smoke test starts the real Electron binary and opens windows, so it
