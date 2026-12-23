@@ -10,6 +10,7 @@ const SAMPLE_INTERVAL_MS = 5_000;
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
 const TURN_RESERVE_BYTES = 300 * MIB;
+const TURN_MEMORY_BUDGET_BYTES = 1024 * MIB;
 const TURN_RESERVE_MS = 60_000;
 const RECOVER_MARGIN_BYTES = 256 * MIB;
 const SMALL_HOSTED_SERVER_BYTES = 7 * GIB;
@@ -108,11 +109,8 @@ export class ServerMemory implements HostMemory {
     return this.#shortAt !== null && this.#now() - this.#shortAt <= SHORTAGE_WINDOW_MS;
   }
 
-  turnLimit(): 2 | 8 | 16 {
-    const total = this.#sample?.total ?? 0;
-    if (total <= 5 * GIB) return 2;
-    if (total <= 10 * GIB) return 8;
-    return 16;
+  turnLimit(): number {
+    return automaticTurnLimit(this.#sample);
   }
 
   browserTabLimit(): typeof SMALL_HOSTED_SERVER_BROWSER_TABS | typeof INPUT_LIMITS.browserTabs {
@@ -235,6 +233,14 @@ function readOomKills(file: string): number | null {
 
 export function isMemoryLow(sample: MemorySample): boolean {
   return sample.available < lowBytes(sample);
+}
+
+export function automaticTurnLimit(sample: MemorySample | null): number {
+  const total = sample?.total ?? 0;
+  const tier = total <= 5 * GIB ? 2 : total <= 10 * GIB ? 8 : 16;
+  if (!sample || total <= 0) return tier;
+  const byAvailable = Math.floor(sample.available / TURN_MEMORY_BUDGET_BYTES);
+  return Math.max(1, Math.min(tier, byAvailable));
 }
 
 function lowBytes(sample: MemorySample): number {
