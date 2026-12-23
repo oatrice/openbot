@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -10,6 +10,8 @@ import {
   planCleanup,
   type RetentionEntry,
   type RetentionPolicy,
+  resolveRoot,
+  scanRoot,
 } from "./opencode-tmp-retention";
 
 const HOUR = 60 * 60 * 1000;
@@ -84,13 +86,39 @@ describe("live detection", () => {
     expect(isPathInUse("/tmp/opencode/wt-2", openPaths)).toBe(false);
   });
 
-  it("reads open descriptors from a proc tree", async () => {
+  it("reads open descriptors and the working directory from a proc tree", async () => {
     const root = await mkdtemp(join(tmpdir(), "proc-"));
     tempRoots.push(root);
     await mkdir(join(root, "123", "fd"), { recursive: true });
+    await symlink("/tmp/opencode/wt-9", join(root, "123", "cwd"));
     await symlink("/tmp/opencode/wt-1/src/a.ts", join(root, "123", "fd", "7"));
     await symlink("/tmp/opencode/wt-1/src/gone.ts (deleted)", join(root, "123", "fd", "8"));
-    expect(await listOpenPaths(root)).toEqual(["/tmp/opencode/wt-1/src/a.ts", "/tmp/opencode/wt-1/src/gone.ts"]);
+    expect(await listOpenPaths(root)).toEqual([
+      "/tmp/opencode/wt-9",
+      "/tmp/opencode/wt-1/src/a.ts",
+      "/tmp/opencode/wt-1/src/gone.ts",
+    ]);
+  });
+
+  it("resolves a symlinked root to its real path", async () => {
+    const base = await mkdtemp(join(tmpdir(), "root-"));
+    tempRoots.push(base);
+    const real = join(base, "real");
+    await mkdir(real);
+    const alias = join(base, "alias");
+    await symlink(real, alias);
+    expect(await resolveRoot(alias)).toBe(await resolveRoot(real));
+  });
+
+  it("protects an entry with a nested git repository", async () => {
+    const root = await mkdtemp(join(tmpdir(), "retention-"));
+    tempRoots.push(root);
+    await mkdir(join(root, "bundle", "inner"), { recursive: true });
+    await writeFile(join(root, "bundle", "inner", ".git"), "gitdir: /elsewhere\n");
+    await mkdir(join(root, "plain"));
+    const entries = await scanRoot(root);
+    expect(entries.find((entry) => entry.name === "bundle")?.live).toContain("git-worktree");
+    expect(entries.find((entry) => entry.name === "plain")?.live).toEqual([]);
   });
 });
 
