@@ -16,7 +16,7 @@ import { actionToast } from "../../action-toast";
 import { FALLBACK_HOST_STATUS } from "../../app-defaults";
 import { createSimpleContext } from "../../simple-context";
 import { sameData } from "../agents/agent-runtime-snapshot";
-import { planLocalHiddenMigration } from "./local-hidden-migration";
+import { localHiddenMigrationIntent, planLocalHiddenMigration } from "./local-hidden-migration";
 import { refreshEndedPlansOnFocus, refreshMissingPlanDates } from "./ServerPlanReminder";
 import {
   olderAppSide,
@@ -272,13 +272,15 @@ const Servers = createSimpleContext({
       if (localServerHiddenMigrationStarted || !untrack(localServerHidden)) return;
       const local = value.find((server) => server.kind === "local");
       if (!local) return;
+      const intent = localHiddenMigrationIntent(local);
+      // Not hydrated yet: leave the flag unset so the next refresh retries with real state.
+      if (intent === "wait") return;
       localServerHiddenMigrationStarted = true;
-      if (local.hidden === true) {
+      if (intent === "unhide") {
         setLocalServerHidden(false);
         return;
       }
-      if (local.role !== null) {
-        if (local.hidden === undefined) return;
+      if (intent === "write") {
         void serversPort()
           .servers.setHidden({ serverId: local.id, hidden: true })
           .then(applyServerSummaries)

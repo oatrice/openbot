@@ -8,6 +8,19 @@ export interface LocalHiddenMigrationPlan {
 }
 
 /**
+ * What the once-per-launch legacy migration does for the local row.
+ * `wait` means the row is not hydrated yet: the caller must not mark the migration
+ * as started, so a later refresh retries with the real state.
+ */
+export type LocalHiddenMigrationIntent = "unhide" | "wait" | "write" | "remove";
+
+export function localHiddenMigrationIntent(local: Pick<ServerSummary, "hidden" | "role">): LocalHiddenMigrationIntent {
+  if (local.hidden === true) return "unhide";
+  if (local.role !== null) return local.hidden === undefined ? "wait" : "write";
+  return "remove";
+}
+
+/**
  * The legacy `openbot:local-server-hidden` key becomes persisted state once per launch.
  * `null` means keep the key and try again on the next launch: there is no other visible
  * server to select, so removing the local entry would leave nothing to show.
