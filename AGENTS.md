@@ -454,6 +454,9 @@ risks since the last release.
     sandboxing, and preload payload decoding.
   - Secret redaction on log, export, and send paths.
   - Lint and UI check rule fixtures (see [Check rules](#check-rules)).
+  - Mobile app logic that an E2E test cannot drive deterministically, under `apps/mobile/src`:
+    analytics event emission, capping and timing, and the thread menu state, placement and
+    visibility helpers.
 - Do not assert what TypeScript, Biome, or `check:ui` already enforce.
 - Wait for state, an event, or a promise, not elapsed time.
 - Assert behavior and data. Do not assert markup, classes, layout, animation timing, or snapshots.
