@@ -902,6 +902,7 @@ export function ChatView({
       isFocused && foregroundVisit,
       ready,
       historyLoadFailed || (!serverOnline && server?.initialConnectionPending === false),
+      threadId ? "thread" : "chat",
     );
   }, [
     conversationAnalytics,
@@ -911,6 +912,7 @@ export function ChatView({
     historyLoadFailed,
     serverOnline,
     server?.initialConnectionPending,
+    threadId,
   ]);
 
   const seesLatest = !detached && (atLatest || (motion.historyVisible && !motion.userScrolled));

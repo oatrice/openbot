@@ -27,6 +27,7 @@ const FAILURE_OPERATIONS: Record<MobileEventName, Operation> = {
   attachment_action: "attachment",
   message_send: "turn",
   conversation_opened: "turn",
+  thread_menu_opened: "other",
   routine_action: "routine",
   agent_action: "agent",
   agent_template_action: "agent",
