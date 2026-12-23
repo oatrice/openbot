@@ -87,10 +87,10 @@ export type Report = typeof Report.Type;
 export type ReportContext = Pick<Report, "surface" | "app_version" | "platform" | "event_schema_version">;
 
 export const ANALYTICS_GENERATIONS = {
-  desktop_host: 23,
-  desktop: 15,
-  web: 3,
-  mobile: 9,
+  desktop_host: 30,
+  desktop: 16,
+  web: 4,
+  mobile: 10,
 } as const satisfies Record<Report["surface"], number>;
 
 const FAILURE_CODES = new Set([
