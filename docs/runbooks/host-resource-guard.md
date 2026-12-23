@@ -37,9 +37,11 @@ bunx vitest run src/main/server-memory.test.ts
 The script scans the top-level entries of `/tmp/opencode`. An entry is kept when any of these is true:
 
 - It is a database file (`*.db*`, `*.sqlite*`), a `wt-*` worktree, `npm-global`, `venv`, or `*-venv`.
-- A process on the host has a file descriptor open on it or below it. The script reads
-  `/proc/<pid>/fd`, so run it as the user that runs the agents, or as root, to see their descriptors.
-- It is a git checkout or a linked worktree (it has a `.git` file or directory).
+- A process on the host has a file descriptor open on it or below it, or its working directory is
+  inside it. The script reads `/proc/<pid>/fd` and `/proc/<pid>/cwd`, so run it as the user that runs
+  the agents, or as root, to see their descriptors.
+- It is a git checkout or worktree (it has a `.git` file or directory), including a repository
+  nested inside it.
 - Something in it changed in the active window, or it is younger than the minimum age.
 
 `--force` skips the disk target, not these protections. A live or protected entry is never deleted.
@@ -61,7 +63,8 @@ bun scripts/opencode-tmp-retention.ts --json
 
 Options: `--root`, `--min-age-days`, `--active-hours`, `--keep` (a comma list, repeatable),
 `--target-percent`, `--apply`, `--force`, `--json`. `OPENBOT_TMP_ROOT` and `OPENBOT_TMP_KEEP` set the
-same defaults.
+same defaults. `--root` is resolved with `realpath`, so a symlinked root still matches the paths that
+`/proc` reports.
 
 Always read the dry-run list before the first `--apply`, and keep the first `--apply` runs manual.
 A git checkout is protected as a whole, so remove an old checkout by hand after you confirm that no

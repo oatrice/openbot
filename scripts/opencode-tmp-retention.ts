@@ -1,4 +1,4 @@
-import { lstat, readdir, readlink, rm, statfs } from "node:fs/promises";
+import { lstat, readdir, readlink, realpath, rm, statfs } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 
 const MIB = 1024 * 1024;
@@ -120,7 +120,7 @@ export function isPathInUse(target: string, openPaths: Iterable<string>): boolea
 }
 
 /**
- * Every path that a process on this host has open, from /proc/<pid>/fd.
+ * Every path that a process on this host has open, from /proc/<pid>/fd and /proc/<pid>/cwd.
  * Processes of another user are skipped when their descriptors are not readable,
  * so run the retention as the user that runs the agents (or as root).
  */
@@ -129,23 +129,21 @@ export async function listOpenPaths(procRoot = "/proc"): Promise<string[]> {
   const pids: string[] = await readdir(procRoot).catch(() => []);
   for (const pid of pids) {
     if (!/^\d+$/.test(pid)) continue;
-    const fds = await readdir(join(procRoot, pid, "fd")).catch(() => null);
+    const processDir = join(procRoot, pid);
+    const cwd = await readlink(join(processDir, "cwd")).catch(() => null);
+    if (cwd) paths.push(cwd.replace(/ \(deleted\)$/, ""));
+    const fds = await readdir(join(processDir, "fd")).catch(() => null);
     if (!fds) continue;
     for (const fd of fds) {
-      const link = await readlink(join(procRoot, pid, "fd", fd)).catch(() => null);
+      const link = await readlink(join(processDir, "fd", fd)).catch(() => null);
       if (link) paths.push(link.replace(/ \(deleted\)$/, ""));
     }
   }
   return paths;
 }
 
-async function hasGitMetadata(path: string): Promise<boolean> {
-  try {
-    await lstat(join(path, ".git"));
-    return true;
-  } catch {
-    return false;
-  }
+export async function resolveRoot(root: string): Promise<string> {
+  return realpath(root).catch(() => resolve(root));
 }
 
 async function measure(path: string, name: string, openPaths: readonly string[]): Promise<RetentionEntry> {
@@ -160,7 +158,7 @@ async function measure(path: string, name: string, openPaths: readonly string[])
       sizeBytes = walked.sizeBytes;
       newestMtimeMs = Math.max(newestMtimeMs, walked.newestMtimeMs);
       readable = walked.readable;
-      if (await hasGitMetadata(path)) live.push("git-worktree");
+      if (walked.hasGit) live.push("git-worktree");
     }
     if (isPathInUse(path, openPaths)) live.push("open-fd");
     return { name, path, sizeBytes, newestMtimeMs, readable, live };
@@ -169,13 +167,17 @@ async function measure(path: string, name: string, openPaths: readonly string[])
   }
 }
 
-async function walk(path: string): Promise<{ sizeBytes: number; newestMtimeMs: number; readable: boolean }> {
+async function walk(
+  path: string,
+): Promise<{ sizeBytes: number; newestMtimeMs: number; readable: boolean; hasGit: boolean }> {
   let sizeBytes = 0;
   let newestMtimeMs = 0;
   let readable = true;
+  let hasGit = false;
   const entries = await readdir(path, { withFileTypes: true }).catch(() => null);
-  if (!entries) return { sizeBytes, newestMtimeMs, readable: false };
+  if (!entries) return { sizeBytes, newestMtimeMs, readable: false, hasGit };
   for (const entry of entries) {
+    if (entry.name === ".git") hasGit = true;
     const child = join(path, entry.name);
     try {
       const info = await lstat(child);
@@ -185,6 +187,7 @@ async function walk(path: string): Promise<{ sizeBytes: number; newestMtimeMs: n
         sizeBytes += walked.sizeBytes;
         newestMtimeMs = Math.max(newestMtimeMs, walked.newestMtimeMs);
         readable = readable && walked.readable;
+        hasGit = hasGit || walked.hasGit;
       } else {
         sizeBytes += info.size;
       }
@@ -192,7 +195,7 @@ async function walk(path: string): Promise<{ sizeBytes: number; newestMtimeMs: n
       readable = false;
     }
   }
-  return { sizeBytes, newestMtimeMs, readable };
+  return { sizeBytes, newestMtimeMs, readable, hasGit };
 }
 
 export async function scanRoot(root: string, openPaths: readonly string[] = []): Promise<RetentionEntry[]> {
@@ -259,7 +262,7 @@ function parseOptions(argv: readonly string[]): CliOptions {
 
 async function main(): Promise<void> {
   const options = parseOptions(process.argv.slice(2));
-  const root = resolve(options.root);
+  const root = await resolveRoot(options.root);
   const info = await statfs(root);
   const openPaths = await listOpenPaths();
   const entries = await scanRoot(root, openPaths);
