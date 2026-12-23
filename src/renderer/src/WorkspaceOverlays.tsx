@@ -1129,6 +1129,7 @@ function ServerSettings() {
           openbotMcp={appPort().agent}
           linkServers={servers}
           serverAudit={{ listAgents: () => appPort().agent.listAgents(server().id) }}
+          modelAudit={{}}
           agentDefaults={{ listAgents: () => appPort().agent.listAgents(server().id) }}
           initialSection={serverSettingsSection()}
           initialSectionRequest={serverSettingsOpenRequest()}

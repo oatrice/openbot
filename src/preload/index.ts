@@ -428,6 +428,12 @@ import {
   decodeWhatsAppOverviewReply,
 } from "./messaging-decoding";
 import {
+  decodeModelAuditOpenedEvent,
+  decodeModelAuditRestoreResult,
+  decodeModelAuditSettings,
+  decodeModelAuditSnapshot,
+} from "./model-audit-decoding";
+import {
   decodePasswordManagerChange,
   decodePasswordManagerResponse,
   decodePasswordManagerResponses,
@@ -1989,6 +1995,13 @@ const openbotApi: OpenBotDesktopApi = {
     followUpsOpened: decodeFollowUpsOpenedEvent,
     followUpsNotice: decodeFollowUpsOpenedEvent,
     workflowOpened: decodeWorkflowNotificationOpenedEvent,
+  }),
+  modelAudit: bridgeGroup(IPC_ENDPOINTS.modelAudit, {
+    findings: decodeModelAuditSnapshot,
+    restore: decodeModelAuditRestoreResult,
+    getSettings: decodeModelAuditSettings,
+    setSettings: decodeModelAuditSettings,
+    opened: decodeModelAuditOpenedEvent,
   }),
   maintenance: bridgeGroup(IPC_ENDPOINTS.maintenance, {
     exportData: decodeExportResult,

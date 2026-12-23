@@ -7,6 +7,7 @@ import {
   agentProviderDescriptor,
   agentSteersTurns,
   customAgentIdOfModel,
+  isAgentProviderRef,
   isKnownAgentProvider,
 } from "@openbot/contracts/agent-providers";
 import { sortConversationMessages } from "@openbot/contracts/conversation-order";
@@ -3873,6 +3874,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return accountId === undefined
       ? undefined
       : this.#providers.accountModels(provider, accountId).find((option) => option.id === model);
+  }
+
+  /** The model a new agent would start on for this provider, used by the model audit. */
+  defaultModelFor(provider: string): string | null {
+    if (!isAgentProviderRef(provider) || !isKnownAgentProvider(provider)) return null;
+    return startingModel(provider, this.listModels(), this.#preference())?.id ?? null;
   }
 
   #agentModels(agent: { provider: AgentProvider; providerAccountId?: string | undefined }): AgentModelOption[] {

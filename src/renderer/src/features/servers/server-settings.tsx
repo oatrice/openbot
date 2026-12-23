@@ -10,6 +10,7 @@ import type {
   TeamPresenceMember,
   UpdateTeamMemberInput,
 } from "@openbot/contracts/ipc";
+import { LOCAL_SERVER_ID } from "@openbot/contracts/ipc";
 import { accountRestartsServer } from "@openbot/ui/features/servers/ServerActionItems";
 import { currentText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, flush, onCleanup } from "solid-js";
@@ -428,6 +429,11 @@ const ServerSettings = createSimpleContext({
 
     setHostUpdateOpener((serverId) => openServerSettings(serverId, null, "updates"));
     onCleanup(() => setHostUpdateOpener(undefined));
+
+    const stopModelAuditOpened = window.openbot.modelAudit.onOpened(() => {
+      openServerSettings(LOCAL_SERVER_ID, null, "model-audit");
+    });
+    onCleanup(stopModelAuditOpened);
 
     return {
       serverSettingsTarget,
