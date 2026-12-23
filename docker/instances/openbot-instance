@@ -45,8 +45,11 @@ Usage: openbot-instance <command>
                               again. With --verify, then verify the new backup.
   verify <name> [<backup>]    Unpack a backup, the newest when none is given, into a temporary
                               folder and check its databases and keys.
-  restore <name> <backup> [--replace]
+  restore <name> <backup> [--replace] [--remap-plan <file> | --apply-remap <file>]
                               Replace /data with a backup. The instance stays stopped.
+                              --remap-plan only writes a proposed agent-id remap for an
+                              owner to review; it never changes data.
+                              --apply-remap applies a reviewed plan and rewrites ids and paths.
   backups <name> [--json]     Show the backups and the last backup and verification. Exits with
                               1 when the last one failed or stopped, or the newest backup is
                               overdue.
@@ -389,6 +392,40 @@ find_backup() {
   echo "$found"
 }
 
+instance_id_path() {
+  printf '%s/OpenBot/instance-id' "$DATA/$1/data"
+}
+
+instance_id_read() {
+  local file
+  file=$(instance_id_path "$1")
+  [ -s "$file" ] && tr -d '[:space:]' <"$file" || true
+}
+
+instance_id_ensure() {
+  local file id
+  file=$(instance_id_path "$1")
+  id=$(instance_id_read "$1")
+  if [ -n "$id" ]; then
+    printf '%s' "$id"
+    return 0
+  fi
+  install -d -m 0755 "$(dirname "$file")"
+  id="inst-$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
+  printf '%s\n' "$id" >"$file"
+  chown "$OWNER" "$file"
+  chmod 0600 "$file"
+  printf '%s' "$id"
+}
+
+db_agent_ids() {
+  local database=$1 exists
+  [ -f "$database" ] || return 0
+  exists=$(sqlite "$database" "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'projection_agents';" 2>/dev/null || true)
+  [ "$exists" = 1 ] || return 0
+  sqlite "$database" "SELECT id FROM projection_agents ORDER BY id;" 2>/dev/null || true
+}
+
 backup_archive() {
   local archive
   archive=$(json_value "$1/manifest.json" archive)
@@ -576,8 +613,13 @@ backup_steps() {
   archive_sha=$(sha256sum "$PARTIAL/$archive" | cut -d ' ' -f 1)
   archive_bytes=$(stat --format=%s "$PARTIAL/$archive")
   cp "$(env_file "$name")" "$PARTIAL/instance.env"
-  printf '{\n  "format": "openbot-instance-backup",\n  "formatVersion": 1,\n  "instance": "%s",\n  "createdAt": "%s",\n  "openbotVersion": "%s",\n  "image": %s,\n  "imageId": %s,\n  "archive": "%s",\n  "archiveBytes": %s,\n  "archiveSha256": "%s",\n  "dataBytes": %s,\n  "locations": [%s],\n  "excluded": ["lost+found"],\n  "wasRunning": %s,\n  "stopExitCode": %s,\n  "downtimeSeconds": %s\n}\n' \
-    "$name" "$(utc_now)" "$version" "$(json_string "$image")" "$(json_string "$image_id")" "$archive" \
+  local instance_id agent_ids agent_id
+  instance_id=$(instance_id_ensure "$name")
+  agent_ids=$(db_agent_ids "$data/openbot.db" | while IFS= read -r agent_id; do
+    [ -z "$agent_id" ] || printf '%s, ' "$(json_string "$agent_id")"
+  done)
+  printf '{\n  "format": "openbot-instance-backup",\n  "formatVersion": 1,\n  "instance": "%s",\n  "instanceId": %s,\n  "agentIds": [%s],\n  "createdAt": "%s",\n  "openbotVersion": "%s",\n  "image": %s,\n  "imageId": %s,\n  "archive": "%s",\n  "archiveBytes": %s,\n  "archiveSha256": "%s",\n  "dataBytes": %s,\n  "locations": [%s],\n  "excluded": ["lost+found"],\n  "wasRunning": %s,\n  "stopExitCode": %s,\n  "downtimeSeconds": %s\n}\n' \
+    "$name" "$(json_string "$instance_id")" "${agent_ids%, }" "$(utc_now)" "$version" "$(json_string "$image")" "$(json_string "$image_id")" "$archive" \
     "$archive_bytes" "$archive_sha" "$used" "${locations%, }" "$was_running" "$exit_code" "$downtime" \
     >"$PARTIAL/manifest.json"
   (cd "$PARTIAL" && sha256sum -- "$archive" required.sha256 instance.env) >"$PARTIAL/SHA256SUMS"
@@ -697,12 +739,14 @@ verify_steps() {
 
 restore() {
   [ "$#" -ge 2 ] || fail "Give the name of the instance and the backup."
-  local name=$1 wanted=$2 replace=0 root backup archive data version target result
+  local name=$1 wanted=$2 replace=0 remap_plan='' apply_plan='' root backup archive data version target result
   shift 2
   check_name "$name"
   while [ "$#" -gt 0 ]; do
     case $1 in
       --replace) replace=1 ;;
+      --remap-plan) shift; [ "$#" -ge 1 ] || fail "Give the plan file after --remap-plan."; remap_plan=$1 ;;
+      --apply-remap) shift; [ "$#" -ge 1 ] || fail "Give the plan file after --apply-remap."; apply_plan=$1 ;;
       *) fail "Unknown option $1." ;;
     esac
     shift
@@ -732,6 +776,19 @@ restore() {
   fi
   lock_instance "$name"
   verify_locked "$name" "$backup"
+  if [ -n "$remap_plan" ] && [ -n "$apply_plan" ]; then
+    fail "Give either --remap-plan or --apply-remap, not both."
+  fi
+  if [ -n "$remap_plan" ]; then
+    write_remap_plan "$name" "$backup" "$remap_plan"
+    return 0
+  fi
+  if [ -n "$apply_plan" ]; then
+    validate_remap_plan "$name" "$backup" "$apply_plan"
+    REMAP_PLAN=$apply_plan
+  else
+    restore_instance_guard "$name" "$backup"
+  fi
   set +e
   (
     set -e
@@ -740,6 +797,142 @@ restore() {
   result=$?
   set -e
   return "$result"
+}
+
+agent_row_count() {
+  local database=$1 table=$2 column=$3 id=$4 exists
+  exists=$(sqlite "$database" "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = '$table';" 2>/dev/null || true)
+  [ "$exists" = 1 ] || { printf 'null'; return 0; }
+  sqlite "$database" "SELECT count(*) FROM \"$table\" WHERE \"$column\" = '$id';" 2>/dev/null || printf 'null'
+}
+
+write_remap_plan() {
+  local name=$1 backup=$2 file=$3 manifest_id local_id ids id new_id
+  manifest_id=$(json_value "$backup/manifest.json" instanceId 2>/dev/null || true)
+  local_id=$(instance_id_read "$name")
+  [ -n "$manifest_id" ] || fail "The backup has no instanceId; there is nothing to remap."
+  [ -n "$local_id" ] || fail "This instance has no instance id yet; make one backup first."
+  [ "$manifest_id" != "$local_id" ] || fail "The backup is from this instance; a remap is not needed."
+  ids=$(sed -n '/"agentIds"[[:space:]]*:/,/]/p' "$backup/manifest.json" | grep -o '"agent-[^"]*"' | tr -d '"' | sort -u)
+  [ -n "$ids" ] || fail "The backup lists no agent ids."
+  {
+    echo "# OpenBot agent remap plan"
+    echo "# backup instance: $manifest_id"
+    echo "# local instance: $local_id"
+    echo "# backup: $backup"
+    echo "# archiveSha256: $(json_value "$backup/manifest.json" archiveSha256)"
+    echo "# old\tnew"
+    while IFS= read -r id; do
+      [ -n "$id" ] || continue
+      new_id="agent-$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
+      printf '%s\t%s\n' "$id" "$new_id"
+    done <<< "$ids"
+  } >"$file"
+  chmod 0600 "$file"
+  echo "Wrote remap plan $file. Review it, then apply it explicitly; nothing was changed."
+}
+
+restore_instance_guard() {
+  local name=$1 backup=$2 data=$DATA/$1/data manifest_id local_id backup_ids target_ids id collisions=''
+  manifest_id=$(json_value "$backup/manifest.json" instanceId 2>/dev/null || true)
+  [ -n "$manifest_id" ] || return 0   # N-1 backup without an identity keeps today's behaviour.
+  local_id=$(instance_id_read "$name")
+  if [ -z "$local_id" ]; then
+    # A target that already has data has an identity even without the id file.
+    # Adopt it instead of silently allowing a cross-instance restore.
+    [ -f "$data/openbot.db" ] || return 0
+    OWNER=$(data_owner)
+    local_id=$(instance_id_ensure "$name")
+  fi
+  [ "$manifest_id" = "$local_id" ] && return 0
+
+  backup_ids=$(sed -n '/"agentIds"[[:space:]]*:/,/]/p' "$backup/manifest.json" | grep -o '"agent-[^"]*"' | tr -d '"' | sort -u)
+  target_ids=$(db_agent_ids "$data/openbot.db" | sort -u)
+  if [ -n "$backup_ids" ] && [ -n "$target_ids" ]; then
+    while IFS= read -r id; do
+      [ -n "$id" ] || continue
+      printf '%s\n' "$target_ids" | grep -qxF "$id" || continue
+      workspace="$data/OpenBot/Agents/$id"
+      collisions+="  - $id (workspace: $([ -d "$workspace" ] && echo present || echo missing), agents: 1, threads: $(agent_row_count "$data/openbot.db" projection_threads agent_id "$id"), messages: $(agent_row_count "$data/openbot.db" projection_messages agent_id "$id"))"$'\n'
+    done <<< "$backup_ids"
+  fi
+
+  echo "This backup belongs to instance '$manifest_id', and this instance is '$local_id'." >&2
+  if [ -n "$collisions" ]; then
+    echo "Refusing the cross-instance restore before writing anything. Colliding agent IDs:" >&2
+    printf '%s' "$collisions" >&2
+  fi
+  fail "Cross-instance restore needs a reviewed remap: run restore with --remap-plan <file>, check every old->new id, then restore with --apply-remap <file>. Nothing was written."
+}
+
+sqlite_write() {
+  as_owner sqlite3 -init /dev/null -batch -noheader "$1" "$2"
+}
+
+validate_remap_plan() {
+  local name=$1 backup=$2 file=$3 manifest_id local_id plan_source plan_local plan_sha id new_id seen='' manifest_ids target_ids
+  [ -f "$file" ] || fail "There is no remap plan $file."
+  manifest_id=$(json_value "$backup/manifest.json" instanceId 2>/dev/null || true)
+  local_id=$(instance_id_read "$name")
+  plan_source=$(sed -n 's/^# backup instance: //p' "$file" | head -n 1)
+  plan_local=$(sed -n 's/^# local instance: //p' "$file" | head -n 1)
+  plan_sha=$(sed -n 's/^# archiveSha256: //p' "$file" | head -n 1)
+  [ "$plan_source" = "$manifest_id" ] || fail "The plan was made for another backup instance."
+  [ "$plan_local" = "$local_id" ] || fail "The plan was made for another local instance."
+  [ "$plan_sha" = "$(json_value "$backup/manifest.json" archiveSha256)" ] || fail "The plan was made for another backup archive."
+  manifest_ids=$(sed -n '/"agentIds"[[:space:]]*:/,/]/p' "$backup/manifest.json" | grep -o '"agent-[^"]*"' | tr -d '"' | sort -u)
+  target_ids=$(db_agent_ids "$DATA/$name/data/openbot.db" | sort -u)
+  while IFS=$'\t' read -r id new_id; do
+    case $id in ''|'#'*) continue ;; esac
+    [[ $id =~ ^agent-[a-zA-Z0-9_-]+$ && $new_id =~ ^agent-[a-zA-Z0-9_-]+$ ]] ||
+      fail "Invalid remap line: $id -> $new_id"
+    grep -qxF "$new_id" <<<"$seen" && fail "The plan reuses the new id $new_id."
+    if [ -n "$manifest_ids" ] && grep -qxF "$new_id" <<<"$manifest_ids"; then
+      fail "The plan maps to $new_id, which is an id in the backup."
+    fi
+    if [ -n "$target_ids" ] && grep -qxF "$new_id" <<<"$target_ids"; then
+      fail "The plan maps to $new_id, which already exists on this instance."
+    fi
+    seen+="$new_id"$'\n'
+  done <"$file"
+  [ -n "$seen" ] || fail "The remap plan has no mappings."
+  while IFS= read -r id; do
+    [ -n "$id" ] || continue
+    grep -qE "^$id[[:space:]]" "$file" || fail "The plan is missing agent $id from the backup."
+  done <<< "$manifest_ids"
+  while IFS=$'\t' read -r id _new; do
+    case $id in ''|'#'*) continue ;; esac
+    printf '%s\n' "$manifest_ids" | grep -qxF "$id" || fail "The plan maps $id, which is not in the backup."
+  done <"$file"
+}
+
+apply_agent_remap() {
+  local stage=$1 plan=$2 local_id=$3 database=$1/openbot.db id new_id tables table column
+  [ -f "$database" ] || fail "The unpacked backup has no openbot.db to remap."
+  tables=$(sqlite "$database" "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';")
+  while IFS=$'\t' read -r id new_id; do
+    case $id in ''|'#'*) continue ;; esac
+    # Rename the workspace first; the database update below points at the new path.
+    if [ -d "$stage/OpenBot/Agents/$id" ]; then
+      mv -- "$stage/OpenBot/Agents/$id" "$stage/OpenBot/Agents/$new_id"
+    fi
+    while IFS= read -r table; do
+      [ -n "$table" ] || continue
+      sqlite "$database" "PRAGMA table_info(\"$table\");" | while IFS='|' read -r _cid column _type _notnull _default _pk; do
+        [ -n "$column" ] || continue
+        if ! sqlite_write "$database" "UPDATE \"$table\" SET \"$column\" = '$new_id' WHERE \"$column\" = '$id';" >/dev/null; then
+          fail "Could not remap $id to $new_id in $table.$column. The restore stopped."
+        fi
+      done
+    done <<< "$tables"
+  done <"$plan"
+  if [ -n "$local_id" ]; then
+    printf '%s\n' "$local_id" >"$stage/OpenBot/instance-id"
+    # restore_steps sets OWNER; the id file is written as root, so hand it back.
+    [ -z "${OWNER:-}" ] || chown "$OWNER" "$stage/OpenBot/instance-id"
+    chmod 0600 "$stage/OpenBot/instance-id"
+  fi
+  echo "Remapped agent ids in the unpacked backup."
 }
 
 restore_steps() {
@@ -767,6 +960,9 @@ restore_steps() {
   (cd "$stage" && decompress "$archive" "$backup/$archive" |
     as_owner tar --extract --file=- --preserve-permissions) || fail "The archive of $backup does not unpack."
   check_required_files "$stage"
+  if [ -n "${REMAP_PLAN:-}" ]; then
+    apply_agent_remap "$stage" "$REMAP_PLAN" "$(instance_id_read "$name")"
+  fi
   replaced=$(mktemp -d "$data/.openbot-replaced.XXXXXX")
   # shellcheck disable=SC2064
   trap "echo 'The restore stopped while it moved files. The old data is in $replaced, the backup in $stage.' >&2" EXIT
