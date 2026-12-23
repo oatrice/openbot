@@ -1,10 +1,23 @@
-import { lstat, readdir, rm, statfs } from "node:fs/promises";
+import { lstat, readdir, readlink, rm, statfs } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 
 const MIB = 1024 * 1024;
 const DEFAULT_ROOT = "/tmp/opencode";
-const DEFAULT_KEEP = ["*.db", "*.db-wal", "*.db-shm", "*.sqlite", "*.sqlite-wal", "*.sqlite-shm"];
+const DEFAULT_KEEP = [
+  "*.db",
+  "*.db-wal",
+  "*.db-shm",
+  "*.sqlite",
+  "*.sqlite-wal",
+  "*.sqlite-shm",
+  "wt-*",
+  "npm-global",
+  "venv",
+  "*-venv",
+];
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+export type LiveReason = "open-fd" | "git-worktree";
 
 export interface RetentionEntry {
   name: string;
@@ -12,6 +25,8 @@ export interface RetentionEntry {
   sizeBytes: number;
   newestMtimeMs: number;
   readable: boolean;
+  /** Why a process may still use the entry. A live entry is never deleted, even with --force. */
+  live?: readonly LiveReason[];
 }
 
 export interface RetentionPolicy {
@@ -20,7 +35,7 @@ export interface RetentionPolicy {
   keep: readonly string[];
 }
 
-export type RetentionReason = "protected" | "unreadable" | "active" | "recent" | "within-target" | "expired";
+export type RetentionReason = "protected" | "unreadable" | "live" | "active" | "recent" | "within-target" | "expired";
 
 export interface RetentionDecision extends RetentionEntry {
   action: "delete" | "keep";
@@ -63,6 +78,7 @@ export function decideRetention(
     if (!entry.readable) return { ...entry, action: "keep", reason: "unreadable" };
     if (policy.keep.some((pattern) => matchesPattern(entry.name, pattern)))
       return { ...entry, action: "keep", reason: "protected" };
+    if (entry.live && entry.live.length > 0) return { ...entry, action: "keep", reason: "live" };
     if (entry.newestMtimeMs > now - policy.activeWindowMs) return { ...entry, action: "keep", reason: "active" };
     if (entry.newestMtimeMs > now - policy.minAgeMs) return { ...entry, action: "keep", reason: "recent" };
     return { ...entry, action: "delete", reason: "expired" };
@@ -97,21 +113,59 @@ export function planCleanup(
   return { decisions, reclaimBytes, neededBytes, diskUsedPercent };
 }
 
-async function measure(path: string, name: string): Promise<RetentionEntry> {
+export function isPathInUse(target: string, openPaths: Iterable<string>): boolean {
+  const prefix = target.endsWith(sep) ? target : `${target}${sep}`;
+  for (const openPath of openPaths) if (openPath === target || openPath.startsWith(prefix)) return true;
+  return false;
+}
+
+/**
+ * Every path that a process on this host has open, from /proc/<pid>/fd.
+ * Processes of another user are skipped when their descriptors are not readable,
+ * so run the retention as the user that runs the agents (or as root).
+ */
+export async function listOpenPaths(procRoot = "/proc"): Promise<string[]> {
+  const paths: string[] = [];
+  const pids: string[] = await readdir(procRoot).catch(() => []);
+  for (const pid of pids) {
+    if (!/^\d+$/.test(pid)) continue;
+    const fds = await readdir(join(procRoot, pid, "fd")).catch(() => null);
+    if (!fds) continue;
+    for (const fd of fds) {
+      const link = await readlink(join(procRoot, pid, "fd", fd)).catch(() => null);
+      if (link) paths.push(link.replace(/ \(deleted\)$/, ""));
+    }
+  }
+  return paths;
+}
+
+async function hasGitMetadata(path: string): Promise<boolean> {
+  try {
+    await lstat(join(path, ".git"));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function measure(path: string, name: string, openPaths: readonly string[]): Promise<RetentionEntry> {
   try {
     const info = await lstat(path);
     let sizeBytes = info.size;
     let newestMtimeMs = info.mtimeMs;
     let readable = true;
+    const live: LiveReason[] = [];
     if (info.isDirectory()) {
       const walked = await walk(path);
       sizeBytes = walked.sizeBytes;
       newestMtimeMs = Math.max(newestMtimeMs, walked.newestMtimeMs);
       readable = walked.readable;
+      if (await hasGitMetadata(path)) live.push("git-worktree");
     }
-    return { name, path, sizeBytes, newestMtimeMs, readable };
+    if (isPathInUse(path, openPaths)) live.push("open-fd");
+    return { name, path, sizeBytes, newestMtimeMs, readable, live };
   } catch {
-    return { name, path, sizeBytes: 0, newestMtimeMs: 0, readable: false };
+    return { name, path, sizeBytes: 0, newestMtimeMs: 0, readable: false, live: [] };
   }
 }
 
@@ -141,10 +195,10 @@ async function walk(path: string): Promise<{ sizeBytes: number; newestMtimeMs: n
   return { sizeBytes, newestMtimeMs, readable };
 }
 
-export async function scanRoot(root: string): Promise<RetentionEntry[]> {
+export async function scanRoot(root: string, openPaths: readonly string[] = []): Promise<RetentionEntry[]> {
   const names = await readdir(root);
   const entries: RetentionEntry[] = [];
-  for (const name of names) entries.push(await measure(join(root, name), name));
+  for (const name of names) entries.push(await measure(join(root, name), name, openPaths));
   return entries;
 }
 
@@ -207,7 +261,8 @@ async function main(): Promise<void> {
   const options = parseOptions(process.argv.slice(2));
   const root = resolve(options.root);
   const info = await statfs(root);
-  const entries = await scanRoot(root);
+  const openPaths = await listOpenPaths();
+  const entries = await scanRoot(root, openPaths);
   const plan = planCleanup(
     entries,
     { minAgeMs: options.minAgeMs, activeWindowMs: options.activeWindowMs, keep: options.keep },
@@ -225,7 +280,7 @@ async function main(): Promise<void> {
   }
   if (options.json) {
     process.stdout.write(
-      `${JSON.stringify({ root, apply: options.apply, diskUsedPercent: plan.diskUsedPercent, reclaimBytes: plan.reclaimBytes, deleting: deleting.map(({ name, sizeBytes, reason }) => ({ name, sizeBytes, reason })) }, null, 2)}\n`,
+      `${JSON.stringify({ root, apply: options.apply, diskUsedPercent: plan.diskUsedPercent, reclaimBytes: plan.reclaimBytes, deleting: deleting.map(({ name, sizeBytes, reason }) => ({ name, sizeBytes, reason })), live: entries.filter((entry) => entry.live?.length).map(({ name, live }) => ({ name, live })) }, null, 2)}\n`,
     );
     return;
   }

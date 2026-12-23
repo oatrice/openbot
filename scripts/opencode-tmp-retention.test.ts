@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   decideRetention,
+  isPathInUse,
+  listOpenPaths,
   matchesPattern,
   planCleanup,
   type RetentionEntry,
@@ -13,6 +18,12 @@ const GIB = 1024 ** 3;
 const NOW = 1_800_000_000_000;
 
 const policy: RetentionPolicy = { minAgeMs: 7 * DAY, activeWindowMs: DAY, keep: ["*.db", "oc.db-wal"] };
+
+const tempRoots: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(tempRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+});
 
 function entry(name: string, ageMs: number, sizeBytes = GIB): RetentionEntry {
   return { name, path: `/tmp/opencode/${name}`, sizeBytes, newestMtimeMs: NOW - ageMs, readable: true };
@@ -51,6 +62,35 @@ describe("retention decisions", () => {
   it("keeps an entry that it cannot read", () => {
     const [decision] = decideRetention([{ ...entry("locked", 30 * DAY), readable: false }], policy, NOW);
     expect(decision?.action).toBe("keep");
+  });
+
+  it("keeps an entry that is older than the minimum age but still live", () => {
+    const [decision] = decideRetention([{ ...entry("old-worktree", 30 * DAY), live: ["open-fd"] }], policy, NOW);
+    expect(decision?.action).toBe("keep");
+    expect(decision?.reason).toBe("live");
+  });
+
+  it("protects a worktree name even when nothing touched it for a month", () => {
+    const [decision] = decideRetention([entry("wt-202", 30 * DAY)], { ...policy, keep: ["wt-*"] }, NOW);
+    expect(decision?.reason).toBe("protected");
+  });
+});
+
+describe("live detection", () => {
+  it("matches the path itself and paths below it, not a sibling with the same prefix", () => {
+    const openPaths = ["/tmp/opencode/wt-1/src/a.ts", "/tmp/opencode/wt-10/x"];
+    expect(isPathInUse("/tmp/opencode/wt-1", openPaths)).toBe(true);
+    expect(isPathInUse("/tmp/opencode/wt-10", openPaths)).toBe(true);
+    expect(isPathInUse("/tmp/opencode/wt-2", openPaths)).toBe(false);
+  });
+
+  it("reads open descriptors from a proc tree", async () => {
+    const root = await mkdtemp(join(tmpdir(), "proc-"));
+    tempRoots.push(root);
+    await mkdir(join(root, "123", "fd"), { recursive: true });
+    await symlink("/tmp/opencode/wt-1/src/a.ts", join(root, "123", "fd", "7"));
+    await symlink("/tmp/opencode/wt-1/src/gone.ts (deleted)", join(root, "123", "fd", "8"));
+    expect(await listOpenPaths(root)).toEqual(["/tmp/opencode/wt-1/src/a.ts", "/tmp/opencode/wt-1/src/gone.ts"]);
   });
 });
 

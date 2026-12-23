@@ -34,10 +34,16 @@ bunx vitest run src/main/server-memory.test.ts
 
 ## `/tmp/opencode` retention
 
-The script scans the top-level entries of `/tmp/opencode`. It never deletes the root, a database
-file (`*.db`, `*.db-wal`, `*.db-shm`, `*.sqlite*`), an entry changed in the active window, or an entry
-younger than the minimum age. It deletes the oldest expired entries only until the disk is below the
-target percent.
+The script scans the top-level entries of `/tmp/opencode`. An entry is kept when any of these is true:
+
+- It is a database file (`*.db*`, `*.sqlite*`), a `wt-*` worktree, `npm-global`, `venv`, or `*-venv`.
+- A process on the host has a file descriptor open on it or below it. The script reads
+  `/proc/<pid>/fd`, so run it as the user that runs the agents, or as root, to see their descriptors.
+- It is a git checkout or a linked worktree (it has a `.git` file or directory).
+- Something in it changed in the active window, or it is younger than the minimum age.
+
+`--force` skips the disk target, not these protections. A live or protected entry is never deleted.
+The script deletes the oldest expired entries only until the disk is below the target percent.
 
 ```sh
 # Dry run: show every entry and what it would delete.
@@ -49,7 +55,7 @@ bun scripts/opencode-tmp-retention.ts --apply
 # Keep more names and use a lower target.
 bun scripts/opencode-tmp-retention.ts --keep wt-advisor-202 --target-percent 75 --apply
 
-# Machine-readable output for a monitor.
+# Machine-readable output for a monitor, including the live entries and why.
 bun scripts/opencode-tmp-retention.ts --json
 ```
 
@@ -57,8 +63,9 @@ Options: `--root`, `--min-age-days`, `--active-hours`, `--keep` (a comma list, r
 `--target-percent`, `--apply`, `--force`, `--json`. `OPENBOT_TMP_ROOT` and `OPENBOT_TMP_KEEP` set the
 same defaults.
 
-Always read the dry-run list before the first `--apply`. The active window protects a worktree only
-when something in it changed in that window.
+Always read the dry-run list before the first `--apply`, and keep the first `--apply` runs manual.
+A git checkout is protected as a whole, so remove an old checkout by hand after you confirm that no
+agent uses it.
 
 ## Resource check
 
@@ -112,8 +119,51 @@ systemctl enable --now openbot-resource-check.timer
 systemctl list-timers openbot-resource-check.timer
 ```
 
-Use the same pattern for `opencode-tmp-retention.ts --apply`. Use a lower frequency, for example
-every 6 hours, so the scan cost stays small.
+### Automating the retention
+
+You may put `opencode-tmp-retention.ts --apply` on a timer now that live entries are protected, but
+only under these conditions:
+
+- Use the defaults (7 days minimum age, 1 day active window, 80% target) and never `--force`.
+- Run the unit as the user that runs the agents (or as root), so `/proc/<pid>/fd` is readable.
+- Log `--json`, keep the log for a month, and check it after the first runs.
+- Start with a week of dry-run timer logs, compare them with the worktree list, then switch to
+  `--apply`.
+- Keep `wt-advisor-202` and any other routine worktree in `--keep` as a second belt.
+
+Without those conditions, keep `--apply` manual.
+
+```ini
+# /etc/systemd/system/openbot-tmp-retention.service
+[Unit]
+Description=OpenBot /tmp/opencode retention
+
+[Service]
+Type=oneshot
+User=openbot
+WorkingDirectory=/opt/OpenBot
+ExecStart=/usr/bin/env bun scripts/opencode-tmp-retention.ts --apply --json
+```
+
+```ini
+# /etc/systemd/system/openbot-tmp-retention.timer
+[Unit]
+Description=Run the OpenBot retention every 6 hours
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=6h
+
+[Install]
+WantedBy=timers.target
+```
+
+```sh
+systemctl daemon-reload
+systemctl enable --now openbot-tmp-retention.timer
+systemctl list-timers openbot-tmp-retention.timer
+journalctl -u openbot-tmp-retention.service --since -1h
+```
 
 ## Rollback
 

@@ -1,7 +1,8 @@
 ### Added
 
 - A `/tmp/opencode` retention script that keeps the disk below a target percent. It protects
-  database files, active folders, and recent entries (`scripts/opencode-tmp-retention.ts`).
+  database files, `wt-*` worktrees, `npm-global`, virtual environments, git checkouts, entries with an
+  open file descriptor, active folders, and recent entries (`scripts/opencode-tmp-retention.ts`).
 - A host resource check for available memory, swap, load average, and disk use, with warning and
   critical thresholds (`scripts/host-resource-check.ts`).
 - A runbook with the install, the verification, and the rollback
