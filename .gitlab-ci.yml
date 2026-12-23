@@ -31,25 +31,23 @@ stages:
   - release
 
 variables:
-  # Bun downloads every package into the project so the cache below can keep it
-  # between jobs. The lockfile is the cache key.
-  BUN_INSTALL_CACHE_DIR: "$CI_PROJECT_DIR/.bun-cache"
+  # Bun keeps one package cache for every job and both concurrency slots. It
+  # sits outside $CI_PROJECT_DIR so the checkout cleanup cannot wipe it, and the
+  # pipeline still saves no GitLab cache (`cache: []` below): the tree holds
+  # ~225k small files and archiving it ran past the job timeout. /builds is the
+  # host directory (~/gitlab-runner-builds) that every openbot-local-docker job
+  # container mounts at the same path.
+  BUN_INSTALL_CACHE_DIR: "/builds/.bun-cache"
   # The test job diffs against the target branch, so the clone must contain it.
   GIT_DEPTH: "50"
 
 default:
   # The lint job below uses the pinned registry image. The remaining jobs still
-  # use the local runner image while the full dependency cache is warmed; pinning
-  # them too is a follow-up.
+  # use the local runner image; pinning them too is a follow-up.
   image: openbot-ci:node24-bun1.4.2
   interruptible: true
   timeout: 30 minutes
-  cache:
-    key:
-      files:
-        - bun.lock
-    paths:
-      - .bun-cache
+  cache: []
   before_script:
     - bun --version
     - bun install --frozen-lockfile --ignore-scripts
