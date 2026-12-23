@@ -32,6 +32,7 @@ import { typeScale } from "@/shared/lib/type-scale";
 import { useVerticalBarShown } from "@/shared/lib/vertical-bar";
 import { ArrowLeft, Ellipsis, Trash2 as Trash } from "@/shared/ui/icons";
 import type { ChatTarget } from "../model/chat-target";
+import { ChatThreadMenuView } from "./chat-thread-menu-view";
 
 const TITLE_PILL_MAX_WIDTH = 200;
 
@@ -292,13 +293,14 @@ export const ChatHeader = memo(function ChatHeader({
       }}
     >
       {threadMenu ? (
-        <MenuView
+        <ChatThreadMenuView
           colorScheme={theme === "dark" ? "dark" : "light"}
           actions={threadMenu.actions}
           onPressAction={({ nativeEvent }) => threadMenu.onPressAction(nativeEvent.event)}
           onOpenMeasured={
             analyticsEnabled ? (sample) => reportThreadMenu({ ...sample, threads: threadMenu.threadCount }) : undefined
           }
+          premount
           style={{ alignSelf: "stretch" }}
         >
           <View
@@ -314,7 +316,7 @@ export const ChatHeader = memo(function ChatHeader({
           >
             {identity}
           </View>
-        </MenuView>
+        </ChatThreadMenuView>
       ) : (
         <Pressable
           className="min-w-0 shrink flex-row items-center gap-2 self-stretch pr-4 pl-2.5"
