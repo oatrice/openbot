@@ -121,6 +121,10 @@ export class ModelAuditRuntime {
   readonly #consumerId: string;
   readonly #onError: (error: unknown) => void;
   #timer: ReturnType<typeof setTimeout> | null = null;
+  /** True while a tick is running, so a reentrant start/restart cannot nest a tick. */
+  #ticking = false;
+  /** The latest start/stop intent, so a tick that is superseded does not reschedule. */
+  #wanted = false;
 
   constructor(options: ModelAuditRuntimeOptions) {
     this.#db = options.db;
@@ -138,11 +142,13 @@ export class ModelAuditRuntime {
 
   /** Runs immediately, then on the configured interval. No-op when disabled. */
   start(): void {
+    this.#wanted = true;
     if (!this.#settings().enabled || this.#timer !== null) return;
     this.#tick();
   }
 
   stop(): void {
+    this.#wanted = false;
     if (this.#timer === null) return;
     clearTimeout(this.#timer);
     this.#timer = null;
@@ -199,12 +205,18 @@ export class ModelAuditRuntime {
   }
 
   #tick(): void {
-    this.#timer = null;
-    const run = this.runOnce();
-    const settings = this.#settings();
-    if (!settings.enabled) return;
-    const delay = run === null ? Math.min(settings.intervalMs, WARMUP_INTERVAL_MS) : settings.intervalMs;
-    this.#timer = setTimeout(() => this.#tick(), delay);
-    this.#timer.unref?.();
+    if (this.#ticking) return;
+    this.#ticking = true;
+    try {
+      this.#timer = null;
+      const run = this.runOnce();
+      const settings = this.#settings();
+      if (!settings.enabled || !this.#wanted) return;
+      const delay = run === null ? Math.min(settings.intervalMs, WARMUP_INTERVAL_MS) : settings.intervalMs;
+      this.#timer = setTimeout(() => this.#tick(), delay);
+      this.#timer.unref?.();
+    } finally {
+      this.#ticking = false;
+    }
   }
 }

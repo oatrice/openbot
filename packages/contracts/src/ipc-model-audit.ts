@@ -80,7 +80,9 @@ export function modelAuditSettingsWithDefaults(input: ModelAuditSettingsInput | 
 export function isModelAuditSettingsInput(value: unknown): value is ModelAuditSettingsInput {
   if (!isDynamicRecord(value)) return false;
   if (value.enabled !== undefined && typeof value.enabled !== "boolean") return false;
-  if (value.intervalMs !== undefined && (typeof value.intervalMs !== "number" || !Number.isFinite(value.intervalMs)))
-    return false;
+  if (value.intervalMs !== undefined) {
+    if (typeof value.intervalMs !== "number" || !Number.isFinite(value.intervalMs)) return false;
+    if (value.intervalMs < MODEL_AUDIT_MIN_INTERVAL_MS || value.intervalMs > MODEL_AUDIT_MAX_INTERVAL_MS) return false;
+  }
   return true;
 }

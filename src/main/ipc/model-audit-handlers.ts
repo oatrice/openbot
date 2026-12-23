@@ -1,4 +1,5 @@
 import {
+  clampModelAuditIntervalMs,
   isModelAuditSettingsInput,
   type ModelAuditRestoreInput,
   type ModelAuditRestoreResult,
@@ -24,8 +25,15 @@ function parseRestore(value: unknown): ModelAuditRestoreInput {
 }
 
 function parseSettings(value: unknown): ModelAuditSettingsInput {
-  if (!isModelAuditSettingsInput(value)) throw new Error("Invalid model audit settings.");
-  return value;
+  if (!isDynamicRecord(value)) throw new Error("Invalid model audit settings.");
+  // Bound the interval at the boundary too: the store clamps as well, but a
+  // caller must never hand an out-of-range interval to the runtime.
+  const bounded =
+    typeof value.intervalMs === "number" && Number.isFinite(value.intervalMs)
+      ? { ...value, intervalMs: clampModelAuditIntervalMs(value.intervalMs) }
+      : value;
+  if (!isModelAuditSettingsInput(bounded)) throw new Error("Invalid model audit settings.");
+  return bounded;
 }
 
 export function modelAuditIpcHandlers({
@@ -45,8 +53,12 @@ export function modelAuditIpcHandlers({
       restore: payloadHandler(parseRestore, async ({ agentId }): Promise<ModelAuditRestoreResult> => {
         const target = runtime.restoreTarget(agentId);
         if (!target) throw new Error("The expected model is not available to restore.");
-        await restoreModel({ agentId, provider: target.provider, model: target.model });
-        runtime.runOnce();
+        try {
+          await restoreModel({ agentId, provider: target.provider, model: target.model });
+        } finally {
+          // Re-sync even when the restore fails, so the panel never keeps stale drift.
+          runtime.runOnce();
+        }
         return { agentId, provider: target.provider, model: target.model };
       }),
     },
