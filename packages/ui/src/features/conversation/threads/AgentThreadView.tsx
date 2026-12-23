@@ -194,6 +194,30 @@ export function agentThreadHoldText(task: AgentTask, limit: number, t: TextValue
   return t(HOLD_TEXT[task.hold]);
 }
 
+export function threadStickyDayLabel(input: {
+  covered: boolean;
+  scroller: HTMLElement | undefined;
+  sections: readonly { index: number; label: string }[];
+}): string | null {
+  const scroller = input.scroller;
+  if (input.covered || !scroller) return null;
+  const top = scroller.getBoundingClientRect().top;
+  let firstIndex: number | undefined;
+  for (const row of scroller.querySelectorAll<HTMLElement>(".virtual-chat-row[data-thread-index]")) {
+    if (row.getBoundingClientRect().bottom <= top + 4) continue;
+    const index = Number(row.dataset.threadIndex);
+    if (Number.isInteger(index)) firstIndex = index;
+    break;
+  }
+  if (firstIndex === undefined) return null;
+  let current: { index: number; label: string } | undefined;
+  for (const section of input.sections) {
+    if (section.index > firstIndex) break;
+    current = section;
+  }
+  return current !== undefined && firstIndex > current.index ? current.label : null;
+}
+
 export interface AgentThreadVoice {
   phase: VoicePhase;
   blocked: boolean;
@@ -300,6 +324,7 @@ export interface AgentThreadViewProps {
   backgroundWorkSince?: number | undefined;
   stepsOpenByDefault?: boolean | undefined;
   scrollRef?: ((element: HTMLElement) => void) | undefined;
+  workspaceCovered?: boolean | undefined;
   readingPlaces?: ThreadReadingPlaces | undefined;
   leaveLatestRequest?: number | undefined;
   showFullMessage?: ((message: AgentMessage) => boolean) | undefined;
@@ -977,33 +1002,25 @@ export function AgentThreadView(props: AgentThreadViewProps) {
   const updateStickyDay = () => {
     const element = scroller;
     if (!element) return;
-    const viewport = element.getBoundingClientRect();
-    setStickyFrame({ left: viewport.left, top: viewport.top, width: element.clientWidth || viewport.width });
-    const top = viewport.top;
-    let firstIndex: number | undefined;
-    for (const row of element.querySelectorAll<HTMLElement>(".virtual-chat-row[data-thread-index]")) {
-      if (row.getBoundingClientRect().bottom <= top + 4) continue;
-      const index = Number(row.dataset.threadIndex);
-      if (Number.isInteger(index)) firstIndex = index;
-      break;
-    }
-    if (firstIndex === undefined) {
-      setStickyDay(null);
+    const label = threadStickyDayLabel({
+      covered: props.workspaceCovered === true,
+      scroller: element,
+      sections: daySections(),
+    });
+    setStickyDay(label);
+    if (label === null) {
+      setStickyFrame(null);
       return;
     }
-    let current: { index: number; label: string } | undefined;
-    for (const section of daySections()) {
-      if (section.index > firstIndex) break;
-      current = section;
-    }
-    setStickyDay(current !== undefined && firstIndex > current.index ? current.label : null);
+    const viewport = element.getBoundingClientRect();
+    setStickyFrame({ left: viewport.left, top: viewport.top, width: element.clientWidth || viewport.width });
   };
   const stickyDayStyle = () => {
     const frame = stickyFrame();
     return frame === null ? undefined : { left: `${frame.left}px`, top: `${frame.top}px`, width: `${frame.width}px` };
   };
   createEffect(
-    () => ({ rows: shownRows(), markers: timeMarkers() }),
+    () => ({ rows: shownRows(), markers: timeMarkers(), covered: props.workspaceCovered === true }),
     () => queueMicrotask(updateStickyDay),
   );
   window.addEventListener("resize", updateStickyDay);

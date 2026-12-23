@@ -371,6 +371,7 @@ export function ConversationThread() {
             routineTasks={current().threads.tasks}
             loadThreadMessage={current().threads.loadThreadMessage}
             scrollRef={setThreadScrollElement}
+            workspaceCovered={props.workspaceCovered}
             readingPlaces={readingPlaces()}
             leaveLatestRequest={threadSearchReveal()}
             failureText={props.server && props.server.kind !== "local" ? remoteAgentError : undefined}

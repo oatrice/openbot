@@ -259,6 +259,7 @@ export function ConversationSideThread(props: { threadId: string; resizer: JSX.E
             routineTasks={view.threads?.tasks}
             loadThreadMessage={view.threads?.loadThreadMessage}
             task={current().thread.task}
+            workspaceCovered={view.workspaceCovered}
             readingPlaces={readingPlaces()}
             failureText={view.server && view.server.kind !== "local" ? remoteAgentError : undefined}
             limit={view.threads?.limit ?? 1}
