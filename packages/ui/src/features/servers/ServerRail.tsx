@@ -633,6 +633,8 @@ function ServerRailButton(
                 canRestart={props.canRestart}
                 onRemove={props.onRemove}
                 canRemove={props.canRemove}
+                onRemoveLocal={props.onRemoveLocal}
+                canRemoveLocal={props.canRemoveLocal}
                 onHide={props.onHide}
                 canHide={props.canHide}
               />

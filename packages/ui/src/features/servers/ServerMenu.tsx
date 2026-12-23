@@ -380,6 +380,8 @@ export function ServerMenu(props: ServerMenuProps) {
                         canRestart={props.canRestart}
                         onRemove={props.onRemove}
                         canRemove={props.canRemove}
+                        onRemoveLocal={props.onRemoveLocal}
+                        canRemoveLocal={props.canRemoveLocal}
                         onHide={props.onHide}
                         canHide={props.canHide}
                       />
@@ -486,6 +488,8 @@ export function ServerMenu(props: ServerMenuProps) {
                             canRestart={props.canRestart}
                             onRemove={props.onRemove}
                             canRemove={props.canRemove}
+                            onRemoveLocal={props.onRemoveLocal}
+                            canRemoveLocal={props.canRemoveLocal}
                             onHide={props.onHide}
                             canHide={props.canHide}
                           />
@@ -540,6 +544,8 @@ export function ServerMenu(props: ServerMenuProps) {
                       canRestart={props.canRestart}
                       onRemove={props.onRemove}
                       canRemove={props.canRemove}
+                      onRemoveLocal={props.onRemoveLocal}
+                      canRemoveLocal={props.canRemoveLocal}
                       onHide={props.onHide}
                       canHide={props.canHide}
                     />
@@ -616,6 +622,8 @@ export function ServerMenu(props: ServerMenuProps) {
                   canRestart={props.canRestart}
                   onRemove={props.onRemove}
                   canRemove={props.canRemove}
+                  onRemoveLocal={props.onRemoveLocal}
+                  canRemoveLocal={props.canRemoveLocal}
                   onHide={props.onHide}
                   canHide={props.canHide}
                 />
