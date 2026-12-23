@@ -30,7 +30,10 @@ import {
   validateAttribution,
   validateLabel,
   validateLogLines,
+  validateReleaseId,
   validateService,
+  validateSha256,
+  validateVersionPin,
   withCommand,
 } from "./server";
 
@@ -68,6 +71,8 @@ const config: GatewayConfig = {
     "service-logs": 2,
     "service-restart": 2,
     "service-restart-approval": 3,
+    "update-openbot-app-asar": 2,
+    "update-openbot-app-asar-approval": 3,
   },
   maxLogLines: 500,
   operationTimeoutMs: 1_000,
@@ -126,6 +131,7 @@ const instanceWithMetadata = {
 describe("action allowlist", () => {
   it("has no destructive action", () => {
     expect(ACTIONS).not.toContain("delete");
+    expect(ACTIONS).not.toContain("shell");
     expect(ACTIONS).toEqual([
       "status",
       "snapshot",
@@ -137,6 +143,7 @@ describe("action allowlist", () => {
       "prune",
       "service-logs",
       "service-restart",
+      "update-openbot-app-asar",
     ]);
   });
 
@@ -970,5 +977,143 @@ describe("config and error mapping", () => {
     expect(statusForError(new ConflictError("x"))).toBe(409);
     expect(statusForError(new RateLimitError("x"))).toBe(429);
     expect(statusForError(new Error("x"))).toBe(502);
+  });
+});
+
+describe("update-openbot-app-asar (pinned)", () => {
+  const baseBody = {
+    action: "update-openbot-app-asar",
+    instance: "openbot-vm",
+    releaseId: "release-2026-12-24",
+    expectedSha256: "bc3cfa4741a7a227c08d51044a7920a851bdfe7d6ca671de3d616cef95de5e5a",
+    expectedVersion: "0.94.0-oat.1",
+    actor: "oat",
+    reason: "deploy 252",
+    ref: "#23",
+  };
+
+  it("validates pinned inputs", () => {
+    expect(validateReleaseId("release-2026-12-24")).toBe("release-2026-12-24");
+    expect(() => validateReleaseId("../evil")).toThrow(ValidationError);
+    expect(() => validateReleaseId("release-2026-12-24/../../x")).toThrow(ValidationError);
+    expect(() => validateReleaseId("release-2026-12-24;rm -rf /")).toThrow(ValidationError);
+    expect(validateSha256("a".repeat(64))).toBe("a".repeat(64));
+    expect(() => validateSha256("A".repeat(64))).toThrow(ValidationError);
+    expect(() => validateSha256("abc")).toThrow(ValidationError);
+    expect(validateVersionPin("0.94.0-oat.1")).toBe("0.94.0-oat.1");
+    expect(() => validateVersionPin("0.94.0;rm")).toThrow(ValidationError);
+  });
+
+  it("is not allowed by implicit default config (fail closed)", () => {
+    const cfg = readConfig({
+      OPS_PROJECT: "p",
+      OPS_ZONE: "z",
+      OPS_INSTANCE: "openbot-vm",
+      OPS_INSTANCES: "openbot-vm,openbot-build-oat3",
+    });
+    expect(cfg.instanceActions["openbot-vm"]).not.toContain("update-openbot-app-asar");
+    expect(cfg.instanceActions["openbot-build-oat3"]).not.toContain("update-openbot-app-asar");
+  });
+
+  it("is rejected when not allowlisted for target instance", async () => {
+    const deps = createDeps(config, async () => response(instancePayload));
+    await expect(runAction(deps, "update-openbot-app-asar", baseBody)).rejects.toThrow(/not allowed/);
+  });
+
+  it("requires write gate", async () => {
+    const cfg: GatewayConfig = {
+      ...config,
+      writeEnabled: false,
+      instanceActions: {
+        ...config.instanceActions,
+        "openbot-vm": [...(config.instanceActions["openbot-vm"] ?? []), "update-openbot-app-asar"],
+      },
+    };
+    const deps = createDeps(cfg, async () => response(instancePayload));
+    await expect(runAction(deps, "update-openbot-app-asar", baseBody)).rejects.toThrow(DisabledError);
+  });
+
+  it("issues approval without mutating and then executes with matching approval", async () => {
+    const cfg: GatewayConfig = {
+      ...config,
+      instanceActions: {
+        ...config.instanceActions,
+        "openbot-vm": [...(config.instanceActions["openbot-vm"] ?? []), "update-openbot-app-asar"],
+      },
+    };
+    const calls: { method: string; url: string; body?: string }[] = [];
+    const fetchImpl: FetchLike = async (url, init) => {
+      calls.push({ method: init?.method ?? "GET", url, body: init?.body });
+      if (url.includes("metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token")) {
+        return response({ access_token: "tok" });
+      }
+      if (url.endsWith("/instances/openbot-vm") && (init?.method ?? "GET") === "GET") {
+        return response(instanceWithMetadata);
+      }
+      if (url.endsWith("/setMetadata")) {
+        return response({ name: "op-meta" });
+      }
+      if (url.includes("logging.googleapis.com")) {
+        const idMatch = (calls.find((c) => c.url.endsWith("/setMetadata"))?.body ?? "").match(
+          /update-openbot-app-asar-[a-z0-9]+-[a-f0-9]+/,
+        );
+        const id = idMatch?.[0] ?? "id";
+        return response({
+          entries: [
+            {
+              timestamp: "2026-12-23T00:00:01Z",
+              severity: "INFO",
+              textPayload: `OPS_RESULT id=${id} action=update-app-asar start`,
+            },
+            {
+              timestamp: "2026-12-23T00:00:02Z",
+              severity: "INFO",
+              textPayload: `OPS_RESULT id=${id} update-app-asar service=openbot before_sha256=old after_sha256=${baseBody.expectedSha256} before_version=0.92.0 after_version=${baseBody.expectedVersion} backup=/srv/openbot/data/OpenBot/Shared/ops/backups/app.asar.20261223T000000Z.bc3cfa47.bak guardrail_count=1 status=running failed=0 rolled_back=0`,
+            },
+            { timestamp: "2026-12-23T00:00:03Z", severity: "INFO", textPayload: `OPS_RESULT id=${id} done` },
+          ],
+        });
+      }
+      throw new Error(`unexpected url ${url}`);
+    };
+    const deps = createDeps(cfg, fetchImpl, { now: () => 1_700_000_000_000, sleep: async () => {} });
+
+    const pending = await runAction(deps, "update-openbot-app-asar", baseBody);
+    expect(pending.executed).toBe(false);
+    expect(typeof pending.approvalId).toBe("string");
+    expect(calls.some((c) => c.url.endsWith("/setMetadata"))).toBe(false);
+
+    const done = await runAction(deps, "update-openbot-app-asar", { ...baseBody, approvalId: pending.approvalId });
+    expect(done.afterSha256).toBe(baseBody.expectedSha256);
+    expect(done.afterVersion).toBe(baseBody.expectedVersion);
+    expect(done.guardrailCount).toBe("1");
+    expect(done.backupPath).toContain("/ops/backups/");
+    const metaCall = calls.find((c) => c.url.endsWith("/setMetadata"));
+    expect(metaCall?.body).toContain('\\"action\\":\\"update-app-asar\\"');
+    expect(metaCall?.body).toContain('\\"releaseId\\":\\"release-2026-12-24\\"');
+    expect(metaCall?.body).toContain('\\"sha256\\":\\"' + baseBody.expectedSha256 + '\\"');
+  });
+
+  it("rejects mismatched approval", async () => {
+    const cfg: GatewayConfig = {
+      ...config,
+      instanceActions: {
+        ...config.instanceActions,
+        "openbot-vm": [...(config.instanceActions["openbot-vm"] ?? []), "update-openbot-app-asar"],
+      },
+    };
+    const fetchImpl: FetchLike = async (url) => {
+      if (url.endsWith("/instances/openbot-vm")) return response(instanceWithMetadata);
+      return response({});
+    };
+    const deps = createDeps(cfg, fetchImpl, { now: () => 1_700_000_000_000, sleep: async () => {} });
+    const pending = await runAction(deps, "update-openbot-app-asar", baseBody);
+    await expect(
+      runAction(deps, "update-openbot-app-asar", {
+        ...baseBody,
+        approvalId: pending.approvalId,
+        expectedSha256: "b".repeat(64),
+      }),
+    ).rejects.toThrow(/does not match/);
   });
 });

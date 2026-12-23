@@ -21,6 +21,7 @@ service. The service maps the request to one allowlisted Compute or Logging call
 | `prune` | `instances.setMetadata` + guest runner (`docker image prune -f`, `docker builder prune -f --filter until=168h`) + `entries:list` | removes unused images and build cache older than 7 days |
 | `service-logs` | `instances.setMetadata` + guest runner (`docker logs` or `journalctl` for one named service) + `entries:list` | read only |
 | `service-restart` | `instances.setMetadata` + guest runner (`docker restart` or `systemctl restart` for one named service) + `entries:list` | yes, but it interrupts the service |
+| `update-openbot-app-asar` | `instances.setMetadata` + guest runner (pinned release id + sha256 + version; backup, verify, docker cp, post-check; fail closed) + `entries:list` | yes, via backup restore (no data deletion) |
 
 There is no delete, no IAM, no billing, no firewall, and no free-form command. A
 stolen prompt can create snapshots, restart the VM, prune unused images, or

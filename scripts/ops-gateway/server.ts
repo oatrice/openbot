@@ -25,7 +25,8 @@ export type Action =
   | "diag"
   | "prune"
   | "service-logs"
-  | "service-restart";
+  | "service-restart"
+  | "update-openbot-app-asar";
 
 export const ACTIONS: readonly Action[] = [
   "status",
@@ -38,13 +39,16 @@ export const ACTIONS: readonly Action[] = [
   "prune",
   "service-logs",
   "service-restart",
+  "update-openbot-app-asar",
 ];
 
 /**
  * Actions that change state. Blocked unless writes are enabled. `diag`,
- * `prune`, `service-logs` and `service-restart` are here because all write
- * instance metadata to hand the guest runner a fixed command; `prune` also
- * removes unused Docker images and `service-restart` restarts one service.
+ * `prune`, `service-logs`, `service-restart`, and `update-openbot-app-asar` are
+ * here because all write instance metadata to hand the guest runner a fixed
+ * command; `prune` also removes unused Docker images, `service-restart` restarts
+ * one service, and `update-openbot-app-asar` replaces the container app.asar
+ * with a pinned, hash-verified artifact.
  */
 export const WRITE_ACTIONS: readonly Action[] = [
   "snapshot",
@@ -55,13 +59,14 @@ export const WRITE_ACTIONS: readonly Action[] = [
   "prune",
   "service-logs",
   "service-restart",
+  "update-openbot-app-asar",
 ];
 
 /** Service names the guest runner knows. It also hard-codes the same list. */
 export const DEFAULT_SERVICES: readonly string[] = ["openbot", "cloudflared"];
 
 /** Guest-side action names; the metadata payload uses these, not the gateway names. */
-export type GuestAction = "diag" | "logs" | "prune" | "restart";
+export type GuestAction = "diag" | "logs" | "prune" | "restart" | "update-app-asar";
 
 export function guestAction(action: Action): GuestAction {
   switch (action) {
@@ -69,12 +74,40 @@ export function guestAction(action: Action): GuestAction {
       return "logs";
     case "service-restart":
       return "restart";
+    case "update-openbot-app-asar":
+      return "update-app-asar";
     case "diag":
     case "prune":
       return action;
     default:
       throw new ValidationError(`no guest action for ${action}`);
   }
+}
+
+/** Pinned release id: maps to a fixed host path on the guest (no free-form path). */
+export const RELEASE_ID = /^release-[0-9]{4}-[0-9]{2}-[0-9]{2}[a-z0-9-]{0,32}$/;
+export const SHA256_HEX = /^[a-f0-9]{64}$/;
+export const VERSION_PIN = /^[0-9A-Za-z._-]{1,40}$/;
+
+export function validateReleaseId(input: unknown): string {
+  if (typeof input !== "string" || !RELEASE_ID.test(input)) {
+    throw new ValidationError("releaseId must match ^release-[0-9]{4}-[0-9]{2}-[0-9]{2}[a-z0-9-]{0,32}$");
+  }
+  return input;
+}
+
+export function validateSha256(input: unknown): string {
+  if (typeof input !== "string" || !SHA256_HEX.test(input)) {
+    throw new ValidationError("expectedSha256 must be 64 lowercase hex chars");
+  }
+  return input;
+}
+
+export function validateVersionPin(input: unknown): string {
+  if (typeof input !== "string" || !VERSION_PIN.test(input)) {
+    throw new ValidationError("expectedVersion must match ^[0-9A-Za-z._-]{1,40}$");
+  }
+  return input;
 }
 
 /** Metadata key the guest runner polls. */
@@ -152,6 +185,8 @@ export function readConfig(env: Record<string, string | undefined>): GatewayConf
       "service-logs": 30,
       "service-restart": 2,
       "service-restart-approval": 3,
+      "update-openbot-app-asar": 2,
+      "update-openbot-app-asar-approval": 3,
     },
     maxLogLines: 500,
     operationTimeoutMs: 180_000,
@@ -170,6 +205,9 @@ const SERVICE_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
  * config does not name allows nothing (fail closed). Unknown action or
  * instance names fail startup.
  */
+/** Actions that are never granted by implicit default; require explicit OPS_INSTANCE_ACTIONS. */
+export const EXPLICIT_ONLY_ACTIONS: readonly Action[] = ["update-openbot-app-asar"];
+
 export function parseInstanceActions(
   raw: string | undefined,
   instances: string[],
@@ -177,13 +215,16 @@ export function parseInstanceActions(
 ): Record<string, Action[]> {
   if (raw === undefined || raw.trim() === "") {
     // Backward compatible default: every instance keeps the legacy actions,
-    // and only the default instance gets the service actions.
+    // and only the default instance gets the service actions. Sensitive actions
+    // in EXPLICIT_ONLY_ACTIONS are never granted by implicit default.
     const actions: Record<string, Action[]> = {};
     for (const name of instances) {
-      actions[name] = ACTIONS.filter((action) => !action.startsWith("service-"));
+      actions[name] = ACTIONS.filter(
+        (action) => !action.startsWith("service-") && !EXPLICIT_ONLY_ACTIONS.includes(action),
+      );
     }
     if (defaultInstance && actions[defaultInstance]) {
-      actions[defaultInstance] = [...ACTIONS];
+      actions[defaultInstance] = ACTIONS.filter((action) => !EXPLICIT_ONLY_ACTIONS.includes(action));
     }
     return actions;
   }
@@ -304,6 +345,9 @@ export interface ApprovalRequest {
   actor?: string;
   reason?: string;
   ref?: string;
+  releaseId?: string;
+  expectedSha256?: string;
+  expectedVersion?: string;
 }
 
 interface ApprovalEntry extends ApprovalRequest {
@@ -352,7 +396,10 @@ export class ApprovalLedger {
       entry.service !== request.service ||
       entry.actor !== request.actor ||
       entry.reason !== request.reason ||
-      entry.ref !== request.ref
+      entry.ref !== request.ref ||
+      entry.releaseId !== request.releaseId ||
+      entry.expectedSha256 !== request.expectedSha256 ||
+      entry.expectedVersion !== request.expectedVersion
     ) {
       throw new ValidationError("approvalId does not match this request");
     }
@@ -526,23 +573,26 @@ export function commandId(action: Action, at: number): string {
 }
 
 /**
- * Metadata items with the command slot replaced. The guest runner accepts
- * exactly `{"id":"...","action":"diag|logs|prune|restart","target":"..."}` with
- * that key order and no extra characters.
+ * Metadata items with the command slot replaced. The guest runner accepts only
+ * canonical JSON forms (fixed key order, no extra fields) for known actions.
  */
-export function withCommand(
-  items: MetadataItem[],
-  command: { id: string; action: GuestAction; target: string } | null,
-): MetadataItem[] {
+export function withCommand(items: MetadataItem[], command: GuestCommand | null): MetadataItem[] {
   const kept = items.filter((item) => item.key !== COMMAND_KEY);
   if (!command) return kept;
-  return [
-    ...kept,
-    {
-      key: COMMAND_KEY,
-      value: JSON.stringify({ id: command.id, action: command.action, target: command.target }),
-    },
-  ];
+  let value: string;
+  if (command.action === "update-app-asar") {
+    value = JSON.stringify({
+      id: command.id,
+      action: command.action,
+      target: command.target,
+      releaseId: command.releaseId,
+      sha256: command.sha256,
+      version: command.version,
+    });
+  } else {
+    value = JSON.stringify({ id: command.id, action: command.action, target: command.target });
+  }
+  return [...kept, { key: COMMAND_KEY, value }];
 }
 
 export interface Deps {
@@ -705,7 +755,24 @@ export interface ActionBody {
   reason?: unknown;
   ref?: unknown;
   approvalId?: unknown;
+  releaseId?: unknown;
+  expectedSha256?: unknown;
+  expectedVersion?: unknown;
 }
+
+export interface UpdateAppAsarPayload {
+  id: string;
+  action: "update-app-asar";
+  target: string; // service/container name, e.g. "openbot"
+  releaseId: string;
+  sha256: string;
+  version: string;
+}
+
+export type GuestCommand =
+  | { id: string; action: "diag" | "prune"; target: string }
+  | { id: string; action: "logs" | "restart"; target: string }
+  | UpdateAppAsarPayload;
 
 interface GuestCommandResult {
   id: string;
@@ -717,10 +784,8 @@ async function runGuestCommand(
   deps: Deps,
   token: string,
   target: string,
-  action: Action,
-  guestTarget: string,
+  command: GuestCommand,
 ): Promise<GuestCommandResult> {
-  const id = commandId(action, deps.now());
   const raw = await compute(deps, "GET", instanceUrl(deps.config, target), token);
   const current = parseInstance(raw);
   const metadata = parseMetadata("metadata" in raw ? raw.metadata : undefined);
@@ -728,7 +793,7 @@ async function runGuestCommand(
   try {
     await compute(deps, "POST", `${instanceUrl(deps.config, target)}/setMetadata`, token, {
       fingerprint: metadata.fingerprint,
-      items: withCommand(metadata.items, { id, action: guestAction(action), target: guestTarget }),
+      items: withCommand(metadata.items, command),
     });
   } catch (error) {
     if (error instanceof ConflictError) throw new CommandNotSentError(error.message);
@@ -736,10 +801,10 @@ async function runGuestCommand(
   }
   const deadline = deps.now() + deps.config.operationTimeoutMs;
   try {
-    const output = await waitForCommand(deps, token, current.id || target, id, deadline);
-    return { id, output };
+    const output = await waitForCommand(deps, token, current.id || target, command.id, deadline);
+    return { id: command.id, output };
   } finally {
-    await clearCommand(deps, token, target, id);
+    await clearCommand(deps, token, target, command.id);
   }
 }
 
@@ -774,7 +839,11 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
   const token = await deps.getToken();
   let guest: GuestCommandResult;
   try {
-    guest = await runGuestCommand(deps, token, target, "service-restart", service);
+    guest = await runGuestCommand(deps, token, target, {
+      id: commandId("service-restart", deps.now()),
+      action: "restart",
+      target: service,
+    });
   } catch (error) {
     if (error instanceof CommandNotSentError) approval.release();
     throw error;
@@ -806,18 +875,128 @@ async function runServiceRestart(deps: Deps, target: string, body: ActionBody): 
   };
 }
 
+function parseKeyValueResult(output: string[], prefix: string): Map<string, string> {
+  const line = output.map((text) => text.trim()).find((text) => text.includes(prefix));
+  if (!line) throw new UpstreamError("command result missing expected status line");
+  return new Map(
+    line
+      .slice(line.indexOf(prefix) + prefix.length)
+      .split(" ")
+      .map((part) => part.split("="))
+      .filter((pair): pair is [string, string] => pair.length === 2),
+  );
+}
+
+async function runUpdateOpenbotAppAsar(deps: Deps, target: string, body: ActionBody): Promise<ActionResult> {
+  // Fixed target/service: the container name is literal in the guest runner.
+  const service = "openbot";
+  const releaseId = validateReleaseId(body.releaseId);
+  const expectedSha256 = validateSha256(body.expectedSha256);
+  const expectedVersion = validateVersionPin(body.expectedVersion);
+  const actor = validateAttribution("actor", body.actor);
+  const reason = validateAttribution("reason", body.reason);
+  const ref = validateAttribution("ref", body.ref);
+  const request: ApprovalRequest = {
+    action: "update-openbot-app-asar",
+    target,
+    service,
+    actor,
+    reason,
+    ref,
+    releaseId,
+    expectedSha256,
+    expectedVersion,
+  };
+
+  const pending = body.approvalId === undefined || body.approvalId === null || body.approvalId === "";
+  if (pending) {
+    deps.limiter.take("update-openbot-app-asar-approval");
+    const { approvalId, expiresAt } = deps.approvals.issue(request);
+    return {
+      action: "update-openbot-app-asar",
+      target,
+      service,
+      releaseId,
+      expectedSha256,
+      expectedVersion,
+      actor,
+      reason,
+      ref,
+      approvalId,
+      expiresAt,
+      executed: false,
+      summary:
+        `update openbot app.asar on ${target}; release ${releaseId}; sha256 ${expectedSha256}; ` +
+        `version ${expectedVersion}; by ${actor}; reason ${reason}; ref ${ref}`,
+    };
+  }
+
+  deps.limiter.take("update-openbot-app-asar");
+  const approval = deps.approvals.consume(body.approvalId, request);
+  const token = await deps.getToken();
+  let guest: GuestCommandResult;
+  try {
+    guest = await runGuestCommand(deps, token, target, {
+      id: commandId("update-openbot-app-asar", deps.now()),
+      action: "update-app-asar",
+      target: service,
+      releaseId,
+      sha256: expectedSha256,
+      version: expectedVersion,
+    });
+  } catch (error) {
+    if (error instanceof CommandNotSentError) approval.release();
+    throw error;
+  }
+
+  const { id, output } = guest;
+  const prefix = `OPS_RESULT id=${id} update-app-asar `;
+  const fields = parseKeyValueResult(output, prefix);
+  const failed = fields.get("failed");
+  if (failed !== "0") {
+    throw new UpstreamError(
+      `update-app-asar failed on guest (failed=${failed ?? "unknown"} rolled_back=${fields.get("rolled_back") ?? "unknown"})`,
+    );
+  }
+  return {
+    action: "update-openbot-app-asar",
+    target,
+    service,
+    releaseId,
+    expectedSha256,
+    expectedVersion,
+    actor,
+    reason,
+    ref,
+    id,
+    beforeSha256: fields.get("before_sha256") ?? "",
+    afterSha256: fields.get("after_sha256") ?? "",
+    beforeVersion: fields.get("before_version") ?? "",
+    afterVersion: fields.get("after_version") ?? "",
+    backupPath: fields.get("backup") ?? "",
+    guardrailCount: fields.get("guardrail_count") ?? "",
+    status: fields.get("status") ?? "",
+    output,
+  };
+}
+
 export async function runAction(deps: Deps, action: Action, body: ActionBody): Promise<ActionResult> {
   assertWriteAllowed(deps.config, action);
   const target = validateInstance(body.instance, deps.config);
   assertInstanceAction(deps.config, target, action);
 
   if (action === "service-restart") return runServiceRestart(deps, target, body);
+  if (action === "update-openbot-app-asar") return runUpdateOpenbotAppAsar(deps, target, body);
 
   if (action === "service-logs") {
     const service = validateService(body.service, deps.config);
     deps.limiter.take(action);
     const token = await deps.getToken();
-    const { id, output } = await runGuestCommand(deps, token, target, action, service);
+    const { id, output } = await runGuestCommand(deps, token, target, {
+      id: commandId(action, deps.now()),
+      action: "logs",
+      target: service,
+    });
     return { action, target, service, id, output };
   }
 
@@ -876,9 +1055,16 @@ export async function runAction(deps: Deps, action: Action, body: ActionBody): P
     }
     case "diag":
     case "prune": {
-      const { id, output } = await runGuestCommand(deps, token, target, action, "-");
+      const { id, output } = await runGuestCommand(deps, token, target, {
+        id: commandId(action, deps.now()),
+        action,
+        target: "-",
+      });
       return { action, target, id, output };
     }
+    case "update-openbot-app-asar":
+      // handled before the switch (two-step approval flow)
+      return runUpdateOpenbotAppAsar(deps, target, body);
     default: {
       const never: never = action;
       throw new ValidationError(`unhandled action: ${String(never)}`);
