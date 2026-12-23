@@ -11,8 +11,10 @@ export type { MenuAction, MenuComponentRef };
 export type MenuViewProps = MenuComponentProps & {
   ref?: Ref<MenuComponentRef>;
   onOpenMeasured?: ((sample: { durationMs: number; first: boolean }) => void) | undefined;
+  /** Android pre-mounts the menu; the platform menu here has no open hook to measure. */
+  premount?: boolean | undefined;
 };
 
-export function MenuView({ onOpenMeasured: _onOpenMeasured, ...props }: MenuViewProps) {
+export function MenuView({ onOpenMeasured: _onOpenMeasured, premount: _premount, ...props }: MenuViewProps) {
   return <NativeMenuView {...props} />;
 }

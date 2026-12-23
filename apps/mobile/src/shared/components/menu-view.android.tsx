@@ -398,21 +398,25 @@ function OpenedMenu({
     [onOpenMenu, onCloseMenu, onOpened, premount, premountState],
   );
 
-  const measurePlacement = useCallback(() => {
-    const view = anchor.current;
-    if (!view) return;
-    view.measureInWindow((_x, y, _width, buttonHeight) => {
-      const inputs: MenuRoomInputs = {
-        windowHeight: height,
-        safeAreaTop: safeArea.top,
-        safeAreaBottom: safeArea.bottom,
-        anchorY: y,
-        anchorHeight: buttonHeight,
-      };
-      placementInputs.current = inputs;
-      setRoom(placement.measure(inputs));
-    });
-  }, [anchor, height, safeArea.top, safeArea.bottom, placement]);
+  const measurePlacement = useCallback(
+    (then?: () => void) => {
+      const view = anchor.current;
+      if (!view) return;
+      view.measureInWindow((_x, y, _width, buttonHeight) => {
+        const inputs: MenuRoomInputs = {
+          windowHeight: height,
+          safeAreaTop: safeArea.top,
+          safeAreaBottom: safeArea.bottom,
+          anchorY: y,
+          anchorHeight: buttonHeight,
+        };
+        placementInputs.current = inputs;
+        setRoom(placement.measure(inputs));
+        then?.();
+      });
+    },
+    [anchor, height, safeArea.top, safeArea.bottom, placement],
+  );
 
   useEffect(() => {
     if (premount) {
@@ -441,13 +445,15 @@ function OpenedMenu({
       return;
     }
     const inputs = placementInputs.current;
-    setRoom(
-      inputs
-        ? placement.resolve(inputs)
-        : { placement: "bottom", maxHeight: Math.max(0, height - safeArea.top - safeArea.bottom - 24) },
-    );
+    if (!inputs) {
+      // No measurement yet: measure first so the menu never opens at a fallback
+      // placement and then jumps once the real room arrives.
+      measurePlacement(() => trigger.current?.open());
+      return;
+    }
+    setRoom(placement.resolve(inputs));
     trigger.current?.open();
-  }, [actions, anchor, height, placement, premount, premountState, safeArea.bottom, safeArea.top]);
+  }, [actions, anchor, height, measurePlacement, placement, premount, premountState, safeArea.bottom, safeArea.top]);
   useImperativeHandle(ref, () => ({ show: open }), [open]);
 
   useEffect(() => {
