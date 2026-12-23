@@ -837,7 +837,13 @@ restore_instance_guard() {
   manifest_id=$(json_value "$backup/manifest.json" instanceId 2>/dev/null || true)
   [ -n "$manifest_id" ] || return 0   # N-1 backup without an identity keeps today's behaviour.
   local_id=$(instance_id_read "$name")
-  [ -n "$local_id" ] || return 0
+  if [ -z "$local_id" ]; then
+    # A target that already has data has an identity even without the id file.
+    # Adopt it instead of silently allowing a cross-instance restore.
+    [ -f "$data/openbot.db" ] || return 0
+    OWNER=$(data_owner)
+    local_id=$(instance_id_ensure "$name")
+  fi
   [ "$manifest_id" = "$local_id" ] && return 0
 
   backup_ids=$(sed -n '/"agentIds"[[:space:]]*:/,/]/p' "$backup/manifest.json" | grep -o '"agent-[^"]*"' | tr -d '"' | sort -u)
@@ -864,7 +870,7 @@ sqlite_write() {
 }
 
 validate_remap_plan() {
-  local name=$1 backup=$2 file=$3 manifest_id local_id plan_source plan_local plan_sha id new_id seen=''
+  local name=$1 backup=$2 file=$3 manifest_id local_id plan_source plan_local plan_sha id new_id seen='' manifest_ids target_ids
   [ -f "$file" ] || fail "There is no remap plan $file."
   manifest_id=$(json_value "$backup/manifest.json" instanceId 2>/dev/null || true)
   local_id=$(instance_id_read "$name")
@@ -874,15 +880,22 @@ validate_remap_plan() {
   [ "$plan_source" = "$manifest_id" ] || fail "The plan was made for another backup instance."
   [ "$plan_local" = "$local_id" ] || fail "The plan was made for another local instance."
   [ "$plan_sha" = "$(json_value "$backup/manifest.json" archiveSha256)" ] || fail "The plan was made for another backup archive."
+  manifest_ids=$(sed -n '/"agentIds"[[:space:]]*:/,/]/p' "$backup/manifest.json" | grep -o '"agent-[^"]*"' | tr -d '"' | sort -u)
+  target_ids=$(db_agent_ids "$DATA/$name/data/openbot.db" | sort -u)
   while IFS=$'\t' read -r id new_id; do
     case $id in ''|'#'*) continue ;; esac
-    [[ $id == agent-* && $new_id == agent-* ]] || fail "Invalid remap line: $id -> $new_id"
+    [[ $id =~ ^agent-[a-zA-Z0-9_-]+$ && $new_id =~ ^agent-[a-zA-Z0-9_-]+$ ]] ||
+      fail "Invalid remap line: $id -> $new_id"
     grep -qxF "$new_id" <<<"$seen" && fail "The plan reuses the new id $new_id."
+    if [ -n "$manifest_ids" ] && grep -qxF "$new_id" <<<"$manifest_ids"; then
+      fail "The plan maps to $new_id, which is an id in the backup."
+    fi
+    if [ -n "$target_ids" ] && grep -qxF "$new_id" <<<"$target_ids"; then
+      fail "The plan maps to $new_id, which already exists on this instance."
+    fi
     seen+="$new_id"$'\n'
   done <"$file"
   [ -n "$seen" ] || fail "The remap plan has no mappings."
-  local manifest_ids
-  manifest_ids=$(sed -n '/"agentIds"[[:space:]]*:/,/]/p' "$backup/manifest.json" | grep -o '"agent-[^"]*"' | tr -d '"' | sort -u)
   while IFS= read -r id; do
     [ -n "$id" ] || continue
     grep -qE "^$id[[:space:]]" "$file" || fail "The plan is missing agent $id from the backup."
@@ -907,12 +920,17 @@ apply_agent_remap() {
       [ -n "$table" ] || continue
       sqlite "$database" "PRAGMA table_info(\"$table\");" | while IFS='|' read -r _cid column _type _notnull _default _pk; do
         [ -n "$column" ] || continue
-        sqlite_write "$database" "UPDATE \"$table\" SET \"$column\" = '$new_id' WHERE \"$column\" = '$id';" >/dev/null 2>&1 || true
+        if ! sqlite_write "$database" "UPDATE \"$table\" SET \"$column\" = '$new_id' WHERE \"$column\" = '$id';" >/dev/null; then
+          fail "Could not remap $id to $new_id in $table.$column. The restore stopped."
+        fi
       done
     done <<< "$tables"
   done <"$plan"
   if [ -n "$local_id" ]; then
     printf '%s\n' "$local_id" >"$stage/OpenBot/instance-id"
+    # restore_steps sets OWNER; the id file is written as root, so hand it back.
+    [ -z "${OWNER:-}" ] || chown "$OWNER" "$stage/OpenBot/instance-id"
+    chmod 0600 "$stage/OpenBot/instance-id"
   fi
   echo "Remapped agent ids in the unpacked backup."
 }
