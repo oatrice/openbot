@@ -17,7 +17,8 @@ MISMATCH start=13:00 days=1 retain=7 flush=False
 expected: 13:00Z / 14 days / guestFlush=false
 ```
 
-Only the retention differed. `days=1` is the daily cycle, not the retention.
+Retention is the value this note settles; the `guestFlush` disagreement stays
+open (see below). `days=1` is the daily cycle, not the retention.
 The 7-day value was already recorded in `oatricedev/openbot#68` on 2026-12-07
 ("daily 13:00, retention 7 วัน"), so this was not an undocumented change; the
 14-day baseline was stale.
@@ -28,16 +29,19 @@ The 7-day value was already recorded in `oatricedev/openbot#68` on 2026-12-07
   `guestFlush=true` as a P1 follow-up.
 - 2026-12-07 issue #68 note: schedule `openbot-daily-backup-v2` is bound to
   `openbot-data`, daily at 13:00, retention 7 days.
-- 2026-12-08 drift alert: actual retention is 7 days.
+- 2026-12-08 drift alert: actual retention is 7 days (`flush=False`).
 
-The two records disagree on retention, and the monitor followed the older one.
-This note records the owner's decision so the baseline has one value.
+The records disagree on retention (and the monitor expected `guestFlush=false`
+while the postmortem records `guestFlush=true`; the actual alert says
+`flush=False`). This note records the owner's decision so the retention
+baseline has one value; `guestFlush` remains a separate open item.
 
 ## Consequences
 
 - Recovery window: 7 days of daily snapshots. An incident found later than that
-  has no daily restore point. The T0 archive snapshot is kept until 2026-12-19
-  per the drill runbook.
+  has no daily restore point. The T0 archive snapshot was scheduled to be kept
+  until 2026-12-19 per the drill runbook; check the runbook for its current
+  expiry.
 - Cost: fewer retained snapshots than a 14-day policy. This note does not
   measure the monthly saving.
 - Monitoring: the drift baseline must expect 7 days; otherwise every run reports
