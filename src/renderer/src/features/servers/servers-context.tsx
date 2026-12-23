@@ -16,6 +16,7 @@ import { actionToast } from "../../action-toast";
 import { FALLBACK_HOST_STATUS } from "../../app-defaults";
 import { createSimpleContext } from "../../simple-context";
 import { sameData } from "../agents/agent-runtime-snapshot";
+import { localHiddenMigrationIntent, planLocalHiddenMigration } from "./local-hidden-migration";
 import { refreshEndedPlansOnFocus, refreshMissingPlanDates } from "./ServerPlanReminder";
 import {
   olderAppSide,
@@ -36,6 +37,9 @@ function keepEqualServers(current: ServerSummary[], next: ServerSummary[]): Serv
   });
   return kept.length === current.length && kept.every((server, index) => server === current[index]) ? current : kept;
 }
+
+/** The legacy key is migrated once per launch; never on every list refresh. */
+let localServerHiddenMigrationStarted = false;
 
 function readLocalServerHidden(): boolean {
   try {
@@ -214,7 +218,7 @@ const Servers = createSimpleContext({
       setServers(value);
       if (previous.has(LOCAL_SERVER_ID) !== value.some((server) => server.kind === "local")) refreshRecovery();
       if (!value.some((server) => server.kind === "remote") && untrack(localServerHidden)) setLocalServerHidden(false);
-      moveLocalServerHiddenToAccount(value.find((server) => server.kind === "local"));
+      migrateLegacyLocalHidden(value);
       const retryTarget = value.find(
         (server) => server.id === pendingCompatibilityRetryServerId && server.active && server.state === "online",
       );
@@ -259,19 +263,49 @@ const Servers = createSimpleContext({
       } catch {}
     }
 
-    let localServerHiddenMoveStarted = false;
-    function moveLocalServerHiddenToAccount(local: ServerSummary | undefined): void {
-      if (!local || local.hidden === undefined || !untrack(localServerHidden)) return;
-      if (local.hidden) {
+    /**
+     * Moves the pre-account `openbot:local-server-hidden` key to persisted state once per launch:
+     * the account flag for a configured local, `localRemoved` for the unconfigured one. The key is
+     * cleared only after the host accepted the write, so a failure retries on the next launch.
+     */
+    function migrateLegacyLocalHidden(value: ServerSummary[]): void {
+      if (localServerHiddenMigrationStarted || !untrack(localServerHidden)) return;
+      const local = value.find((server) => server.kind === "local");
+      if (!local) return;
+      const intent = localHiddenMigrationIntent(local);
+      // Not hydrated yet: leave the flag unset so the next refresh retries with real state.
+      if (intent === "wait") return;
+      localServerHiddenMigrationStarted = true;
+      if (intent === "unhide") {
         setLocalServerHidden(false);
         return;
       }
-      if (localServerHiddenMoveStarted) return;
-      localServerHiddenMoveStarted = true;
-      void serversPort()
-        .servers.setHidden({ serverId: local.id, hidden: true })
-        .then(applyServerSummaries)
-        .catch(() => undefined);
+      if (intent === "write") {
+        void serversPort()
+          .servers.setHidden({ serverId: local.id, hidden: true })
+          .then(applyServerSummaries)
+          .catch(() => undefined);
+        return;
+      }
+      void migrateUnconfiguredLocal(value);
+    }
+
+    async function migrateUnconfiguredLocal(value: ServerSummary[]): Promise<void> {
+      const plan = planLocalHiddenMigration(value);
+      // No other visible server: keep the key and stay quiet. The once-per-launch guard above
+      // means a restart retries, not every list refresh.
+      if (!plan) return;
+      try {
+        if (plan.selectServerId !== null) {
+          const selected = await serversPort().servers.select(plan.selectServerId);
+          if (selected.find((server) => server.active)?.id !== plan.selectServerId) return;
+          applyServerSummaries(selected);
+        }
+        applyServerSummaries(await serversPort().servers.setHidden({ serverId: plan.localServerId, hidden: true }));
+        setLocalServerHidden(false);
+      } catch {
+        // Keep the key; the next launch retries once.
+      }
     }
 
     async function setServerHidden(serverId: string, hidden: boolean): Promise<void> {

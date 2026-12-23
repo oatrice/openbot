@@ -63,6 +63,8 @@ export interface StoredRemoteServers {
   computerSharing: Record<string, ClientComputerAccess>;
   computerId: string | null;
   computerName: string | null;
+  /** The owner removed the unconfigured built-in local entry in this profile. */
+  localRemoved: boolean;
   unreadableServers: PreservedRemoteServer[];
   unreadableActiveServerId: string | null;
 }
@@ -101,6 +103,7 @@ export function emptyStoredRemoteServers(): StoredRemoteServers {
     computerSharing: {},
     computerId: null,
     computerName: null,
+    localRemoved: false,
     unreadableServers: [],
     unreadableActiveServerId: null,
   };
@@ -140,6 +143,7 @@ export function readStoredRemoteServers(value: unknown): StoredRemoteServers | n
     computerSharing: readComputerSharing(value.computerSharing),
     computerId: readComputerId(value.computerId),
     computerName: readComputerName(value.computerName),
+    localRemoved: value.localRemoved === true,
     unreadableServers,
     unreadableActiveServerId: !selectable && preservedActive ? value.activeServerId : null,
   };
@@ -156,6 +160,7 @@ export function serializeStoredRemoteServers(state: StoredRemoteServers): {
   computerSharing: Record<string, ClientComputerAccess>;
   computerId?: string;
   computerName?: string;
+  localRemoved: boolean;
 } {
   const readableIds = new Set(state.servers.map((server) => server.id));
   const claims = new Map<string, PreservedRemoteServer>();
@@ -188,6 +193,7 @@ export function serializeStoredRemoteServers(state: StoredRemoteServers): {
     computerSharing: state.computerSharing,
     ...(state.computerId === null ? {} : { computerId: state.computerId }),
     ...(state.computerName === null ? {} : { computerName: state.computerName }),
+    localRemoved: state.localRemoved,
   };
 }
 
