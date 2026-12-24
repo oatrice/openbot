@@ -52,7 +52,8 @@ export function canFlush(uid: number): boolean {
  */
 export function probeHost(host: string, runner: CommandRunner = runCommand): ProbeResult {
   const lookup = runner("/usr/bin/dscacheutil", ["-q", "host", "-a", "name", host]);
-  const resolved = lookup.status === 0 && lookup.stdout.includes("ip_address:");
+  const resolved =
+    lookup.status === 0 && (lookup.stdout.includes("ip_address:") || lookup.stdout.includes("ipv6_address:"));
   const http = runner("/usr/bin/curl", [
     "-sS",
     "-o",
@@ -97,14 +98,28 @@ export function renderProbe(result: ProbeResult): string {
 function parseHostArg(argv: string[]): string {
   const index = argv.indexOf("--host");
   const value = index === -1 ? DEFAULT_HOST : (argv[index + 1] ?? "");
-  if (!/^[a-zA-Z0-9.-]+$/.test(value)) throw new Error("--host needs a host name");
+  // Require a hostname-like value (letters, digits, dots, hyphens; no leading/trailing dot or hyphen).
+  if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?$/.test(value)) {
+    throw new Error("--host needs a valid host name");
+  }
   return value;
+}
+
+function hostArg(argv: string[]): string | null {
+  try {
+    return parseHostArg(argv);
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    return null;
+  }
 }
 
 export function runCli(argv: string[], runner: CommandRunner = runCommand, uid = process.getuid?.() ?? 1): 0 | 1 {
   const command = argv[0];
   if (command === "check") {
-    const result = probeHost(parseHostArg(argv), runner);
+    const host = hostArg(argv);
+    if (host === null) return 1;
+    const result = probeHost(host, runner);
     process.stdout.write(`${renderProbe(result)}\n`);
     return result.reachable ? 0 : 1;
   }
@@ -113,6 +128,9 @@ export function runCli(argv: string[], runner: CommandRunner = runCommand, uid =
     return 0;
   }
   if (command === "flush") {
+    // Validate before touching the system: a bad --host must not trigger root flush commands.
+    const host = hostArg(argv);
+    if (host === null) return 1;
     if (!canFlush(uid)) {
       process.stderr.write(
         [
@@ -131,7 +149,7 @@ export function runCli(argv: string[], runner: CommandRunner = runCommand, uid =
         return 1;
       }
     }
-    const probe = probeHost(parseHostArg(argv), runner);
+    const probe = probeHost(host, runner);
     process.stdout.write(`${renderProbe(probe)}\n`);
     return probe.reachable ? 0 : 1;
   }
