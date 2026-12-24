@@ -84,6 +84,7 @@ import { isTrustedRendererUrl } from "./trusted-renderer";
 import type { UpdateService } from "./update-service";
 import { followWindowGlass, glassWindowOptions } from "./window-appearance";
 import { followWindowButtonSide, WINDOW_BUTTON_INSET } from "./window-buttons";
+import { desktopWindowTitle as composeDesktopWindowTitle, desktopWindowTitleWhenServicesUnavailable } from "./main-window-title";
 
 const MAIN_WINDOW_DARK_BACKGROUND = "#0b0d0e";
 const logger = createOpenBotLogger("main-window");
@@ -338,6 +339,50 @@ export function createMainWindowController({
     if (window.webContents.getZoomFactor() !== zoom) window.webContents.setZoomFactor(zoom);
   }
 
+  const titledWindows = new Set<BrowserWindow>();
+  let unsubscribeServerTitle: (() => void) | null = null;
+
+  function desktopWindowTitle(): string {
+    const baseTitle =
+      developmentProfile === "test-client"
+        ? getTranslate()("window.localClientTitle")
+        : getTranslate()("window.localHostTitle");
+    const services = getServices();
+    if (!services) return desktopWindowTitleWhenServicesUnavailable(baseTitle);
+    return composeDesktopWindowTitle({
+      activeServerId: services.remoteServers.activeServerId,
+      servers: services.remoteServers.list(),
+    });
+  }
+
+  function applyDesktopWindowTitle(window: BrowserWindow): void {
+    if (window.isDestroyed()) return;
+    window.setTitle(desktopWindowTitle());
+  }
+
+  function refreshDesktopWindowTitles(): void {
+    for (const window of titledWindows) applyDesktopWindowTitle(window);
+  }
+
+  function trackTitledWindow(window: BrowserWindow): void {
+    titledWindows.add(window);
+    applyDesktopWindowTitle(window);
+    window.on("closed", () => titledWindows.delete(window));
+  }
+
+  function ensureServerTitleSubscription(): void {
+    if (unsubscribeServerTitle) return;
+    const services = getServices();
+    if (!services) return;
+    const onChanged = () => {
+      refreshDesktopWindowTitles();
+    };
+    services.remoteServers.on("changed", onChanged);
+    unsubscribeServerTitle = () => {
+      services.remoteServers.off("changed", onChanged);
+    };
+  }
+
   function createWindow(): BrowserWindow {
     const cursor = screen.getCursorScreenPoint();
     const minimumSize = windowMinimumSize(MAIN_WINDOW_MINIMUM_SIZE);
@@ -353,10 +398,7 @@ export function createMainWindowController({
       ...minimumSize,
       show: false,
       ...glassWindowOptions(MAIN_WINDOW_DARK_BACKGROUND),
-      title:
-        developmentProfile === "test-client"
-          ? getTranslate()("window.localClientTitle")
-          : getTranslate()("window.localHostTitle"),
+      title: desktopWindowTitle(),
       icon: appIconPath,
       ...(process.platform === "darwin"
         ? { titleBarStyle: "hidden" as const, trafficLightPosition: WINDOW_BUTTON_INSET }
@@ -373,6 +415,7 @@ export function createMainWindowController({
     });
     hideMenuBar(window);
     followWindowGlass(window, MAIN_WINDOW_DARK_BACKGROUND);
+    trackTitledWindow(window);
 
     window.once("ready-to-show", () => {
       performance.mark("openbot:window-ready");
@@ -453,6 +496,8 @@ export function createMainWindowController({
     window.webContents.on("did-stop-loading", () => {
       const services = getServices();
       if (!services) return;
+      ensureServerTitleSubscription();
+      refreshDesktopWindowTitles();
       sendToRenderer(window, IPC_ENDPOINTS.auth.event, services.centralAuth.getState());
       sendToRenderer(
         window,
@@ -517,7 +562,7 @@ export function createMainWindowController({
       ...windowMinimumSize({ minWidth: options.minWidth, minHeight: options.minHeight }),
       show: false,
       ...glassWindowOptions(MAIN_WINDOW_DARK_BACKGROUND),
-      title: getTranslate()("window.localHostTitle"),
+      title: desktopWindowTitle(),
       icon: appIconPath,
       ...(process.platform === "darwin"
         ? { titleBarStyle: "hidden" as const, trafficLightPosition: WINDOW_BUTTON_INSET }
@@ -533,6 +578,7 @@ export function createMainWindowController({
     });
     hideMenuBar(window);
     followWindowGlass(window, MAIN_WINDOW_DARK_BACKGROUND);
+    trackTitledWindow(window);
     window.once("ready-to-show", () => window.show());
     window.on("closed", options.onClosed);
     keepDockWhileWindowShows(window);
