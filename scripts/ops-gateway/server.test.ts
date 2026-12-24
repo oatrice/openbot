@@ -1088,6 +1088,7 @@ describe("update-openbot-app-asar (pinned)", () => {
     expect(done.afterVersion).toBe(baseBody.expectedVersion);
     expect(done.guardrailCount).toBe("1");
     expect(done.backupPath).toContain("/ops/backups/");
+    expect(done.restartRequired).toBe(true);
     const metaCall = calls.find((c) => c.url.endsWith("/setMetadata"));
     expect(metaCall?.body).toContain('\\"action\\":\\"update-app-asar\\"');
     expect(metaCall?.body).toContain('\\"releaseId\\":\\"release-2026-12-24\\"');

@@ -976,6 +976,7 @@ async function runUpdateOpenbotAppAsar(deps: Deps, target: string, body: ActionB
     backupPath: fields.get("backup") ?? "",
     guardrailCount: fields.get("guardrail_count") ?? "",
     status: fields.get("status") ?? "",
+    restartRequired: (fields.get("restart_required") ?? "1") === "1",
     output,
   };
 }

@@ -234,15 +234,28 @@ case "$action" in
       echo "OPS_RESULT id=$id done"; exit 0
     fi
 
-    disk_free_kb="$(df -Pk / | awk 'NR==2 {print $4}')"
+    # Check free space on the backup-dir mount (not only /). If dir is missing, check parent.
+    backup_df_path="$OPS_BACKUP_DIR"
+    if [[ ! -d "$OPS_BACKUP_DIR" ]]; then
+      backup_df_path="$(dirname -- "$OPS_BACKUP_DIR")"
+    fi
+    disk_free_kb="$(df -Pk -- "$backup_df_path" 2>/dev/null | awk 'NR==2 {print $4}')"
     if [[ -z "$disk_free_kb" ]] || [[ "$disk_free_kb" -lt "$OPS_MIN_DISK_FREE_KB" ]]; then
       update_fail "insufficient disk free"
       echo "OPS_RESULT id=$id done"; exit 0
     fi
 
     mkdir -p -- "$OPS_BACKUP_DIR"
+    if [[ ! -d "$OPS_BACKUP_DIR" || -L "$OPS_BACKUP_DIR" ]]; then
+      update_fail "backup dir missing or symlink"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
     ts="$(date -u +%Y%m%dT%H%M%SZ)"
     backup_path="$OPS_BACKUP_DIR/app.asar.${ts}.${expected_sha256:0:8}.bak"
+    if [[ -e "$backup_path" || -L "$backup_path" ]]; then
+      update_fail "backup path already exists"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
 
     before_sha256="$(docker exec openbot sha256sum "$CONTAINER_APP_ASAR" 2>/dev/null | awk '{print $1}' || true)"
     if [[ ! "$before_sha256" =~ $SHA256_RE ]]; then
@@ -263,7 +276,7 @@ case "$action" in
       update_fail "manifest version mismatch"
       echo "OPS_RESULT id=$id done"; exit 0
     fi
-    before_version="sha256-pinned"
+    before_version="unknown-sha256-pinned"
 
     # Guardrail check (fixed literal marker). Evidence: release-2026-12-24 MANIFEST used
     # TURN_MEMORY_BUDGET_BYTES count = 2; prod current asar also contains this marker family.
@@ -292,16 +305,31 @@ case "$action" in
       echo "OPS_RESULT id=$id done"; exit 0
     fi
 
-    # Pinned copy (only mutation).
-    if ! docker cp "$artifact_real" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+    # Pinned copy (only mutation). Copy to temp then move for atomic replacement on same fs.
+    tmp_asar="${CONTAINER_APP_ASAR}.tmp.$$"
+    if ! docker cp "$artifact_real" "openbot:$tmp_asar" 2>/dev/null; then
+      docker exec openbot rm -f -- "$tmp_asar" 2>/dev/null || true
       update_fail "docker cp to container failed"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
+    if ! docker exec openbot mv -f -- "$tmp_asar" "$CONTAINER_APP_ASAR" 2>/dev/null; then
+      docker exec openbot rm -f -- "$tmp_asar" 2>/dev/null || true
+      if docker cp "$backup_path" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+        rolled_back=1
+      fi
+      update_fail "atomic move in container failed (rollback attempted)"
       echo "OPS_RESULT id=$id done"; exit 0
     fi
 
     after_sha256="$(docker exec openbot sha256sum "$CONTAINER_APP_ASAR" 2>/dev/null | awk '{print $1}' || true)"
     if [[ "$after_sha256" != "$expected_sha256" ]]; then
-      if docker cp "$backup_path" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+      if docker cp "$backup_path" "openbot:$tmp_asar" 2>/dev/null && docker exec openbot mv -f -- "$tmp_asar" "$CONTAINER_APP_ASAR" 2>/dev/null; then
         rolled_back=1
+      else
+        docker exec openbot rm -f -- "$tmp_asar" 2>/dev/null || true
+        if docker cp "$backup_path" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+          rolled_back=1
+        fi
       fi
       update_fail "post-copy sha mismatch (rollback attempted)"
       echo "OPS_RESULT id=$id done"; exit 0
@@ -310,8 +338,13 @@ case "$action" in
     after_guardrail_count="$( (docker exec openbot grep -ao "TURN_MEMORY_BUDGET_BYTES" "$CONTAINER_APP_ASAR" 2>/dev/null || true) | wc -l | tr -d ' ' )"
     [[ "$after_guardrail_count" =~ ^[0-9]+$ ]] || after_guardrail_count="0"
     if [[ "$after_guardrail_count" -lt 1 ]]; then
-      if docker cp "$backup_path" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+      if docker cp "$backup_path" "openbot:$tmp_asar" 2>/dev/null && docker exec openbot mv -f -- "$tmp_asar" "$CONTAINER_APP_ASAR" 2>/dev/null; then
         rolled_back=1
+      else
+        docker exec openbot rm -f -- "$tmp_asar" 2>/dev/null || true
+        if docker cp "$backup_path" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+          rolled_back=1
+        fi
       fi
       guardrail_count="$after_guardrail_count"
       update_fail "post-copy guardrail marker missing (rollback attempted)"
@@ -322,16 +355,21 @@ case "$action" in
 
     status="$(docker inspect -f '{{.State.Status}}' openbot 2>/dev/null || echo missing)"
     if [[ "$status" != "running" ]]; then
-      if docker cp "$backup_path" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+      if docker cp "$backup_path" "openbot:$tmp_asar" 2>/dev/null && docker exec openbot mv -f -- "$tmp_asar" "$CONTAINER_APP_ASAR" 2>/dev/null; then
         rolled_back=1
+      else
+        docker exec openbot rm -f -- "$tmp_asar" 2>/dev/null || true
+        if docker cp "$backup_path" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+          rolled_back=1
+        fi
       fi
       update_fail "container not running after copy (rollback attempted)"
       echo "OPS_RESULT id=$id done"; exit 0
     fi
 
     failed=0
-    printf 'OPS_RESULT id=%s update-app-asar service=%s before_sha256=%s after_sha256=%s before_version=%s after_version=%s backup=%s guardrail_count=%s status=%s failed=%s rolled_back=%s\n' \
-      "$id" "$target" "$before_sha256" "$after_sha256" "$before_version" "$after_version" "$backup_path" "$guardrail_count" "$status" "$failed" "$rolled_back"
+    printf 'OPS_RESULT id=%s update-app-asar service=%s before_sha256=%s after_sha256=%s before_version=%s after_version=%s backup=%s guardrail_count=%s status=%s failed=%s rolled_back=%s restart_required=%s\n' \
+      "$id" "$target" "$before_sha256" "$after_sha256" "$before_version" "$after_version" "$backup_path" "$guardrail_count" "$status" "$failed" "$rolled_back" "1"
     ;;
 esac
 echo "OPS_RESULT id=$id done"
