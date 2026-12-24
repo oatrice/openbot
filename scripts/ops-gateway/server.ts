@@ -1063,9 +1063,6 @@ export async function runAction(deps: Deps, action: Action, body: ActionBody): P
       });
       return { action, target, id, output };
     }
-    case "update-openbot-app-asar":
-      // handled before the switch (two-step approval flow)
-      return runUpdateOpenbotAppAsar(deps, target, body);
     default: {
       const never: never = action;
       throw new ValidationError(`unhandled action: ${String(never)}`);
