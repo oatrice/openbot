@@ -250,28 +250,88 @@ case "$action" in
       echo "OPS_RESULT id=$id done"; exit 0
     fi
 
-    # CONFIRM BEFORE USE: version/guardrail check commands are image-layout specific.
-    # Fail closed until confirmed on prod. Replace with fixed literal commands.
-    before_version="unverified"
-    guardrail_count="unverified"
-    update_fail "version/guardrail verification commands not confirmed for this image layout (fail closed)"
-    echo "OPS_RESULT id=$id done"; exit 0
+    # Version proof (deterministic, no image-label guess): expected_version is regex-validated
+    # and must match the release MANIFEST version line; content identity is proven by sha256 pin.
+    manifest_path="$OPS_RELEASE_BASE/$release_id/MANIFEST.txt"
+    manifest_real="$(realpath -m -- "$manifest_path" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$manifest_path" 2>/dev/null || true)"
+    if [[ -z "$manifest_real" || "$manifest_real" != "$base_real/"* || ! -f "$manifest_real" || -L "$manifest_real" ]]; then
+      update_fail "manifest missing or escapes allowed base"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
+    manifest_version="$(awk -F': ' '/^version: /{print $2; exit}' "$manifest_real" | tr -d '\r')"
+    if [[ "$manifest_version" != "$expected_version" ]]; then
+      update_fail "manifest version mismatch"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
+    before_version="sha256-pinned"
 
-    # --- unreachable until verification commands are confirmed above ---
-    # docker cp "openbot:$CONTAINER_APP_ASAR" "$backup_path"
-    # backup_sha="$(sha256sum -- "$backup_path" | awk '{print $1}')"
-    # [[ "$backup_sha" == "$before_sha256" ]] || { update_fail "backup sha mismatch"; echo "OPS_RESULT id=$id done"; exit 0; }
-    # docker cp "$artifact_real" "openbot:$CONTAINER_APP_ASAR"
-    # after_sha256="$(docker exec openbot sha256sum "$CONTAINER_APP_ASAR" 2>/dev/null | awk '{print $1}' || true)"
-    # if [[ "$after_sha256" != "$expected_sha256" ]]; then
-    #   docker cp "$backup_path" "openbot:$CONTAINER_APP_ASAR" && rolled_back=1
-    #   update_fail "post-copy sha mismatch (rollback attempted)"
-    #   echo "OPS_RESULT id=$id done"; exit 0
-    # fi
-    # # post-check version/guardrail here; rollback on mismatch
-    # status="$(docker inspect -f '{{.State.Status}}' openbot 2>/dev/null || echo missing)"
-    # failed=0
-    # printf 'OPS_RESULT id=%s update-app-asar service=%s before_sha256=%s after_sha256=%s before_version=%s after_version=%s backup=%s guardrail_count=%s status=%s failed=%s rolled_back=%s\n' ...
+    # Guardrail check (fixed literal marker). Evidence: release-2026-12-24 MANIFEST used
+    # TURN_MEMORY_BUDGET_BYTES count = 2; prod current asar also contains this marker family.
+    # Require count >= 1 on the artifact before copy and on the installed asar after copy.
+    guardrail_count="$( (docker exec openbot grep -ao "TURN_MEMORY_BUDGET_BYTES" "$CONTAINER_APP_ASAR" 2>/dev/null || true) | wc -l | tr -d ' ' )"
+    [[ "$guardrail_count" =~ ^[0-9]+$ ]] || guardrail_count="0"
+    artifact_guardrail_count="$( (grep -ao "TURN_MEMORY_BUDGET_BYTES" "$artifact_real" 2>/dev/null || true) | wc -l | tr -d ' ' )"
+    [[ "$artifact_guardrail_count" =~ ^[0-9]+$ ]] || artifact_guardrail_count="0"
+    if [[ "$artifact_guardrail_count" -lt 1 ]]; then
+      update_fail "artifact guardrail marker missing (TURN_MEMORY_BUDGET_BYTES count=$artifact_guardrail_count)"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
+
+    # Backup before mutation.
+    if ! docker cp "openbot:$CONTAINER_APP_ASAR" "$backup_path" 2>/dev/null; then
+      update_fail "backup copy failed"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
+    if command -v sha256sum >/dev/null 2>&1; then
+      backup_sha="$(sha256sum -- "$backup_path" | awk '{print $1}')"
+    else
+      backup_sha="$(shasum -a 256 -- "$backup_path" | awk '{print $1}')"
+    fi
+    if [[ "$backup_sha" != "$before_sha256" ]]; then
+      update_fail "backup sha mismatch"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
+
+    # Pinned copy (only mutation).
+    if ! docker cp "$artifact_real" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+      update_fail "docker cp to container failed"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
+
+    after_sha256="$(docker exec openbot sha256sum "$CONTAINER_APP_ASAR" 2>/dev/null | awk '{print $1}' || true)"
+    if [[ "$after_sha256" != "$expected_sha256" ]]; then
+      if docker cp "$backup_path" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+        rolled_back=1
+      fi
+      update_fail "post-copy sha mismatch (rollback attempted)"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
+
+    after_guardrail_count="$( (docker exec openbot grep -ao "TURN_MEMORY_BUDGET_BYTES" "$CONTAINER_APP_ASAR" 2>/dev/null || true) | wc -l | tr -d ' ' )"
+    [[ "$after_guardrail_count" =~ ^[0-9]+$ ]] || after_guardrail_count="0"
+    if [[ "$after_guardrail_count" -lt 1 ]]; then
+      if docker cp "$backup_path" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+        rolled_back=1
+      fi
+      guardrail_count="$after_guardrail_count"
+      update_fail "post-copy guardrail marker missing (rollback attempted)"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
+    guardrail_count="$after_guardrail_count"
+    after_version="$expected_version"
+
+    status="$(docker inspect -f '{{.State.Status}}' openbot 2>/dev/null || echo missing)"
+    if [[ "$status" != "running" ]]; then
+      if docker cp "$backup_path" "openbot:$CONTAINER_APP_ASAR" 2>/dev/null; then
+        rolled_back=1
+      fi
+      update_fail "container not running after copy (rollback attempted)"
+      echo "OPS_RESULT id=$id done"; exit 0
+    fi
+
+    failed=0
+    printf 'OPS_RESULT id=%s update-app-asar service=%s before_sha256=%s after_sha256=%s before_version=%s after_version=%s backup=%s guardrail_count=%s status=%s failed=%s rolled_back=%s\n' \
+      "$id" "$target" "$before_sha256" "$after_sha256" "$before_version" "$after_version" "$backup_path" "$guardrail_count" "$status" "$failed" "$rolled_back"
     ;;
 esac
 echo "OPS_RESULT id=$id done"
