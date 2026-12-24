@@ -205,7 +205,8 @@ case "$action" in
         "$id" "$target" "$before_sha256" "$after_sha256" "$before_version" "$after_version" "$backup_path" "$guardrail_count" "$status" "$failed" "$rolled_back"
     }
 
-    artifact_path="$OPS_RELEASE_BASE/$release_id/app.asar"
+    # Prod evidence (2026-12-24 read-only): release dir contains resources/app.asar (MANIFEST).
+    artifact_path="$OPS_RELEASE_BASE/$release_id/resources/app.asar"
     # Resolve real path and enforce fixed base (no symlink escape).
     artifact_real="$(realpath -m -- "$artifact_path" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$artifact_path" 2>/dev/null || true)"
     base_real="$(realpath -m -- "$OPS_RELEASE_BASE" 2>/dev/null || python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$OPS_RELEASE_BASE" 2>/dev/null || true)"
