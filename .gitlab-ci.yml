@@ -76,6 +76,7 @@ lint:
         exit 1
       fi
       exit $status
+    - bun scripts/mobile-expo-identity.ts --check
 
 typecheck:renderer:
   stage: typecheck
