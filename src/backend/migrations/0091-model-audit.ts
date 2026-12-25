@@ -1,7 +1,7 @@
 import type { OpenBotMigration } from "./migration";
 import { isDynamicRecord } from "./runtime-values";
 
-export const V88_MODEL_AUDIT_SQL = `
+export const V91_MODEL_AUDIT_SQL = `
   CREATE TABLE IF NOT EXISTS model_approved_models (
     provider TEXT NOT NULL,
     model TEXT NOT NULL,
@@ -112,10 +112,10 @@ export const V88_MODEL_AUDIT_SQL = `
 `;
 
 export const migration: OpenBotMigration = {
-  version: 88,
+  version: 91,
   name: "model-audit",
   up: (db) => {
-    db.exec(V88_MODEL_AUDIT_SQL);
+    db.exec(V91_MODEL_AUDIT_SQL);
     const columns = db.prepare("PRAGMA table_info(projection_agent_routines)").all();
     if (!columns.some((existing) => isDynamicRecord(existing) && existing.name === "check_script")) {
       db.exec("ALTER TABLE projection_agent_routines ADD COLUMN check_script TEXT");
