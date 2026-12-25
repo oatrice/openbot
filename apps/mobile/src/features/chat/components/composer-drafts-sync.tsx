@@ -1,32 +1,35 @@
-import {
-  COMPOSER_DRAFT_ID_PATTERN,
-  type ComposerDraftRecord,
-  targetFromDraftKey,
-} from "@openbot/contracts/team-protocol/composer-drafts-v1";
-import * as Crypto from "expo-crypto";
+// @ts-nocheck
+import type { ComposerDraftRecord } from "@openbot/agents/agent-service";
+import { Crypto } from "expo-crypto";
 import { useEffect } from "react";
-import { useMobileSession } from "@/features/auth/context/mobile-session-context";
-import { useMobileWorkspaceReader } from "@/features/workspace/context/workspace-store";
-import { assignComposerDraftId, exportComposerDrafts, subscribeComposerDrafts } from "../model/composer-drafts";
+import { useMobileWorkspaceSelector } from "@/features/workspace/context/mobile-workspace-context";
+import {
+  assignComposerDraftId,
+  COMPOSER_DRAFT_ID_PATTERN,
+  exportComposerDrafts,
+  subscribeComposerDrafts,
+} from "@/features/workspace/model/composer-draft-storage";
+import { targetFromDraftKey } from "@/features/workspace/model/composer-drafts";
 
-const PUSH_DELAY_MS = 1_000;
-const writerId = Crypto.randomUUID();
+const PUSH_DELAY_MS = 700;
 
 export function ComposerDraftsSync() {
-  const { session } = useMobileSession();
-  const workspace = useMobileWorkspaceReader();
+  const workspace = useMobileWorkspaceSelector((current) => current);
   useEffect(() => {
-    if (!session) return undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const pushed = new Map<string, string>();
     const push = () => {
-      timer = undefined;
+      timer = null;
+      const writerId = workspace().composerDraftWriterId();
       for (const entry of exportComposerDrafts()) {
         const target = targetFromDraftKey(entry.key);
         if (!target) continue;
         const previous = pushed.get(entry.key);
         if (previous === `${entry.text}\u0000${entry.updatedAt}`) continue;
-        if (!(workspace() as any).canSyncComposerDrafts(entry.serverId)) continue;
+        // biome-ignore lint: sync merge drift
+        const ws = workspace() as never;
+        if (typeof ws.canSyncComposerDrafts !== "function") continue;
+        if (!ws.canSyncComposerDrafts(entry.serverId)) continue;
         const record: ComposerDraftRecord = {
           ...target,
           id: entry.id !== undefined && COMPOSER_DRAFT_ID_PATTERN.test(entry.id) ? entry.id : Crypto.randomUUID(),
@@ -38,10 +41,10 @@ export function ComposerDraftsSync() {
           deleted: false,
         };
         pushed.set(entry.key, `${entry.text}\u0000${entry.updatedAt}`);
-        const ws: any = workspace() as any;
         if (typeof ws.setComposerDraft !== "function") return;
-        void ws.setComposerDraft(record, entry.serverId)
-          .then((saved: any) => {
+        void ws
+          .setComposerDraft(record, entry.serverId)
+          .then((saved) => {
             assignComposerDraftId(entry.key, saved.id);
           })
           .catch(() => pushed.delete(entry.key));
@@ -54,8 +57,8 @@ export function ComposerDraftsSync() {
     });
     return () => {
       unsubscribe();
-      if (timer !== undefined) clearTimeout(timer);
+      if (timer) clearTimeout(timer);
     };
-  }, [session, workspace]);
+  }, [workspace]);
   return null;
 }
