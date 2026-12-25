@@ -195,11 +195,7 @@ build:macos:
     - |
       set -eu
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
-        pkg_version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
-        if [ "v$pkg_version" != "$CI_COMMIT_TAG" ]; then
-          echo "Tag $CI_COMMIT_TAG does not match package.json version $pkg_version. Expected v$pkg_version."
-          exit 1
-        fi
+        bun scripts/release-tag.ts --tag "$CI_COMMIT_TAG"
       fi
       # Put the Electron zip and its checksums in the @electron/get cache
       # before electron-builder runs. Without them it re-downloads
@@ -261,11 +257,7 @@ build:android:
     - |
       set -eu
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
-        pkg_version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
-        if [ "v$pkg_version" != "$CI_COMMIT_TAG" ]; then
-          echo "Tag $CI_COMMIT_TAG does not match package.json version $pkg_version. Expected v$pkg_version."
-          exit 1
-        fi
+        bun scripts/release-tag.ts --tag "$CI_COMMIT_TAG"
       fi
       bash scripts/ci/install-android-toolchain.sh
       . ./.android-tools/env.sh
