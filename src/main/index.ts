@@ -1696,8 +1696,6 @@ function sendDeepLink(window: BrowserWindow, link: RendererDeepLink): boolean {
     }
     case "email":
       return sendToRenderer(window, IPC_ENDPOINTS.emailLinks.open, link.link);
-    case "chat":
-      return sendToRenderer(window, IPC_ENDPOINTS.chatLinks.open, link.link);
     case "mcp-install":
       return sendToRenderer(window, IPC_ENDPOINTS.marketplace.openMcpInstall, link.request);
   }
