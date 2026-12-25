@@ -13,10 +13,10 @@ import { findModelOption, providerAccountName } from "@openbot/ui/components/pro
 import { ConversationHeader as SharedConversationHeader } from "@openbot/ui/features/conversation/ConversationHeader";
 import { ThreadHeader } from "@openbot/ui/features/conversation/threads/ThreadHeader";
 import { DRAFT_THREAD_ID, MAIN_THREAD_ID } from "@openbot/ui/features/conversation/threads/thread-types";
-import { createSignal, Show } from "solid-js";
+import { Show } from "solid-js";
 import { actionToast } from "../../action-toast";
-import { chatRefreshPlan } from "./chat-refresh";
 import { useConversationViewScope } from "./conversation-scope";
+import { createThreadModelPicker } from "./thread-model-picker";
 
 const loadAgentSettingsPanel = () => import("./AgentSettingsPanel");
 
@@ -32,11 +32,13 @@ import { useText } from "@openbot/ui/text";
 export function ConversationHeader() {
   const { t } = useText();
   const {
+    activeRightPanel,
     agentActivity,
     channel,
     fastMode,
     ultrafast,
     fastModeChange,
+    pendingAccountPick,
     props,
     runningTurnRuntime,
     selectAndConfirmModel,
@@ -54,9 +56,10 @@ export function ConversationHeader() {
   const runningThreads = () => props.threads?.running ?? 0;
   const openMainChat = () => {
     const header = props.threads?.header;
-    return header && sideThreadOpen() ? () => header.onOpen(MAIN_THREAD_ID) : undefined;
+    return header && !mainShown() ? () => header.onOpen(MAIN_THREAD_ID) : undefined;
   };
-  const titleSelected = () => (props.threads ? !sideThreadOpen() : undefined);
+  const mainShown = () => (channel ? props.threads?.header.activeId === MAIN_THREAD_ID : !sideThreadOpen());
+  const titleSelected = () => (props.threads ? mainShown() : undefined);
   const viewTaskId = () => (sideThreadOpen() ? (props.threads?.open?.id ?? DRAFT_THREAD_ID) : undefined);
   let pinOpens = 0;
   async function openPin(key: string): Promise<void> {
@@ -87,7 +90,21 @@ export function ConversationHeader() {
     };
   };
   const working = () => agentActivity() === "Working";
-
+  const accountPick = () => {
+    const agent = props.agent;
+    if (!agent) return undefined;
+    const pick = pendingAccountPick(props.server?.id ?? "local", agent.id);
+    const savedAccountId = agentNextProviderAccountId(agent);
+    if (!pick || (pick.accountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) === (savedAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID))
+      return undefined;
+    return pick.saving || pick.shownAccountId === savedAccountId ? pick : undefined;
+  };
+  const pickerAccountId = () => {
+    const agent = props.agent;
+    if (!agent) return undefined;
+    const pick = accountPick();
+    return pick ? (pick.accountId ?? undefined) : agentNextProviderAccountId(agent);
+  };
   const accountId = (runtime: BadgeRuntime) => runtime.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID;
   const accountName = (runtime: BadgeRuntime) =>
     providerAccountName(
@@ -106,6 +123,16 @@ export function ConversationHeader() {
     if (reasoningEffort !== other.reasoningEffort) fields.push(reasoningLabel(reasoningEffort, t));
     return fields.join(" · ");
   }
+  const keepRunningRuntime = () => {
+    const agent = props.agent;
+    const queued = agent?.pendingRuntime;
+    if (!agent || !queued || !isKnownAgentProvider(agent.provider)) return undefined;
+    const provider = agent.provider;
+    const sameProvider = queued.provider === provider;
+    if (sameProvider && props.server?.kind === "remote") return undefined;
+    const accountId = sameProvider ? (agent.providerAccountId ?? null) : agent.providerAccountId;
+    return () => void selectAndConfirmModel(agent.model, provider, accountId, agent.reasoningEffort);
+  };
   const pendingModel = () => {
     const agent = props.agent;
     if (!agent || !(working() || runningThreads() > 0)) return undefined;
@@ -123,64 +150,57 @@ export function ConversationHeader() {
       accountId(running) === accountId(next)
     )
       return undefined;
-    return { running: runtimeLabel(running, next), next: runtimeLabel(next, running) };
+    const labels = { running: runtimeLabel(running, next), next: runtimeLabel(next, running) };
+    if (working() || !agent.pendingRuntime) return labels;
+    return { ...labels, waitsForThreads: true, onKeepRunning: keepRunningRuntime() };
   };
-  const openThread = () => props.threads?.open;
-  const threadLoading = () => {
-    const open = openThread();
-    return open ? (props.threads?.loadStatus(open.id)?.loading ?? false) : false;
-  };
-  const [refreshing, setRefreshing] = createSignal(false);
-  const refreshPlan = () =>
-    chatRefreshPlan({
-      threadId: openThread()?.id,
-      online: props.server?.state === "online",
-      loaded: props.loaded,
-      loading: props.loading === true,
-      threadLoading: threadLoading(),
-    });
-  const refreshDisabledReason = () => {
-    const reason = refreshPlan().disabledReason;
-    if (reason === "offline") return t("conversation.header.refreshOffline");
-    if (reason === "loading") return t("conversation.header.refreshLoading");
-    return undefined;
-  };
-  const refresh = async () => {
-    if (refreshing() || refreshDisabledReason() !== undefined) return;
-    const open = openThread();
-    setRefreshing(true);
-    try {
-      if (open) {
-        props.threads?.onRetryLoad(open.id);
-        await new Promise((resolve) => setTimeout(resolve, 600));
-      } else {
-        await props.onLoadLatest?.();
-      }
-    } catch {
-      actionToast.error(t("conversation.header.refreshFailed"));
-    } finally {
-      setRefreshing(false);
-    }
-  };
+  const threadModel = () => props.threads?.model;
+  const threadPicker = createThreadModelPicker({
+    t,
+    threadModel,
+    agentModel: () => {
+      const providerAccountId = pickerAccountId();
+      return {
+        provider: settingsProvider(),
+        model: settingsModel(),
+        reasoningEffort: settingsReasoning(),
+        ...(providerAccountId ? { providerAccountId } : {}),
+      };
+    },
+    modelOptions: () => props.modelOptions,
+    agentStatus: () => props.agentStatus,
+  });
+  const { ownModel, shownChoice, shownEffort } = threadPicker;
+  const shownPendingModel = () => (ownModel() || accountPick()?.saving ? undefined : pendingModel());
+  const pickerLabel = () => (threadModel() ? t("provider.picker.threadModel") : undefined);
+  const pickerFastModeChange = () => (threadModel() ? undefined : fastModeChange());
+  const shownForeignProvider = () => (props.agent && !ownModel() ? foreignProvider(props.agent.provider) : undefined);
   return (
     <SharedConversationHeader
-      refresh={{
-        refreshing: refreshing(),
-        disabledReason: refreshDisabledReason(),
-        onRefresh: () => void refresh(),
-      }}
       agent={props.agent}
-      title={channel ? <channel.HeaderTitle onOpenSettings={() => setActiveRightPanel("settings")} /> : undefined}
+      title={
+        channel ? (
+          <channel.HeaderTitle
+            onOpenSettings={() => setActiveRightPanel("settings")}
+            onOpenChat={openMainChat()}
+            selected={titleSelected()}
+          />
+        ) : undefined
+      }
       onSettingsIntent={() => void loadAgentSettingsPanel()}
       onOpenSettings={() => setActiveRightPanel("settings")}
       onOpenChat={openMainChat()}
       titleSelected={titleSelected()}
-      pendingModel={pendingModel()}
+      pendingModel={shownPendingModel()}
+      switchingModel={!ownModel() && accountPick()?.saving === true}
       modelPicker={{
-        provider: settingsProvider(),
-        foreignProvider: props.agent ? foreignProvider(props.agent.provider) : undefined,
-        value: settingsModel(),
-        reasoningEffort: settingsReasoning(),
+        provider: shownChoice().provider,
+        foreignProvider: shownForeignProvider(),
+        value: shownChoice().model,
+        reasoningEffort: shownEffort(),
+        ariaLabel: pickerLabel(),
+        scope: threadPicker.scope(),
+        disabled: threadPicker.readOnly(),
         modelOptions: props.modelOptions,
         agentStatus: props.agentStatus,
         runtimeStatuses: props.providerRuntimeStatuses,
@@ -191,20 +211,20 @@ export function ConversationHeader() {
         onConnectProvider: props.onConnectProvider,
         canConnectProvider: props.canConnectProvider,
         onManageProviders: props.onManageProviders,
-        disabledReason: t("conversation.header.modelsUnavailable"),
+        disabledReason: threadPicker.readOnly() ? undefined : t("conversation.header.modelsUnavailable"),
         accountChoice: true,
-        providerAccountId: props.agent ? agentNextProviderAccountId(props.agent) : undefined,
+        confirmsSelection: accountPick() === undefined,
+        providerAccountId: threadPicker.shownAccountId(),
         workspaceOnly: props.agent ? workspaceAccessEnforced(props.agent) : false,
         accountUsage: props.accountUsage,
-        onChange: (model, provider, accountId, effort) =>
-          void selectAndConfirmModel(model, provider, accountId, effort),
-        onReasoningEffortChange: (effort) => void selectAndConfirmReasoning(effort),
+        onChange: threadModel() ? threadPicker.chooseModel : selectAndConfirmModel,
+        onReasoningEffortChange: threadModel() ? threadPicker.chooseEffort : selectAndConfirmReasoning,
         fastMode: fastMode(),
         ultrafast: ultrafast(),
-        onFastModeChange: fastModeChange(),
+        onFastModeChange: pickerFastModeChange(),
       }}
       remoteControl={
-        props.remoteDesktopEnabled !== false && props.server?.kind === "remote"
+        props.remoteDesktopEnabled !== false && props.server?.kind === "remote" && !props.server.thisComputer
           ? {
               enabled: Boolean(props.remoteDesktopSessionActive || props.server.state === "online"),
               active: Boolean(props.remoteDesktopSessionActive),
@@ -217,7 +237,14 @@ export function ConversationHeader() {
       }
       threads={
         <Show when={props.threads}>
-          {(threads) => <ThreadHeader {...threads().header} onNew={startNewThread} onMoveToSide={moveThreadToPanel} />}
+          {(threads) => (
+            <ThreadHeader
+              {...threads().header}
+              besideIds={activeRightPanel() === "thread" ? threads().side.tabs.map((thread) => thread.id) : undefined}
+              onNew={startNewThread}
+              onMoveToSide={moveThreadToPanel}
+            />
+          )}
         </Show>
       }
       pinnedMessages={pinnedMessages()}

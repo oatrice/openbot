@@ -1,10 +1,10 @@
 {
   "expo": {
     "name": "OpenBot",
-    "slug": "openbot-oat",
+    "slug": "openbot",
     "platforms": ["ios", "android"],
-    "version": "1.4.18",
-    "orientation": "portrait",
+    "version": "1.4.19",
+    "orientation": "default",
     "icon": "./assets/icons/app-icon.png",
     "scheme": "openbot",
     "userInterfaceStyle": "automatic",
@@ -20,7 +20,12 @@
         },
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": ["fetch", "audio"],
-        "BGTaskSchedulerPermittedIdentifiers": ["run.openbot.mobile.refresh"]
+        "BGTaskSchedulerPermittedIdentifiers": ["run.openbot.mobile.refresh"],
+        "NSHealthShareUsageDescription": "Allow OpenBot to read the Apple Health data that an agent asks for when you allow it. Your phone adds up the data and sends the result to that agent.",
+        "NSHealthUpdateUsageDescription": "Allow OpenBot to save the entries that an agent asks to log in Apple Health, such as a weight, a meal or a workout, when you allow it."
+      },
+      "entitlements": {
+        "com.apple.developer.healthkit": true
       },
       "icon": "./assets/icons/app-icon.icon"
     },
@@ -49,8 +54,10 @@
       "./plugins/with-update-channel",
       "./plugins/with-app-icons",
       "./plugins/with-android-main-handler-first",
-      "./plugins/with-android-view-preallocation-off",
+      "./plugins/with-android-feature-flags",
+      "./plugins/with-android-customview",
       "./plugins/with-android-optional-features",
+      "./plugins/with-android-window-display-metrics",
       "./plugins/with-android-large-screen-rotation",
       "./plugins/with-wear-app",
       "expo-router",
@@ -141,7 +148,6 @@
           "android": {
             "usesCleartextTraffic": true,
             "enableMinifyInReleaseBuilds": true,
-            "debugSymbolLevel": "SYMBOL_TABLE",
             "enableShrinkResourcesInReleaseBuilds": true,
             "extraProguardRules": "-dontwarn org.webrtc.Dav1dDecoder$Natives"
           }
@@ -240,6 +246,7 @@
           "microphonePermission": "Allow OpenBot to use the microphone to dictate messages."
         }
       ],
+      "./plugins/with-widget-intents",
       [
         "expo-widgets",
         {
@@ -365,7 +372,8 @@
                 "targetCellHeight": 2,
                 "resizeMode": "both",
                 "initialLayout": "./src/features/widgets/custom-widget-layout.android.tsx",
-                "previewImage": "./assets/widgets/custom-widget.png"
+                "previewImage": "./assets/widgets/custom-widget.png",
+                "configurable": true
               }
             },
             {
@@ -401,10 +409,10 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "6e2422f7-62f6-468a-96ce-0cdc6c3dd5c2"
+        "projectId": "eeec730f-c8f4-42c0-a750-64df8af14940"
       }
     },
-    "owner": "oatrice",
+    "owner": "openbot",
     "runtimeVersion": {
       "policy": "fingerprint"
     },

@@ -33,6 +33,7 @@ export class ConversationReader {
   readonly #mailboxSync: MailboxSync;
   readonly #reads: ConversationReadStore;
   readonly #hooks: ConversationReaderHooks;
+  readonly #markedUnread = new Set<string>();
 
   constructor(options: ConversationReaderOptions) {
     this.#store = options.store;
@@ -162,6 +163,27 @@ export class ConversationReader {
     return this.#reads.markUnreadForThread(memberId, threadId, fromMessageId, options);
   }
 
+  keepTurnsRead(agentId: string, turnIds: readonly string[], waitingSince: string | null): void {
+    const threadId = this.#store.get(agentId)?.threadId;
+    if (!threadId) return;
+    const members = this.#reads.markTurnsRead(threadId, turnIds, waitingSince, (memberId) =>
+      this.#markedUnread.has(unreadMarkKey(threadId, memberId)),
+    );
+    if (members.length === 0) return;
+    const revision = this.#store.database.readConversationRevision(agentId, threadId);
+    for (const memberId of members) this.#hooks.emit({ type: "conversation-invalidated", agentId, revision }, memberId);
+  }
+
+  keepThreadTurnsRead(
+    agentId: string,
+    threadId: string,
+    turnIds: readonly string[],
+    waitingSince: string | null,
+  ): void {
+    for (const memberId of this.#reads.markTurnsRead(threadId, turnIds, waitingSince, () => false))
+      this.#hooks.emit({ type: "agent-thread-reads-changed", agentId }, memberId);
+  }
+
   readonly markRead = Effect.fn("ConversationReader.markRead")(function* (
     this: ConversationReader,
     agentId: string,
@@ -173,6 +195,7 @@ export class ConversationReader {
     return yield* readerStep(() => {
       const previous = this.#reads.readStateForThread(memberId, agent.threadId, options).throughMessageId;
       const state = this.#reads.markReadForThread(memberId, agent.threadId, throughMessageId, options);
+      if (agent.threadId) this.#markedUnread.delete(unreadMarkKey(agent.threadId, memberId));
       if (state.throughMessageId !== previous) {
         this.#hooks.emit(
           {
@@ -197,6 +220,7 @@ export class ConversationReader {
     const agent = yield* this.#existingAgent(agentId);
     return yield* readerStep(() => {
       const state = this.#reads.markUnreadForThread(memberId, agent.threadId, fromMessageId, options);
+      if (agent.threadId) this.#markedUnread.add(unreadMarkKey(agent.threadId, memberId));
       this.#hooks.emit(
         {
           type: "conversation-invalidated",
@@ -208,6 +232,10 @@ export class ConversationReader {
       return state;
     });
   }, Effect.uninterruptible);
+}
+
+function unreadMarkKey(threadId: string, memberId: string): string {
+  return `${threadId}:${memberId}`;
 }
 
 class ConversationReadFailed extends Schema.TaggedError<ConversationReadFailed>()("ConversationReadFailed", {

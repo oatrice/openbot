@@ -1,5 +1,5 @@
 import { type ChatTagKind, chatTagReferences } from "@openbot/contracts/chat-tag-references";
-import type { AttachmentSummary } from "@openbot/contracts/ipc";
+import { type AttachmentSummary, mailLinkAddress } from "@openbot/contracts/ipc";
 import { isMaskedLinkTarget } from "@openbot/contracts/masked-text";
 import type { AppTextKey } from "@openbot/i18n";
 import {
@@ -7,10 +7,10 @@ import {
   ArrowUp,
   Blocks,
   Button,
-  ContextMenu,
+  InlineFileNameText,
+  isInlineFileNameCut,
   Puzzle,
   Split,
-  SquareArrowOutUpRight,
   TextQuote,
 } from "@openbot/ui";
 import { ReferenceChip } from "@openbot/ui/reference-chip";
@@ -39,13 +39,9 @@ export interface RichMessageTextProps {
   attachments?: AttachmentSummary[] | undefined;
   citations?: MessageCitation[] | undefined;
   onSelectAgent: (agentId: string) => void;
-  onSelectSkill?: ((skillId: string) => void) | undefined;
   onOpenLink: (url: string) => void;
-  onOpenLinkExternally?: ((url: string) => void) | undefined;
   onOpenAttachment?: ((attachment: AttachmentSummary) => void) | undefined;
-  onOpenSharedFile?: ((path: string, asWritten?: string) => void) | undefined;
-  onOpenAttachmentFile?: ((path: string) => void) | undefined;
-  onOpenLibraryFile?: ((path: string) => void) | undefined;
+  onOpenSharedFile?: ((path: string, asWritten?: string, cutPath?: string) => void) | undefined;
   onOpenWorkspaceFile?: ((path: string, asWritten?: string) => void) | undefined;
   onOpenQuote?: ((messageId: string, text: string) => void) | undefined;
   onOpenTag?: ((kind: "tab" | "thread" | "dashboard", id: string) => void) | undefined;
@@ -99,7 +95,7 @@ export function RichMessageText(props: RichMessageTextProps) {
   } | null>(null);
 
   const openTooltip = (anchor: HTMLElement, content: string, onlyWhenTruncated = false) => {
-    if (onlyWhenTruncated && anchor.scrollWidth <= anchor.clientWidth + 1) {
+    if (onlyWhenTruncated && anchor.scrollWidth <= anchor.clientWidth + 1 && !isInlineFileNameCut(anchor)) {
       setTooltip(null);
       return;
     }
@@ -146,13 +142,11 @@ export function RichMessageText(props: RichMessageTextProps) {
                   if (!usesTouchLayout()) setTooltip(null);
                   else openTooltip(event.currentTarget, name, true);
                   if (attachment) props.onOpenAttachment?.(attachment);
-                  else if (sharedPath) props.onOpenSharedFile?.(sharedPath);
+                  else if (sharedPath) props.onOpenSharedFile?.(sharedPath, undefined, part.sharedCutPath);
                 }}
               >
                 <AttachmentReferenceVisual name={name} />
-                <span class="inline-file-reference-name" dir="auto">
-                  {name}
-                </span>
+                <InlineFileNameText name={name} />
               </Button>
             );
           }
@@ -164,7 +158,6 @@ export function RichMessageText(props: RichMessageTextProps) {
                 isolate={linkTitle(part.text, part.url) === undefined}
                 favicon={props.linkFavicons !== false && props.remoteContent === true}
                 onOpenLink={props.onOpenLink}
-                onOpenLinkExternally={props.onOpenLinkExternally}
               >
                 {part.text}
               </MessageLink>
@@ -183,16 +176,8 @@ export function RichMessageText(props: RichMessageTextProps) {
             );
           }
           if (part.skill) {
-            const skill = part.skill;
-            const onSelectSkill = props.onSelectSkill;
             return (
-              <ReferenceChip
-                class="message-reference-chip"
-                kind="skill"
-                name={skill.name}
-                icon={<Puzzle />}
-                onClick={onSelectSkill ? () => onSelectSkill(skill.skillId) : undefined}
-              />
+              <ReferenceChip class="message-reference-chip" kind="skill" name={part.skill.name} icon={<Puzzle />} />
             );
           }
           if (part.mcpName) {
@@ -340,14 +325,23 @@ export function MessageLink(props: {
   favicon?: boolean;
   isolate?: boolean | undefined;
   onOpenLink: (url: string) => void;
-  onOpenLinkExternally?: ((url: string) => void) | undefined;
 }) {
-  const { t } = useText();
-  const content = () => (
-    <>
+  return (
+    <a
+      class="message-link"
+      href={props.url}
+      dir={props.isolate ? "auto" : undefined}
+      data-cuelume-navigate=""
+      data-cuelume-emphasis="subtle"
+      title={props.title}
+      onClick={(event) => {
+        event.preventDefault();
+        props.onOpenLink(props.url);
+      }}
+    >
       <span class="message-link-icon" aria-hidden="true">
         <LinkIcon />
-        <Show when={props.favicon !== false}>
+        <Show when={props.favicon !== false && !isMailLink(props.url)}>
           <img
             src={faviconUrl(props.url)}
             alt=""
@@ -359,56 +353,7 @@ export function MessageLink(props: {
         </Show>
       </span>
       {props.children}
-    </>
-  );
-  return (
-    <Show
-      when={props.onOpenLinkExternally}
-      fallback={
-        <a
-          class="message-link"
-          href={props.url}
-          dir={props.isolate ? "auto" : undefined}
-          data-cuelume-navigate=""
-          data-cuelume-emphasis="subtle"
-          title={props.title}
-          onClick={(event) => {
-            event.preventDefault();
-            props.onOpenLink(props.url);
-          }}
-        >
-          {content()}
-        </a>
-      }
-    >
-      {(openExternally) => (
-        <ContextMenu.Root>
-          <ContextMenu.Trigger
-            as="a"
-            class="message-link"
-            href={props.url}
-            dir={props.isolate ? "auto" : undefined}
-            data-cuelume-navigate=""
-            data-cuelume-emphasis="subtle"
-            title={props.title}
-            onClick={(event: MouseEvent) => {
-              event.preventDefault();
-              props.onOpenLink(props.url);
-            }}
-          >
-            {content()}
-          </ContextMenu.Trigger>
-          <ContextMenu.Portal>
-            <ContextMenu.Content aria-label={t("chat.link.actions")}>
-              <ContextMenu.Item onSelect={() => openExternally()(props.url)}>
-                <SquareArrowOutUpRight aria-hidden="true" />
-                <span>{t("chat.link.openInDefaultBrowser")}</span>
-              </ContextMenu.Item>
-            </ContextMenu.Content>
-          </ContextMenu.Portal>
-        </ContextMenu.Root>
-      )}
-    </Show>
+    </a>
   );
 }
 
@@ -437,6 +382,7 @@ interface RichMessagePart {
   citation?: MessageCitation;
   attachment?: AttachmentSummary;
   sharedPath?: string;
+  sharedCutPath?: string | undefined;
   url?: string;
 }
 
@@ -528,7 +474,7 @@ function referencedMessageParts(body: string, attachmentsById: Map<string, Attac
     if (reference.kind === "attachment") {
       parts.push({ text: reference.name, attachment: reference.attachment });
     } else {
-      parts.push({ text: reference.name, sharedPath: reference.path });
+      parts.push({ text: reference.name, sharedPath: reference.path, sharedCutPath: reference.cutPath });
     }
     cursor = reference.end;
   }
@@ -591,6 +537,10 @@ export function safeBrowserUrl(value: string): string | null {
   } catch {
     return null;
   }
+}
+
+function isMailLink(value: string): boolean {
+  return mailLinkAddress(value) !== null;
 }
 
 function faviconUrl(value: string): string {

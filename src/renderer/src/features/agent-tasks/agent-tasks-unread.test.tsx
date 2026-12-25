@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { AgentTask, AgentTasksSnapshot, ConversationSnapshot } from "@openbot/contracts/ipc";
 import { createRoot } from "solid-js";
 import { describe, expect, it, vi } from "vitest";

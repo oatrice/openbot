@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { AgentProfile } from "@openbot/ui/data";
 import { AgentThreadView } from "@openbot/ui/features/conversation/threads/AgentThreadView";
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";

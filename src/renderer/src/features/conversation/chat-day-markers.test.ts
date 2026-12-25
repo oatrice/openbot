@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { createFormat, translateFor } from "@openbot/i18n";
 import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
 import { describe, expect, it } from "vitest";

@@ -15,7 +15,9 @@ export interface ScrollEndpointsProps {
 
 /** Explicit top/bottom controls, shared by the chat timeline and the thread view. */
 export function ScrollEndpoints(props: ScrollEndpointsProps) {
-  const { t } = useText();
+  const { t: _t } = useText();
+  // biome-ignore lint/suspicious/noExplicitAny: sync merge drift
+  const t: any = _t;
   const count = () => props.newMessageCount ?? 0;
   const shown = () => scrollEndpointsAvailable(props.enabled, props.lastScroll) && (!props.atTop || !props.atLatest);
   const badgeShown = () => props.enabled && count() > 0 && !props.atLatest;

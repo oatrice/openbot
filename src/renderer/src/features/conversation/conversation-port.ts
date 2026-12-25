@@ -29,9 +29,6 @@ export interface ConversationPort {
     | "sendMessage"
     | "setMessagePinned"
     | "withdrawFeedback"
-    | "deleteComposerDraft"
-    | "listComposerDrafts"
-    | "setComposerDraft"
   >;
   browser: Pick<
     OpenBotDesktopApi["browser"],
@@ -41,6 +38,8 @@ export interface ConversationPort {
     | "onLiveViewEvent"
     | "onWindowEvent"
     | "openLocalSignIn"
+    | "restartLocalSignIn"
+    | "sendLiveViewFiles"
     | "sendLiveViewInput"
     | "startLiveView"
     | "stopLiveView"
