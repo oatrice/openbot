@@ -62,7 +62,7 @@ export function mobileExpoIdentityProblems(parsed: object, expected = FORK_EXPO_
   return problems;
 }
 
-export function applyMobileExpoIdentity(parsed: object, expected = FORK_EXPO_IDENTITY): object {
+export function applyMobileExpoIdentity<T extends object>(parsed: T, expected = FORK_EXPO_IDENTITY): T {
   const expo = get(parsed, "expo");
   const extra = get(expo, "extra");
   const eas = get(extra, "eas");
@@ -71,7 +71,8 @@ export function applyMobileExpoIdentity(parsed: object, expected = FORK_EXPO_IDE
   let nextExpo = set(expo, "owner", expected.owner);
   nextExpo = set(nextExpo, "slug", expected.slug);
   nextExpo = set(nextExpo, "extra", nextExtra);
-  return set(parsed, "expo", nextExpo);
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: preserves caller object shape
+  return set(parsed, "expo", nextExpo) as T;
 }
 
 function usage(): never {
