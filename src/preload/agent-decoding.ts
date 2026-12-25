@@ -37,6 +37,7 @@ import {
   isProviderAccountId,
   isProviderAccountPool,
   isProviderAccountStatus,
+  isReasoningEffort,
   isRoutine,
   isRoutineCalendar,
   isRoutineCalendarWorkflow,
@@ -44,6 +45,7 @@ import {
   isRoutineRun,
   isRuntimePrompt,
   isSharedTable,
+  isSharedTablePage,
   isSidebarLayoutSnapshot,
   isSidebarPinsSnapshot,
   isVoiceModelId,
@@ -55,13 +57,14 @@ import {
   type ProviderUsageResetOutcome,
   type ProviderUsageResets,
   type SharedTable,
+  type SharedTablePage,
   type SidebarLayoutSnapshot,
   type SidebarPinsSnapshot,
   VOICE_MODEL_IDS,
 } from "@openbot/contracts/ipc";
 import { decodeRecord, guardedDecoder, guardedListDecoder } from "@openbot/contracts/ipc-decoding";
 import { isDynamicRecord, isHttpsUrl, isNumber, isOneOf, isString } from "@openbot/contracts/runtime-values";
-import { type ComposerDraftRecord, isComposerDraftRecord } from "@openbot/contracts/team-protocol/composer-drafts-v1";
+import { type FollowUpControls, isFollowUpControls } from "@openbot/contracts/team-protocol/follow-up-controls-v1";
 import {
   type FollowUpServerStatus,
   type FollowUpSnapshot,
@@ -152,11 +155,17 @@ export function decodeProviderUsageResetOutcomeFromMain(value: unknown): Provide
   return decodeProviderUsageResetOutcome(value);
 }
 
+export function preferredEffort(value: unknown): Pick<HostDefaultProvider, "preferredReasoningEffort"> {
+  if (value === undefined) return {};
+  if (!isReasoningEffort(value)) throw new Error("Invalid preferredReasoningEffort.");
+  return { preferredReasoningEffort: value };
+}
+
 export function decodeHostDefaultProviderFromMain(value: unknown): HostDefaultProvider {
-  const { preferredProvider, preferredModel } = decodeRecord(value, "default provider");
+  const { preferredProvider, preferredModel, preferredReasoningEffort } = decodeRecord(value, "default provider");
   if (preferredProvider !== null && !isAgentProvider(preferredProvider)) throw new Error("Invalid default provider.");
   if (preferredModel !== null && !isAgentModel(preferredModel)) throw new Error("Invalid default model.");
-  return { preferredProvider, preferredModel };
+  return { preferredProvider, preferredModel, ...preferredEffort(preferredReasoningEffort) };
 }
 
 export function decodeProviderUseFromMain(value: unknown): AgentProviderId[] {
@@ -223,6 +232,11 @@ export function decodeMemory(value: unknown): AgentMemory {
 
 export function decodeTables(value: unknown): SharedTable[] {
   if (!Array.isArray(value) || !value.every(isSharedTable)) throw new Error("Invalid shared tables response.");
+  return value;
+}
+
+export function decodeTablePage(value: unknown): SharedTablePage {
+  if (!isSharedTablePage(value)) throw new Error("Invalid shared table page response.");
   return value;
 }
 
@@ -314,6 +328,11 @@ export function decodeFollowUpStatusFromMain(value: unknown): FollowUpStatus {
   return value;
 }
 
+export function decodeFollowUpControlsFromMain(value: unknown): FollowUpControls {
+  if (!isFollowUpControls(value)) throw new Error("Invalid follow-up controls response.");
+  return value;
+}
+
 export function decodeAssistanceFromMain(value: unknown): AssistanceSnapshot {
   if (!isAssistanceSnapshot(value)) throw new Error("Invalid proactive assistance response.");
   return value;
@@ -326,27 +345,5 @@ export function decodeFollowUpsFromMain(value: unknown): FollowUpSnapshot {
 
 export function decodeAgentNotificationLevelsFromMain(value: unknown): AgentNotificationLevelsSnapshot {
   if (!isAgentNotificationLevelsSnapshot(value)) throw new Error("Invalid agent notification levels response.");
-  return value;
-}
-
-export function decodeComposerDraftsFromMain(value: unknown): ComposerDraftRecord[] {
-  if (!Array.isArray(value) || !value.every(isComposerDraftRecord))
-    throw new Error("Invalid composer drafts response.");
-  return value;
-}
-
-export function decodeComposerDraftFromMain(value: unknown): ComposerDraftRecord {
-  if (!isComposerDraftRecord(value)) throw new Error("Invalid composer draft response.");
-  return value;
-}
-
-export function decodeDeletedFromMain(value: unknown): boolean {
-  if (typeof value !== "boolean") throw new Error("Invalid delete response.");
-  return value;
-}
-
-export function decodeCountFromMain(value: unknown): number {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
-    throw new Error("Invalid count response.");
   return value;
 }

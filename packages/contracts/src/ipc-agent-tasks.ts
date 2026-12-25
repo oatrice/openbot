@@ -1,5 +1,6 @@
 import { type AgentProviderId, agentProviderDescriptor } from "./agent-providers";
 import { INPUT_LIMITS } from "./input-limits";
+import { type AgentBackupModelChoice, isAgentBackupModelChoice } from "./ipc-agent-model-choice";
 import { integerInRange, isBoundedString, isIdentifier, isNullableBoundedString } from "./ipc-bounded-values";
 import {
   type ConversationReadState,
@@ -122,6 +123,9 @@ export interface AgentTask {
   naming?: boolean;
   archived?: AgentTaskArchived[];
   liveMeeting?: boolean;
+  startedByAgentId?: string;
+  continuedAnswerId?: string;
+  model?: AgentBackupModelChoice;
 }
 
 export interface AgentTaskBranch {
@@ -143,6 +147,7 @@ export interface StartAgentTaskInput {
   text: string;
   attachmentDraftIds?: string[];
   clientMessageId?: string;
+  model?: AgentBackupModelChoice;
 }
 
 export interface RunQueuedMessageAsTaskInput {
@@ -168,6 +173,15 @@ export interface ListArchivedAgentTasksInput {
 export interface ArchivedAgentTasksPage {
   tasks: AgentTask[];
   hasMore: boolean;
+}
+
+export interface ArchiveAgentTasksInput {
+  agentId: string;
+  taskIds: string[];
+}
+
+export interface ArchivedAgentTaskIds {
+  taskIds: string[];
 }
 
 export interface ReadAgentTaskPageInput extends AgentTaskInput {
@@ -280,7 +294,10 @@ export function isAgentTask(value: unknown): value is AgentTask {
         Array.isArray(value.activeRoutineCards) &&
         value.activeRoutineCards.every(isActiveRoutineCard))) &&
     (value.naming === undefined || typeof value.naming === "boolean") &&
-    (value.liveMeeting === undefined || typeof value.liveMeeting === "boolean")
+    (value.liveMeeting === undefined || typeof value.liveMeeting === "boolean") &&
+    (value.startedByAgentId === undefined || isIdentifier(value.startedByAgentId)) &&
+    (value.continuedAnswerId === undefined || isIdentifier(value.continuedAnswerId)) &&
+    (value.model === undefined || isAgentBackupModelChoice(value.model))
   );
 }
 
@@ -306,6 +323,10 @@ export function isArchivedAgentTasksPage(value: unknown): value is ArchivedAgent
     value.tasks.every((task) => isAgentTask(task) && task.state === "closed") &&
     typeof value.hasMore === "boolean"
   );
+}
+
+export function isArchivedAgentTaskIds(value: unknown): value is ArchivedAgentTaskIds {
+  return isDynamicRecord(value) && Array.isArray(value.taskIds) && value.taskIds.every(isIdentifier);
 }
 
 export function isAgentTasksSnapshot(value: unknown): value is AgentTasksSnapshot {

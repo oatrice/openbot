@@ -31,6 +31,7 @@ import { resetNotificationAvatars } from "@/features/push-notifications/notifica
 import { installNotificationHandler } from "@/features/push-notifications/use-notification-taps";
 import { installQuickActions, resetQuickActions } from "@/features/quick-actions/quick-actions-native";
 import "@/features/screen-metrics/workspace-cache-perf-probe";
+import { startLowPowerMode } from "@/features/low-power/model/power-source";
 import { ThemeSweep } from "@/features/settings/components/theme-sweep";
 import { loadAppLanguage } from "@/features/settings/model/app-language";
 import { loadAppearance, useAppearance } from "@/features/settings/model/appearance";
@@ -78,7 +79,6 @@ import { BloubStageProvider, useBloubStageRequest } from "@/shared/components/bl
 import { BLOUB_PRIORITY } from "@/shared/components/bloub-stage/bloub-stage-store";
 import { StateLayer } from "@/shared/components/states/state-layer";
 import { headerFontOptions, navigationFonts } from "@/shared/lib/app-font";
-import { useReducedMotion } from "@/shared/lib/motion";
 import { nativeSplash } from "@/shared/lib/native-splash";
 import { isAndroid, isIOS } from "@/shared/lib/platform";
 import { queryClient } from "@/shared/lib/query-client";
@@ -129,7 +129,6 @@ function RootNavigator() {
     nativeSplash,
     preferencesReady,
   );
-  const reducedMotion = useReducedMotion();
   useEffect(() => {
     if (preferencesReady) markStartup("preferences");
   }, [preferencesReady]);
@@ -206,13 +205,6 @@ function RootNavigator() {
                     name="index"
                     options={{ animation: "fade", animationDuration: SESSION_FADE_MS, headerShown: false }}
                   />
-                  <Stack.Screen
-                    name="scan-qr-code"
-                    options={{
-                      animation: reducedMotion ? "fade" : "slide_from_right",
-                      title: t("mobile.app.route.scanQrCode"),
-                    }}
-                  />
                 </Stack.Protected>
                 <Stack.Protected guard={Boolean(session)} redirectTo="/">
                   <Stack.Screen
@@ -265,6 +257,7 @@ export default function RootLayout() {
       const firstScreen = [
         loadAppearance(),
         loadMotionPreferences(),
+        startLowPowerMode(),
         loadTextSize(),
         loadMessageColor(),
         loadChatBackground(),
