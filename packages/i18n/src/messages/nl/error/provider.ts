@@ -287,6 +287,8 @@ export const messages = {
     "Het endpoint “{provider}” heeft een API-sleutel nodig. Voeg de sleutel toe bij Serverinstellingen → Aanbieders en probeer het daarna opnieuw.",
   "error.provider.customEndpointEffortRefused":
     "Het endpoint “{provider}” heeft het redeneerniveau van dit model geweigerd. Bewerk “{provider}” bij Serverinstellingen → Aanbieders. Houd bij Redeneerniveau alleen de niveaus die dit model accepteert, of kies Geen redenering. Probeer het daarna opnieuw.",
+  "error.provider.customEndpointEffortNeeded":
+    "Dit model heeft een van deze redeneerniveaus nodig: {levels}. Bewerk “{provider}” bij Serverinstellingen → Aanbieders. Kies bij Redeneerniveau alleen deze niveaus. Probeer het daarna opnieuw.",
   "error.provider.customEndpointNotFound":
     "OpenBot kan {host}, het adres van het endpoint “{provider}”, niet vinden. Controleer de basis-URL bij Serverinstellingen → Aanbieders. Klopt het adres, controleer dan de netwerkverbinding van de computer waarop OpenBot draait. Probeer het daarna opnieuw.\n{detail}",
   "error.provider.customEndpointRefused":
@@ -370,6 +372,8 @@ export const messages = {
     "De modelaanbieder heeft dit bericht geblokkeerd vanwege zijn veiligheidsregels. Stuur je verzoek opnieuw met andere woorden. Als hij ook je volgende berichten blokkeert, start dan een nieuwe chat of kies een ander model.",
   "error.provider.opencodeNetwork":
     "OpenCode kon geen verbinding maken met de modelaanbieder. Controleer de netwerkverbinding van de computer waarop OpenBot draait en probeer het opnieuw.\n{detail}",
+  "error.provider.opencodeConnectionClosed":
+    "De modelaanbieder heeft de verbinding gesloten voordat hij antwoordde. Dit gebeurt vaker in heel lange chats. Wacht een paar minuten en stuur je bericht dan opnieuw. Mislukt het weer, start dan een nieuwe chat of voeg een reservemodel toe in de agentinstellingen.\n{detail}",
   "error.provider.codexStateBusy":
     "ChatGPT bereidt na een eerdere start nog de lokale geschiedenis voor. Wacht een paar minuten en probeer het opnieuw.",
   "error.provider.codexWorkspaceMissing":
@@ -382,6 +386,10 @@ export const messages = {
     "Linux heeft de provider gestopt, omdat OpenBot een realtime-CPU-limiet van 0 heeft. De limiet komt van je systeem. Installeer en start rtkit (`rtkit-daemon`), voer `systemctl --user restart xdg-desktop-portal` uit en start OpenBot daarna opnieuw. Alleen xdg-desktop-portal opnieuw starten helpt niet zolang rtkit ontbreekt.",
   "error.provider.cpuUnsupported":
     "De processor van deze computer kan deze aanbieder niet uitvoeren. Gebruik een andere aanbieder.",
+  "error.provider.programRefused":
+    "Het besturingssysteem van deze computer kan deze aanbieder niet starten. Gebruik een andere aanbieder.",
+  "error.provider.programRefusedUpdate":
+    "Het besturingssysteem van deze computer kan de nieuwe versie van {provider} niet starten. OpenBot blijft de huidige versie gebruiken.",
   "error.provider.largeMemoryPages":
     "Deze aanbieder kan niet draaien op deze Linux-kernel, omdat de kernel geheugenpagina’s groter dan 4 KiB gebruikt, zoals op Raspberry Pi 5 of Asahi Linux. Gebruik een kernel met pagina’s van 4 KiB of een andere aanbieder.",
   "error.provider.ipv6Missing":
@@ -521,6 +529,8 @@ export const messages = {
   "error.provider.kimiMissing": "Kimi is niet gedownload. Download het in OpenBot om door te gaan.",
   "error.provider.kimiOutdated": "Kimi CLI {version} is te oud. OpenBot vereist 1.52.0 of nieuwer.",
   "error.provider.kimiNotStarted": "Kimi kon niet starten. Voer `kimi --version` uit in een terminal.",
+  "error.provider.kimiNeedsGit":
+    "Kimi is niet gestart omdat het Git for Windows nodig heeft. Installeer Git for Windows via gitforwindows.org op de computer waarop OpenBot draait en probeer het opnieuw.",
   "error.provider.kimiVersionUnreadable": "Kan de versie van Kimi CLI niet lezen.",
   "error.provider.kimiSignIn": "Log in met Kimi Code om Kimi te gebruiken.",
   "error.provider.kimiAccessDenied":
@@ -586,6 +596,8 @@ export const messages = {
     "Claude Code gebruikt een Anthropic API-sleutel die niet geldig is in plaats van je Claude-abonnement. Verwijder de sleutel uit de Claude Code-instellingen of de omgevingsvariabelen en start OpenBot daarna opnieuw.",
   "error.provider.claudeCustomEndpointBilling":
     "Claude Code stuurt verzoeken naar {host}, niet naar Anthropic: de Claude Code-instellingen of de omgevingsvariabelen geven dit API-adres op. {host} weigerde het verzoek vanwege het tegoed van het account, niet vanwege je Claude-abonnement. Voeg tegoed toe aan je {host}-account, of kies een ander model in het modelmenu van de agent.\n{detail}",
+  "error.provider.claudeCustomEndpointAccountBilling":
+    "Het Claude-account van deze agent gebruikt {host}, dat het verzoek weigerde vanwege het tegoed. Voeg daar tegoed toe, of kies een ander Claude-account in het modelmenu. Voeg accounts toe in Aanbieders > Claude.\n{detail}",
   "error.provider.claudeServiceBlocked":
     "De Claude-dienst heeft dit verzoek geblokkeerd. Meestal is dit een kort probleem bij Claude, geen probleem met je account. Stuur het bericht over een paar minuten opnieuw.",
   "error.provider.foreignReasoning":
@@ -859,6 +871,8 @@ export const messages = {
     "Pi is gestopt omdat ‘Alleen werkruimte’ een bestand blokkeert dat het gebruikt. Probeer ‘Volledige toegang’.",
   "error.provider.piThreadStopped":
     "Pi is onverwacht gestopt voordat deze beurt klaar was. Stuur een bericht om verder te gaan.",
+  "error.provider.piSummaryRefused":
+    "Het model kon deze chat niet samenvatten, dus de chat is niet gewijzigd. Kies een ander model in Agentinstellingen of start een nieuwe chat.",
   "error.provider.piModelInvalid": "Kies een Pi-model dat de aanbieder bevat.",
   "error.provider.piNetwork":
     "OpenBot kon geen verbinding maken met de modelaanbieder. Controleer de netwerkverbinding van de computer waarop OpenBot draait en probeer het opnieuw.\n{detail}",

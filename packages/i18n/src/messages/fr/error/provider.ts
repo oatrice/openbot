@@ -303,6 +303,8 @@ export const messages = {
     "Le point de terminaison « {provider} » a besoin d’une clé d’API. Ajoutez la clé dans Réglages du serveur → Fournisseurs, puis réessayez.",
   "error.provider.customEndpointEffortRefused":
     "Le point de terminaison « {provider} » a refusé l’effort de raisonnement de ce modèle. Dans Réglages du serveur → Fournisseurs, modifiez « {provider} ». Sous Effort, gardez seulement les niveaux que ce modèle accepte, ou choisissez Sans raisonnement. Puis réessayez.",
+  "error.provider.customEndpointEffortNeeded":
+    "Ce modèle a besoin de l’un de ces efforts de raisonnement : {levels}. Dans Réglages du serveur → Fournisseurs, modifiez « {provider} ». Sous Effort, choisissez seulement ces niveaux. Puis réessayez.",
   "error.provider.customEndpointNotFound":
     "OpenBot ne trouve pas {host}, l’adresse du point de terminaison « {provider} ». Vérifiez son URL de base dans Réglages du serveur → Fournisseurs. Si l’adresse est correcte, vérifiez la connexion réseau de l’ordinateur qui exécute OpenBot. Puis réessayez.\n{detail}",
   "error.provider.customEndpointRefused":
@@ -386,6 +388,8 @@ export const messages = {
     "Le fournisseur du modèle a bloqué ce message à cause de ses règles de sécurité. Renvoyez votre demande avec d'autres mots. S'il bloque aussi vos prochains messages, commencez une nouvelle conversation ou choisissez un autre modèle.",
   "error.provider.opencodeNetwork":
     "OpenCode n’a pas pu se connecter au fournisseur du modèle. Vérifiez la connexion réseau de l’ordinateur qui exécute OpenBot, puis réessayez.\n{detail}",
+  "error.provider.opencodeConnectionClosed":
+    "Le fournisseur du modèle a fermé la connexion avant de répondre. Cela arrive plus souvent dans les très longues conversations. Attendez quelques minutes, puis envoyez votre message à nouveau. Si cela échoue encore, commencez une nouvelle conversation ou ajoutez un modèle de secours dans les réglages de l’agent.\n{detail}",
   "error.provider.codexStateBusy":
     "ChatGPT prépare encore son historique local après un démarrage précédent. Attendez quelques minutes, puis réessayez.",
   "error.provider.codexWorkspaceMissing":
@@ -398,6 +402,10 @@ export const messages = {
     "Linux a arrêté le fournisseur, car OpenBot a une limite de CPU en temps réel de 0. Cette limite vient de votre système. Installez et démarrez rtkit (`rtkit-daemon`), exécutez `systemctl --user restart xdg-desktop-portal`, puis redémarrez OpenBot. Redémarrer seulement xdg-desktop-portal ne suffit pas tant que rtkit est absent.",
   "error.provider.cpuUnsupported":
     "Le processeur de cet ordinateur ne peut pas exécuter ce fournisseur. Utilisez un autre fournisseur.",
+  "error.provider.programRefused":
+    "Le système d’exploitation de cet ordinateur ne peut pas démarrer ce fournisseur. Utilisez un autre fournisseur.",
+  "error.provider.programRefusedUpdate":
+    "Le système d’exploitation de cet ordinateur ne peut pas démarrer la nouvelle version de {provider}. OpenBot continue d'utiliser la version actuelle.",
   "error.provider.largeMemoryPages":
     "Ce fournisseur ne peut pas s’exécuter sur ce noyau Linux, car le noyau utilise des pages mémoire de plus de 4 Kio, comme sur Raspberry Pi 5 ou Asahi Linux. Utilisez un noyau avec des pages de 4 Kio ou un autre fournisseur.",
   "error.provider.ipv6Missing":
@@ -541,6 +549,8 @@ export const messages = {
   "error.provider.kimiOutdated":
     "La CLI Kimi {version} est trop ancienne. OpenBot nécessite la version 1.52.0 ou ultérieure.",
   "error.provider.kimiNotStarted": "Kimi n’a pas pu démarrer. Exécutez `kimi --version` dans un terminal.",
+  "error.provider.kimiNeedsGit":
+    "Kimi n’a pas démarré, car il a besoin de Git for Windows. Installez Git for Windows depuis gitforwindows.org sur l’ordinateur qui exécute OpenBot, puis réessayez.",
   "error.provider.kimiVersionUnreadable": "Impossible de lire la version de la CLI Kimi.",
   "error.provider.kimiSignIn": "Connectez-vous avec Kimi Code pour utiliser Kimi.",
   "error.provider.kimiAccessDenied":
@@ -607,6 +617,8 @@ export const messages = {
     "Claude Code utilise une clé API Anthropic non valide à la place de votre forfait Claude. Retirez la clé des paramètres de Claude Code ou des variables d'environnement, puis redémarrez OpenBot.",
   "error.provider.claudeCustomEndpointBilling":
     "Claude Code envoie les requêtes à {host}, pas à Anthropic : les réglages de Claude Code ou les variables d’environnement définissent cette adresse d’API. {host} a refusé la requête à cause du solde du compte, pas à cause de votre forfait Claude. Ajoutez des fonds à votre compte {host}, ou choisissez un autre modèle dans le menu des modèles de l’agent.\n{detail}",
+  "error.provider.claudeCustomEndpointAccountBilling":
+    "Le compte Claude de cet agent utilise {host}, qui a refusé la requête à cause de son solde. Ajoutez des fonds sur {host}, ou choisissez un autre compte Claude dans le menu des modèles. Ajoutez des comptes dans Fournisseurs > Claude.\n{detail}",
   "error.provider.claudeServiceBlocked":
     "Le service de Claude a bloqué cette requête. C'est en général un problème passager chez Claude, pas un problème avec votre compte. Renvoyez le message dans quelques minutes.",
   "error.provider.foreignReasoning":
@@ -878,6 +890,8 @@ export const messages = {
     "Pi s’est arrêté, car « Espace de travail seul » bloque un fichier qu’il utilise. Essayez « Accès complet ».",
   "error.provider.piThreadStopped":
     "Pi s’est arrêté de façon inattendue avant de terminer ce tour. Envoyez un message pour continuer.",
+  "error.provider.piSummaryRefused":
+    "Le modèle n’a pas pu résumer cette discussion, elle n’a donc pas changé. Choisissez un autre modèle dans les réglages de l’agent ou démarrez une nouvelle discussion.",
   "error.provider.piModelInvalid": "Sélectionnez un modèle Pi qui inclut son fournisseur.",
   "error.provider.piNetwork":
     "OpenBot n’a pas pu se connecter au fournisseur du modèle. Vérifiez la connexion réseau de l’ordinateur qui exécute OpenBot, puis réessayez.\n{detail}",

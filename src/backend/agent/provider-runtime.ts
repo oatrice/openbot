@@ -153,7 +153,7 @@ import { ModelCatalog, type ModelRefreshScope } from "./model-catalog";
 import { startMuseDeviceLogin } from "./muse-login";
 import type { PoolCandidate } from "./provider-account-pool";
 import type { ProviderAccountStore, StoredProviderAccount } from "./provider-account-store";
-import { defaultUsageModel, ownApiKeyNotice, ProviderAccountFailed, ProviderAccounts } from "./provider-accounts";
+import { defaultUsageModel, ownAccountNotice, ProviderAccountFailed, ProviderAccounts } from "./provider-accounts";
 import {
   createAcpRequestEchoReader,
   isAcpHandlerDiagnostic,
@@ -317,7 +317,11 @@ function userMustFixStart(reason: string | null | undefined): reason is string {
 }
 
 function keepsStartReason(reason: string | null | undefined): reason is string {
-  return reason === sourceText("error.provider.opencodeLocalServiceBlocked") || geminiRefusedAccount(reason);
+  return (
+    reason === sourceText("error.provider.opencodeLocalServiceBlocked") ||
+    reason === sourceText("error.provider.kimiNeedsGit") ||
+    geminiRefusedAccount(reason)
+  );
 }
 function codexServiceUnreachableFailure(failure: ProviderOperationFailed): ProviderOperationFailed {
   logger.warn("A provider could not read its account.", {
@@ -568,6 +572,7 @@ export class ProviderRuntime implements ProviderPort {
   #signInChecking = false;
   #status: AgentStatus = structuredClone(INITIAL_STATUS);
   #providerRefresh: Deferred.Deferred<AgentStatus, ProviderOperationFailed> | null = null;
+  #missingRecheck: Deferred.Deferred<AgentStatus> | null = null;
   readonly #codexLogin: CodexLoginFlow;
   readonly #cliLogin: CliLoginFlow;
   #providerActivation = Semaphore.makeUnsafe(1);
@@ -881,10 +886,10 @@ export class ProviderRuntime implements ProviderPort {
                 ?.rows(
                   row.id,
                   row.email ?? null,
-                  this.#ownWithoutModels(row.id) ?? ownApiKeyNotice(this.#accounts.get(row.id)),
+                  this.#ownWithoutModels(row.id) ?? ownAccountNotice(this.#accounts.get(row.id)),
                   this.#credentialRefusal(row.id),
                 )
-                ?.map((account) => this.#extraModels(row.id, account))
+                ?.map((account) => this.#ownModels(row.id, account))
             : undefined;
         const pool = accounts ? this.accountPool(row.id) : null;
         const liveVoiceAccount = accounts && row.id === "codex" ? this.liveVoiceAccount() : null;
@@ -2222,6 +2227,61 @@ export class ProviderRuntime implements ProviderPort {
     return this.status();
   }).bind(this);
 
+  readonly recheckMissingProviders = Effect.fn("ProviderRuntime.recheckMissingProviders")(function* (
+    this: ProviderRuntime,
+  ) {
+    if (this.#missingRecheck) return yield* Deferred.await(this.#missingRecheck);
+    const completion = Deferred.makeUnsafe<AgentStatus>();
+    this.#missingRecheck = completion;
+    const exit = yield* Effect.exit(this.#recheckMissingProviders());
+    yield* Deferred.done(completion, exit);
+    if (this.#missingRecheck === completion) this.#missingRecheck = null;
+    return yield* exit;
+  }, Effect.uninterruptible).bind(this);
+
+  readonly #recheckMissingProviders = Effect.fn("ProviderRuntime.recheckMissingProviders.run")(function* (
+    this: ProviderRuntime,
+  ) {
+    if (
+      this.#providerRefresh ||
+      this.#status.phase === "starting" ||
+      this.#status.phase === "restarting" ||
+      this.#codexLogin.pending ||
+      this.#cliLogin.size > 0 ||
+      this.#providerConnectionCommands.size > 0
+    )
+      return this.status();
+    const missing = (this.#status.providers ?? [])
+      .filter(
+        (row) =>
+          row.state === "not-installed" &&
+          row.id !== "acp" &&
+          !this.#off.has(row.id) &&
+          !this.#clients.has(row.id) &&
+          !this.#providerStarts.has(row.id) &&
+          BUILT_IN_PROVIDER_DRIVERS.some((driver) => driver.id === row.id),
+      )
+      .map((row) => row.id);
+    if (missing.length === 0) return this.status();
+    forgetLoginPath();
+    forgetWindowsLookups();
+    const installed = yield* Effect.filter(
+      missing,
+      (provider) =>
+        this.#resolveProviderCli(provider).pipe(
+          Effect.as(true),
+          Effect.catch((failure) =>
+            Effect.succeed(!(failure.cause instanceof CodexCliError && failure.cause.code === "missing")),
+          ),
+        ),
+      { concurrency: 4 },
+    );
+    yield* Effect.forEach(installed, (provider) => this.refreshProvider(provider).pipe(Effect.ignore), {
+      discard: true,
+    });
+    return this.status();
+  }).bind(this);
+
   readonly #startProvider = Effect.fn("ProviderRuntime.startProvider")(function* (
     this: ProviderRuntime,
     provider: AgentProvider,
@@ -2742,10 +2802,21 @@ export class ProviderRuntime implements ProviderPort {
     return (this.#providerAccounts?.keyChanged(provider) ?? Effect.void).pipe(Effect.map(() => this.status()));
   }
 
-  #extraModels(provider: AgentProvider, account: ProviderAccountStatus): ProviderAccountStatus {
+  #ownModels(provider: AgentProvider, account: ProviderAccountStatus): ProviderAccountStatus {
     if (!account.models) return account;
     const models = account.models.filter((model) => !this.#modelCatalog.lists(provider, model.id));
-    return { ...account, models };
+    const modelSpeeds = account.models.flatMap(({ id, fastServiceTier, ultrafastServiceTier }) => {
+      const shared = this.#modelCatalog.find(provider, id);
+      if (!shared || !(shared.fastServiceTier || fastServiceTier)) return [];
+      return [
+        {
+          id,
+          ...(fastServiceTier ? { fastServiceTier } : {}),
+          ...(ultrafastServiceTier ? { ultrafastServiceTier } : {}),
+        },
+      ];
+    });
+    return { ...account, models, ...(modelSpeeds.length ? { modelSpeeds } : {}) };
   }
 
   accountModels(provider: AgentProvider, accountId: string | undefined): AgentModelOption[] {
@@ -4589,7 +4660,8 @@ export class ProviderRuntime implements ProviderPort {
       matchingSourceKeys(rawMessage).length > 0 ||
       error instanceof ProviderSignInError ||
       /^(ChatGPT connection|OpenBot)/u.test(rawMessage);
-    if (isProviderTimeout(error) || !readable) this.#recordProviderError(provider, error);
+    const replacesCrashOutput = rawMessage === sourceText("error.provider.kimiNeedsGit");
+    if (isProviderTimeout(error) || !readable || replacesCrashOutput) this.#recordProviderError(provider, error);
     const message = readable ? redactText(rawMessage) : fallbackMessage;
     const status = hasActiveClient
       ? {
@@ -6391,7 +6463,8 @@ function accountChanged(
     previous.type !== next.type ||
     previous.email !== next.email ||
     previous.organization !== next.organization ||
-    previous.planType !== next.planType
+    previous.planType !== next.planType ||
+    previous.apiHost !== next.apiHost
   );
 }
 

@@ -45,6 +45,7 @@ import { type DynamicRecord, isDynamicRecord, isNumber, isOneOf, isString } from
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, redactText } from "@openbot/logging";
 import { classifyFailure } from "@openbot/telemetry";
+import { USER_ERROR_MESSAGE_LIMIT } from "@openbot/user-errors";
 import { Deferred, Effect, Exit, Fiber, Option, Schema, Scope, Semaphore } from "effect";
 import { z } from "zod";
 import { advertisedZodShape } from "./agent/advertised-json-schema";
@@ -310,6 +311,10 @@ const claudeFlagSettings = Effect.fn("claudeFlagSettings")(function* (
       .filter(isString)
       .at(-1) ?? processEnvironment[name];
   const firstPartyApi = CLAUDE_OTHER_API_VARIABLES.every((name) => !environmentValue(name));
+  const customApiHost = customClaudeApiHost(environmentValue("ANTHROPIC_BASE_URL"));
+  const sharedApiHost = customClaudeApiHost(
+    projectSettings.map(settingsBaseUrl).filter(isString).at(-1) ?? processEnvironment.ANTHROPIC_BASE_URL,
+  );
   const ownSkills = new Set([
     ...(sources.includes("user") ? yield* skillFolderNames(join(configDirectory, "skills")) : []),
     ...(sources.includes("project") ? yield* skillFolderNames(join(cwd, ".claude", "skills")) : []),
@@ -340,10 +345,17 @@ const claudeFlagSettings = Effect.fn("claudeFlagSettings")(function* (
   return {
     settings,
     firstPartyApi,
-    customApiHost: customClaudeApiHost(environmentValue("ANTHROPIC_BASE_URL")),
+    customApiHost,
+    accountSetsApiHost: customApiHost !== sharedApiHost,
     showsReasoning: ownSettings.some((file) => file.showThinkingSummaries === true),
   };
 });
+
+function settingsBaseUrl(settings: DynamicRecord): string | undefined {
+  return isDynamicRecord(settings.env) && isString(settings.env.ANTHROPIC_BASE_URL)
+    ? settings.env.ANTHROPIC_BASE_URL
+    : undefined;
+}
 
 function customClaudeApiHost(baseUrl: string | undefined): string | null {
   const host = URL.parse(baseUrl?.trim() ?? "")?.hostname;
@@ -360,6 +372,8 @@ const CLAUDE_EXCLUDE_PATTERN_CHARACTERS = /[*?[\]{}()!]/g;
 function claudeWorkspaceInstructionExcludes(cwd: string, fileNames: readonly string[]): string[] {
   return fileNames.map((fileName) => join(cwd, fileName).replace(CLAUDE_EXCLUDE_PATTERN_CHARACTERS, "?"));
 }
+
+const CLAUDE_EFFORT_VARIABLE = "CLAUDE_CODE_EFFORT_LEVEL";
 
 const CLAUDE_OTHER_API_VARIABLES = [
   "ANTHROPIC_BASE_URL",
@@ -562,6 +576,7 @@ interface ThreadRuntime {
   customApiHost: string | null;
   showsReasoning: boolean;
   apiKey: string | undefined;
+  accountSetsApiHost: boolean;
   usageCounterId: string;
   usageCost: number;
   resumedUsage: boolean;
@@ -1150,7 +1165,11 @@ function claudeSignInSettings(parsed: DynamicRecord): Settings {
   const forceLoginMethod = parsed.forceLoginMethod;
   const forceLoginOrgUUID = parsed.forceLoginOrgUUID;
   const env = isDynamicRecord(parsed.env)
-    ? Object.fromEntries(Object.entries(parsed.env).filter((entry): entry is [string, string] => isString(entry[1])))
+    ? Object.fromEntries(
+        Object.entries(parsed.env).filter(
+          (entry): entry is [string, string] => isString(entry[1]) && entry[0] !== CLAUDE_EFFORT_VARIABLE,
+        ),
+      )
     : {};
   const settings: Settings = {
     ...(apiKeyHelper ? { apiKeyHelper } : {}),
@@ -2202,6 +2221,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     this.#cliApiKey = status.loggedIn === true && !this.#onApiKey && (yield* this.#billsOwnApiKey(status));
     this.#tokenVariable = yield* this.#readTokenVariable(status);
     if (status.loggedIn !== true) return { account: null, requiresOpenaiAuth: false };
+    const apiHost = yield* this.#accountApiHost();
     return {
       account: {
         type: this.#onApiKey
@@ -2212,9 +2232,22 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
         email: isString(status.email) ? status.email : null,
         planType: isString(status.subscriptionType) ? status.subscriptionType : null,
         organization: isString(status.orgId) ? status.orgId : null,
+        ...(apiHost ? { apiHost } : {}),
       },
       requiresOpenaiAuth: false,
     };
+  });
+
+  readonly #accountApiHost = Effect.fn("ClaudeAgentClient.accountApiHost")(function* (this: ClaudeAgentClient) {
+    const openBotEnvironment = this.#environment(false);
+    const environment = { ...claudeEnvironment(this.#cli), ...openBotEnvironment };
+    const settings = yield* readClaudeSettingsFile(join(this.#configDirectory(), "settings.json"));
+    const openBotReplacesSettings = !this.#userSetup() && Boolean(openBotEnvironment.ANTHROPIC_BASE_URL);
+    return customClaudeApiHost(
+      openBotReplacesSettings
+        ? environment.ANTHROPIC_BASE_URL
+        : (settingsBaseUrl(settings) ?? environment.ANTHROPIC_BASE_URL),
+    );
   });
 
   readonly #billsOwnApiKey = Effect.fn("ClaudeAgentClient.billsOwnApiKey")(function* (
@@ -2666,6 +2699,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       settings: openBotSettings,
       firstPartyApi,
       customApiHost,
+      accountSetsApiHost,
       showsReasoning,
     } = config.profileGeneration
       ? {
@@ -2676,6 +2710,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           customApiHost: customClaudeApiHost(
             signInSettings.env?.ANTHROPIC_BASE_URL ?? cliEnvironment.ANTHROPIC_BASE_URL,
           ),
+          accountSetsApiHost: false,
           showsReasoning: false,
         }
       : yield* claudeFlagSettings(
@@ -2822,6 +2857,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       customApiHost,
       showsReasoning,
       apiKey: openBotEnvironment.ANTHROPIC_API_KEY,
+      accountSetsApiHost,
       usageCounterId: `claude-session:${threadId}`,
       usageCost: 0,
       resumedUsage: resume,
@@ -5068,20 +5104,20 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       const signInFailed = !blocked && (turn.authenticationFailed || CLAUDE_NOT_LOGGED_IN.test(String(error)));
       const billing = turn.billingFailed || (turn.balanceSpent && isBalanceDiagnostic(String(error)));
       const apiKey = this.#usesApiKey();
-      const turnMessage =
+      const endpointBilling =
         runtime.customApiHost && (billing || CLAUDE_PAYMENT_REQUIRED.test(String(error)))
-          ? sourceText("error.provider.claudeCustomEndpointBilling", {
-              host: runtime.customApiHost,
-              detail: String(error),
-            })
-          : claudeTurnError(
-              error,
-              apiKey,
-              !apiKey && runtime.firstPartyApi && this.#onClaudeAccount(),
-              Boolean(this.#environment(this.#onApiKey).ANTHROPIC_API_KEY),
-              turn.authenticationFailed && !turn.accessDenied,
-              billing,
-            );
+          ? customEndpointBillingText(runtime.customApiHost, runtime.accountSetsApiHost, String(error))
+          : null;
+      const turnMessage =
+        endpointBilling?.full ??
+        claudeTurnError(
+          error,
+          apiKey,
+          !apiKey && runtime.firstPartyApi && this.#onClaudeAccount(),
+          Boolean(this.#environment(this.#onApiKey).ANTHROPIC_API_KEY),
+          turn.authenticationFailed && !turn.accessDenied,
+          billing,
+        );
       const configDirectory = this.#configDirectory();
       const folderProblem =
         signInFailed &&
@@ -5115,6 +5151,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
           threadId: runtime.id,
           turnId: turn.id,
           message,
+          ...(endpointBilling && message === endpointBilling.full ? { shownMessage: endpointBilling.shown } : {}),
           ...(blocked
             ? { causeCode: "provider_unavailable" }
             : signInFailed
@@ -5808,6 +5845,33 @@ function claudeTurnError(
   if (!apiKey && (CLAUDE_NOT_LOGGED_IN.test(text) || (claudeAccount && signInRefused)))
     return sourceText("error.provider.signInExpired", { provider: agentProviderName("claude") });
   return CLAUDE_SANDBOX_UNAVAILABLE.test(text) ? sourceText("error.agent.claudeNoSandbox") : text;
+}
+
+function customEndpointBillingText(
+  host: string,
+  accountSetsHost: boolean,
+  detail: string,
+): { full: string; shown: string } {
+  const text = (shownDetail: string) =>
+    sourceText(
+      accountSetsHost
+        ? "error.provider.claudeCustomEndpointAccountBilling"
+        : "error.provider.claudeCustomEndpointBilling",
+      { host, detail: shownDetail },
+    );
+  const detailLimit = USER_ERROR_MESSAGE_LIMIT - text("").length;
+  return {
+    full: text(detail),
+    shown:
+      detailLimit > 0
+        ? text(wholeWordsWithin(detail, detailLimit))
+        : wholeWordsWithin(detail, USER_ERROR_MESSAGE_LIMIT),
+  };
+}
+
+function wholeWordsWithin(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  return `${text.slice(0, Math.max(limit, 0)).replace(/\s*\S*$/u, "")}…`;
 }
 
 function claudeFolderMessage(problem: ClaudeConfigFolderProblem, directory: string): string {

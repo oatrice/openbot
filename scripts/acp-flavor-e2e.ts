@@ -94,6 +94,7 @@ const LOAD_ERRORS = [
   ["droid-unknown", BOTH_KEPT],
   ["droid-unknown-internal", BOTH_KEPT],
   ["droid-other-params", BOTH_KEPT],
+  ["history-only", CUSTOM_AGENT_ONLY],
 ] as const satisfies readonly (readonly [string, Readonly<Record<Command, Expected>>])[];
 type LoadError = (typeof LOAD_ERRORS)[number][0];
 
@@ -137,6 +138,19 @@ const {
   trustFolder: _writesCursorTrust,
   ...CURSOR_FAKE_FLAVOR
 } = CURSOR_ACP_FLAVOR;
+
+const PROMPT_ERRORS = [
+  ["history-only", true],
+  ["internal", false],
+] as const;
+
+interface PromptCaseResult {
+  promptError: string;
+  status: string | null;
+  error: string | null;
+  loadedAgain: boolean;
+  missingSession: boolean;
+}
 
 interface CaseResult {
   command: LoadCommand;
@@ -527,6 +541,7 @@ interface NextStepNotes {
   history: string[];
   preview: string;
   hiddenNotes: number;
+  steps: string[];
 }
 
 interface RelayPlanContinuation {
@@ -554,6 +569,7 @@ const NOTHING_CONTINUED: RelayPlanContinuation = {
 interface Report {
   passed: boolean;
   cases: CaseResult[];
+  promptCases: PromptCaseResult[];
   hermesEmptyReply: HermesCase[];
   hermesFailures: { flavor: string; reason: string; cause: string | null }[];
   hermesRefusals: { flavor: string; name: string; start: string; turn: string | null }[];
@@ -571,6 +587,7 @@ interface Report {
   hermesHelperSessions: HermesHelperSessions[];
   relayPlanContinuation: RelayPlanContinuation | null;
   cursorPlanContinuation: RelayPlanContinuation | null;
+  cursorLateSteps: Record<string, string | null>;
   checkedRelay: RelayPlanContinuation | null;
   antigravityStepList: RelayPlanContinuation | null;
 }
@@ -722,6 +739,11 @@ async function runRelayPlanContinuation(
         hiddenNotes: (await prompts())
           .slice(readerPrompts)
           .filter((prompt) => prompt.text?.includes("Your last message does not stay in the chat")).length,
+        steps: saved.flatMap((message) =>
+          (message.trace?.steps ?? []).flatMap((step) =>
+            step.kind === "tool" ? [step.endedAt === null ? "unfinished" : "finished"] : [],
+          ),
+        ),
       };
     };
     const nextSteps: NextStepNotes[] = [];
@@ -774,6 +796,7 @@ async function runRelayPlanContinuation(
     if (provider === "acp")
       for (const kind of ["NOTES", "RESULT", "EMPTY", "FAIL", "STOP", "LATER"])
         nextSteps.push(await readNotesTurns(kind));
+    if (provider === "cursor") for (const kind of ["OPENREAD", "DONEREAD"]) nextSteps.push(await readNotesTurns(kind));
     const readMainChatLinkAnswers = async () => {
       const reader = await createAgent("Reader CHAT");
       const answers: (string | null)[] = [];
@@ -832,6 +855,7 @@ const root = await mkdtemp(join(tmpdir(), "openbot-acp-flavor-e2e-"));
 const report: Report = {
   passed: false,
   cases: [],
+  promptCases: [],
   hermesEmptyReply: [],
   hermesFailures: [],
   hermesRefusals: [],
@@ -843,6 +867,7 @@ const report: Report = {
   noWorkNotices: [],
   relayPlanContinuation: null,
   cursorPlanContinuation: null,
+  cursorLateSteps: {},
   checkedRelay: null,
   antigravityStepList: null,
 };
@@ -895,6 +920,25 @@ try {
       );
     }
   }
+  for (const [promptError] of PROMPT_ERRORS) {
+    const id = `prompt-${promptError}`;
+    const store = new CustomAgentStore({ path: join(root, `${id}-agents.json`), cipher: xorCipher });
+    await runCauseEffect(store.load());
+    stores.push(store);
+    await runCauseEffect(
+      store.save({
+        id,
+        name: id,
+        command: join(root, "bin", "other-agent"),
+        args: ["acp"],
+        env: [
+          { name: "FAKE_PROMPT_ERROR", value: promptError },
+          { name: "FAKE_LOG", value: join(root, `${id}.jsonl`) },
+        ],
+        usagePrompt: null,
+      }),
+    );
+  }
 
   const driver = requireProviderDriver("acp");
   const context = {
@@ -944,6 +988,33 @@ try {
     if (agent.outcome !== "kept") {
       assert.deepEqual(result.diagnostics, [], `${agent.id}: a recovered load reports no diagnostic.`);
     }
+  }
+
+  for (const [promptError, ended] of PROMPT_ERRORS) {
+    const id = `prompt-${promptError}`;
+    const model = `${id}/default`;
+    const threadId = await startThread(client, { model, cwd: workspace });
+    const turn = await runTurn(client, threadId, { model, text: "Hello", timeoutMs: 30_000 });
+    const resumed = await runCauseEffect(
+      client.request("thread/resume", { threadId, model, cwd: workspace }, (v) => v),
+    ).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    const requests = await readJsonl<{ method: string }>(join(root, `${id}.jsonl`));
+    const result: PromptCaseResult = {
+      promptError,
+      status: turn.status,
+      error: turn.error,
+      loadedAgain: requests.some((request) => request.method === "session/load"),
+      missingSession: isMissingProviderSessionError(resumed, "acp"),
+    };
+    report.promptCases.push(result);
+    const sendAgain = sourceText("error.provider.acpTurnStuck", { provider: id });
+    assert.equal(result.status, "failed", `${id}: the refused prompt fails the turn.`);
+    assert.equal(result.error === sendAgain, ended, `${id}: the turn error tells the user to send again.`);
+    assert.equal(result.missingSession, ended, `${id}: the next send ${ended ? "opens a new" : "keeps the"} session.`);
+    if (ended) assert.equal(result.loadedAgain, false, `${id}: OpenBot does not load the ended session again.`);
   }
 
   const hermes = join(root, "hermes", "bin", "hermes");
@@ -1229,6 +1300,9 @@ try {
   let cursorCause: string | null = null;
   cursorClient.on("notification", (n) => {
     if (n.method === "error") cursorCause = getString(n.params, "causeCode");
+    const step = n.method === "item/completed" ? getRecord(n.params, "item") : null;
+    const stepId = getString(step, "type") === "toolCall" ? getString(step, "id") : null;
+    if (stepId) report.cursorLateSteps[stepId] = getString(step, "status");
   });
   for (const [name, text, lost] of CURSOR_CONNECTION_CASES) {
     cursorCause = null;
@@ -1239,6 +1313,16 @@ try {
     assert.equal(result.error, lost ? CURSOR_LOST : null, `Cursor ${name}: the turn error.`);
     assert.equal(result.reply.trim(), lost ? "" : text.slice("SAY:".length), `Cursor ${name}: the agent's reply.`);
   }
+
+  for (const kind of ["OPENREAD", "DONEREAD"]) {
+    const lateStepThread = await startThread(cursorClient, { cwd: workspace });
+    await runTurn(cursorClient, lateStepThread, { text: `READ ${kind}`, timeoutMs: 10_000 });
+  }
+  assert.deepEqual(
+    report.cursorLateSteps,
+    { "late-read-OPENREAD": "interrupted", "late-read-DONEREAD": "completed" },
+    "Cursor: a step that is still open when the turn completes ends as interrupted.",
+  );
 
   report.relayPlanContinuation = await runRelayPlanContinuation(root, "acp", RELAY_MODEL);
   report.checkedRelay = await runRelayPlanContinuation(root, "acp", RELAY_MODEL, true);
@@ -1278,6 +1362,20 @@ try {
     { status: "completed", teammateWorks: true, errors: [] },
     "Cursor: an empty turn for a teammate result ends quietly while another teammate still works.",
   );
+
+  const lateReads = new Map(report.cursorPlanContinuation.nextSteps.map((found) => [found.kind, found]));
+  const reply = "The notes say hello.";
+  for (const [kind, shown, preview, step] of [
+    ["OPENREAD", [reply], reply, "unfinished"],
+    ["DONEREAD", [], "READ DONEREAD", "finished"],
+  ] as const) {
+    const found = lateReads.get(kind);
+    assert.deepEqual(found?.desktop, shown, `Cursor ${kind}: the messages of the desktop chat.`);
+    assert.deepEqual(found?.phone, shown, `Cursor ${kind}: the messages of the phone chat.`);
+    assert.deepEqual(found?.notes, shown.length > 0 ? [] : [reply], `Cursor ${kind}: the step notes.`);
+    assert.equal(found?.preview, preview, `Cursor ${kind}: the preview of the chat list.`);
+    assert.deepEqual(found?.steps, [step], `Cursor ${kind}: the saved step.`);
+  }
 
   const announced = (part: number) => `The user wants the notes. Now I will check part ${part} of the file.`;
   const results = [1, 2, 3, 4].map((part) => `Part ${part} costs 42 EUR. Now I will check the next part.`);

@@ -267,6 +267,8 @@ export const messages = {
     "נקודת הקצה ״{provider}״ דורשת מפתח API. יש להוסיף את המפתח בהגדרות שרת ← ספקים, ואז לנסות שוב.",
   "error.provider.customEndpointEffortRefused":
     "נקודת הקצה ״{provider}״ דחתה את רמת המאמץ של המודל הזה. בהגדרות שרת ← ספקים, יש לערוך את ״{provider}״. תחת רמות מאמץ, יש להשאיר רק את הרמות שהמודל מקבל, או לבחור ללא הנמקה. ואז לנסות שוב.",
+  "error.provider.customEndpointEffortNeeded":
+    "המודל הזה צריך אחת מרמות המאמץ האלה: {levels}. בהגדרות שרת ← ספקים, יש לערוך את ״{provider}״. תחת רמות מאמץ, יש לבחור רק את הרמות האלה. ואז לנסות שוב.",
   "error.provider.customEndpointNotFound":
     "OpenBot לא מוצא את {host}, הכתובת של נקודת הקצה ״{provider}״. יש לבדוק את כתובת הבסיס שלה בהגדרות שרת ← ספקים. אם הכתובת נכונה, יש לבדוק את חיבור הרשת של המחשב שמריץ את OpenBot. ואז לנסות שוב.\n{detail}",
   "error.provider.customEndpointRefused":
@@ -351,6 +353,8 @@ export const messages = {
     "ספק המודל חסם את ההודעה הזאת בגלל כללי הבטיחות שלו. יש לשלוח את הבקשה שוב במילים אחרות. אם הוא חוסם גם את ההודעות הבאות, יש להתחיל צ'אט חדש או לבחור מודל אחר.",
   "error.provider.opencodeNetwork":
     "OpenCode לא הצליח להתחבר לספק המודלים. יש לבדוק את חיבור הרשת של המחשב שמריץ את OpenBot ואז לנסות שוב.\n{detail}",
+  "error.provider.opencodeConnectionClosed":
+    "ספק המודל סגר את החיבור לפני שענה. זה קורה יותר בצ'אטים ארוכים מאוד. יש להמתין כמה דקות ואז לשלוח את ההודעה שוב. אם זה נכשל שוב, יש להתחיל צ'אט חדש או להוסיף מודל גיבוי בהגדרות הסוכן.\n{detail}",
   "error.provider.codexStateBusy":
     "ChatGPT עדיין מכין את ההיסטוריה המקומית שלו אחרי הפעלה קודמת. יש להמתין כמה דקות ואז לנסות שוב.",
   "error.provider.codexWorkspaceMissing":
@@ -362,6 +366,9 @@ export const messages = {
   "error.provider.realtimeLimitZero":
     "Linux עצר את הספק כי ל-OpenBot יש מגבלת מעבד בזמן אמת של 0. המגבלה מגיעה מהמערכת שלך. יש להתקין ולהפעיל את rtkit (`rtkit-daemon`), להריץ `systemctl --user restart xdg-desktop-portal`, ואז להפעיל מחדש את OpenBot. הפעלה מחדש של xdg-desktop-portal בלבד לא תעזור כל עוד rtkit חסר.",
   "error.provider.cpuUnsupported": "המעבד של המחשב הזה לא יכול להריץ את הספק הזה. השתמש בספק אחר.",
+  "error.provider.programRefused": "מערכת ההפעלה של המחשב הזה לא יכולה להפעיל את הספק הזה. השתמש בספק אחר.",
+  "error.provider.programRefusedUpdate":
+    "מערכת ההפעלה של המחשב הזה לא יכולה להפעיל את הגרסה החדשה של {provider}. OpenBot ממשיך להשתמש בגרסה הנוכחית.",
   "error.provider.largeMemoryPages":
     "הספק הזה לא יכול לרוץ על ליבת Linux הזו, כי הליבה משתמשת בדפי זיכרון גדולים מ-4 KiB, כמו ב-Raspberry Pi 5 או ב-Asahi Linux. השתמש בליבה עם דפים של 4 KiB או בספק אחר.",
   "error.provider.ipv6Missing":
@@ -495,6 +502,8 @@ export const messages = {
   "error.provider.kimiMissing": "Kimi לא הורד. יש להוריד אותו ב-OpenBot כדי להמשיך.",
   "error.provider.kimiOutdated": "Kimi CLI {version} ישן מדי. OpenBot דורש גרסה 1.52.0 ומעלה.",
   "error.provider.kimiNotStarted": "Kimi לא הצליח לפעול. יש להריץ `kimi --version` בטרמינל.",
+  "error.provider.kimiNeedsGit":
+    "Kimi לא התחיל כי הוא צריך את Git for Windows. התקן את Git for Windows מ-gitforwindows.org במחשב שמריץ את OpenBot ונסה שוב.",
   "error.provider.kimiVersionUnreadable": "לא ניתן לקרוא את הגרסה של Kimi CLI.",
   "error.provider.kimiSignIn": "יש להתחבר עם Kimi Code כדי להשתמש ב-Kimi.",
   "error.provider.kimiAccessDenied":
@@ -558,6 +567,8 @@ export const messages = {
     "Claude Code משתמש במפתח API של Anthropic שאינו תקף במקום בתוכנית Claude שלך. הסר את המפתח מההגדרות של Claude Code או ממשתני הסביבה, ואז הפעל מחדש את OpenBot.",
   "error.provider.claudeCustomEndpointBilling":
     "Claude Code שולח בקשות אל {host}, לא אל Anthropic: ההגדרות של Claude Code או משתני הסביבה קובעים את כתובת ה-API הזו. {host} דחה את הבקשה בגלל יתרת החשבון, לא בגלל מינוי Claude שלך. אפשר להוסיף כסף לחשבון {host} שלך, או לבחור מודל אחר בתפריט המודל של הסוכן.\n{detail}",
+  "error.provider.claudeCustomEndpointAccountBilling":
+    "חשבון Claude של הסוכן הזה משתמש ב-{host}, שדחה את הבקשה בגלל היתרה שלו. אפשר להוסיף כסף שם, או לבחור חשבון Claude אחר בתפריט המודל. מוסיפים חשבונות ב-ספקים > Claude.\n{detail}",
   "error.provider.claudeServiceBlocked":
     "השירות של Claude חסם את הבקשה הזו. בדרך כלל זו תקלה קצרה אצל Claude, ולא בעיה בחשבון שלך. אפשר לשלוח את ההודעה שוב בעוד כמה דקות.",
   "error.provider.foreignReasoning":
@@ -812,6 +823,8 @@ export const messages = {
   "error.provider.piWorkspaceOnlyBlocked":
     "Pi נעצר כי מצב סביבת עבודה בלבד חוסם קובץ שהוא משתמש בו. אפשר לנסות גישה מלאה.",
   "error.provider.piThreadStopped": "Pi נעצר באופן בלתי צפוי לפני שסיים את התור הזה. שלחו הודעה כדי להמשיך.",
+  "error.provider.piSummaryRefused":
+    "המודל לא הצליח לסכם את הצ'אט הזה, ולכן הצ'אט לא השתנה. בחרו מודל אחר בהגדרות הסוכן, או התחילו צ'אט חדש.",
   "error.provider.piModelInvalid": "יש לבחור מודל Pi שכולל את הספק שלו.",
   "error.provider.piNetwork":
     "OpenBot לא הצליח להתחבר לספק המודלים. יש לבדוק את חיבור הרשת של המחשב שמריץ את OpenBot ואז לנסות שוב.\n{detail}",

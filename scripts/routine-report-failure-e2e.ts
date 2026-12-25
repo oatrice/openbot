@@ -3,9 +3,11 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import {
   AGENT_PROVIDERS,
   type AgentEvent,
+  type ConversationSnapshot,
   DEFAULT_PROVIDER_ACCOUNT_ID,
   latestTurnAnswer,
   ROUTINE_QUIET_ANSWER_ITEM_TYPE,
@@ -41,6 +43,8 @@ const { runCauseEffect } = await import("../src/backend/effect-boundary");
 const { MailboxStore } = await import("../src/backend/mailbox-store");
 const { DashboardPagesStore } = await import("../src/backend/dashboard-pages-store");
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
+const { mayBecomeNoUpdateCallText } = await import("../src/backend/agent/no-update-call-text");
+const { settleQuietRoutineTurn } = await import("../src/backend/agent/routine-quiet-runs");
 const { routineRunAnswer } = await import("../src/backend/agent/routine-run-answer");
 const { routineFlowRoutines } = await import("../src/backend/routine-flows/routine-flow-routines");
 const { RoutineFlowStore } = await import("../src/backend/routine-flows/routine-flow-store");
@@ -389,13 +393,16 @@ const flows = await Effect.runPromise(
     },
     laterTurns: (deliveryId) => agents.routineLaterTurns(deliveryId),
     turnAnswer: (agentId, turnId) => flowRoutineStore.answerToHandOn(agentId, turnId),
+    stoppedByPerson: (agentId, turnId) => agents.turnStoppedByPerson(agentId, turnId),
     runAnswer: (agentId, deliveryId) =>
       routineRunAnswer(mailbox.getDelivery(deliveryId), (turnId) => flowRoutineStore.answerToHandOn(agentId, turnId)),
     agentName: (agentId) => store.list().find((agent) => agent.id === agentId)?.name ?? agentId,
     sendHandoff: (input) => agents.enqueueRoutineHandoff(input),
     stopRoutineRun: (input) => agents.stopRoutineRun(input),
     stopDelivery: () => Effect.void,
-    changed: () => {},
+    changed: (agentIds) => {
+      for (const agentId of agentIds) agents.notifyRoutineFlowsChanged(agentId);
+    },
   }),
 );
 const results = new RoutineResultStore(store.database);
@@ -1571,8 +1578,103 @@ try {
     ),
     lookalikes,
   );
+  const callText = "await tools.openbot.routine_no_update({})";
+  const fenced = (code: string, language = "js") => `\`\`\`${language}\n${code}\n\`\`\``;
+  const callForms = [
+    callText,
+    `return ${callText};`,
+    fenced(callText),
+    fenced(`execute({ code: "${callText}" })`),
+    `execute({ code: '${callText}' })`,
+    `<execute>\n${callText}\n</execute>`,
+    `<tool_call>execute\n<arg_key>code</arg_key>\n<arg_value>${callText}</arg_value>\n</tool_call>`,
+    `<tool_call>\n<function=execute>\n<parameter=code>\n${callText}\n</parameter>\n</function>\n</tool_call>`,
+    fenced(JSON.stringify({ name: "execute", arguments: { code: callText } }), "json"),
+    JSON.stringify({ name: "openbot.routine_no_update", arguments: {} }),
+    JSON.stringify({ function: "openbot_routine_no_update", parameters: {} }),
+    fenced("await routine_no_update({})"),
+    `await tools.execute({ code: "${callText}" })`,
+  ];
+  const unstreamedForms = [
+    `[Assistant tool call]: execute(${JSON.stringify({ code: callText })})`,
+    JSON.stringify({ name: "openbot.routine_no_update", arguments: "{}" }),
+  ];
+  const callTexts = [];
+  for (const answer of [...callForms, ...unstreamedForms])
+    callTexts.push(await lookalikeRun(`Call text ${callTexts.length}`, answer));
+  pass(
+    "A quiet script run that answers only its no-update call as text folds the answer and sends no routine turn (#8306)",
+    callTexts.every(
+      (outcome) =>
+        outcome.status === "succeeded" &&
+        outcome.shown?.length === 0 &&
+        outcome.folded.length === 1 &&
+        outcome.folded[0] === outcome.answer &&
+        outcome.routineTurns === 0,
+    ),
+    callTexts,
+  );
+  pass(
+    "The start of a no-update call that streams as text stays out of the chat, and a report does not (#8306)",
+    callForms.every((text) =>
+      Array.from(text, (_, index) => text.slice(0, index + 1)).every(mayBecomeNoUpdateCallText),
+    ) &&
+      !["Disk usage is 91%.", fenced("df -h"), `${callText}\nDisk`, "<b>Disk", "<5% of the disk is free"].some(
+        mayBecomeNoUpdateCallText,
+      ),
+    callForms.filter(
+      (text) => !Array.from(text, (_, index) => text.slice(0, index + 1)).every(mayBecomeNoUpdateCallText),
+    ),
+  );
+  const chartThenCall: ConversationSnapshot = {
+    agentId: placeholderChecker.id,
+    threadId: "chart-thread",
+    activeTurnId: null,
+    revision: 0,
+    messages: [
+      {
+        id: "chart",
+        turnId: "chart-turn",
+        author: "assistant",
+        text: "",
+        createdAt: since,
+        status: "completed",
+        attachments: [
+          {
+            id: "chart-file",
+            name: "chart.png",
+            size: 1,
+            kind: "image",
+            mimeType: "image/png",
+            previewKind: "image",
+            previewUrl: null,
+          },
+        ],
+      },
+      {
+        id: "call",
+        turnId: "chart-turn",
+        author: "assistant",
+        text: callText,
+        createdAt: since,
+        status: "completed",
+      },
+    ],
+  };
+  const chartQuiet = settleQuietRoutineTurn(chartThenCall, "chart-turn", false, "opencode", true, true);
+  pass(
+    "A run that shows a file and then writes its no-update call as text keeps only the file (#8306)",
+    !chartQuiet && chartThenCall.messages.length === 1 && chartThenCall.messages[0]?.id === "chart",
+    chartThenCall.messages,
+  );
   const reports = [];
   for (const answer of [
+    `Disk usage is 91%.\n${fenced(callText)}`,
+    `${fenced(callText)}\nDisk usage is 91%.`,
+    fenced(`await tools.openbot.send_message({ text: "Disk usage is 91%." });\n${callText}`),
+    fenced(`// Disk usage is 91%.\n${callText}`),
+    'await tools.openbot.routine_no_update({ forNextAgent: "Disk usage is 91%." })',
+    "await tools.openbot.send_message({})",
     "⚠️",
     "No reply.",
     "Silent",
@@ -1583,7 +1685,7 @@ try {
     "(Silent run failed: disk full)",
     "No updates to the backup since 09:00.",
   ])
-    reports.push(await lookalikeRun(`Report ${answer}`, answer));
+    reports.push(await lookalikeRun(`Report ${reports.length}`, answer));
   pass(
     "A quiet script run that answers a short real report still shows it",
     reports.every(
@@ -1940,6 +2042,87 @@ try {
     failedFlow.last?.status === "skipped" && failedFlow.last.error === EARLIER_ENDED,
     failedFlow,
   );
+  const newestRun = (routineId: string) => agents.listRoutineRuns({ agentId: relay.id, routineId })[0];
+  const failedRun = newestRun(failedFlow.routine.id);
+  const failedRecord = agents.routineRecords.listRuns({ kind: "agent", id: relay.id }, failedFlow.routine.id, 10)[0];
+  const linkedFailure = { agentId: responder.id, agentName: responder.name, error: LINK_REASON };
+  pass(
+    "The run history names the linked agent that failed and keeps the status of the first agent (#9332)",
+    failedRun?.status === "succeeded" &&
+      isDeepStrictEqual(failedRun.linkedFailure, linkedFailure) &&
+      isDeepStrictEqual(failedRecord?.linkedFailure, linkedFailure),
+    { failedRun, failedRecord },
+  );
+  pass(
+    "A quiet run that skips the next agent is not a linked failure (#9332)",
+    newestRun(quietOwner.routine.id)?.status === "succeeded" &&
+      newestRun(quietOwner.routine.id)?.linkedFailure === undefined,
+    newestRun(quietOwner.routine.id),
+  );
+  pass(
+    "A run whose linked agents all finished is not a linked failure (#9332)",
+    newestRun(ownerPasses.routine.id)?.status === "succeeded" &&
+      newestRun(ownerPasses.routine.id)?.linkedFailure === undefined,
+    newestRun(ownerPasses.routine.id),
+  );
+  const listedLastRun = async (name: string, routineId: string) => {
+    const reader = await createAgent(name);
+    const asked = await runCauseEffect(
+      agents.sendMessage({
+        agentId: reader.id,
+        text: `How is it? ${calls({ tool: "list_routines", arguments: { agentId: relay.id, routineId } })}`,
+      }),
+    );
+    const result = await waitFor(`the routine list of ${name}`, () => {
+      const deliveryId = asked.deliveries[0]?.id;
+      const turnId = deliveryId ? mailbox.getDelivery(deliveryId)?.delivery.turnId : null;
+      return turnId ? toolResults(turnId, "list_routines")[0]?.result : null;
+    });
+    return JSON.parse(result.contentItems[0]?.text ?? "{}").routines?.[0]?.lastRun;
+  };
+  const failedListed = await listedLastRun("Auditor", failedFlow.routine.id);
+  pass(
+    "list_routines gives the result of the linked agents apart from the first agent (#9332)",
+    failedListed?.status === "succeeded" &&
+      isDeepStrictEqual(failedListed.linkedAgents, {
+        status: "failed",
+        failed: [{ agentId: responder.id, name: responder.name, reason: LINK_REASON }],
+      }),
+    failedListed,
+  );
+  const hangingRoutine = createRoutine(relay.id, "Stopped linked step", "Report and hand on.");
+  await connect(hangingRoutine.id, relay.id, responder.id, "QUIET-HANG");
+  const hanging = await settledRun(
+    "Stopped linked step",
+    await runCauseEffect(
+      agents.runRoutineFromAutomation({ agentId: relay.id, routineId: hangingRoutine.id, payload: "" }),
+    ),
+  );
+  const hangingTurnId = await waitFor("the running linked turn", () => {
+    const step = flowStore.steps(hanging.run.id).find((entry) => entry.agentId === responder.id);
+    const delivery = step?.deliveryId ? mailbox.getDelivery(step.deliveryId)?.delivery : null;
+    return delivery?.status === "running" ? delivery.turnId : null;
+  });
+  const runningListed = await listedLastRun("Watcher", hangingRoutine.id);
+  pass(
+    "list_routines says that a linked agent still works (#9332)",
+    runningListed?.status === "succeeded" && isDeepStrictEqual(runningListed.linkedAgents, { status: "running" }),
+    runningListed,
+  );
+  const eventsBeforeStop = events.length;
+  await runCauseEffect(agents.interrupt(responder.id, hangingTurnId));
+  const personStoppedStep = await waitFor("the stopped linked step", () =>
+    flowStore.steps(hanging.run.id).find((entry) => entry.agentId === responder.id && entry.status !== "running"),
+  );
+  pass(
+    "A linked agent that a person stopped is not a linked failure (#9332)",
+    personStoppedStep.status === "cancelled" && newestRun(hangingRoutine.id)?.linkedFailure === undefined,
+    { personStoppedStep, run: newestRun(hangingRoutine.id) },
+  );
+  await waitFor("the reload of the run history", () =>
+    events.slice(eventsBeforeStop).some((event) => event.type === "routines-changed" && event.agentId === relay.id),
+  );
+  pass("The end of a linked step reloads the run history of the first agent (#9332)", true);
   const inspector = await createAgent("Inspector");
   const flowList = await runCauseEffect(
     agents.sendMessage({
@@ -1986,6 +2169,23 @@ try {
     "A run that pauses its own routine and does not fail keeps the routine paused (#8963)",
     stopped.active === false && stopped.ran.run.status === "succeeded",
     { active: stopped.active, run: stopped.ran.run.status },
+  );
+  const stoppedWithCallText = await selfPausing("Stops with call text", (id) => [pauseRoutine(id)], fenced(callText));
+  const stoppedThread = agents
+    .listTasks(checker.id)
+    .tasks.find((task) => task.routineId === stoppedWithCallText.ran.run.routineId);
+  const stoppedAnswers = stoppedThread
+    ? agents
+        .readTask(checker.id, stoppedThread.id)
+        .messages.filter((message) => message.author === "assistant" && message.text === fenced(callText))
+        .map((message) => message.itemType)
+    : [];
+  pass(
+    "A run that pauses its own routine and writes its no-update call as text keeps the pause and its answer (#8306)",
+    stoppedWithCallText.active === false &&
+      stoppedAnswers.length === 1 &&
+      stoppedAnswers[0] !== ROUTINE_QUIET_ANSWER_ITEM_TYPE,
+    { active: stoppedWithCallText.active, stoppedAnswers },
   );
   const stoppedId = stopped.ran.run.routineId;
   const pausedBy = (list: readonly { id: string; pausedByRun?: { scheduledFor: string } }[]) =>

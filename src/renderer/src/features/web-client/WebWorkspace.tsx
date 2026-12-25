@@ -459,6 +459,7 @@ import { createRoutineTimezonePrompt } from "../schedule/routine-timezone-prompt
 import type { ScheduleRoutine } from "../schedule/SchedulePanel";
 import { scheduleRoutinePorts } from "../schedule/schedule-routine-create";
 import { AddServerOverlay, type AddServerResume } from "../servers/AddServerOverlay";
+import { trackConnectionBar } from "../servers/connection-bar";
 import { createCreditAgentsRail } from "../servers/credit-agents-rail";
 import { openCreditPrices } from "../servers/credit-prices";
 import { createHostedUpsellOffline, HostedServerUpsell } from "../servers/hosted-server-upsell-controller";
@@ -541,7 +542,7 @@ import {
 } from "../window/SettingsPageFrame";
 import { createStartupWindowMemory, startupWindow } from "../window/startup-window";
 import { WindowBackdrop } from "../window/WindowBackdrop";
-import type { SettingsKind, WindowPage } from "../window/window-page-context";
+import { type SettingsKind, type WindowPage, windowPageKind } from "../window/window-page-context";
 import { createNeighborAgentShortcuts, useWorkspaceShortcuts } from "../window/workspace-shortcuts";
 import { workflowAgentProgress } from "../workflows/workflow-agent-progress";
 import { createWorkflowMediaCredits } from "../workflows/workflow-media-credits";
@@ -550,6 +551,7 @@ import { WebAgentSettings } from "./WebAgentSettings";
 import { WebChannel } from "./WebChannel";
 import { WebConnectComputer } from "./WebConnectComputer";
 import { WebMobileNavigation } from "./WebMobileNavigation";
+import { WebServerIdentityChanged } from "./WebServerIdentityChanged";
 import { WebServerOtherTab } from "./WebServerOtherTab";
 import { createWebAccountCalls } from "./web-account";
 import type { WebAccountLiveFactory } from "./web-account-live";
@@ -766,23 +768,6 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
         !workspace.conversation()?.page &&
         !workspace.conversation()?.error));
   const hostUpdating = () => workspace.state.hostRestart?.state === "restarting";
-  createServerConnectionToast(() => {
-    const host = workspace.state.host;
-    return host
-      ? {
-          id: host.hostId,
-          name: host.name,
-          ready: workspace.state.status === "online",
-          quiet: Boolean(
-            !workspace.state.workspaceLoaded ||
-              workspace.state.otherTab ||
-              workspace.state.hostedSleep ||
-              workspace.state.hostRestart?.state === "restarting" ||
-              workspace.state.incompatibility,
-          ),
-        }
-      : null;
-  });
   const errorBanners = createTurnErrorBanners();
   let resetRevocation = workspace.state.revocationRevision;
   createEffect(
@@ -906,6 +891,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
         hostedSleep: active ? workspace.state.hostedSleep : null,
         hostedIssue: active ? workspace.state.hostedIssue : null,
         hostedStart: active ? workspace.state.hostedStart : null,
+        connectionSequence: workspace.state.connectionSequences[host.hostId] ?? 0,
         notificationsMuted: notice.muted,
         notificationsMutedUntil: notice.mutedUntil,
         notificationLevel: notice.level,
@@ -1019,9 +1005,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
       updating: hostUpdating(),
       blocked: reconnectStopped(),
       waiting: Boolean(workspace.state.host && workspace.state.connectionError) && !workspace.state.workspaceLoaded,
-      // Signal holds the attempt of a host that is offline. As on desktop, that is not a load: the notice
-      // shows the connect step, not "Loading" with Connect done.
-      loading: workspace.state.status === "connecting" && !workspace.state.hostOffline,
+      loading: workspace.state.status === "connecting" && workspace.state.hostConnected && !workspace.state.hostOffline,
       hasContent: workspace.state.workspaceLoaded && !frameFirstLoad(),
     });
   const [pageLoad, setPageLoad] = createSignal(true);
@@ -1602,6 +1586,39 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   );
   const pageCovered = () => page() !== "agents";
   const narrowPane = (): NarrowPane => (pageCovered() ? "conversation" : mobilePane());
+  const identityChangeKey = () => {
+    const change = workspace.state.identityChange;
+    return change && change.hostId === workspace.state.host?.hostId ? change.publicKey : null;
+  };
+  const workspaceShown = () => !workspace.state.otherTab && identityChangeKey() === null;
+  const connectionBarVisible = () =>
+    connectionShown() &&
+    workspaceShown() &&
+    !fullWindowLoading() &&
+    workspace.state.workspaceLoaded &&
+    !frameFirstLoad() &&
+    windowPageKind(page()) === "agents" &&
+    !(phone() && narrowPane() === "workspace");
+  const setConnectionBar = trackConnectionBar(connectionBarVisible);
+  createServerConnectionToast(() => {
+    const host = workspace.state.host;
+    return host
+      ? {
+          id: host.hostId,
+          name: host.name,
+          ready: workspace.state.status === "online",
+          quiet: Boolean(
+            !workspace.state.workspaceLoaded ||
+              workspace.state.otherTab ||
+              reconnectStopped() ||
+              workspace.state.hostedSleep ||
+              workspace.state.hostRestart?.state === "restarting" ||
+              workspace.state.incompatibility,
+          ),
+          barVisible: connectionBarVisible(),
+        }
+      : null;
+  });
   const conversationHidden = () => pageCovered() || (phone() && mobilePane() === "workspace");
   const tasksOpen = () => page() === "tasks";
   function showAgents() {
@@ -1662,13 +1679,19 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     },
   );
   const supportsSkillLimit = () => workspace.state.capabilities.includes(AGENT_SKILL_LIMIT_CAPABILITY);
-  const marketplaceCalls = createWebMarketplaceCalls(props.accountFetch, hostRequest, supportsSkillLimit, {
-    canAdminister: () => serverRoleCanAdminister(server()),
-    hostTab: () =>
-      workspace.state.capabilities.includes(MCP_SIGN_IN_CAPABILITY) &&
-      workspace.state.capabilities.includes(TEAM_BROWSER_VIEW_CAPABILITY),
-    hostedReturn: () => workspace.state.capabilities.includes(SIGN_IN_RELAY_RETURN_CAPABILITY),
-  });
+  const marketplaceCalls = {
+    ...createWebMarketplaceCalls(props.accountFetch, hostRequest, supportsSkillLimit, {
+      canAdminister: () => serverRoleCanAdminister(server()),
+      hostTab: () =>
+        workspace.state.capabilities.includes(MCP_SIGN_IN_CAPABILITY) &&
+        workspace.state.capabilities.includes(TEAM_BROWSER_VIEW_CAPABILITY),
+      hostedReturn: () => workspace.state.capabilities.includes(SIGN_IN_RELAY_RETURN_CAPABILITY),
+    }),
+    onMcpServersChanged: (_serverId: string, listener: () => void) =>
+      workspace.onHostEvent((event) => {
+        if (event.type === "mcp-servers-changed") listener();
+      }),
+  };
   const connectorTarget = createMemo(() => remoteAdminServer(server(), CONNECTORS_CAPABILITY));
   const githubPort = webGitHubConnectorPort(() => hostRequest());
   const workflowsSupported = () => workspace.state.capabilities.includes(WORKFLOWS_CAPABILITY);
@@ -2356,13 +2379,13 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const agentImportCalls = createWebAgentImportCalls({
     request: hostRequest,
     sendsParts: () => workspace.state.capabilities.includes(AGENT_IMPORT_V2_CAPABILITY),
-    listAgents: () => workspace.listShownAgents(),
+    listAgents: () => workspace.listAgentsAfterImport(),
     saveFile,
   });
   const instanceTransferCalls = createWebInstanceTransferCalls({
     request: hostRequest,
     download: (serverId) => hostAdmin(serverId).download,
-    listAgents: () => workspace.listShownAgents(),
+    listAgents: () => workspace.listAgentsAfterImport(),
     saveFile,
     fullCopy: () => instanceTransferFullCopy(),
     sendsParts: () => workspace.state.capabilities.includes(INSTANCE_TRANSFER_CHUNKS_CAPABILITY),
@@ -4211,24 +4234,56 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
         onManage={() => setBillingOpen(true)}
         upsell={offlineUpsell()}
         otherServer={otherOnlineServer()}
+        barRef={setConnectionBar}
       />
     );
   };
+  const [trustingIdentity, setTrustingIdentity] = createSignal(false);
+  const identityBusy = () => trustingIdentity() || workspace.state.status === "connecting";
+  async function trustIdentity(): Promise<void> {
+    setTrustingIdentity(true);
+    try {
+      await workspace.trustIdentity();
+    } finally {
+      setTrustingIdentity(false);
+    }
+  }
   const workspaceView = () => (
     <ConversationControllerProvider controller={controller}>
       <ChannelsControllerProvider controller={channels}>
+        <RestartServerDialog
+          server={restartServer()}
+          servers={servers()}
+          onClose={() => setRestartRequest(null)}
+          onRestart={restartHost}
+          restoreFocusTarget={restartRequest()?.trigger}
+        />
         <Show
-          when={!workspace.state.otherTab}
+          when={workspaceShown()}
           fallback={
             <div class="web-other-tab-window">
               <Show when={shownServers().length > 1}>
                 <ServerRail servers={shownServers()} onSelect={selectServer} onReorder={reorderShownServers} />
               </Show>
-              <WebServerOtherTab
-                name={workspace.state.host?.name ?? ""}
-                busy={workspace.state.status === "connecting"}
-                onUseHere={() => void workspace.run(workspace.useHere)}
-              />
+              <Show
+                when={identityChangeKey() !== null}
+                fallback={
+                  <WebServerOtherTab
+                    name={workspace.state.host?.name ?? ""}
+                    busy={workspace.state.status === "connecting"}
+                    onUseHere={() => void workspace.run(workspace.useHere)}
+                  />
+                }
+              >
+                <WebServerIdentityChanged
+                  name={workspace.state.host?.name ?? ""}
+                  publicKey={identityChangeKey() ?? ""}
+                  busy={identityBusy()}
+                  canTrust={workspace.canTrustIdentity}
+                  onTrust={() => void workspace.run(trustIdentity)}
+                  onCancel={workspace.dismissIdentityChange}
+                />
+              </Show>
             </div>
           }
         >
@@ -5293,13 +5348,6 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                     onLeave={leaveHost}
                     restoreFocusTarget={leaveRequest()?.trigger}
                   />
-                  <RestartServerDialog
-                    server={restartServer()}
-                    servers={servers()}
-                    onClose={() => setRestartRequest(null)}
-                    onRestart={restartHost}
-                    restoreFocusTarget={restartRequest()?.trigger}
-                  />
                   <BillingDialog
                     open={billingOpen()}
                     onOpenChange={(open) => {
@@ -5373,6 +5421,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       serverId={target().id}
                       hostName={target().name}
                       onBack={closeHostPage}
+                      ownChatColor={account().chatColor ?? undefined}
                       source={tasksSource}
                       failureText={remoteAgentError}
                       responseStyle={responseStyle()}
@@ -5692,6 +5741,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                   responseStyle={responseStyle()}
                   presence={workspace.state.presence ?? { serverId: server()?.id ?? null, members: [], updatedAt: "" }}
                   currentUserEmail={props.accountEmail ?? ""}
+                  currentUserChatColor={account().chatColor}
                   isOwnSender={isOwnAgentChatSender}
                   browserEnabled={browserEnabled()}
                   remoteDesktopEnabled={false}

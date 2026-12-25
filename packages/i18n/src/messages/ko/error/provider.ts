@@ -284,6 +284,8 @@ export const messages = {
     '엔드포인트 "{provider}"에는 API 키가 필요해요. 서버 설정 → 제공자에서 키를 추가한 다음 다시 시도해 주세요.',
   "error.provider.customEndpointEffortRefused":
     '엔드포인트 "{provider}"가 이 모델의 추론 강도를 거부했어요. 서버 설정 → 제공자에서 "{provider}"를 편집해 주세요. 추론 강도에서 이 모델이 받는 강도만 남기거나, 추론 안 함을 선택해 주세요. 그런 다음 다시 시도해 주세요.',
+  "error.provider.customEndpointEffortNeeded":
+    '이 모델에는 다음 추론 강도 중 하나가 필요해요: {levels}. 서버 설정 → 제공자에서 "{provider}"를 편집해 주세요. 추론 강도에서 이 강도만 선택해 주세요. 그런 다음 다시 시도해 주세요.',
   "error.provider.customEndpointNotFound":
     'OpenBot이 엔드포인트 "{provider}"의 주소 {host}을(를) 찾을 수 없어요. 서버 설정 → 제공자에서 기본 URL을 확인해 주세요. 주소가 맞다면 OpenBot을 실행하는 컴퓨터의 네트워크 연결을 확인해 주세요. 그런 다음 다시 시도해 주세요.\n{detail}',
   "error.provider.customEndpointRefused":
@@ -365,6 +367,8 @@ export const messages = {
     "모델 제공자가 안전 규칙 때문에 이 메시지를 차단했습니다. 다른 표현으로 요청을 다시 보내세요. 다음 메시지도 차단되면 새 채팅을 시작하거나 다른 모델을 선택하세요.",
   "error.provider.opencodeNetwork":
     "OpenCode가 모델 제공자에 연결할 수 없었어요. OpenBot을 실행하는 컴퓨터의 네트워크 연결을 확인한 후 다시 시도해 주세요.\n{detail}",
+  "error.provider.opencodeConnectionClosed":
+    "모델 제공자가 응답하기 전에 연결을 닫았어요. 아주 긴 채팅에서 더 자주 일어나요. 몇 분 기다린 후 메시지를 다시 보내 주세요. 다시 실패하면 새 채팅을 시작하거나 에이전트 설정에서 백업 모델을 추가해 주세요.\n{detail}",
   "error.provider.codexStateBusy":
     "ChatGPT가 이전 시작 후 아직 로컬 기록을 준비하고 있어요. 몇 분 기다린 후 다시 시도해 주세요.",
   "error.provider.codexWorkspaceMissing":
@@ -377,6 +381,10 @@ export const messages = {
     "OpenBot의 실시간 CPU 제한이 0이어서 Linux가 공급자를 중지했습니다. 이 제한은 시스템에서 옵니다. rtkit을 설치하고 시작한 다음(`rtkit-daemon`), `systemctl --user restart xdg-desktop-portal`을 실행하고 OpenBot을 다시 시작하세요. rtkit이 없으면 xdg-desktop-portal만 다시 시작해서는 해결되지 않습니다.",
   "error.provider.cpuUnsupported":
     "이 컴퓨터의 프로세서에서는 이 제공자를 실행할 수 없어요. 다른 제공자를 사용해 주세요.",
+  "error.provider.programRefused":
+    "이 컴퓨터의 운영 체제에서는 이 제공자를 시작할 수 없어요. 다른 제공자를 사용해 주세요.",
+  "error.provider.programRefusedUpdate":
+    "이 컴퓨터의 운영 체제에서는 {provider} 새 버전을 시작할 수 없어요. OpenBot은 현재 버전을 계속 사용해요.",
   "error.provider.largeMemoryPages":
     "이 Linux 커널은 4 KiB보다 큰 메모리 페이지를 사용해서 이 제공자를 실행할 수 없어요. Raspberry Pi 5나 Asahi Linux가 그래요. 4 KiB 페이지 커널이나 다른 제공자를 사용해 주세요.",
   "error.provider.ipv6Missing":
@@ -514,6 +522,8 @@ export const messages = {
   "error.provider.kimiMissing": "Kimi가 다운로드되지 않았어요. 계속하려면 OpenBot에서 다운로드하세요.",
   "error.provider.kimiOutdated": "Kimi CLI {version}이(가) 너무 오래되었어요. OpenBot에는 1.52.0 이상이 필요해요.",
   "error.provider.kimiNotStarted": "Kimi를 시작할 수 없었어요. 터미널에서 `kimi --version`을 실행해 보세요.",
+  "error.provider.kimiNeedsGit":
+    "Kimi에는 Git for Windows가 필요해서 시작하지 못했어요. OpenBot을 실행하는 컴퓨터에 gitforwindows.org에서 Git for Windows를 설치한 다음 다시 시도해 주세요.",
   "error.provider.kimiVersionUnreadable": "Kimi CLI 버전을 읽을 수 없어요.",
   "error.provider.kimiSignIn": "Kimi를 사용하려면 Kimi Code로 로그인하세요.",
   "error.provider.kimiAccessDenied":
@@ -580,6 +590,8 @@ export const messages = {
     "Claude Code가 Claude 플랜 대신 유효하지 않은 Anthropic API 키를 사용하고 있습니다. Claude Code 설정 또는 환경 변수에서 키를 제거한 다음 OpenBot을 다시 시작하세요.",
   "error.provider.claudeCustomEndpointBilling":
     "Claude Code가 Anthropic이 아닌 {host}(으)로 요청을 보내요. Claude Code 설정 또는 환경 변수에서 이 API 주소를 지정했어요. {host}에서 계정 잔액 때문에 요청을 거부했어요. Claude 플랜의 문제가 아니에요. {host} 계정에 잔액을 추가하거나, 에이전트의 모델 메뉴에서 다른 모델을 선택하세요.\n{detail}",
+  "error.provider.claudeCustomEndpointAccountBilling":
+    "이 에이전트의 Claude 계정은 {host}을(를) 사용하며, {host}에서 잔액 때문에 요청을 거부했어요. 그곳에 잔액을 추가하거나, 모델 메뉴에서 다른 Claude 계정을 선택하세요. 계정은 제공자 > Claude에서 추가하세요.\n{detail}",
   "error.provider.claudeServiceBlocked":
     "Claude 서비스가 이 요청을 차단했어요. 보통 Claude 쪽의 일시적인 문제이며, 계정 문제가 아니에요. 몇 분 후에 메시지를 다시 보내세요.",
   "error.provider.foreignReasoning":
@@ -848,6 +860,8 @@ export const messages = {
     "'워크스페이스만'이 Pi가 사용하는 파일을 막아 Pi가 중지되었어요. '전체 접근'을 사용해 보세요.",
   "error.provider.piThreadStopped":
     "Pi가 이 턴을 마치기 전에 예기치 않게 중지되었습니다. 계속하려면 메시지를 보내세요.",
+  "error.provider.piSummaryRefused":
+    "모델이 이 채팅을 요약하지 못해서 채팅은 바뀌지 않았어요. 에이전트 설정에서 다른 모델을 선택하거나 새 채팅을 시작해 주세요.",
   "error.provider.piModelInvalid": "제공자가 포함된 Pi 모델을 선택하세요.",
   "error.provider.piNetwork":
     "OpenBot이 모델 제공자에 연결할 수 없었어요. OpenBot을 실행하는 컴퓨터의 네트워크 연결을 확인한 후 다시 시도해 주세요.\n{detail}",

@@ -778,6 +778,19 @@ Other ACP and custom ACP agents expose no explicit compaction operation to the O
 Unsupported or native-managed clients cannot reserve its queue for a no-op request. Request
 completion clears the hold and keeps the minimum-growth guard.
 
+OpenCode 1 (checked on 1.17.5 and 1.19.6) sends no context reading for a model with an unknown context
+window, but its reply has the token count of the last model call (#38910). `estimatedContext` in the
+OpenCode flavor then makes a reading with `estimated: true`: the input and cache tokens, of the saved
+window or else 200,000, the default of OpenCode 2. A real reading for the same model always wins, and
+a compaction, a failed turn and a stopped turn make no estimate. The estimate is not
+in `reportedWindow`, so an error text does not use it. With no saved window the reading also has
+`windowAssumed`: it is for display only, has no `autoCompactAt` and starts no compaction, because the
+model can have a larger window. A count above 200,000 proves that it has, so that reading has no size
+(`totalTokens: null`), and the ring shows an unknown size. The clients still offer **Compact now**. A
+joined client gets the estimate only with `context-estimate-v1`
+([servers](servers.md#context-usage)). OpenCode 2 is left out,
+because its reply has the sum of all model calls of the turn.
+
 Antigravity reports its context fill but has no compact operation, so its flavor sets the `handoff`
 mode. `ThreadLifecycle.rotateProviderSession` saves the work steps, closes the session, and starts a
 new session on the same public thread. Its first turn takes the history handoff, as after a provider
@@ -1559,6 +1572,16 @@ text stays under the 300 characters of the chat in every language. No message, a
 or a message that `@openbot/user-errors` replaces with its own text keeps
 `error.provider.customEndpointAccessRefused`.
 
+For a rate limit, a billing refusal, an unavailable model or a provider failure, OpenBot adds its own
+advice before the provider's reason. When both do not fit in the 300 characters of the chat in every
+language, the chat shows only the reason, up to 300 characters, because the remedy is often at its
+end (#38671). `REFUSAL_REASON_ROOM` holds the room that the longest translation of each advice
+leaves: change it when a translation gets longer. The advice stays, with the reason cut at 200
+characters, for a web page, raw JSON or a reason that `@openbot/user-errors` replaces with its own
+text. The error notification keeps the text with the advice in `message`, and gives the text for the
+chat in `shownMessage` (`shownFailure` of the flavor). OpenBot reads `message` to find the failure
+cause, an empty account, a reset time and a refused chat, so never decide on `shownMessage`.
+
 OpenCode 2.4.5 fails a turn with `errorName: "output-limit"` after three replies end with
 `finish: "length"` (#35035). A local server such as vLLM also ends a reply with `length` when the
 prompt fills the whole context window, and OpenCode sends no `usage_update` for a failed turn. The
@@ -1816,6 +1839,19 @@ it: a sign-in that such a CLI kept in the Keychain is not in the file, so the ac
 sign in again. Only the usage command below gets it, and an account with no token file has no reading. On Linux the CLI still opens the sign-in page with `xdg-open` (checked in Docker with
 1.5.4). `SSH_CONNECTION` also selects the file, but then the CLI refuses a browser sign-in. A confined process also cannot write the Keychain (#2988).
 
+Before each `run_command`, the CLI writes `bin/agentapi(.bat)` in its app data folder with the path of its own
+program file, and refuses a path that contains `!`: `failed to format agentapi script: Shell Injection Detected`
+(checked with 1.5.31, 1.6.1 and 1.6.4). The CLI is in the user folder, so on Windows a user name with `!` stopped
+each command (#38880). `!` in the workspace or in `~/.gemini` does no harm. For such a path,
+`prepareAntigravityLaunchPath` (`src/backend/antigravity-launch-path.ts`) makes a hard link to the program file in
+`%ProgramData%\OpenBot-gemini-<pid>-<random>`, and the ACP clients start that link. The folder is made empty
+in the user's home folder and then moved, because a move on one volume keeps the permissions of the home folder:
+a folder made in `%ProgramData%` lets other users of the computer add files. It is a hard link and not a junction,
+because a program that starts through a junction can see the target path (it does under Wine). When the link cannot be
+made, for example with the home folder on another volume, OpenBot logs a warning and starts the normal path. The next
+process removes the folders of stopped processes. A `.cmd` or `.bat` launcher in `OPENBOT_ANTIGRAVITY_PATH` keeps
+its normal path.
+
 1.4 kept the token in `acp_token.json`, which 1.5 does not read. Before each start,
 `importAntigravityToken` (`src/backend/antigravity-token-import.ts`) copies the old refresh token into
 a new `antigravity-oauth-token` once, with an expired access token that the CLI refreshes, and writes
@@ -2023,6 +2059,9 @@ A plan can serve models that the first account's does not, so the account check 
 account's entry, with the models an admin turned off left out, and then these. `updateAgent` accepts a model
 of the agent's account. A failed list keeps the last one. `provider-accounts-v1` does not carry it;
 `provider-account-models-v1` does, so the web client, a joined desktop and mobile show these models for the account.
+For a model that the catalogue also lists, the row carries the account's speeds as `modelSpeeds`
+(`provider-account-speeds-v1` on a joined server), because a plan can have Ultrafast when the first
+account's plan does not (#7775). The speed menu uses them for the agent's account, also in an account pool.
 The account sign-in is the same ACP `authenticate` call as the first account's; a Reconnect calls
 `logout` first. So a Reconnect refuses while an agent on the account runs a turn, and it stops the
 account's idle agent processes, which keep the old token. A saved Gemini API key belongs to the
@@ -2465,6 +2504,12 @@ use or an explicit `OPENBOT_KIMI_PATH` prevents the automatic upgrade. The block
 applies. OpenBot verifies an old pinned copy against the hashes in
 `kimi.legacy`. The 1.52.0 archives include a Python runtime with relative symbolic links. Only
 this older package needs those links. `resolveKimiCli` accepts version 1.52.0 and newer.
+
+On Windows, Kimi needs the `bash.exe` of Git for Windows. Without it, Kimi Code 2.x answers
+`initialize` and then exits at `session/new`, and Kimi CLI 1.x can return the reason as an error.
+OpenBot recognizes both texts (`reportsMissingKimiGitBash`) and shows `error.provider.kimiNeedsGit`.
+It does not look for Git itself, because Kimi has its own search order. A signed-out Kimi shows the
+sign-in first: it refuses the session before it needs `bash.exe`.
 
 OpenBot sets `KIMI_CLI_NO_AUTO_UPDATE=1`. Kimi Code 2.x uses `kimi login --region global` or
 `kimi login --region mainland-cn` for device sign-in. Kimi CLI 1.x uses `kimi login` or
@@ -3455,6 +3500,26 @@ for the standard speed, a model with no tiers, or a model that is not in the lis
 OpenRouter key extension reads that file in `before_provider_request` for each request and adds
 `service_tier`, also for compaction and subagent requests of that thread. Pi 1.10.0 has no tier
 support of its own.
+
+### OpenRouter tool-only models
+
+Some OpenRouter models only return a tool call and never write text, such as ScaleDown Toolcall
+(#32991). They cannot answer the user or summarize a chat: Pi sends its compaction summary with no
+tools, so the model refuses it with HTTP 400. `openrouter-tool-only-models.ts` reads the public model
+list (`https://openrouter.ai/api/v1/models`) with no key and no user data, with the same timeout,
+one-hour cache and 5-minute retry as the speed tiers (`openrouter-public-list.ts`), and keeps the last result when the read fails.
+Only the first read waits, and each caller waits for it; a later read answers from the cache and refreshes
+it in the background, so a picker never waits on the network again.
+A model is tool-only when its `supported_parameters` has `tools` and nothing else except `tool_choice`
+and `max_tokens`. Each text model with tools in the list also has a sampling, seed or reasoning parameter.
+`ModelVisibility` leaves a tool-only model out of the desktop, web and mobile pickers, the backup
+model choices and the Models settings list, unless an agent uses it as its model, its return model
+or a backup, so no agent changes model. A settings save does not store a hidden tool-only model as
+turned off. A failed read hides nothing. When the summary of a compaction
+that OpenBot asked for gets an HTTP 400 that says that the request needs tools, the chat shows `error.provider.piSummaryRefused`, and the log
+keeps the redacted provider text. The text tells the user to choose another model or start a new chat.
+Another HTTP 400, such as a low credit balance, keeps the text of the provider.
+`scripts/team-api-routes-e2e.ts` checks the model lists, and `scripts/pi-compaction-no-op-e2e.ts` checks the text.
 
 ## Muse
 

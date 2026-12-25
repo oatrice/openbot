@@ -65,6 +65,11 @@ idempotency key and the first result of its check script. A routine at its end d
 end notice is not lost. Each failed try is in the log. The chat gets one message (`error.kind.databaseBusy`)
 when the database stays busy for about 1 minute. A Test run and all other errors show at once.
 
+A run that a local script or Test starts never starts later, because its caller got the error and can start
+it again. When the database also refuses the "failed" status, the scheduler keeps the run in memory, and the
+routine timer saves the status and cancels the queued message of the run when the database is free
+(`#refusedRuns`). Until then the run counts as work before a restart.
+
 The end of a run and its report in the source chat are two separate writes. Before the first one, the
 host records that the report is due (command receipt `routine:report-due:`), and it removes the record when
 the report is in the chat (`src/backend/agent/routine-report-retries.ts`). When the database is busy at the
@@ -133,8 +138,11 @@ a marker is a report and stays visible. A Test run is never quiet.
 Some models write their own placeholder. In a quiet routine run, a whole answer that is only a short
 marker-shaped placeholder, such as `[NO_UPDATE]`, `[no output]` or `(empty)`, also ends the run quiet
 (`isRoutineNoUpdateLookalike`). Its text stays readable under the run. The same words with no brackets, such
-as "No output.", are a report and show. An answer of only invisible characters, such as U+200B, is
-removed, because there is nothing to read.
+as "No output.", are a report and show. A whole answer that is only the `routine_no_update` call written as text,
+for example in a code block, also ends the run quiet (`isNoUpdateCallText`). It stays a report when the call has
+input for the next agent, when the run paused its own routine, and in a workflow or channel run. For these answers, the
+OpenCode check for actions written as text does not fail the run. An answer of only invisible characters, such
+as U+200B, is removed, because there is nothing to read.
 
 A Claude model sometimes answers only "No response requested.", the placeholder text of Claude Code. In a
 quiet routine run this answer is the marker. In a turn that ended background work started, with no
@@ -1163,6 +1171,16 @@ names the agent whose flows changed.
   same routine and run, but `reconcileDelivery` finds a run only by its own delivery, so the run status
   does not change. A `routine_report_failure` call in a handoff turn fails only that step, through its
   completed delivery's error, and the agents after it are skipped.
+- The run status is always the result of the routine's own agent. When a linked agent fails, the host adds
+  `linkedFailure` to the listed run: the agent, its name and the reason (`RoutineScheduler.listRuns`).
+  It reads this from the saved steps, so there is no migration. The run history then shows the run as
+  failed and names the agent. `list_routines` gives the result of the linked agents apart from the run
+  status, in `linkedAgents`. A skipped step is not a failure. A step that a person stopped ends as
+  cancelled (`stoppedByPerson`); after a restart the host does not know who stopped it, and the step
+  fails. The Team API sends `linkedFailure` in the admin run history to a client with
+  `routine-linked-failures-v1`, as it does for `quiet`. The released run list that other members use has
+  a frozen codec and does not carry it. The chat card of the run and the Schedule page
+  show the result of the routine's own agent.
 - Stop (`RoutineFlows.stopRun`) ends a run that has not ended. `RoutineScheduler.stopRun` first records
   the run as cancelled, so the end of its turn cannot change that, then cancels its queued delivery
   and interrupts its turn, also in the routine's side thread. A turn that cannot be stopped does not
@@ -2387,7 +2405,10 @@ message. `AgentTasks` makes the field from the running turn (`TurnLifecycle.self
 store it, so it goes away when the turn ends and after a restart. A turn that a message starts gives no mark.
 The answer of the new turn shows as a second message. A turn that takes a message from the user or the agent
 ends the mark for the older answer. A task report that the agent gets during a self-started turn says that the text is
-not the final answer, and `history_search` gives each task that runs `running: true`.
+not the final answer. While a task runs or waits, `history_search` and `history_read` with its `taskId`
+give `running: true` or the count of the messages from agents that wait (`waitingAgentMessages`), and the result
+of the last finished turn as `previousOutcome`, not `outcome`. The text of an agent's message still shows
+only after its turn ends (#32143).
 
 Codex can also write its last words as narration (a `msg_` commentary item) and then send an empty
 answer (#8837). Codex takes that narration as the turn's result, so `TurnLifecycle` makes the
@@ -2399,6 +2420,11 @@ or an image, or teammates or subagents still work for it. A teammate's such turn
 its work (#8214). Voice on the desktop does not read the answer again when it read that narration as
 a progress update.
 `scripts/codex-empty-lead-turn-e2e.ts` checks these paths.
+
+An ACP agent such as Cursor can start a step after its reply and end the turn before that step finishes
+(#33072). The ACP client closes such a step as `interrupted` when the turn completes. Commands, background
+tasks and background subagents stay open. A step that was closed this way does not count as the last step
+of the turn, so the rule above still makes the reply the answer. `scripts/acp-flavor-e2e.ts` checks this.
 
 Gemini (Antigravity) can write its reply and then run one more tool step before the turn ends
 (#34041). The ACP client keeps text before a tool step as a step note, and Antigravity gets no
@@ -2440,7 +2466,10 @@ A user message does not steer into a turn that runs a request from another agent
 `steer-failed` mark and runs as its own turn, because the agent can answer only the other agent and
 end the turn (#20454). A manual Steer on the queued message still takes it into that turn. The desktop
 shows "Not steered" and the reason for its own agents. The Team API does not send the mark in the main
-chat queue, so the phone finds the reason from the delivery that runs in the active turn (`queueWait`, #38284).
+chat queue, so each client of a joined server finds the reason from the delivery that runs in the active turn
+(`queueWaitCause` in `packages/contracts/src/ipc-queue.ts`): the phone (#38284), and the desktop and the web client
+(#39176). The desktop and the web client show it only when they know that the agent steers. A member who is not
+an admin cannot read the busy-message mode, so that member sees no mark there.
 Server Settings > Agents changes the app default, and each agent can set its own mode. The preference file
 exists only after the user changes the setting, so a stored "queue" stays "queue". A remote client
 reads the host's default from `agent-host-settings-v1`, so a host on an older version keeps its

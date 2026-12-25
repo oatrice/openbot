@@ -247,6 +247,8 @@ export const messages = {
     "端點「{provider}」需要 API 金鑰。請在「伺服器設定 → 供應商」中新增金鑰，然後重試。",
   "error.provider.customEndpointEffortRefused":
     "端點「{provider}」拒絕了此模型的推理強度。請在「伺服器設定 → 供應商」中編輯「{provider}」。在「推理強度」中只保留此模型接受的強度，或選擇「不推理」。然後重試。",
+  "error.provider.customEndpointEffortNeeded":
+    "此模型需要以下推理強度之一：{levels}。請在「伺服器設定 → 供應商」中編輯「{provider}」。在「推理強度」中只選擇這些強度。然後重試。",
   "error.provider.customEndpointNotFound":
     "OpenBot 找不到端點「{provider}」的地址 {host}。請在「伺服器設定 → 供應商」中檢查它的基礎 URL。如果地址正確，請檢查執行 OpenBot 的電腦的網路連線。然後重試。\n{detail}",
   "error.provider.customEndpointRefused":
@@ -327,6 +329,8 @@ export const messages = {
     "模型供應商因其安全規則攔截了此訊息。請換一種說法重新發送你的請求。如果後續訊息也被攔截，請開始新的聊天或選擇其他模型。",
   "error.provider.opencodeNetwork":
     "OpenCode 無法連線模型供應商。請檢查執行 OpenBot 的電腦的網路連線，然後重試。\n{detail}",
+  "error.provider.opencodeConnectionClosed":
+    "模型供應商在回答前關閉了連線。在很長的對話中更常發生。請等待幾分鐘，然後重新發送訊息。如果再次失敗，請開始新對話，或在智慧體設定中新增備用模型。\n{detail}",
   "error.provider.codexStateBusy": "ChatGPT 仍在為上一次啟動準備本機歷史記錄。請等幾分鐘，然後重試。",
   "error.provider.codexWorkspaceMissing":
     "{provider} 不接受你選擇的工作區。請重新登入，並選擇你的個人帳戶或其他工作區。",
@@ -337,6 +341,8 @@ export const messages = {
   "error.provider.realtimeLimitZero":
     "由於 OpenBot 的即時 CPU 限制為 0，Linux 停止了該提供方。此限制來自你的系統。請安裝並啟動 rtkit（`rtkit-daemon`），執行 `systemctl --user restart xdg-desktop-portal`，然後重新啟動 OpenBot。缺少 rtkit 時，僅重新啟動 xdg-desktop-portal 沒有作用。",
   "error.provider.cpuUnsupported": "這台電腦的處理器無法執行此供應商。請使用其他供應商。",
+  "error.provider.programRefused": "這台電腦的作業系統無法啟動該供應商。請使用其他供應商。",
+  "error.provider.programRefusedUpdate": "這台電腦的作業系統無法啟動 {provider} 的新版本。OpenBot 會繼續使用目前版本。",
   "error.provider.largeMemoryPages":
     "此供應商無法在這個 Linux 核心上執行，因為該核心使用大於 4 KiB 的記憶體頁（例如 Raspberry Pi 5 或 Asahi Linux）。請使用 4 KiB 頁的核心，或使用其他供應商。",
   "error.provider.ipv6Missing":
@@ -462,6 +468,8 @@ export const messages = {
   "error.provider.kimiMissing": "Kimi 尚未下載。請在 OpenBot 中下載後繼續。",
   "error.provider.kimiOutdated": "Kimi CLI {version} 版本過低。OpenBot 需要 1.52.0 或更高版本。",
   "error.provider.kimiNotStarted": "Kimi 無法啟動。請在終端中執行 `kimi --version`。",
+  "error.provider.kimiNeedsGit":
+    "Kimi 未能啟動，因為它需要 Git for Windows。請在執行 OpenBot 的電腦上從 gitforwindows.org 安裝 Git for Windows，然後重試。",
   "error.provider.kimiVersionUnreadable": "無法讀取 Kimi CLI 版本。",
   "error.provider.kimiSignIn": "請使用 Kimi Code 登入以使用 Kimi。",
   "error.provider.kimiAccessDenied": "Kimi 拒絕訪問（HTTP 403）。請檢查你的方案是否包含 Kimi Code 和所選模型。",
@@ -521,6 +529,8 @@ export const messages = {
     "Claude Code 正在使用一個無效的 Anthropic API 金鑰，而不是你的 Claude 方案。請從 Claude Code 設定或環境變數中移除該金鑰，然後重新啟動 OpenBot。",
   "error.provider.claudeCustomEndpointBilling":
     "Claude Code 將請求傳送到 {host}，而不是 Anthropic：Claude Code 設定或環境變數中指定了這個 API 地址。{host} 因帳戶餘額拒絕了請求，不是你的 Claude 方案的問題。請為你的 {host} 帳戶儲值，或在智慧體的模型選單中選擇其他模型。\n{detail}",
+  "error.provider.claudeCustomEndpointAccountBilling":
+    "這個智慧體的 Claude 帳戶使用 {host}，{host} 因餘額拒絕了請求。請在那裡儲值，或在模型選單中選擇其他 Claude 帳戶。可在 供應商 > Claude 中新增帳戶。\n{detail}",
   "error.provider.claudeServiceBlocked":
     "Claude 服務攔截了這個請求。這通常是 Claude 方面的短暫問題，不是你的帳號問題。請過幾分鐘再發送一次訊息。",
   "error.provider.foreignReasoning":
@@ -760,6 +770,8 @@ export const messages = {
   "error.provider.piExtensionFailed": "Pi 無法載入某個擴充功能，因此已停止。請移除或更新該擴充功能，然後重試。{detail}",
   "error.provider.piWorkspaceOnlyBlocked": "「僅工作區」阻止了 Pi 使用的檔案，因此 Pi 已停止。請嘗試「完全訪問」。",
   "error.provider.piThreadStopped": "Pi 在完成本輪之前意外停止。傳送一條訊息以繼續。",
+  "error.provider.piSummaryRefused":
+    "模型無法總結這個聊天，所以聊天沒有改變。請在助手的設定中選擇其他模型，或開始新聊天。",
   "error.provider.piModelInvalid": "請選擇包含供應商資訊的 Pi 模型。",
   "error.provider.piNetwork": "OpenBot 無法連線模型供應商。請檢查執行 OpenBot 的電腦的網路連線後重試。\n{detail}",
   "error.provider.piToolInvalid": "該工具返回了無效的結果。",

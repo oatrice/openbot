@@ -2640,18 +2640,21 @@ export class MessagingService {
           this.#finalFailures.set(key, failures);
           let current = post;
           if (final.answer && !noDeviceList) {
+            this.#warnAnswerNotPosted(live.record.platform, reason);
+            if (!whatsapp)
+              this.#noteUndelivered(key.slice(0, key.indexOf(":")), sourceText("status.messaging.answerNotConfirmed"));
             current = {
               ...post,
               final: {
                 ...(whatsapp
                   ? whatsAppFailurePost(
-                      null,
+                      sourceText("status.messaging.answerNotPosted"),
                       false,
                       whatsapp.failureDestination(post.connectionId, post.target.platformChannelId),
                     )
                   : {
                       answer: false,
-                      text: quiet ? "" : sourceText("status.messaging.failed"),
+                      text: quiet ? "" : sourceText("status.messaging.answerNotPosted"),
                       reaction: null,
                       status: "failed",
                     }),
@@ -2684,7 +2687,7 @@ export class MessagingService {
     try {
       this.#threads.noteUndelivered(linkId, text, destination);
     } catch (error) {
-      this.#warn(error, "Could not record a WhatsApp failure in the agent's chat.");
+      this.#warn(error, "Could not record a chat-app failure in the agent's chat.");
     }
   }
 
@@ -3049,6 +3052,17 @@ export class MessagingService {
     }
   }
 
+  #warnAnswerNotPosted(platform: MessagingPlatform, error: unknown): void {
+    const operation = isDynamicRecord(error) ? (error.op ?? error.method) : undefined;
+    const code = isDynamicRecord(error) && isString(error.code) ? error.code : undefined;
+    logger.warn("A completed answer was not posted to the chat app.", {
+      platform,
+      error: error instanceof Error ? error.name : "unknown",
+      ...(isString(operation) ? { operation } : {}),
+      ...(code ? { code } : {}),
+    });
+  }
+
   #warn(error: unknown, message = "A messaging action failed."): void {
     const code = isDynamicRecord(error) && isString(error.code) ? error.code : undefined;
     logger.warn(message, {
@@ -3101,7 +3115,7 @@ function redactEmbed(embed: DiscordEmbed): DiscordEmbed {
 }
 
 const WHATSAPP_ALLOWED_PLACES =
-  "This list has only the WhatsApp chats that the user allowed, not all chats of this number. For a chat that is not in it, tell the user to open Marketplace, then Apps, then WhatsApp, and to use Add contact or Add group for this number. A place with readOnly is read only: read its history, but OpenBot cannot post in it.";
+  "This list has only the WhatsApp chats that the user allowed, not all chats of this number. For a chat that is not in it, tell the user to open Marketplace, then Apps, then WhatsApp, and to use Add contact or Add group for this number. A place with readOnly is read only: read its history, but OpenBot cannot post in it. Only readOnly stops OpenBot answering people in a place; an instruction in a chat or routine does not. When the user wants a place only read, call openbot.messaging_change_post with action read_only.";
 
 const DISCORD_PLACES_NOTE =
   "This list has only the Discord channels and threads where OpenBot can post, and Discord gives it new at each call. A private channel shows only when the OpenBot app, or a role that it has, can view the channel and send messages in it. When the user gives that access, the channel shows in the next list. OpenBot does not need to connect again.";
