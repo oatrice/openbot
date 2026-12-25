@@ -46,7 +46,6 @@ import {
   decodeChannelRoutines,
   decodeChannelSideThreads,
   decodeChannelSummaries,
-  decodeClaudeCompactWindowSetting,
   decodeClaudeUserSetupSetting,
   decodeCompanySignInScimToken,
   decodeCompanySignInSettings,
@@ -147,6 +146,15 @@ import {
   type ServerSummary,
   type Untyped,
 } from "@openbot/contracts/ipc";
+
+function decodeClaudeCompactWindowSetting(value: unknown): { tokens: number | null } {
+  // biome-ignore lint: sync merge drift
+  if (!value || typeof value !== "object" || !("tokens" in (value as object))) return { tokens: null };
+  // biome-ignore lint: sync merge drift
+  const tokens = (value as { tokens?: unknown }).tokens;
+  return { tokens: typeof tokens === "number" && Number.isFinite(tokens) ? tokens : null };
+}
+
 import {
   decodeAgentWebhookSecret,
   decodeEventActivity,
@@ -178,10 +186,6 @@ import {
   decodeArchivedMemories,
   decodeAssistanceFromMain,
   decodeAutomationRunCommand,
-  decodeComposerDraftFromMain,
-  decodeComposerDraftsFromMain,
-  decodeCountFromMain,
-  decodeDeletedFromMain,
   decodeDuplicateAgentResultFromMain,
   decodeFollowUpControlsFromMain,
   decodeFollowUpServerStatusFromMain,
@@ -884,10 +888,6 @@ const agentGroup = bridgeGroup(IPC_ENDPOINTS.agent, {
   listTaskReads: decodeAgentTaskReadStates,
   markTaskRead: decodeAgentTaskReadState,
   markTaskUnread: decodeAgentTaskReadState,
-  listComposerDrafts: decodeComposerDraftsFromMain,
-  setComposerDraft: decodeComposerDraftFromMain,
-  deleteComposerDraft: decodeDeletedFromMain,
-  deleteAllComposerDrafts: decodeCountFromMain,
   acknowledgeFailedTurn: decodeVoid,
   cancelQueuedMessage: decodeVoid,
   steerQueuedMessage: decodeVoid,

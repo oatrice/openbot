@@ -4349,10 +4349,6 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
           throughMessageId: null,
         };
       },
-      listComposerDrafts: async () => [],
-      setComposerDraft: async ({ draft }) => clone(draft),
-      deleteComposerDraft: async () => true,
-      deleteAllComposerDrafts: async () => 0,
       acknowledgeFailedTurn: async () => undefined,
       cancelQueuedMessage: async (input) => {
         const queue = queues.get(input.agentId) ?? emptyQueue(input.agentId);

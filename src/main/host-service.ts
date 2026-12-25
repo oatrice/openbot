@@ -27,6 +27,7 @@ import type {
   HostStatus,
   InviteSummary,
   MarkAgentTaskReadInput,
+  MarkAgentTaskUnreadInput,
   MarkConversationReadInput,
   MarkConversationUnreadInput,
   MarkDirectReadInput,
@@ -222,6 +223,7 @@ interface HostServiceOptions {
       | "branchTask"
       | "listTaskReads"
       | "markTaskRead"
+      | "markTaskUnread"
       | "readTask"
       | "tasksForReader"
       | "uploadDraftsToBrowser"
@@ -1700,6 +1702,10 @@ export class HostService extends EventEmitter<HostEvents> {
 
   markAgentTaskRead(input: MarkAgentTaskReadInput): AgentTaskReadState {
     return this.#options.agents.markTaskRead(input, this.#currentAgentReaderId());
+  }
+
+  markAgentTaskUnread(input: MarkAgentTaskUnreadInput): AgentTaskReadState {
+    return this.#options.agents.markTaskUnread(input, this.#currentAgentReaderId());
   }
 
   listDirectThreads(): DirectThreadSummary[] {

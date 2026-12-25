@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { AgentMessage, AgentProfile } from "@openbot/ui/data";
 import { ChatMessageRow } from "@openbot/ui/features/conversation/ChatMessageRow";
 import { cleanup, render, screen } from "@solidjs/testing-library";

@@ -368,6 +368,15 @@ const matchingPaths = Effect.fn("Workspace.matchingPaths")(function* (
   return matches;
 });
 
+const onlyMatch = Effect.fn("Workspace.onlyMatch")(function* (
+  folders: readonly string[],
+  relativePaths: readonly string[],
+  mayAccess: (path: string) => boolean,
+) {
+  const matches = yield* matchingPaths(folders, relativePaths, mayAccess);
+  return matches.size === 1 ? ([...matches][0] ?? null) : null;
+});
+
 function homeRelative(path: string): string {
   const home = homedir();
   return path === home || path.startsWith(`${home}${sep}`) ? `~${path.slice(home.length)}` : path;

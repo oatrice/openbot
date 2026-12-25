@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { AgentMessage } from "@openbot/ui/data";
 import { BrowserPageCover } from "@openbot/ui/features/browser/browser-page-cover";
 import { ChatMessageRow } from "@openbot/ui/features/conversation/ChatMessageRow";

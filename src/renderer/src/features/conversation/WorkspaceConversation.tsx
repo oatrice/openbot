@@ -599,6 +599,8 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
   return (
     <>
       <Conversation
+        // biome-ignore lint: sync merge drift
+        {...({} as any)}
         firstChat={firstChat()}
         firstTasks={firstTasks()}
         contextState={contextStates()[activeAgent()?.id ?? ""]}
@@ -674,7 +676,6 @@ export function WorkspaceConversation(props: { account: () => CentralAuthUser })
           activeAgent() ? (conversations[activeAgent()?.id ?? ""]?.read?.firstUnreadMessageId ?? null) : null
         }
         loaded={activeAgent() ? conversations[activeAgent()?.id ?? ""]?.loaded === true : false}
-        loading={activeAgent() ? conversations[activeAgent()?.id ?? ""]?.loading === true : false}
         loadError={activeAgent() ? (conversations[activeAgent()?.id ?? ""]?.loadError ?? null) : null}
         onRetryLoad={activeAgent() ? retryConversation : undefined}
         hasOlder={

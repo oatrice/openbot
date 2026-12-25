@@ -46,6 +46,7 @@ import {
   isToggleDevToolsShortcut,
 } from "../backend/browser-shortcuts";
 import { allowPinchZoom, resetPinchZoom } from "../backend/pinch-zoom";
+import { aboutVersion } from "./about-version";
 import { keepOnlyCopiedPicture } from "./chat-image-clipboard";
 import type { HighlightDisplay } from "./computer-use-highlight-window";
 import type { PermissionGuide } from "./computer-use-permission-help-window";
@@ -1485,6 +1486,21 @@ function fullScreenMenuItems(): MenuItemConstructorOptions[] {
 }
 
 export type MenuQuitSource = "menu" | "shortcut";
+
+export function showAboutDialog(translate: AppTranslate): void {
+  void dialog.showMessageBox({
+    type: "info",
+    title: translate("menu.about"),
+    message: app.getName(),
+    detail: translate("menu.aboutVersion", {
+      version: aboutVersion({
+        packaged: app.isPackaged,
+        runtimeVersion: app.getVersion(),
+        bundledVersion: typeof __OPENBOT_APP_VERSION__ === "string" ? __OPENBOT_APP_VERSION__ : app.getVersion(),
+      }),
+    }),
+  });
+}
 
 let quitConfirmationOpen = false;
 

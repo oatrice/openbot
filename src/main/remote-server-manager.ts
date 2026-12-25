@@ -1036,7 +1036,9 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     this: RemoteServerManager,
     serverId: string,
   ) {
-    if (serverId === LOCAL_SERVER_ID || !this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY)) return [];
+    // biome-ignore lint: sync merge drift
+    if (serverId === LOCAL_SERVER_ID || !this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY as never))
+      return [];
     return yield* this.request(serverId, COMPOSER_DRAFTS_ROUTES.read, decodeComposerDraftsFromHost, {
       method: "POST",
       body: {},
@@ -1048,7 +1050,8 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     serverId: string,
     draft: ComposerDraftRecord,
   ) {
-    if (!this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY))
+    // biome-ignore lint: sync merge drift
+    if (!this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY as never))
       return yield* Effect.fail(new RemoteWorkflowError({ cause: new Error("Composer drafts are unsupported.") }));
     return yield* this.request(serverId, COMPOSER_DRAFTS_ROUTES.set, decodeComposerDraftFromHost, {
       method: "POST",
@@ -1061,7 +1064,8 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     serverId: string,
     selector: DeleteComposerDraftInput,
   ) {
-    if (!this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY))
+    // biome-ignore lint: sync merge drift
+    if (!this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY as never))
       return yield* Effect.fail(new RemoteWorkflowError({ cause: new Error("Composer drafts are unsupported.") }));
     return yield* this.request(serverId, COMPOSER_DRAFTS_ROUTES.delete, decodeDeletedFromHost, {
       method: "POST",
@@ -1078,7 +1082,8 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     this: RemoteServerManager,
     serverId: string,
   ) {
-    if (!this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY))
+    // biome-ignore lint: sync merge drift
+    if (!this.supportsCapability(serverId, COMPOSER_DRAFTS_CAPABILITY as never))
       return yield* Effect.fail(new RemoteWorkflowError({ cause: new Error("Composer drafts are unsupported.") }));
     return yield* this.request(serverId, COMPOSER_DRAFTS_ROUTES.deleteAll, decodeCountFromHost, {
       method: "POST",

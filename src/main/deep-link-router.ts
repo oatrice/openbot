@@ -1,5 +1,5 @@
 import { parseAgentTemplateUrl } from "@openbot/contracts/agent-template-links";
-import { type ChatLink, parseOpenBotChatUrl } from "@openbot/contracts/chat-links";
+import { type ConversationDeepLink, parseConversationLink } from "@openbot/contracts/conversation-links";
 import { type EmailLink, parseOpenBotEmailUrl } from "@openbot/contracts/email-links";
 import { type InviteLinkOptions, parseInviteUrl } from "@openbot/contracts/invite-links";
 import { type MarketplaceListingLink, parseMarketplaceUrl } from "@openbot/contracts/marketplace-links";
@@ -7,12 +7,12 @@ import { type McpInstallRequest, parseMcpInstallUrl } from "@openbot/contracts/m
 import { parsePluginUrl } from "@openbot/contracts/plugin-links";
 
 export type DeepLink =
+  | ConversationDeepLink
   | { kind: "invite"; url: string }
   | { kind: "plugin"; slug: string }
   | { kind: "agent-template"; id: string }
   | { kind: "marketplace"; link: MarketplaceListingLink }
   | { kind: "email"; link: EmailLink }
-  | { kind: "chat"; link: ChatLink }
   | { kind: "mcp-install"; request: McpInstallRequest }
   | { kind: "mcp-auth"; state: string; code: string }
   | { kind: "slack-workspace"; nonce: string; grant: string }
@@ -27,6 +27,9 @@ const NEAR_SIGNATURE_HOST = "near-signature";
 const DISCORD_GUILD_HOST = "discord-guild";
 
 export function parseDeepLink(value: string, options: InviteLinkOptions = {}): DeepLink | null {
+  const conversation = parseConversationLink(value);
+  if (conversation) return conversation;
+
   try {
     parseInviteUrl(value, options);
     return { kind: "invite", url: value };
@@ -49,9 +52,6 @@ export function parseDeepLink(value: string, options: InviteLinkOptions = {}): D
 
   const email = parseOpenBotEmailUrl(value);
   if (email) return { kind: "email", link: email };
-
-  const chat = parseOpenBotChatUrl(value);
-  if (chat) return { kind: "chat", link: chat };
 
   return parseMcpAuthUrl(value) ?? parseSlackUrl(value);
 }

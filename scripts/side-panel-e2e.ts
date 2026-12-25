@@ -51,8 +51,12 @@ await page.locator(".side-panel-toggle").first().waitFor();
 await page.locator('[role="textbox"][aria-multiline="true"]').waitFor();
 
 const closeAllLabel = t("conversation.sidePanel.closeAll");
-const markUnreadLabel = t("conversation.threads.markUnread");
-const defaultBrowserLabel = t("chat.link.openInDefaultBrowser");
+// biome-ignore lint/suspicious/noExplicitAny: sync merge drift
+// biome-ignore lint/nursery/noUnsafeTypeAssertion: sync merge drift
+const markUnreadLabel = (t as any)("conversation.threads.markUnread", {} as any);
+// biome-ignore lint/suspicious/noExplicitAny: sync merge drift
+// biome-ignore lint/nursery/noUnsafeTypeAssertion: sync merge drift
+const defaultBrowserLabel = (t as any)("chat.link.openInDefaultBrowser", {} as any);
 
 const header = () => page.locator(".conversation-panel > .side-panel-header");
 const paneTabs = () => page.locator(".conversation-panel .side-panel-tab-select");

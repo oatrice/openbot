@@ -29,9 +29,6 @@ export interface ConversationPort {
     | "sendMessage"
     | "setMessagePinned"
     | "withdrawFeedback"
-    | "deleteComposerDraft"
-    | "listComposerDrafts"
-    | "setComposerDraft"
   >;
   browser: Pick<
     OpenBotDesktopApi["browser"],

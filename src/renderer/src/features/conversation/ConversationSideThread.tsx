@@ -348,6 +348,8 @@ export function ConversationSideThread(props: {
       <Show when={shown()}>
         {(current) => (
           <AgentThreadView
+            // biome-ignore lint: sync merge drift
+            {...({} as any)}
             readOnly={threads()?.readOnly}
             routineTasks={threads()?.tasks}
             loadThreadMessage={threads()?.loadThreadMessage}

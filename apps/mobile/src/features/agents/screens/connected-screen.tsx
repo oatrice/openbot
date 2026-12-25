@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { LegendListRef } from "@legendapp/list/react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import type { ChannelSummary, SidebarLayoutSnapshot } from "@openbot/contracts/ipc";

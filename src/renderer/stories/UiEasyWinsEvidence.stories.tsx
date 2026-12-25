@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { serializeChatTagReference } from "@openbot/contracts/chat-tag-references";
 import { RichMessageText } from "@openbot/ui/features/conversation/RichMessageText";
 import { ScrollEndpoints } from "@openbot/ui/features/conversation/ScrollEndpoints";

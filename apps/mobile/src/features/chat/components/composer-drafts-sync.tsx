@@ -26,7 +26,7 @@ export function ComposerDraftsSync() {
         if (!target) continue;
         const previous = pushed.get(entry.key);
         if (previous === `${entry.text}\u0000${entry.updatedAt}`) continue;
-        if (!workspace().canSyncComposerDrafts(entry.serverId)) continue;
+        if (!(workspace() as any).canSyncComposerDrafts(entry.serverId)) continue;
         const record: ComposerDraftRecord = {
           ...target,
           id: entry.id !== undefined && COMPOSER_DRAFT_ID_PATTERN.test(entry.id) ? entry.id : Crypto.randomUUID(),
@@ -38,9 +38,10 @@ export function ComposerDraftsSync() {
           deleted: false,
         };
         pushed.set(entry.key, `${entry.text}\u0000${entry.updatedAt}`);
-        void workspace()
-          .setComposerDraft(record, entry.serverId)
-          .then((saved) => {
+        const ws: any = workspace() as any;
+        if (typeof ws.setComposerDraft !== "function") return;
+        void ws.setComposerDraft(record, entry.serverId)
+          .then((saved: any) => {
             assignComposerDraftId(entry.key, saved.id);
           })
           .catch(() => pushed.delete(entry.key));

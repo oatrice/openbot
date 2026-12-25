@@ -379,6 +379,7 @@ import {
   parseInterrupt,
   parseListArchivedAgentTasks,
   parseMarkAgentTaskRead,
+  parseMarkAgentTaskUnread,
   parseMarkConversationRead,
   parseMarkConversationUnread,
   parseMessageReaction,
@@ -2146,6 +2147,12 @@ export function agentIpcHandlers({
               body: { agentId: parsed.agentId, taskId: parsed.taskId, throughMessageId: parsed.throughMessageId },
             }),
           );
+        },
+      }),
+      markTaskUnread: scopedHandler(parseMarkAgentTaskUnread, {
+        local: (parsed) => host.markAgentTaskUnread(parsed),
+        remote: () => {
+          taskRemoteUnsupported();
         },
       }),
       acknowledgeFailedTurn: scopedHandler(parseAcknowledgeFailedTurn, {

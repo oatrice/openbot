@@ -154,6 +154,15 @@ export class ConversationReader {
     return this.#reads.markReadForThread(memberId, threadId, throughMessageId, options);
   }
 
+  markThreadUnread(
+    memberId: string,
+    threadId: string,
+    fromMessageId: string | null = null,
+    options: ConversationMarkerExclusions = {},
+  ) {
+    return this.#reads.markUnreadForThread(memberId, threadId, fromMessageId, options);
+  }
+
   keepTurnsRead(agentId: string, turnIds: readonly string[], waitingSince: string | null): void {
     const threadId = this.#store.get(agentId)?.threadId;
     if (!threadId) return;

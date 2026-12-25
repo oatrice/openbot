@@ -1284,8 +1284,20 @@ function registerIpcHandlers({
       openInMainWindow: (link) => acceptDeepLink({ kind: "email", link }),
     }),
     ...chatLinkIpcHandlers({
-      takePending: () => takePendingDeepLink("chat")?.link ?? null,
-      openInMainWindow: (link) => acceptDeepLink({ kind: "chat", link }),
+      takePending: () => {
+        const link = takePendingDeepLink("chat");
+        if (!link) return null;
+        return link.serverId
+          ? { serverId: link.serverId, agentId: link.agentId, threadId: link.threadKey ?? null }
+          : null;
+      },
+      openInMainWindow: (link) =>
+        acceptDeepLink({
+          kind: "chat",
+          agentId: link.agentId,
+          serverId: link.serverId,
+          ...(link.threadId ? { threadKey: link.threadId } : {}),
+        }),
     }),
     ...memoryIpcHandlers({ service, remoteServers }),
     ...sharedTableIpcHandlers({ service, remoteServers }),
@@ -1328,7 +1340,6 @@ function registerIpcHandlers({
             { agentId: input.agentId, provider: input.provider, model: input.model },
             undefined,
             true,
-            "owner",
           ),
         ).then(() => undefined);
       },

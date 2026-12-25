@@ -1,6 +1,6 @@
 import type { OpenBotMigration } from "./migration";
 
-export const V88_AGENT_ROUTINE_MODELS_SQL = `
+export const V91_AGENT_ROUTINE_MODELS_SQL = `
   CREATE TABLE IF NOT EXISTS agent_routine_models (
     routine_id TEXT PRIMARY KEY REFERENCES projection_agent_routines(routine_id) ON DELETE CASCADE,
     provider TEXT NOT NULL,
@@ -12,7 +12,7 @@ export const V88_AGENT_ROUTINE_MODELS_SQL = `
 `;
 
 export const migration: OpenBotMigration = {
-  version: 88,
+  version: 91,
   name: "agent-routine-models",
-  up: (db) => db.exec(V88_AGENT_ROUTINE_MODELS_SQL),
+  up: (db) => db.exec(V91_AGENT_ROUTINE_MODELS_SQL),
 };

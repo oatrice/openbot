@@ -73,7 +73,7 @@ function downloadingService(
   downloadedVersion: string,
   calls: { download: number; install: number },
   options: {
-    stageInstall?: (version: string) => Effect.Effect<void, UpdateOperationFailure>;
+    stageInstall?: () => Effect.Effect<void, UpdateOperationFailure>;
     beforeInstall?: () => Promise<void>;
   } = {},
 ): UpdateService {

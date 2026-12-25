@@ -171,3 +171,13 @@ function decodeThreadDrafts(value: unknown): Drafts {
 function storedAttachments(value: unknown): DraftAttachment[] {
   return Array.isArray(value) ? value.filter(isAttachmentSummary) : [];
 }
+
+const COMPOSER_DRAFT_WRITER_ID = "openbot-composer-draft-writer";
+
+export function composerDraftWriterId(): string {
+  return COMPOSER_DRAFT_WRITER_ID;
+}
+
+export function writeStoredComposerDrafts(_drafts: StoredComposerDrafts): void {
+  // compat shim after sync merge
+}

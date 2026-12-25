@@ -14,6 +14,7 @@ import type {
 } from "./billing";
 import type { BillingDetails, BillingDetailsRequest } from "./billing-details";
 import type { ChatLink } from "./chat-links";
+import type { ConversationDeepLink } from "./conversation-links";
 import type { CreditMediaCatalog } from "./credit-media";
 import type {
   CreditActivity,
@@ -173,6 +174,7 @@ import type {
   BranchAgentTaskInput,
   ListArchivedAgentTasksInput,
   MarkAgentTaskReadInput,
+  MarkAgentTaskUnreadInput,
   ReadAgentTaskAroundInput,
   ReadAgentTaskPageInput,
   RenameAgentTaskInput,
@@ -355,6 +357,7 @@ import type {
   DeleteChannelMessageInput,
   SetChannelImageInput,
 } from "./ipc-chat-channels";
+import type { ClaudeCompactWindowSetting } from "./ipc-claude-compact-window";
 import type { ClaudeUserSetupSetting } from "./ipc-claude-user-setup";
 import type { ContextCompactionSizes, ContextCompactionSizeUpdate } from "./ipc-context-compaction-sizes";
 import type {
@@ -612,6 +615,14 @@ import type {
   WhatsAppOverview,
   WhatsAppSenderInput,
 } from "./ipc-messaging";
+import type {
+  ModelAuditOpenedEvent,
+  ModelAuditRestoreInput,
+  ModelAuditRestoreResult,
+  ModelAuditSettings,
+  ModelAuditSettingsInput,
+  ModelAuditSnapshot,
+} from "./ipc-model-audit";
 import type { ProviderModelVisibility, ProviderModelVisibilityChange } from "./ipc-model-visibility";
 import type {
   NearAgentsInput,
@@ -1062,6 +1073,8 @@ export const IPC_ENDPOINTS = {
     listExternalLinkBrowsers: request<undefined, ExternalLinkBrowsers>()("app:list-external-link-browsers"),
     chooseExternalLinkApp: request<undefined, ExternalLinkBrowser | null>()("app:choose-external-link-app"),
     externalLinkFallback: event<ExternalLinkFallback>()("app:external-link-fallback"),
+    deepLinkOpened: event<ConversationDeepLink>()("app:deep-link-opened"),
+    takePendingDeepLink: request<undefined, ConversationDeepLink | null>()("app:take-pending-deep-link"),
     openChatWindow: request<ChatWindowTarget, void>()("app:open-chat-window"),
     getChatWindows: request<undefined, ChatWindowTarget[]>()("app:get-chat-windows"),
     chatWindows: event<ChatWindowTarget[]>()("app:chat-windows"),
@@ -1671,6 +1684,12 @@ export const IPC_ENDPOINTS = {
     setClaudeUserSetup: scopedRequest<boolean, ClaudeUserSetupSetting, "required">()(
       "host-admin:set-claude-user-setup",
     ),
+    getClaudeCompactWindow: scopedQuery<ClaudeCompactWindowSetting, "required">()(
+      "host-admin:get-claude-compact-window",
+    ),
+    setClaudeCompactWindow: scopedRequest<number | null, ClaudeCompactWindowSetting, "required">()(
+      "host-admin:set-claude-compact-window",
+    ),
     getContextCompactionSizes: scopedQuery<ContextCompactionSizes, "required">()(
       "host-admin:get-context-compaction-sizes",
     ),
@@ -1810,6 +1829,13 @@ export const IPC_ENDPOINTS = {
     get: request<undefined, RoutineFeed>()("routine-feed:get"),
     create: request<undefined, RoutineFeed>()("routine-feed:create"),
     remove: request<undefined, RoutineFeed>()("routine-feed:remove"),
+  },
+  modelAudit: {
+    findings: request<undefined, ModelAuditSnapshot>()("model-audit:findings"),
+    restore: request<ModelAuditRestoreInput, ModelAuditRestoreResult>()("model-audit:restore"),
+    getSettings: request<undefined, ModelAuditSettings>()("model-audit:get-settings"),
+    setSettings: request<ModelAuditSettingsInput, ModelAuditSettings>()("model-audit:set-settings"),
+    opened: event<ModelAuditOpenedEvent>()("model-audit:opened-event"),
   },
   billing: {
     getState: request<undefined, BillingState>()("billing:get-state"),
@@ -2079,6 +2105,7 @@ export const IPC_ENDPOINTS = {
     deleteTask: scopedRequest<AgentTaskInput, void>()("agent:tasks:delete"),
     listTaskReads: scopedRequest<string, AgentTaskReadState[]>()("agent:tasks:reads"),
     markTaskRead: scopedRequest<MarkAgentTaskReadInput, AgentTaskReadState>()("agent:tasks:mark-read"),
+    markTaskUnread: scopedRequest<MarkAgentTaskUnreadInput, AgentTaskReadState>()("agent:tasks:mark-unread"),
     acknowledgeFailedTurn: scopedRequest<AcknowledgeFailedTurnInput, void>()("agent:acknowledge-failed-turn"),
     cancelQueuedMessage: scopedRequest<CancelQueuedMessageInput, void>()("agent:cancel-queued-message"),
     steerQueuedMessage: scopedRequest<SteerQueuedMessageInput, void>()("agent:steer-queued-message"),
@@ -2701,6 +2728,7 @@ export const IPC_GROUP_PATHS = {
   vault: "vault",
   hostedSites: "hostedSites",
   routineFeed: "routineFeed",
+  modelAudit: "modelAudit",
   workflows: "workflows",
   crm: "crm",
   email: "email",

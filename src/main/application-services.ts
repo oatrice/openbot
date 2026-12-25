@@ -143,6 +143,8 @@ import { whatsAppDriver } from "../backend/messaging/whatsapp/whatsapp-driver";
 import { WhatsAppRuntime } from "../backend/messaging/whatsapp/whatsapp-runtime";
 import { WhatsAppAgentRuntime, whatsAppAgentDriver } from "../backend/messaging/whatsapp-agent/whatsapp-agent-driver";
 import { microsoftSignIn } from "../backend/microsoft-mcp-sign-in";
+import type { ModelAuditAlert } from "../backend/model-audit";
+import { ModelAuditRuntime, modelAuditCatalogFromProviderStatuses } from "../backend/model-audit-runtime";
 import { OpenBotDatabase } from "../backend/openbot-database";
 import { OPENBOT_VAULT_LOGIN_PREFIX, PASSWORD_MANAGER_BRANDS } from "../backend/password-vault";
 import { passwordVaultRouter } from "../backend/password-vault-router";
@@ -274,6 +276,7 @@ import {
 import { type ChannelFolders, createChannelFolders } from "./channel-folders";
 import { ChatVisualPreviewer } from "./chat-visual-preview";
 import {
+  type ClaudeCompactWindowControl,
   claudeCompactWindowControl,
   createClaudeCompactWindowPreferenceStore,
 } from "./claude-compact-window-preference-store";
@@ -506,6 +509,7 @@ import { MemoryReviewPreferenceStore } from "./memory-review-preference-store";
 import { MessagingCredentialStore } from "./messaging-credential-store";
 import { MessagingInstallAttempts } from "./messaging-install-attempts";
 import { MissingLinkHosts } from "./missing-link-hosts";
+import { MODEL_AUDIT_PREFERENCE_FILE, ModelAuditPreferenceStore } from "./model-audit-preference-store";
 import { createModelReasoningSupport, MODEL_REASONING_RETRY_WAITS_MS } from "./model-reasoning-probe";
 import { ModelReleaseCatalog, ModelVisibility } from "./model-visibility";
 import { createNearIntentsGateway } from "./near-intents-gateway";
@@ -794,6 +798,7 @@ const TEARDOWN_ORDER = {
   developmentActivity: 15.5,
   serverMemory: 16,
   serverMode: 17,
+  modelAudit: 18,
   computerUseHighlight: 18,
   computerUsePermissionHelp: 19,
   dynamicIsland: 20,
@@ -896,6 +901,7 @@ export interface ApplicationServiceContext {
   forwardGameEngineStatus: (status: GameEngineStatus) => void;
   forwardVoiceServerSettings: (settings: VoiceServerSettings | null) => void;
   forwardWorkflowNotice: (notice: WorkflowNotice) => void;
+  forwardModelAuditAlert: (alert: ModelAuditAlert) => void;
   forwardAccountCreditsChanged: () => void;
   prepareForUpdateInstall: (install: UpdateInstallPreparation) => Promise<void>;
   restartAfterServerDeletion: () => void;
@@ -991,6 +997,9 @@ export interface ApplicationServices extends RemoteSessionServices {
   serverSharedInstructions: ServerSharedInstructionsPreferenceStore;
   promptCacheTtl: PromptCacheTtlPreferenceStore;
   claudeUserSetup: ClaudeUserSetupControl;
+  claudeCompactWindow: ClaudeCompactWindowControl;
+  modelAuditRuntime: ModelAuditRuntime;
+  modelAuditSettings: ModelAuditPreferenceStore;
   cacheExpiryCompaction: CacheExpiryCompactionControl;
   backgroundCompaction: BackgroundCompactionControl;
   appStudio: AppStudioControl;
@@ -1376,6 +1385,7 @@ export async function createApplicationServices({
   forwardGameEngineStatus,
   forwardVoiceServerSettings,
   forwardWorkflowNotice,
+  forwardModelAuditAlert,
   forwardAccountCreditsChanged,
   prepareForUpdateInstall,
   restartAfterServerDeletion,
@@ -2120,6 +2130,7 @@ export async function createApplicationServices({
   );
   const newAgentSkills = createNewAgentSkillsStore(join(app.getPath("userData"), NEW_AGENT_SKILLS_FILE));
   const memoryReview = new MemoryReviewPreferenceStore(join(app.getPath("userData"), MEMORY_REVIEW_PREFERENCE_FILE));
+  const modelAuditSettings = new ModelAuditPreferenceStore(join(app.getPath("userData"), MODEL_AUDIT_PREFERENCE_FILE));
   const agentNotificationLevels = new AgentNotificationLevelStore(
     join(app.getPath("userData"), AGENT_NOTIFICATION_LEVELS_FILE),
   );
@@ -2248,6 +2259,7 @@ export async function createApplicationServices({
       notificationRules.load(),
       sidebarPins.load(),
       memoryReview.load(),
+      modelAuditSettings.load(),
       skillLearning.load(),
       serverAudit.load(),
       mcpServerOwners.load(),
@@ -3253,6 +3265,20 @@ export async function createApplicationServices({
   teardown.push(TEARDOWN_ORDER.service, "the application event handlers", () => {
     service.off("event", dispatchAgentEvent);
   });
+  const modelAuditRuntime = new ModelAuditRuntime({
+    db: store.database.connection,
+    settings: () => modelAuditSettings.get(),
+    catalog: () =>
+      modelAuditCatalogFromProviderStatuses(
+        service.listModels(),
+        service.getStatus().providers ?? [],
+        (_provider) => "",
+      ),
+    notify: forwardModelAuditAlert,
+    onError: (error) => logger.warn("The model audit sweep failed.", toLogValue(error)),
+  });
+  teardown.push(TEARDOWN_ORDER.modelAudit, "the model audit", () => modelAuditRuntime.stop());
+  modelAuditRuntime.start();
   const agentTerminals = new AgentTerminals({
     agents: () => service.listAgents(),
     platform: process.platform,
@@ -6335,6 +6361,9 @@ export async function createApplicationServices({
     busyMessageMode,
     agentDefaults,
     agentMemoryLimit: agentMemoryLimitSetting,
+    claudeCompactWindow: claudeCompactWindowSetting,
+    modelAuditRuntime,
+    modelAuditSettings,
     agentSkillLimit,
     retention,
     memoryReview,

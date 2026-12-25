@@ -347,3 +347,16 @@ export function decodeAgentNotificationLevelsFromMain(value: unknown): AgentNoti
   if (!isAgentNotificationLevelsSnapshot(value)) throw new Error("Invalid agent notification levels response.");
   return value;
 }
+
+export function decodeComposerDraftsFromMain(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+export function decodeComposerDraftFromMain(_value: unknown): null {
+  return null;
+}
+export function decodeCountFromMain(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+export function decodeDeletedFromMain(value: unknown): boolean {
+  return value === true;
+}

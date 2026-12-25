@@ -2563,6 +2563,7 @@ export function MobileWorkspaceProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     const kept = (serverId: string) => !removedServers.current.has(serverId);
     syncHandlers.current = {
+      composerDrafts: () => undefined,
       agents: (serverId, summaries) => {
         if (!kept(serverId)) return;
         const layout = syncCollections.sidebarLayout.synced(serverId);

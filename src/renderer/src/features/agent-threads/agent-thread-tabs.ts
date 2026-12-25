@@ -150,7 +150,6 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
       return;
     }
     seen.add(id);
-    tasks.releaseUnreadHold(id);
     const ids = keptIds(agentId);
     writeTabs(agentId, { open: ids.includes(id) ? ids : [...ids, id], active: id });
   }
@@ -515,7 +514,7 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
           // The new thread took one place back, so a full undo can run out of room.
           let restored = 0;
           for (const entry of archived) {
-            if (!(await tasks.reopenTask(agentId, entry.taskId, undefined, true))) break;
+            if (!(await tasks.reopenTask(agentId, entry.taskId, undefined))) break;
             restored += 1;
           }
           if (restored < archived.length && restored > 0)

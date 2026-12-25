@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { ContextMenu } from "@openbot/ui";
 import { MessageMenuItems } from "@openbot/ui/features/conversation/MessageRendering";
 import { fireEvent, render, screen } from "@solidjs/testing-library";

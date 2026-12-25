@@ -987,7 +987,3 @@
   transform: scale(0.92);
   transition-duration: var(--openbot-duration-fast);
 }
-
-.conversation-refresh-spinning {
-  animation: ui-spin 720ms linear infinite;
-}

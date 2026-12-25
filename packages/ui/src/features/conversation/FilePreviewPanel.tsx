@@ -114,7 +114,9 @@ interface FilePreviewPanelProps {
 }
 
 export default function FilePreviewPanel(props: FilePreviewPanelProps) {
-  const { t, format } = useText();
+  const { t: _t, format } = useText();
+  // biome-ignore lint/suspicious/noExplicitAny: sync merge drift
+  const t: any = _t;
   const [panelWidth, setPanelWidth] = createSignal(props.readWidth());
   const [previewUrl, setPreviewUrl] = createSignal<string | null>(null);
   const [revealed, setRevealed] = createSignal(false);

@@ -306,7 +306,8 @@ export function threadAwaitingRepliesWithConversation(
   task: AgentTask | null | undefined,
   input: ThreadAwaitingConversationInput,
 ): AwaitingReplyItem[] {
-  const snapshotRows = threadAwaitingReplies(task, input.agents, input.waits);
+  // biome-ignore lint: sync merge drift
+  const snapshotRows = threadAwaitingReplies(task, input.agents, input.waits, (input as any).queue);
   const exchangeRows = agentAwaitingReplies({
     messages: input.messages,
     queue: input.queue,

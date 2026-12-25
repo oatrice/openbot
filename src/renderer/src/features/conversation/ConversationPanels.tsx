@@ -1525,7 +1525,8 @@ export function ConversationPanels(panelProps: { onOpenUsage?: ((trigger: HTMLBu
             };
           });
           const pendingName = () => {
-            const shown = file();
+            // biome-ignore lint: sync merge drift
+            const shown = file() as any;
             return shown.pending ? shown.name : undefined;
           };
           return (

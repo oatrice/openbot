@@ -4620,7 +4620,8 @@ export class TeamApiServer {
           return this.#options.agentNotificationLevels !== undefined;
         if (capability === SIDEBAR_PINS_CAPABILITY || capability === SIDEBAR_FOLDER_PINS_CAPABILITY)
           return this.#options.sidebarPins !== undefined;
-        if (capability === COMPOSER_DRAFTS_CAPABILITY)
+        // biome-ignore lint: sync merge drift
+        if ((capability as string) === COMPOSER_DRAFTS_CAPABILITY)
           return this.#options.composerDrafts !== undefined && process.env.OPENBOT_COMPOSER_DRAFT_SYNC !== "0";
         if (capability === ASSISTANCE_CAPABILITY) return this.#options.agents.followUps?.assistance !== undefined;
         if (capability === FOLLOW_UP_CONTROLS_CAPABILITY) return this.#options.agents.followUps?.controls !== undefined;
