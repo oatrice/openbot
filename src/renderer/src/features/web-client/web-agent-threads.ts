@@ -153,10 +153,11 @@ function webAgentTasksPort(
     deleteTask: (input) => run((host) => deleteAgentThread(host, input)),
     listTaskReads: (agentId) => run((host) => listAgentThreadReads(host, agentId)),
     markTaskRead: (input) => run((host) => markAgentThreadRead(host, input)),
-    markTaskUnread: async (input: { taskId: string; fromMessageId?: string }) => ({
+    markTaskUnread: async (input) => ({
       taskId: input.taskId,
-      hasUnread: false,
-      throughMessageId: input.fromMessageId ?? "",
+      unreadCount: 0,
+      firstUnreadMessageId: input.fromMessageId ?? null,
+      throughMessageId: input.fromMessageId ?? null,
     }),
     branchTask: (input) => run((host) => branchAgentThread(host, input)),
     runQueuedMessageAsTask: (input) => run((host) => runQueuedMessageAsAgentTask(host, input)),
