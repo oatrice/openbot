@@ -75,6 +75,7 @@ lint:
         echo "lint checked no files; refusing a false pass" >&2
         exit 1
       fi
+      bun scripts/mobile-expo-identity.ts --check || exit $?
       exit $status
 
 typecheck:renderer:
