@@ -215,9 +215,9 @@ build:macos:
       fi
       echo "publish version: $publish_version"
       if [ "$signed" = 1 ]; then
-        bun run dist:release -- --config.extraMetadata.version="$publish_version" --publish never
+        bun run dist:release -- --config.extraMetadata.version="$publish_version"
       else
-        bun run dist:mac -- --config.extraMetadata.version="$publish_version" --publish never
+        bun run dist:mac -- --config.extraMetadata.version="$publish_version"
       fi
       version="$publish_version"
       mkdir -p release-assets
