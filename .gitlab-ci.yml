@@ -50,7 +50,7 @@ default:
   cache: []
   before_script:
     - bun --version
-    - bun install --frozen-lockfile --ignore-scripts
+    - bun scripts/ci/clean-install-deps.ts --sync
 
 lint:
   stage: lint
@@ -150,7 +150,7 @@ build:macos:
   tags:
     - macos
   interruptible: true
-  timeout: 120 minutes
+  timeout: 150 minutes
   allow_failure: false
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d/
@@ -170,8 +170,10 @@ build:macos:
         - "vendor/**/*"
         - "src/**/*"
         - "packages/**/*"
+        - scripts/ci/clean-install-deps.ts
         - scripts/prepare-voice.ts
         - scripts/prepare-remote-desktop-runtime.ts
+        - scripts/install-remote-desktop-runtime.ts
         - scripts/verify-remote-desktop-runtime.ts
         - scripts/install-cua-driver.ts
         - scripts/native-runtime-lock.ts
@@ -189,12 +191,17 @@ build:macos:
         curl -fsSL https://bun.sh/install | bash
         export PATH="$HOME/.bun/bin:$PATH"
       fi
+      # /builds is read-only on the macOS shell runner; use a persistent
+      # user-writable cache outside $CI_PROJECT_DIR so git clean keeps it.
+      export BUN_INSTALL_CACHE_DIR="$HOME/.bun/install/cache"
+      mkdir -p "$BUN_INSTALL_CACHE_DIR"
+      echo "macOS BUN_INSTALL_CACHE_DIR=$BUN_INSTALL_CACHE_DIR"
       bun --version
-      rm -rf node_modules apps/*/node_modules packages/*/node_modules remote/api/node_modules
-      bun install --frozen-lockfile --ignore-scripts
+      bun scripts/ci/clean-install-deps.ts --clean
   script:
     - |
       set -eu
+      export BUN_INSTALL_CACHE_DIR="$HOME/.bun/install/cache"
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
         bun scripts/release-tag.ts --tag "$CI_COMMIT_TAG"
       fi
@@ -240,7 +247,7 @@ build:android:
   stage: package
   resource_group: build-android
   interruptible: true
-  timeout: 90 minutes
+  timeout: 180 minutes
   allow_failure: false
   cache:
     key:
@@ -250,7 +257,6 @@ build:android:
     paths:
       - .android-tools
       - .gradle-home
-      - .bun-cache
     when: always
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d/
@@ -258,8 +264,7 @@ build:android:
     - when: never
   before_script:
     - bun --version
-    - rm -rf node_modules apps/*/node_modules packages/*/node_modules remote/api/node_modules
-    - bun install --frozen-lockfile --ignore-scripts
+    - bun scripts/ci/clean-install-deps.ts --clean
   script:
     - |
       set -eu
@@ -269,6 +274,7 @@ build:android:
       bash scripts/ci/install-android-toolchain.sh
       . ./.android-tools/env.sh
       export EXPO_NO_TELEMETRY=1
+      export ELECTRON_SKIP_BINARY_DOWNLOAD=1
       export GRADLE_USER_HOME="$CI_PROJECT_DIR/.gradle-home"
       mkdir -p "$GRADLE_USER_HOME"
       rm -rf "$GRADLE_USER_HOME/daemon"
@@ -317,9 +323,27 @@ build:android:
       fi
       setsid nohup bash scripts/ci/android-watchdog.sh "$CI_PROJECT_DIR/diagnostics" "/cache/${CI_PROJECT_PATH}" 30 >/dev/null 2>&1 &
       watchdog_pid=$!
+      min_free_mb=8000
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        min_free_mb=14000
+      fi
+      rm -rf "${CI_PROJECT_DIR}-scratch" /var/tmp/openbot-android-scratch-* || true
+      builds_fstype=$(awk '$2 == "/builds" { print $3; exit }' /proc/mounts 2>/dev/null || true)
+      vartmp_free_mb=$(df -Pm /var/tmp 2>/dev/null | awk 'NR==2 { print $4 }' || echo 0)
+      scratch_min_mb=$(( min_free_mb + 2000 ))
       scratch_root="${CI_PROJECT_DIR}-scratch"
-      rm -rf "$scratch_root" || true
+      case "$builds_fstype" in
+        virtiofs|osxfs|fuse*)
+          # When falling back to openbot-local-docker on macOS, /builds is a host
+          # VirtioFS mount where unpacking ~225k node_modules files inside EAS
+          # takes 50-85 minutes; container-local /var/tmp runs on native ext4.
+          if [ "${vartmp_free_mb:-0}" -ge "$scratch_min_mb" ]; then
+            scratch_root="/var/tmp/openbot-android-scratch-${CI_JOB_ID}"
+          fi
+          ;;
+      esac
       mkdir -p "$scratch_root"
+      echo "android scratch_root=$scratch_root (builds_fstype=${builds_fstype:-native}, vartmp_free_mb=${vartmp_free_mb:-0})"
       export EAS_LOCAL_BUILD_WORKINGDIR="$scratch_root/workdir-${CI_JOB_ID}"
       export TMPDIR="$scratch_root/tmp"
       export GRADLE_OPTS="-Djava.io.tmpdir=$TMPDIR"
@@ -344,15 +368,13 @@ build:android:
         df -i || true
       } > "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt" 2>&1 || true
       cat "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt" || true
-      free_mb=$(df -Pm "$CI_PROJECT_DIR" | awk 'NR==2 { print $4 }')
-      min_free_mb=8000
-      if [ -n "${CI_COMMIT_TAG:-}" ]; then
-        min_free_mb=14000
-      fi
-      echo "free disk before build: ${free_mb:-0} MB (minimum ${min_free_mb} MB)"
-      if [ "${free_mb:-0}" -lt "$min_free_mb" ]; then
-        echo "Runner disk space too low: ${free_mb:-0} MB free, need at least ${min_free_mb} MB. Stopping before the EAS build; clean stale runner slot caches (.gradle-home, .android-tools, .bun-cache) or /cache and retry." | tee -a "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt"
+      free_mb=$(df -Pm "$scratch_root" | awk 'NR==2 { print $4 }')
+      project_free_mb=$(df -Pm "$CI_PROJECT_DIR" | awk 'NR==2 { print $4 }')
+      echo "free disk before build: scratch_root=${free_mb:-0} MB (minimum ${min_free_mb} MB), project_dir=${project_free_mb:-0} MB (minimum 4000 MB)"
+      if [ "${free_mb:-0}" -lt "$min_free_mb" ] || [ "${project_free_mb:-0}" -lt 4000 ]; then
+        echo "Runner disk space too low: scratch=${free_mb:-0} MB (need ${min_free_mb} MB), project=${project_free_mb:-0} MB (need 4000 MB). Stopping before the EAS build; clean stale runner slot caches (.gradle-home, .android-tools, .bun-cache) or /cache and retry." | tee -a "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt"
         kill "$watchdog_pid" 2>/dev/null || true
+        rm -rf "$scratch_root" || true
         exit 1
       fi
       export CMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g1 -DNDEBUG"
@@ -360,9 +382,9 @@ build:android:
       echo "cmake RelWithDebInfo flags: CXX=$CMAKE_CXX_FLAGS_RELWITHDEBINFO C=$CMAKE_C_FLAGS_RELWITHDEBINFO"
       mkdir -p android-assets eas-output
       eas_status=0
-      build_deadline_minutes=45
+      build_deadline_minutes=90
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
-        build_deadline_minutes=75
+        build_deadline_minutes=135
       fi
       deadline=$(( $(date +%s) + build_deadline_minutes * 60 ))
       setsid bash -c 'cd apps/mobile && exec "$@"' openbot-eas \
@@ -372,7 +394,7 @@ build:android:
         remaining=$(( deadline - $(date +%s) ))
         echo "=== build heartbeat $(date -u +%H:%M:%S) pid=$build_pid remaining=${remaining}s ==="
         ps -eo pid,stat,wchan:24,comm --sort=-rss | head -n 8 || true
-        df -h "$CI_PROJECT_DIR" | tail -n 1 || true
+        df -h "$scratch_root" | tail -n 1 || true
         if [ "$remaining" -le 0 ]; then
           echo "Deadline reached. Sending TERM to process group $build_pid, then KILL after 30s."
           kill -TERM -- "-$build_pid" 2>/dev/null || true
