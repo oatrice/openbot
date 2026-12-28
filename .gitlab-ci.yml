@@ -268,8 +268,12 @@ build:android:
   script:
     - |
       set -eu
+      eas_keystore_dir=""
+      scratch_root=""
       cleanup_signing_files() {
         rm -f apps/mobile/upload-keystore.jks apps/mobile/credentials.json
+        if [ -n "${eas_keystore_dir:-}" ]; then rm -rf "$eas_keystore_dir"; fi
+        if [ -n "${scratch_root:-}" ]; then rm -rf "$scratch_root" || true; fi
       }
       trap cleanup_signing_files EXIT
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
@@ -286,7 +290,9 @@ build:android:
       # EXPO_TOKEN is present: EAS-managed credentials may not exist for the
       # project in app.json, and a written credentials.json makes the build
       # sign with the masked keystore instead of failing on a missing EAS one.
-      # The same local upload keystore signs the universal APK after the build.
+      # The EAS production profile uses remote Android credentials by default;
+      # the universal APK export below prefers the EAS default keystore via
+      # EXPO_TOKEN so its certificate matches the AAB signed by EAS.
       keystore_ready=0
       if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
         keystore_ready=1
@@ -294,6 +300,7 @@ build:android:
         printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > apps/mobile/upload-keystore.jks
         chmod 600 apps/mobile/upload-keystore.jks
         python3 -c 'import json,os; json.dump({"android":{"keystore":{"keystorePath":"./upload-keystore.jks","keystorePassword":os.environ["ANDROID_KEYSTORE_PASSWORD"],"keyAlias":os.environ["ANDROID_KEY_ALIAS"],"keyPassword":os.environ["ANDROID_KEY_PASSWORD"]}}}, open("apps/mobile/credentials.json","w"))'
+        chmod 600 apps/mobile/credentials.json
       elif [ -n "${EXPO_TOKEN:-}" ]; then
         echo "signing source: EXPO_TOKEN (EAS managed credentials)"
       else
@@ -534,14 +541,26 @@ build:android:
         exit 1
       fi
       if [ -n "$aab_path" ]; then
-        if [ "$keystore_ready" = 1 ]; then
-          mkdir -p "$TMPDIR"
+        mkdir -p "$TMPDIR"
+        if [ -n "${EXPO_TOKEN:-}" ]; then
+          eas_keystore_dir="$(mktemp -d "${TMPDIR:-/tmp}/openbot-eas-keystore.XXXXXX")"
+          bun scripts/ci/export-eas-android-keystore.ts --out-dir "$eas_keystore_dir"
+          REQUIRE_ANDROID_ABIS="$ORG_GRADLE_PROJECT_reactNativeArchitectures" \
+            ANDROID_KEYSTORE_PATH="$eas_keystore_dir/upload-keystore.jks" \
+            ANDROID_KEY_ALIAS_FILE="$eas_keystore_dir/key-alias" \
+            ANDROID_KEYSTORE_PASSWORD_FILE="$eas_keystore_dir/keystore.pass" \
+            ANDROID_KEY_PASSWORD_FILE="$eas_keystore_dir/key.pass" \
+            bash scripts/ci/android-universal-apk.sh "$aab_path" "android-assets/openbot-android-$publish_version.apk"
+          rm -rf "$eas_keystore_dir"
+          eas_keystore_dir=""
+          rm -rf "$scratch_root" || true
+        elif [ "$keystore_ready" = 1 ]; then
           REQUIRE_ANDROID_ABIS="$ORG_GRADLE_PROJECT_reactNativeArchitectures" \
             ANDROID_KEYSTORE_PATH="apps/mobile/upload-keystore.jks" \
             bash scripts/ci/android-universal-apk.sh "$aab_path" "android-assets/openbot-android-$publish_version.apk"
           rm -rf "$scratch_root" || true
         else
-          echo "APK skipped: EXPO_TOKEN-only signing keeps the upload keystore in EAS, so no local keystore is available to sign a universal APK. Publishing only the signed AAB."
+          echo "APK skipped: no EXPO_TOKEN (EAS upload keystore) or local keystore variables are available to sign a matching universal APK. Publishing only the signed AAB."
         fi
       fi
       {
@@ -578,8 +597,9 @@ release:create:
     - bun scripts/gitlab-macos-release.ts
 
 # One-off manual backfill for releases published before build:android produced
-# universal APKs. Runs on main so protected masked keystore variables are
-# available; remove after the v0.96.3-oat.10 release assets are updated.
+# universal APKs. Runs on main so the protected masked EXPO_TOKEN is available
+# to export the EAS default Android upload keystore that signed the published
+# AAB; remove after the v0.96.3-oat.10 release assets are updated.
 android:backfill-apk:
   stage: release
   interruptible: false
@@ -603,7 +623,9 @@ android:backfill-apk:
     ANDROID_BACKFILL_AAB_URL: "https://gitlab.com/api/v4/projects/89586314/packages/generic/openbot-macos/0.96.3-oat.10/openbot-android-0.96.3.aab"
     ANDROID_BACKFILL_AAB_SHA256: "725037c91d847b2875bd0a5b4e34de670e0fde231b22c22134fc8375b34489c4"
     ANDROID_BACKFILL_APK_NAME: "openbot-android-0.96.3-oat.10.apk"
-  before_script: []
+  before_script:
+    - bun --version
+    - bun scripts/ci/clean-install-deps.ts --sync
   script:
     - |
       set -eu
@@ -631,8 +653,8 @@ android:backfill-apk:
         echo "ANDROID_BACKFILL_AAB_SHA256 must be a 64-character lowercase hex SHA-256." >&2
         exit 1
       fi
-      if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD:-}" ] || [ -z "${ANDROID_KEY_ALIAS:-}" ] || [ -z "${ANDROID_KEY_PASSWORD:-}" ]; then
-        echo "Backfill needs protected masked variables ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD on main. See docs/RELEASING.md."
+      if [ -z "${EXPO_TOKEN:-}" ]; then
+        echo "Backfill needs protected masked variable EXPO_TOKEN on main to export the EAS default Android upload keystore that signed the published AAB. See docs/RELEASING.md."
         exit 1
       fi
       work_dir=$(mktemp -d "${TMPDIR:-/tmp}/openbot-android-backfill.XXXXXX")
@@ -642,9 +664,9 @@ android:backfill-apk:
       trap cleanup EXIT
       bash scripts/ci/install-android-toolchain.sh
       . ./.android-tools/env.sh
-      mkdir -p apps/mobile backfill-assets
-      printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > apps/mobile/upload-keystore.jks
-      chmod 600 apps/mobile/upload-keystore.jks
+      mkdir -p backfill-assets
+      eas_keystore_dir="$work_dir/eas-keystore"
+      bun scripts/ci/export-eas-android-keystore.ts --out-dir "$eas_keystore_dir"
       aab_file="$work_dir/openbot-android.aab"
       download_aab() {
         curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 900 \
@@ -666,7 +688,10 @@ android:backfill-apk:
         exit 1
       fi
       REQUIRE_ANDROID_ABIS="armeabi-v7a,arm64-v8a,x86,x86_64" \
-        ANDROID_KEYSTORE_PATH="apps/mobile/upload-keystore.jks" \
+        ANDROID_KEYSTORE_PATH="$eas_keystore_dir/upload-keystore.jks" \
+        ANDROID_KEY_ALIAS_FILE="$eas_keystore_dir/key-alias" \
+        ANDROID_KEYSTORE_PASSWORD_FILE="$eas_keystore_dir/keystore.pass" \
+        ANDROID_KEY_PASSWORD_FILE="$eas_keystore_dir/key.pass" \
         bash scripts/ci/android-universal-apk.sh "$aab_file" "backfill-assets/$apk_name"
       (cd backfill-assets && sha256sum "$apk_name")
       echo "Backfill APK ready for v${version}: backfill-assets/$apk_name"

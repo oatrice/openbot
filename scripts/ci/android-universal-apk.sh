@@ -7,9 +7,12 @@
 #
 # Environment:
 #   ANDROID_KEYSTORE_PATH       Upload keystore (default: apps/mobile/upload-keystore.jks)
-#   ANDROID_KEY_ALIAS           Key alias in the upload keystore (required)
-#   ANDROID_KEYSTORE_PASSWORD   Keystore password (required, never printed)
-#   ANDROID_KEY_PASSWORD        Key password (required, never printed)
+#   ANDROID_KEY_ALIAS           Key alias in the upload keystore (required unless _FILE is set)
+#   ANDROID_KEY_ALIAS_FILE      File whose first line is the key alias (overrides ANDROID_KEY_ALIAS)
+#   ANDROID_KEYSTORE_PASSWORD   Keystore password (required unless _FILE is set, never printed)
+#   ANDROID_KEYSTORE_PASSWORD_FILE  File whose first line is the keystore password
+#   ANDROID_KEY_PASSWORD        Key password (required unless _FILE is set, never printed)
+#   ANDROID_KEY_PASSWORD_FILE   File whose first line is the key password
 #   REQUIRE_ANDROID_ABIS        Optional comma-separated ABIs required in the APK.
 #                               Defaults to every ABI present in the input AAB.
 #   ANDROID_TOOLS_DIR           Tool cache directory (default: $CI_PROJECT_DIR/.android-tools)
@@ -34,9 +37,25 @@ output_apk="$2"
 [ -f "$input_aab" ] || fail "input AAB not found: $input_aab"
 keystore="${ANDROID_KEYSTORE_PATH:-apps/mobile/upload-keystore.jks}"
 [ -f "$keystore" ] || fail "upload keystore not found: $keystore"
-[ -n "${ANDROID_KEY_ALIAS:-}" ] || fail "ANDROID_KEY_ALIAS is required"
-[ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] || fail "ANDROID_KEYSTORE_PASSWORD is required"
-[ -n "${ANDROID_KEY_PASSWORD:-}" ] || fail "ANDROID_KEY_PASSWORD is required"
+
+read_secret_file() {
+  local label="$1"
+  local file="$2"
+  [ -f "$file" ] || fail "$label file not found: $file"
+  head -n 1 "$file"
+}
+if [ -n "${ANDROID_KEY_ALIAS_FILE:-}" ]; then
+  ANDROID_KEY_ALIAS="$(read_secret_file ANDROID_KEY_ALIAS_FILE "$ANDROID_KEY_ALIAS_FILE")"
+fi
+if [ -n "${ANDROID_KEYSTORE_PASSWORD_FILE:-}" ]; then
+  ANDROID_KEYSTORE_PASSWORD="$(read_secret_file ANDROID_KEYSTORE_PASSWORD_FILE "$ANDROID_KEYSTORE_PASSWORD_FILE")"
+fi
+if [ -n "${ANDROID_KEY_PASSWORD_FILE:-}" ]; then
+  ANDROID_KEY_PASSWORD="$(read_secret_file ANDROID_KEY_PASSWORD_FILE "$ANDROID_KEY_PASSWORD_FILE")"
+fi
+[ -n "${ANDROID_KEY_ALIAS:-}" ] || fail "ANDROID_KEY_ALIAS or ANDROID_KEY_ALIAS_FILE is required"
+[ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] || fail "ANDROID_KEYSTORE_PASSWORD or ANDROID_KEYSTORE_PASSWORD_FILE is required"
+[ -n "${ANDROID_KEY_PASSWORD:-}" ] || fail "ANDROID_KEY_PASSWORD or ANDROID_KEY_PASSWORD_FILE is required"
 
 if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
   JAVA_BIN="$JAVA_HOME/bin/java"
