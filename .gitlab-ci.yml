@@ -313,14 +313,23 @@ build:android:
         gradle_jvmargs='org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8'
         workers_max=1
         kotlin_jvmargs='kotlin.daemon.jvmargs=-Xmx1g'
+        # EAS eager bundling runs `bun expo export:embed`; Bun/JSC ignores
+        # NODE_OPTIONS and grew past 6.4 GB RSS before the OOM-killer fired
+        # (#19348755048). Skip EAS eager bundling here so Gradle's
+        # createBundleReleaseJsAndAssets task runs `node @expo/cli export:embed`,
+        # where V8 enforces NODE_OPTIONS=--max-old-space-size.
+        export EAS_BUILD_DISABLE_BUNDLE_JAVASCRIPT_STEP=1
         export NODE_OPTIONS="--max-old-space-size=3072"
-        echo "memory tier: constrained (${mem_total_mb} MB RAM) -> workers_max=$workers_max, NODE_OPTIONS=$NODE_OPTIONS"
+        echo "memory tier: constrained (${mem_total_mb} MB RAM) -> workers_max=$workers_max, NODE_OPTIONS=$NODE_OPTIONS, EAS_BUILD_DISABLE_BUNDLE_JAVASCRIPT_STEP=1"
       else
         gradle_jvmargs='org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8'
         workers_max=2
         kotlin_jvmargs=''
         echo "memory tier: standard (${mem_total_mb} MB RAM) -> workers_max=$workers_max"
       fi
+      # Rewrite the cached gradle.properties so entries appended by earlier jobs
+      # (for example -Xmx6g / workers.max=2) cannot accumulate.
+      : > "$GRADLE_USER_HOME/gradle.properties"
       echo "$gradle_jvmargs" >> "$GRADLE_USER_HOME/gradle.properties"
       echo "org.gradle.workers.max=$workers_max"
       echo "org.gradle.workers.max=$workers_max" >> "$GRADLE_USER_HOME/gradle.properties"
