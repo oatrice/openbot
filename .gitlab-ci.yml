@@ -324,7 +324,7 @@ build:android:
         # the Node process RSS, so cap their heap and worker count as well.
         export EAS_BUILD_DISABLE_BUNDLE_JAVASCRIPT_STEP=1
         export NODE_OPTIONS="--max-old-space-size=2048"
-        echo "memory tier: constrained (${mem_total_mb} MB RAM) -> workers_max=$workers_max, NODE_OPTIONS=$NODE_OPTIONS, EAS_BUILD_DISABLE_BUNDLE_JAVASCRIPT_STEP=1"
+        echo "memory tier: constrained (${mem_total_mb} MB RAM) -> workers_max=$workers_max, NODE_OPTIONS=$NODE_OPTIONS, R8 maxWorkers=1/threadPoolSize=1, EAS_BUILD_DISABLE_BUNDLE_JAVASCRIPT_STEP=1"
       else
         gradle_jvmargs='org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8'
         workers_max=2
@@ -340,11 +340,31 @@ build:android:
       if [ -n "$kotlin_jvmargs" ]; then
         echo "$kotlin_jvmargs" >> "$GRADLE_USER_HOME/gradle.properties"
       fi
+      if [ "$constrained_mem" = 1 ]; then
+        # AGP 9 runs R8 in-process with one work-stealing thread per CPU by
+        # default. Bound R8 parallelism on the 8 GB runner (#19351911966).
+        echo "android.r8.maxWorkers=1" >> "$GRADLE_USER_HOME/gradle.properties"
+        echo "android.r8.threadPoolSize=1" >> "$GRADLE_USER_HOME/gradle.properties"
+      fi
       echo 'org.gradle.caching=true' >> "$GRADLE_USER_HOME/gradle.properties"
       cat "$GRADLE_USER_HOME/gradle.properties"
       cat > "$GRADLE_USER_HOME/init.gradle" <<'EOF'
       gradle.taskGraph.whenReady { graph ->
         graph.allTasks.findAll { it.name == 'lintVitalAnalyzeRelease' }.each { it.enabled = false }
+      }
+      gradle.taskGraph.beforeTask { task ->
+        if (task.name == 'minifyReleaseWithR8') {
+          try {
+            def rt = Runtime.runtime
+            println "R8 memory guard: stopping Kotlin daemon before ${task.path} (heap max=${rt.maxMemory() / 1048576} MB, free=${rt.freeMemory() / 1048576} MB)"
+            def stopDaemon = ["bash", "-c", "pkill -f 'org[.]jetbrains[.]kotlin[.]daemon[.]KotlinCompileDaemon' || true"].execute()
+            stopDaemon.waitFor()
+            Thread.sleep(1000)
+            println "R8 memory guard: Kotlin daemon stop exit=${stopDaemon.exitValue()}"
+          } catch (Exception e) {
+            println "R8 memory guard: could not stop Kotlin daemon: ${e}"
+          }
+        }
       }
       EOF
       mkdir -p diagnostics
