@@ -4,6 +4,7 @@ import { basename, join } from "node:path";
 import { createOpenBotLogger } from "@openbot/logging";
 import { z } from "zod";
 import { buildReleasePayload } from "./gitlab-release-payload";
+import { checkReleaseTag } from "./release-tag";
 
 const logger = createOpenBotLogger("gitlab-macos-release");
 
@@ -27,15 +28,21 @@ function fail(message: string): never {
 
 const packageSchema = z.object({ version: z.string() });
 const packageParsed = packageSchema.safeParse(JSON.parse(readFileSync("package.json", "utf8")));
-const version = packageParsed.success ? packageParsed.data.version : "";
-if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
-  fail(`package.json has no usable version (got "${String(version)}").`);
+const packageVersion = packageParsed.success ? packageParsed.data.version : "";
+if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(packageVersion)) {
+  fail(`package.json has no usable version (got "${String(packageVersion)}").`);
 }
-const tag = `v${version}`;
+// Accept both plain release tags and the fork's -oat.N tags via the same
+// validation used by build:macos/build:android, and use the full fork version
+// in the release title, notes and generic package path.
 const pipelineTag = process.env.CI_COMMIT_TAG ?? "";
-if (pipelineTag && pipelineTag !== tag) {
-  fail(`Pipeline tag ${pipelineTag} does not match package.json version ${version}. Expected ${tag}.`);
+let tag = `v${packageVersion}`;
+if (pipelineTag) {
+  const result = checkReleaseTag(pipelineTag, packageVersion);
+  if (!result.ok) fail(result.message);
+  tag = pipelineTag;
 }
+const version = tag.slice(1);
 
 if (!existsSync(assetsDir)) fail(`asset directory ${assetsDir}/ is missing.`);
 const files = readdirSync(assetsDir)
@@ -252,6 +259,7 @@ const notes = [
 const plan = {
   dryRun,
   version,
+  packageVersion,
   tag,
   commitSha: commitSha || null,
   signed,
