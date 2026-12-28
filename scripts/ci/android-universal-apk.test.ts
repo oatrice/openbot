@@ -166,6 +166,41 @@ describe("android-universal-apk.sh", () => {
     }
   });
 
+  it("reads alias and passwords from secret files without putting them in argv or logs", () => {
+    const fixture = makeFixture();
+    const aliasFile = join(fixture.testRoot, "key-alias");
+    const storePassFile = join(fixture.testRoot, "keystore.pass");
+    const keyPassFile = join(fixture.testRoot, "key.pass");
+    writeFileSync(aliasFile, "upload\n", { mode: 0o600 });
+    writeFileSync(storePassFile, "file-secret-store-pass\n", { mode: 0o600 });
+    writeFileSync(keyPassFile, "file-secret-key-pass\n", { mode: 0o600 });
+    const env: NodeJS.ProcessEnv = {
+      ...fixture.env,
+      ANDROID_KEY_ALIAS_FILE: aliasFile,
+      ANDROID_KEYSTORE_PASSWORD_FILE: storePassFile,
+      ANDROID_KEY_PASSWORD_FILE: keyPassFile,
+    };
+    delete env.ANDROID_KEY_ALIAS;
+    delete env.ANDROID_KEYSTORE_PASSWORD;
+    delete env.ANDROID_KEY_PASSWORD;
+    const output = join(fixture.outDir, "openbot-android.apk");
+    const result = spawnSync("bash", [scriptPath, fixture.aab, output], {
+      env,
+      encoding: "utf8",
+      timeout: 15_000,
+    });
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(output)).toBe(true);
+    const args = readFileSync(fixture.argsLog, "utf8");
+    expect(args).toContain("--ks-key-alias=upload");
+    for (const secret of ["file-secret-store-pass", "file-secret-key-pass"]) {
+      expect(args).not.toContain(secret);
+      expect(result.stdout).not.toContain(secret);
+      expect(result.stderr).not.toContain(secret);
+    }
+  });
+
   it("rejects an APK signed with a different certificate", () => {
     const fixture = makeFixture();
     const output = join(fixture.outDir, "openbot-android.apk");
