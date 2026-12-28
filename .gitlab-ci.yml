@@ -607,10 +607,26 @@ android:backfill-apk:
   script:
     - |
       set -eu
+      umask 077
       version="${ANDROID_BACKFILL_VERSION:?ANDROID_BACKFILL_VERSION is required}"
       aab_url="${ANDROID_BACKFILL_AAB_URL:?ANDROID_BACKFILL_AAB_URL is required}"
       expected_aab_sha="${ANDROID_BACKFILL_AAB_SHA256:?ANDROID_BACKFILL_AAB_SHA256 is required}"
       apk_name="${ANDROID_BACKFILL_APK_NAME:?ANDROID_BACKFILL_APK_NAME is required}"
+      if ! printf '%s' "$version" | grep -Eq '^[0-9A-Za-z._-]+$'; then
+        echo "ANDROID_BACKFILL_VERSION contains unexpected characters." >&2
+        exit 1
+      fi
+      if ! printf '%s' "$apk_name" | grep -Eq '^openbot-android-[0-9A-Za-z._-]+\.apk$'; then
+        echo "ANDROID_BACKFILL_APK_NAME must be a plain openbot-android-<version>.apk filename." >&2
+        exit 1
+      fi
+      case "$aab_url" in
+        https://gitlab.com/api/v4/projects/89586314/packages/generic/openbot-macos/*) ;;
+        *)
+          echo "ANDROID_BACKFILL_AAB_URL must point to this project's GitLab generic package." >&2
+          exit 1
+          ;;
+      esac
       if ! printf '%s' "$expected_aab_sha" | grep -Eq '^[0-9a-f]{64}$'; then
         echo "ANDROID_BACKFILL_AAB_SHA256 must be a 64-character lowercase hex SHA-256." >&2
         exit 1
@@ -630,12 +646,17 @@ android:backfill-apk:
       printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > apps/mobile/upload-keystore.jks
       chmod 600 apps/mobile/upload-keystore.jks
       aab_file="$work_dir/openbot-android.aab"
-      if [ -n "${GITLAB_TOKEN:-}" ]; then
+      download_aab() {
         curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 900 \
-          --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" -o "$aab_file" "$aab_url"
+          --header "$1" -o "$aab_file" "$aab_url"
+      }
+      if [ -n "${CI_JOB_TOKEN:-}" ] && download_aab "JOB-TOKEN: ${CI_JOB_TOKEN}"; then
+        echo "Downloaded AAB with CI_JOB_TOKEN"
+      elif [ -n "${GITLAB_TOKEN:-}" ] && download_aab "PRIVATE-TOKEN: ${GITLAB_TOKEN}"; then
+        echo "Downloaded AAB with GITLAB_TOKEN"
       else
-        curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 900 \
-          --header "JOB-TOKEN: ${CI_JOB_TOKEN}" -o "$aab_file" "$aab_url"
+        echo "AAB download failed with CI_JOB_TOKEN/GITLAB_TOKEN: $aab_url" >&2
+        exit 1
       fi
       actual_aab_sha=$(sha256sum "$aab_file" | awk '{print $1}')
       echo "Downloaded $aab_url"

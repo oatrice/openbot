@@ -93,7 +93,9 @@ ensure_bundletool() {
 }
 
 extract_abis() {
-  unzip -Z1 "$1" | sed -n 's|^lib/\([^/]*\)/.*|\1|p' | sort -u
+  # APKs store native libraries at lib/<abi>/, while AAB module files live at
+  # <module>/lib/<abi>/ (normally base/lib/<abi>/). Accept both layouts.
+  unzip -Z1 "$1" | sed -n -E 's|^([^/]+/)?lib/([^/]+)/.*|\2|p' | sort -u
 }
 
 ensure_bundletool
