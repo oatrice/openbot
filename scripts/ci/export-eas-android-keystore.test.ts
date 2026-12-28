@@ -165,6 +165,29 @@ describe("exportEasAndroidKeystore", () => {
     }
   });
 
+  it("does not silently fall back to a non-default keystore", async () => {
+    const testRoot = mkdtempSync(join(tmpdir(), "openbot-eas-keystore-test-"));
+    tempRoots.push(testRoot);
+    const fakeFetch: FetchLike = async () =>
+      graphqlResponse({
+        isDefault: false,
+        name: "old",
+        keystore: Buffer.from("old-keystore").toString("base64"),
+        keystorePassword: "old-pass",
+        keyAlias: "old",
+        keyPassword: "old-key-pass",
+        sha256CertificateFingerprint: "old-cert",
+      });
+    await expect(
+      exportEasAndroidKeystore({
+        token: "expo-test-token",
+        outDir: join(testRoot, "out"),
+        appJsonPath: makeAppJson(testRoot),
+        fetchImpl: fakeFetch,
+      }),
+    ).rejects.toThrow("No default EAS Android build keystore found");
+  });
+
   it("fails clearly when EXPO_TOKEN is missing and no output directory is created", async () => {
     const testRoot = mkdtempSync(join(tmpdir(), "openbot-eas-keystore-test-"));
     tempRoots.push(testRoot);

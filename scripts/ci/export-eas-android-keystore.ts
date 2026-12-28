@@ -113,21 +113,28 @@ export async function exportEasAndroidKeystore(
   }
   const expo = appJson.data.expo;
   const fetchImpl: FetchLike = options.fetchImpl ?? fetch;
-  const response = await fetchImpl(options.apiUrl ?? DEFAULT_API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${options.token}`,
-    },
-    body: JSON.stringify({
-      query: ANDROID_APP_CREDENTIALS_QUERY,
-      variables: {
-        projectFullName: `@${expo.owner}/${expo.slug}`,
-        applicationIdentifier: expo.android.package,
-        legacyOnly: false,
+  let response: Response;
+  try {
+    response = await fetchImpl(options.apiUrl ?? DEFAULT_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${options.token}`,
       },
-    }),
-  });
+      body: JSON.stringify({
+        query: ANDROID_APP_CREDENTIALS_QUERY,
+        variables: {
+          projectFullName: `@${expo.owner}/${expo.slug}`,
+          applicationIdentifier: expo.android.package,
+          legacyOnly: false,
+        },
+      }),
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Expo GraphQL request failed: ${reason}`);
+  }
   if (!response.ok) {
     throw new Error(`Expo GraphQL request failed with HTTP ${response.status}.`);
   }
@@ -142,10 +149,10 @@ export async function exportEasAndroidKeystore(
   const candidates = credentialsLists
     .flatMap((entry) => entry.androidAppBuildCredentialsList)
     .filter((entry) => entry.androidKeystore != null);
-  const selected = candidates.find((entry) => entry.isDefault) ?? candidates[0];
+  const selected = candidates.find((entry) => entry.isDefault);
   if (!selected?.androidKeystore) {
     throw new Error(
-      "No EAS Android build keystore found for this project; configure default Android build credentials in EAS.",
+      "No default EAS Android build keystore found for this project; configure default Android build credentials in EAS.",
     );
   }
   const keystore = selected.androidKeystore;
