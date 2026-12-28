@@ -268,6 +268,10 @@ build:android:
   script:
     - |
       set -eu
+      cleanup_signing_files() {
+        rm -f apps/mobile/upload-keystore.jks apps/mobile/credentials.json
+      }
+      trap cleanup_signing_files EXIT
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
         bun scripts/release-tag.ts --tag "$CI_COMMIT_TAG"
       fi
@@ -282,9 +286,13 @@ build:android:
       # EXPO_TOKEN is present: EAS-managed credentials may not exist for the
       # project in app.json, and a written credentials.json makes the build
       # sign with the masked keystore instead of failing on a missing EAS one.
+      # The same local upload keystore signs the universal APK after the build.
+      keystore_ready=0
       if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
+        keystore_ready=1
         echo "signing source: masked keystore variables"
         printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > apps/mobile/upload-keystore.jks
+        chmod 600 apps/mobile/upload-keystore.jks
         python3 -c 'import json,os; json.dump({"android":{"keystore":{"keystorePath":"./upload-keystore.jks","keystorePassword":os.environ["ANDROID_KEYSTORE_PASSWORD"],"keyAlias":os.environ["ANDROID_KEY_ALIAS"],"keyPassword":os.environ["ANDROID_KEY_PASSWORD"]}}}, open("apps/mobile/credentials.json","w"))'
       elif [ -n "${EXPO_TOKEN:-}" ]; then
         echo "signing source: EXPO_TOKEN (EAS managed credentials)"
@@ -293,6 +301,11 @@ build:android:
         exit 1
       fi
       version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
+      publish_version="$version"
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        publish_version="${CI_COMMIT_TAG#v}"
+      fi
+      echo "publish version: $publish_version"
       if [ -n "${ANDROID_ARCHITECTURES:-}" ]; then
         export ORG_GRADLE_PROJECT_reactNativeArchitectures="$ANDROID_ARCHITECTURES"
         abi_source="ANDROID_ARCHITECTURES variable"
@@ -504,20 +517,36 @@ build:android:
       pkill -9 -f KotlinCompileDaemon || true
       rm -rf "$scratch_root" || true
       found=0
+      aab_path=""
       for f in eas-output/*.aab eas-output/*.apk; do
         [ -e "$f" ] || continue
         found=1
         ext="${f##*.}"
-        cp "$f" "android-assets/openbot-android-$version.$ext"
+        dest="android-assets/openbot-android-$publish_version.$ext"
+        cp "$f" "$dest"
+        if [ "$ext" = "aab" ]; then
+          aab_path="$dest"
+        fi
       done
       if [ "$found" != 1 ]; then
         echo "EAS build produced no .aab or .apk in eas-output/."
         ls -la eas-output/ || true
         exit 1
       fi
+      if [ -n "$aab_path" ]; then
+        if [ "$keystore_ready" = 1 ]; then
+          mkdir -p "$TMPDIR"
+          REQUIRE_ANDROID_ABIS="$ORG_GRADLE_PROJECT_reactNativeArchitectures" \
+            ANDROID_KEYSTORE_PATH="apps/mobile/upload-keystore.jks" \
+            bash scripts/ci/android-universal-apk.sh "$aab_path" "android-assets/openbot-android-$publish_version.apk"
+          rm -rf "$scratch_root" || true
+        else
+          echo "APK skipped: EXPO_TOKEN-only signing keeps the upload keystore in EAS, so no local keystore is available to sign a universal APK. Publishing only the signed AAB."
+        fi
+      fi
       {
         printf 'SIGNED=1\n'
-        printf 'VERSION=%s\n' "$version"
+        printf 'VERSION=%s\n' "$publish_version"
         printf 'COMMIT=%s\n' "$CI_COMMIT_SHA"
       } > android-assets/build-info.txt
       (cd android-assets && sha256sum ./*.aab ./*.apk 2>/dev/null | sed 's| \./||' > SHA256SUMS.txt || true)
@@ -547,6 +576,105 @@ release:create:
     - when: never
   script:
     - bun scripts/gitlab-macos-release.ts
+
+# One-off manual backfill for releases published before build:android produced
+# universal APKs. Runs on main so protected masked keystore variables are
+# available; remove after the v0.96.3-oat.10 release assets are updated.
+android:backfill-apk:
+  stage: release
+  interruptible: false
+  timeout: 45 minutes
+  allow_failure: false
+  needs: []
+  cache:
+    key:
+      files:
+        - bun.lock
+      prefix: android-backfill-tools
+    paths:
+      - .android-tools
+    when: always
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+    - when: never
+  variables:
+    ANDROID_BACKFILL_VERSION: "0.96.3-oat.10"
+    ANDROID_BACKFILL_AAB_URL: "https://gitlab.com/api/v4/projects/89586314/packages/generic/openbot-macos/0.96.3-oat.10/openbot-android-0.96.3.aab"
+    ANDROID_BACKFILL_AAB_SHA256: "725037c91d847b2875bd0a5b4e34de670e0fde231b22c22134fc8375b34489c4"
+    ANDROID_BACKFILL_APK_NAME: "openbot-android-0.96.3-oat.10.apk"
+  before_script: []
+  script:
+    - |
+      set -eu
+      umask 077
+      version="${ANDROID_BACKFILL_VERSION:?ANDROID_BACKFILL_VERSION is required}"
+      aab_url="${ANDROID_BACKFILL_AAB_URL:?ANDROID_BACKFILL_AAB_URL is required}"
+      expected_aab_sha="${ANDROID_BACKFILL_AAB_SHA256:?ANDROID_BACKFILL_AAB_SHA256 is required}"
+      apk_name="${ANDROID_BACKFILL_APK_NAME:?ANDROID_BACKFILL_APK_NAME is required}"
+      if ! printf '%s' "$version" | grep -Eq '^[0-9A-Za-z._-]+$'; then
+        echo "ANDROID_BACKFILL_VERSION contains unexpected characters." >&2
+        exit 1
+      fi
+      if ! printf '%s' "$apk_name" | grep -Eq '^openbot-android-[0-9A-Za-z._-]+\.apk$'; then
+        echo "ANDROID_BACKFILL_APK_NAME must be a plain openbot-android-<version>.apk filename." >&2
+        exit 1
+      fi
+      case "$aab_url" in
+        https://gitlab.com/api/v4/projects/89586314/packages/generic/openbot-macos/*) ;;
+        *)
+          echo "ANDROID_BACKFILL_AAB_URL must point to this project's GitLab generic package." >&2
+          exit 1
+          ;;
+      esac
+      if ! printf '%s' "$expected_aab_sha" | grep -Eq '^[0-9a-f]{64}$'; then
+        echo "ANDROID_BACKFILL_AAB_SHA256 must be a 64-character lowercase hex SHA-256." >&2
+        exit 1
+      fi
+      if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD:-}" ] || [ -z "${ANDROID_KEY_ALIAS:-}" ] || [ -z "${ANDROID_KEY_PASSWORD:-}" ]; then
+        echo "Backfill needs protected masked variables ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD on main. See docs/RELEASING.md."
+        exit 1
+      fi
+      work_dir=$(mktemp -d "${TMPDIR:-/tmp}/openbot-android-backfill.XXXXXX")
+      cleanup() {
+        rm -rf "$work_dir" apps/mobile/upload-keystore.jks apps/mobile/credentials.json 2>/dev/null || true
+      }
+      trap cleanup EXIT
+      bash scripts/ci/install-android-toolchain.sh
+      . ./.android-tools/env.sh
+      mkdir -p apps/mobile backfill-assets
+      printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > apps/mobile/upload-keystore.jks
+      chmod 600 apps/mobile/upload-keystore.jks
+      aab_file="$work_dir/openbot-android.aab"
+      download_aab() {
+        curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 900 \
+          --header "$1" -o "$aab_file" "$aab_url"
+      }
+      if [ -n "${CI_JOB_TOKEN:-}" ] && download_aab "JOB-TOKEN: ${CI_JOB_TOKEN}"; then
+        echo "Downloaded AAB with CI_JOB_TOKEN"
+      elif [ -n "${GITLAB_TOKEN:-}" ] && download_aab "PRIVATE-TOKEN: ${GITLAB_TOKEN}"; then
+        echo "Downloaded AAB with GITLAB_TOKEN"
+      else
+        echo "AAB download failed with CI_JOB_TOKEN/GITLAB_TOKEN: $aab_url" >&2
+        exit 1
+      fi
+      actual_aab_sha=$(sha256sum "$aab_file" | awk '{print $1}')
+      echo "Downloaded $aab_url"
+      echo "AAB SHA-256: $actual_aab_sha"
+      if [ "$actual_aab_sha" != "$expected_aab_sha" ]; then
+        echo "AAB SHA-256 mismatch: expected $expected_aab_sha, got $actual_aab_sha" >&2
+        exit 1
+      fi
+      REQUIRE_ANDROID_ABIS="armeabi-v7a,arm64-v8a,x86,x86_64" \
+        ANDROID_KEYSTORE_PATH="apps/mobile/upload-keystore.jks" \
+        bash scripts/ci/android-universal-apk.sh "$aab_file" "backfill-assets/$apk_name"
+      (cd backfill-assets && sha256sum "$apk_name")
+      echo "Backfill APK ready for v${version}: backfill-assets/$apk_name"
+  artifacts:
+    paths:
+      - backfill-assets/
+    expire_in: 7 days
+    when: on_success
 
 # Shell-level instance identity + cross-instance restore guard (#101).
 instance-tools-test:
