@@ -304,10 +304,29 @@ build:android:
         abi_source="default branch default"
       fi
       echo "reactNativeArchitectures: $ORG_GRADLE_PROJECT_reactNativeArchitectures ($abi_source)"
-      echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' >> "$GRADLE_USER_HOME/gradle.properties"
-      workers_max=2
+      # A Docker Desktop fallback container can expose ~8 GB RAM and 1 GB swap
+      # (swapon is not permitted inside the container). Keep Gradle, Kotlin and
+      # Node/Hermes under that ceiling so the Linux OOM-killer does not stop the
+      # Gradle daemon during web bundling (#19338273615).
+      mem_total_mb=$(awk '/^MemTotal:/ { print int($2 / 1024); exit }' /proc/meminfo 2>/dev/null || echo 16384)
+      if [ "${mem_total_mb:-16384}" -lt 12288 ]; then
+        gradle_jvmargs='org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8'
+        workers_max=1
+        kotlin_jvmargs='kotlin.daemon.jvmargs=-Xmx1g'
+        export NODE_OPTIONS="--max-old-space-size=3072"
+        echo "memory tier: constrained (${mem_total_mb} MB RAM) -> workers_max=$workers_max, NODE_OPTIONS=$NODE_OPTIONS"
+      else
+        gradle_jvmargs='org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8'
+        workers_max=2
+        kotlin_jvmargs=''
+        echo "memory tier: standard (${mem_total_mb} MB RAM) -> workers_max=$workers_max"
+      fi
+      echo "$gradle_jvmargs" >> "$GRADLE_USER_HOME/gradle.properties"
       echo "org.gradle.workers.max=$workers_max"
       echo "org.gradle.workers.max=$workers_max" >> "$GRADLE_USER_HOME/gradle.properties"
+      if [ -n "$kotlin_jvmargs" ]; then
+        echo "$kotlin_jvmargs" >> "$GRADLE_USER_HOME/gradle.properties"
+      fi
       echo 'org.gradle.caching=true' >> "$GRADLE_USER_HOME/gradle.properties"
       cat "$GRADLE_USER_HOME/gradle.properties"
       cat > "$GRADLE_USER_HOME/init.gradle" <<'EOF'
@@ -333,10 +352,11 @@ build:android:
       scratch_min_mb=$(( min_free_mb + 2000 ))
       scratch_root="${CI_PROJECT_DIR}-scratch"
       case "$builds_fstype" in
-        virtiofs|osxfs|fuse*)
+        virtiofs|osxfs|fuse*|fakeowner)
           # When falling back to openbot-local-docker on macOS, /builds is a host
-          # VirtioFS mount where unpacking ~225k node_modules files inside EAS
-          # takes 50-85 minutes; container-local /var/tmp runs on native ext4.
+          # VirtioFS/FUSE mount (Docker Desktop may report "fakeowner") where
+          # unpacking ~225k node_modules files inside EAS takes 50-85 minutes;
+          # container-local /var/tmp runs on native ext4.
           if [ "${vartmp_free_mb:-0}" -ge "$scratch_min_mb" ]; then
             scratch_root="/var/tmp/openbot-android-scratch-${CI_JOB_ID}"
           fi
