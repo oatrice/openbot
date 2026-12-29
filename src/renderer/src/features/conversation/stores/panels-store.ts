@@ -537,10 +537,10 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     target: ConversationTarget,
     threadId: string | undefined,
   ): void {
-    actionToast.error(message);
+    actionToast.error(message, {});
     if (threadId !== undefined) return;
     updateSidePanel(ownerAgentId, (state) => ({ ...state, fileError: { message, target } }));
-    deps.setComposerError(null, target);
+    deps.setComposerError(message, target);
   }
 
   function clearShownFileError(ownerAgentId: string): void {
@@ -689,6 +689,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
               fileTabReadFailed(tab, sharedFileMayBeMissing(error), () =>
                 showFileError(ownerAgentId, filePreviewError(error, path), target, threadId),
               );
+              if (threadId === undefined) deps.setComposerError(null, target);
             }
           };
           const joinsLaterPath = cutPath !== undefined && /[/\\]/u.test(path.slice(cutPath.length));
@@ -699,6 +700,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
               fileTabReadFailed(tab, sharedFileMayBeMissing(error), () =>
                 showFileError(ownerAgentId, filePreviewError(knownError, path), target, threadId),
               );
+              if (threadId === undefined) deps.setComposerError(null, target);
             };
             if (request.belongsToView())
               openFileFromThread(threadId, () => openSharedFile(cutPath, place, next ?? showWholePathError));
