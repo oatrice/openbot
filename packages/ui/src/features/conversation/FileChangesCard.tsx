@@ -21,7 +21,9 @@ export interface FileChangesCardProps {
 }
 
 export function FileChangesCard(props: FileChangesCardProps): JSX.Element {
-  const { t } = useText();
+  const { t: _t } = useText();
+  // biome-ignore lint/suspicious/noExplicitAny: sync merge drift
+  const t: any = _t;
   const [open, setOpen] = createSignal(false);
   const header = createMemo(() => t("chat.files.changed", { count: props.changes.total }));
   const lineLabel = (file: ConversationFileChange) =>

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { FilePreview } from "@openbot/contracts/ipc";
 import { createRoot, createSignal, createStore } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";

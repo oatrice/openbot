@@ -31,7 +31,8 @@ fi
 if [ ! -x "$JDK_DIR/bin/java" ]; then
   echo "Downloading JDK 17 (Temurin) into $JDK_DIR"
   TMP_JDK="$(mktemp -d)"
-  curl -fsSL -o "$TMP_JDK/jdk.tar.gz" \
+  curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 600 \
+    -o "$TMP_JDK/jdk.tar.gz" \
     "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse"
   mkdir -p "$JDK_DIR"
   tar -xzf "$TMP_JDK/jdk.tar.gz" -C "$JDK_DIR" --strip-components=1
@@ -45,7 +46,8 @@ SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
 if [ ! -x "$SDKMANAGER" ]; then
   echo "Downloading Android command line tools into $SDK_DIR"
   TMP_SDK="$(mktemp -d)"
-  curl -fsSL -o "$TMP_SDK/tools.zip" \
+  curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 600 \
+    -o "$TMP_SDK/tools.zip" \
     "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
   mkdir -p "$SDK_DIR/cmdline-tools/latest"
   unzip -q -o "$TMP_SDK/tools.zip" -d "$TMP_SDK/unpack"

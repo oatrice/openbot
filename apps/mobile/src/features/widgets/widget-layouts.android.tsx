@@ -10,12 +10,21 @@ import {
   size,
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
+import { requireNativeModule } from "expo";
 import { createWidget, type WidgetEnvironment, widgetsDirectory } from "expo-widgets";
 import type { ReactElement } from "react";
 import { customWidget } from "./custom-widget-layout.android";
 import { withoutNulls } from "./model/native-widget-props";
 import type { WidgetAgent, WidgetProps, WidgetRoutine } from "./model/widget-props";
-import { WIDGET_NAMES, type WidgetKit } from "./widget-kit.types";
+import { type CustomWidgetChooser, WIDGET_NAMES, type WidgetKit } from "./widget-kit.types";
+
+interface WidgetChoicesModule {
+  setWidgetChooser(name: string, chooser: CustomWidgetChooser): void;
+  widgetChoices(name: string): string[];
+  removeWidgetChoices(name: string, values: string[]): void;
+}
+
+const widgetChoices = requireNativeModule<WidgetChoicesModule>("ExpoWidgets");
 
 // expo-widgets 58.0.34 removed `widgetSize` from WidgetEnvironment, and the
 // Android renderer no longer puts it in the environment map. Older runtimes
@@ -383,5 +392,11 @@ export const nativeWidgets: WidgetKit = {
   updateCustom(props) {
     customWidget.updateSnapshot(withoutNulls(props));
   },
-  configureCustom() {},
+  configureCustom(chooser) {
+    widgetChoices.setWidgetChooser(WIDGET_NAMES.customWidget, chooser);
+  },
+  customChoices: () => widgetChoices.widgetChoices(WIDGET_NAMES.customWidget),
+  removeCustomChoices(values) {
+    widgetChoices.removeWidgetChoices(WIDGET_NAMES.customWidget, values);
+  },
 };

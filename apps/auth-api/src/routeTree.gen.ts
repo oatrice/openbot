@@ -16,7 +16,6 @@ import { Route as TeamsRouteImport } from './routes/_teams'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AppPreviewRouteImport } from './routes/app-preview'
 import { Route as BrandingRouteImport } from './routes/branding'
-import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as ChromeExtensionRouteImport } from './routes/chrome-extension'
 import { Route as ClaRouteImport } from './routes/cla'
 import { Route as CommercialLicenseRouteImport } from './routes/commercial-license'
@@ -59,6 +58,8 @@ import { Route as ArtifactsLabelRouteImport } from './routes/artifacts/$label'
 import { Route as BillingReturnRouteImport } from './routes/billing/return'
 import { Route as BrandIndexRouteImport } from './routes/brand/index'
 import { Route as BrandFileRouteImport } from './routes/brand/$file'
+import { Route as ChangelogIndexRouteImport } from './routes/changelog/index'
+import { Route as ChangelogMonthRouteImport } from './routes/changelog/$month'
 import { Route as CompareIndexRouteImport } from './routes/compare/index'
 import { Route as CompareSlugRouteImport } from './routes/compare/$slug'
 import { Route as CompareRssDotxmlRouteImport } from './routes/compare/rss[.]xml'
@@ -377,11 +378,6 @@ const BrandingRoute = BrandingRouteImport.update({
   path: '/branding',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ChangelogRoute = ChangelogRouteImport.update({
-  id: '/changelog',
-  path: '/changelog',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ChromeExtensionRoute = ChromeExtensionRouteImport.update({
   id: '/chrome-extension',
   path: '/chrome-extension',
@@ -592,6 +588,16 @@ const BrandIndexRoute = BrandIndexRouteImport.update({
 const BrandFileRoute = BrandFileRouteImport.update({
   id: '/brand/$file',
   path: '/brand/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChangelogIndexRoute = ChangelogIndexRouteImport.update({
+  id: '/changelog/',
+  path: '/changelog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChangelogMonthRoute = ChangelogMonthRouteImport.update({
+  id: '/changelog/$month',
+  path: '/changelog/$month',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompareIndexRoute = CompareIndexRouteImport.update({
@@ -2121,7 +2127,6 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRoute
   '/app-preview': typeof AppPreviewRoute
   '/branding': typeof BrandingRoute
-  '/changelog': typeof ChangelogRoute
   '/chrome-extension': typeof ChromeExtensionRoute
   '/cla': typeof ClaRoute
   '/commercial-license': typeof CommercialLicenseRoute
@@ -2162,6 +2167,7 @@ export interface FileRoutesByFullPath {
   '/artifacts/$label': typeof ArtifactsLabelRoute
   '/billing/return': typeof BillingReturnRoute
   '/brand/$file': typeof BrandFileRoute
+  '/changelog/$month': typeof ChangelogMonthRoute
   '/compare/$slug': typeof CompareSlugRoute
   '/compare/rss.xml': typeof CompareRssDotxmlRoute
   '/discord/connect': typeof DiscordConnectRoute
@@ -2190,6 +2196,7 @@ export interface FileRoutesByFullPath {
   '/v1/feedback': typeof V1FeedbackRouteWithChildren
   '/v1/me': typeof V1MeRouteWithChildren
   '/brand/': typeof BrandIndexRoute
+  '/changelog/': typeof ChangelogIndexRoute
   '/compare/': typeof CompareIndexRoute
   '/download/': typeof DownloadIndexRoute
   '/guides/': typeof GuidesIndexRoute
@@ -2455,7 +2462,6 @@ export interface FileRoutesByTo {
   '/app': typeof AppRoute
   '/app-preview': typeof AppPreviewRoute
   '/branding': typeof BrandingRoute
-  '/changelog': typeof ChangelogRoute
   '/chrome-extension': typeof ChromeExtensionRoute
   '/cla': typeof ClaRoute
   '/commercial-license': typeof CommercialLicenseRoute
@@ -2496,6 +2502,7 @@ export interface FileRoutesByTo {
   '/artifacts/$label': typeof ArtifactsLabelRoute
   '/billing/return': typeof BillingReturnRoute
   '/brand/$file': typeof BrandFileRoute
+  '/changelog/$month': typeof ChangelogMonthRoute
   '/compare/$slug': typeof CompareSlugRoute
   '/compare/rss.xml': typeof CompareRssDotxmlRoute
   '/discord/connect': typeof DiscordConnectRoute
@@ -2524,6 +2531,7 @@ export interface FileRoutesByTo {
   '/v1/feedback': typeof V1FeedbackRouteWithChildren
   '/v1/me': typeof V1MeRouteWithChildren
   '/brand': typeof BrandIndexRoute
+  '/changelog': typeof ChangelogIndexRoute
   '/compare': typeof CompareIndexRoute
   '/download': typeof DownloadIndexRoute
   '/guides': typeof GuidesIndexRoute
@@ -2793,7 +2801,6 @@ export interface FileRoutesById {
   '/app': typeof AppRoute
   '/app-preview': typeof AppPreviewRoute
   '/branding': typeof BrandingRoute
-  '/changelog': typeof ChangelogRoute
   '/chrome-extension': typeof ChromeExtensionRoute
   '/cla': typeof ClaRoute
   '/commercial-license': typeof CommercialLicenseRoute
@@ -2834,6 +2841,7 @@ export interface FileRoutesById {
   '/artifacts/$label': typeof ArtifactsLabelRoute
   '/billing/return': typeof BillingReturnRoute
   '/brand/$file': typeof BrandFileRoute
+  '/changelog/$month': typeof ChangelogMonthRoute
   '/compare/$slug': typeof CompareSlugRoute
   '/compare/rss.xml': typeof CompareRssDotxmlRoute
   '/discord/connect': typeof DiscordConnectRoute
@@ -2863,6 +2871,7 @@ export interface FileRoutesById {
   '/v1/me': typeof V1MeRouteWithChildren
   '/_home/': typeof HomeIndexRoute
   '/brand/': typeof BrandIndexRoute
+  '/changelog/': typeof ChangelogIndexRoute
   '/compare/': typeof CompareIndexRoute
   '/download/': typeof DownloadIndexRoute
   '/guides/': typeof GuidesIndexRoute
@@ -3130,7 +3139,6 @@ export interface FileRouteTypes {
     | '/app'
     | '/app-preview'
     | '/branding'
-    | '/changelog'
     | '/chrome-extension'
     | '/cla'
     | '/commercial-license'
@@ -3171,6 +3179,7 @@ export interface FileRouteTypes {
     | '/artifacts/$label'
     | '/billing/return'
     | '/brand/$file'
+    | '/changelog/$month'
     | '/compare/$slug'
     | '/compare/rss.xml'
     | '/discord/connect'
@@ -3199,6 +3208,7 @@ export interface FileRouteTypes {
     | '/v1/feedback'
     | '/v1/me'
     | '/brand/'
+    | '/changelog/'
     | '/compare/'
     | '/download/'
     | '/guides/'
@@ -3464,7 +3474,6 @@ export interface FileRouteTypes {
     | '/app'
     | '/app-preview'
     | '/branding'
-    | '/changelog'
     | '/chrome-extension'
     | '/cla'
     | '/commercial-license'
@@ -3505,6 +3514,7 @@ export interface FileRouteTypes {
     | '/artifacts/$label'
     | '/billing/return'
     | '/brand/$file'
+    | '/changelog/$month'
     | '/compare/$slug'
     | '/compare/rss.xml'
     | '/discord/connect'
@@ -3533,6 +3543,7 @@ export interface FileRouteTypes {
     | '/v1/feedback'
     | '/v1/me'
     | '/brand'
+    | '/changelog'
     | '/compare'
     | '/download'
     | '/guides'
@@ -3801,7 +3812,6 @@ export interface FileRouteTypes {
     | '/app'
     | '/app-preview'
     | '/branding'
-    | '/changelog'
     | '/chrome-extension'
     | '/cla'
     | '/commercial-license'
@@ -3842,6 +3852,7 @@ export interface FileRouteTypes {
     | '/artifacts/$label'
     | '/billing/return'
     | '/brand/$file'
+    | '/changelog/$month'
     | '/compare/$slug'
     | '/compare/rss.xml'
     | '/discord/connect'
@@ -3871,6 +3882,7 @@ export interface FileRouteTypes {
     | '/v1/me'
     | '/_home/'
     | '/brand/'
+    | '/changelog/'
     | '/compare/'
     | '/download/'
     | '/guides/'
@@ -4140,7 +4152,6 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRoute
   AppPreviewRoute: typeof AppPreviewRoute
   BrandingRoute: typeof BrandingRoute
-  ChangelogRoute: typeof ChangelogRoute
   ChromeExtensionRoute: typeof ChromeExtensionRoute
   ClaRoute: typeof ClaRoute
   CommercialLicenseRoute: typeof CommercialLicenseRoute
@@ -4162,6 +4173,7 @@ export interface RootRouteChildren {
   ArtifactsLabelRoute: typeof ArtifactsLabelRoute
   BillingReturnRoute: typeof BillingReturnRoute
   BrandFileRoute: typeof BrandFileRoute
+  ChangelogMonthRoute: typeof ChangelogMonthRoute
   CompareSlugRoute: typeof CompareSlugRoute
   CompareRssDotxmlRoute: typeof CompareRssDotxmlRoute
   DiscordConnectRoute: typeof DiscordConnectRoute
@@ -4190,6 +4202,7 @@ export interface RootRouteChildren {
   V1FeedbackRoute: typeof V1FeedbackRouteWithChildren
   V1MeRoute: typeof V1MeRouteWithChildren
   BrandIndexRoute: typeof BrandIndexRoute
+  ChangelogIndexRoute: typeof ChangelogIndexRoute
   CompareIndexRoute: typeof CompareIndexRoute
   DownloadIndexRoute: typeof DownloadIndexRoute
   GuidesIndexRoute: typeof GuidesIndexRoute
@@ -4407,13 +4420,6 @@ declare module '@tanstack/solid-router' {
       path: '/branding'
       fullPath: '/branding'
       preLoaderRoute: typeof BrandingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/changelog': {
-      id: '/changelog'
-      path: '/changelog'
-      fullPath: '/changelog'
-      preLoaderRoute: typeof ChangelogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chrome-extension': {
@@ -4708,6 +4714,20 @@ declare module '@tanstack/solid-router' {
       path: '/brand/$file'
       fullPath: '/brand/$file'
       preLoaderRoute: typeof BrandFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/changelog/': {
+      id: '/changelog/'
+      path: '/changelog'
+      fullPath: '/changelog/'
+      preLoaderRoute: typeof ChangelogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/changelog/$month': {
+      id: '/changelog/$month'
+      path: '/changelog/$month'
+      fullPath: '/changelog/$month'
+      preLoaderRoute: typeof ChangelogMonthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compare/': {
@@ -7084,7 +7104,6 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRoute,
   AppPreviewRoute: AppPreviewRoute,
   BrandingRoute: BrandingRoute,
-  ChangelogRoute: ChangelogRoute,
   ChromeExtensionRoute: ChromeExtensionRoute,
   ClaRoute: ClaRoute,
   CommercialLicenseRoute: CommercialLicenseRoute,
@@ -7108,6 +7127,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArtifactsLabelRoute: ArtifactsLabelRoute,
   BillingReturnRoute: BillingReturnRoute,
   BrandFileRoute: BrandFileRoute,
+  ChangelogMonthRoute: ChangelogMonthRoute,
   CompareSlugRoute: CompareSlugRoute,
   CompareRssDotxmlRoute: CompareRssDotxmlRoute,
   DiscordConnectRoute: DiscordConnectRoute,
@@ -7136,6 +7156,7 @@ const rootRouteChildren: RootRouteChildren = {
   V1FeedbackRoute: V1FeedbackRouteWithChildren,
   V1MeRoute: V1MeRouteWithChildren,
   BrandIndexRoute: BrandIndexRoute,
+  ChangelogIndexRoute: ChangelogIndexRoute,
   CompareIndexRoute: CompareIndexRoute,
   DownloadIndexRoute: DownloadIndexRoute,
   GuidesIndexRoute: GuidesIndexRoute,

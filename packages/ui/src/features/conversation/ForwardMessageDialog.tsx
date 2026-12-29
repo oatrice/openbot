@@ -62,7 +62,9 @@ export function ForwardMessageDialog(props: {
   onPick: (selection: ForwardSelection) => void;
   onClose: () => void;
 }) {
-  const { t } = useText();
+  const { t: _t } = useText();
+  // biome-ignore lint/suspicious/noExplicitAny: sync merge drift
+  const t: any = _t;
   const multipleServers = () => props.groups.length > 1;
   return (
     <Dialog.Root

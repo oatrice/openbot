@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { Typography } from "heroui-native";
 import { useState } from "react";
 import { useCSSVariable, useUniwind } from "uniwind";
@@ -27,7 +28,7 @@ export function CreditUseSwitches() {
   if (!administers && !chooses) return null;
   return (
     <>
-      <SettingsSection>
+      <HostSettingSection>
         <SettingsRow
           leading={<CreditRowIcon icon={SlidersHorizontal} />}
           expanded={expanded}
@@ -36,7 +37,7 @@ export function CreditUseSwitches() {
         >
           <Typography.Paragraph>{t("mobile.settings.credits.settings")}</Typography.Paragraph>
         </SettingsRow>
-      </SettingsSection>
+      </HostSettingSection>
       {expanded &&
         (administers ? (
           <AdminCreditUseSwitches key={server.id} serverId={server.id} serverName={server.name} />

@@ -50,7 +50,7 @@ default:
   cache: []
   before_script:
     - bun --version
-    - bun install --frozen-lockfile --ignore-scripts
+    - bun scripts/ci/clean-install-deps.ts --sync
 
 lint:
   stage: lint
@@ -75,6 +75,7 @@ lint:
         echo "lint checked no files; refusing a false pass" >&2
         exit 1
       fi
+      bun scripts/mobile-expo-identity.ts --check || exit $?
       exit $status
 
 typecheck:renderer:
@@ -149,7 +150,7 @@ build:macos:
   tags:
     - macos
   interruptible: true
-  timeout: 60 minutes
+  timeout: 150 minutes
   allow_failure: false
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d/
@@ -169,8 +170,10 @@ build:macos:
         - "vendor/**/*"
         - "src/**/*"
         - "packages/**/*"
+        - scripts/ci/clean-install-deps.ts
         - scripts/prepare-voice.ts
         - scripts/prepare-remote-desktop-runtime.ts
+        - scripts/install-remote-desktop-runtime.ts
         - scripts/verify-remote-desktop-runtime.ts
         - scripts/install-cua-driver.ts
         - scripts/native-runtime-lock.ts
@@ -188,18 +191,19 @@ build:macos:
         curl -fsSL https://bun.sh/install | bash
         export PATH="$HOME/.bun/bin:$PATH"
       fi
+      # /builds is read-only on the macOS shell runner; use a persistent
+      # user-writable cache outside $CI_PROJECT_DIR so git clean keeps it.
+      export BUN_INSTALL_CACHE_DIR="$HOME/.bun/install/cache"
+      mkdir -p "$BUN_INSTALL_CACHE_DIR"
+      echo "macOS BUN_INSTALL_CACHE_DIR=$BUN_INSTALL_CACHE_DIR"
       bun --version
-      rm -rf node_modules apps/*/node_modules packages/*/node_modules remote/api/node_modules
-      bun install --frozen-lockfile --ignore-scripts
+      bun scripts/ci/clean-install-deps.ts --clean
   script:
     - |
       set -eu
+      export BUN_INSTALL_CACHE_DIR="$HOME/.bun/install/cache"
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
-        pkg_version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
-        if [ "v$pkg_version" != "$CI_COMMIT_TAG" ]; then
-          echo "Tag $CI_COMMIT_TAG does not match package.json version $pkg_version. Expected v$pkg_version."
-          exit 1
-        fi
+        bun scripts/release-tag.ts --tag "$CI_COMMIT_TAG"
       fi
       # Put the Electron zip and its checksums in the @electron/get cache
       # before electron-builder runs. Without them it re-downloads
@@ -211,12 +215,18 @@ build:macos:
         signed=1
       fi
       echo "signing variables present: $signed"
-      if [ "$signed" = 1 ]; then
-        bun run dist:release
-      else
-        bun run dist:mac
-      fi
       version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
+      publish_version="$version"
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        publish_version="${CI_COMMIT_TAG#v}"
+      fi
+      echo "publish version: $publish_version"
+      if [ "$signed" = 1 ]; then
+        bun run dist:release -- --config.extraMetadata.version="$publish_version"
+      else
+        bun run dist:mac -- --config.extraMetadata.version="$publish_version"
+      fi
+      version="$publish_version"
       mkdir -p release-assets
       cp dist/*.dmg dist/*.zip release-assets/
       {
@@ -237,7 +247,7 @@ build:android:
   stage: package
   resource_group: build-android
   interruptible: true
-  timeout: 90 minutes
+  timeout: 180 minutes
   allow_failure: false
   cache:
     key:
@@ -247,7 +257,6 @@ build:android:
     paths:
       - .android-tools
       - .gradle-home
-      - .bun-cache
     when: always
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d/
@@ -255,39 +264,56 @@ build:android:
     - when: never
   before_script:
     - bun --version
-    - rm -rf node_modules apps/*/node_modules packages/*/node_modules remote/api/node_modules
-    - bun install --frozen-lockfile --ignore-scripts
+    - bun scripts/ci/clean-install-deps.ts --clean
   script:
     - |
       set -eu
+      eas_keystore_dir=""
+      scratch_root=""
+      cleanup_signing_files() {
+        rm -f apps/mobile/upload-keystore.jks apps/mobile/credentials.json
+        if [ -n "${eas_keystore_dir:-}" ]; then rm -rf "$eas_keystore_dir"; fi
+        if [ -n "${scratch_root:-}" ]; then rm -rf "$scratch_root" || true; fi
+      }
+      trap cleanup_signing_files EXIT
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
-        pkg_version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
-        if [ "v$pkg_version" != "$CI_COMMIT_TAG" ]; then
-          echo "Tag $CI_COMMIT_TAG does not match package.json version $pkg_version. Expected v$pkg_version."
-          exit 1
-        fi
+        bun scripts/release-tag.ts --tag "$CI_COMMIT_TAG"
       fi
       bash scripts/ci/install-android-toolchain.sh
       . ./.android-tools/env.sh
       export EXPO_NO_TELEMETRY=1
+      export ELECTRON_SKIP_BINARY_DOWNLOAD=1
       export GRADLE_USER_HOME="$CI_PROJECT_DIR/.gradle-home"
       mkdir -p "$GRADLE_USER_HOME"
       rm -rf "$GRADLE_USER_HOME/daemon"
-      # Prefer explicit keystore variables when they are all set, even if
-      # EXPO_TOKEN is present: EAS-managed credentials may not exist for the
-      # project in app.json, and a written credentials.json makes the build
-      # sign with the masked keystore instead of failing on a missing EAS one.
-      if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
+      # Prefer EXPO_TOKEN (EAS managed credentials) when present, matching the
+      # EAS production profile that signs release AABs with the project's
+      # default remote Android upload keystore. The universal APK export below
+      # also uses that EAS default keystore, so the AAB and APK always share
+      # the same certificate. Local keystore variables are only a fallback
+      # when EXPO_TOKEN is not configured; never write credentials.json when
+      # EXPO_TOKEN is present, or EAS would sign the AAB with the local key
+      # while the APK uses the EAS key.
+      keystore_ready=0
+      if [ -n "${EXPO_TOKEN:-}" ]; then
+        echo "signing source: EXPO_TOKEN (EAS managed credentials)"
+      elif [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
+        keystore_ready=1
         echo "signing source: masked keystore variables"
         printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > apps/mobile/upload-keystore.jks
+        chmod 600 apps/mobile/upload-keystore.jks
         python3 -c 'import json,os; json.dump({"android":{"keystore":{"keystorePath":"./upload-keystore.jks","keystorePassword":os.environ["ANDROID_KEYSTORE_PASSWORD"],"keyAlias":os.environ["ANDROID_KEY_ALIAS"],"keyPassword":os.environ["ANDROID_KEY_PASSWORD"]}}}, open("apps/mobile/credentials.json","w"))'
-      elif [ -n "${EXPO_TOKEN:-}" ]; then
-        echo "signing source: EXPO_TOKEN (EAS managed credentials)"
+        chmod 600 apps/mobile/credentials.json
       else
         echo "No Android signing credentials. Set masked EXPO_TOKEN, or ANDROID_KEYSTORE_BASE64 + ANDROID_KEYSTORE_PASSWORD + ANDROID_KEY_ALIAS + ANDROID_KEY_PASSWORD. See docs/RELEASING.md."
         exit 1
       fi
       version=$(awk -F'"' '/"version"/ { print $4; exit }' package.json)
+      publish_version="$version"
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        publish_version="${CI_COMMIT_TAG#v}"
+      fi
+      echo "publish version: $publish_version"
       if [ -n "${ANDROID_ARCHITECTURES:-}" ]; then
         export ORG_GRADLE_PROJECT_reactNativeArchitectures="$ANDROID_ARCHITECTURES"
         abi_source="ANDROID_ARCHITECTURES variable"
@@ -299,15 +325,67 @@ build:android:
         abi_source="default branch default"
       fi
       echo "reactNativeArchitectures: $ORG_GRADLE_PROJECT_reactNativeArchitectures ($abi_source)"
-      echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' >> "$GRADLE_USER_HOME/gradle.properties"
-      workers_max=2
+      # A Docker Desktop fallback container can expose ~8 GB RAM and 1 GB swap
+      # (swapon is not permitted inside the container). Keep Gradle, Kotlin and
+      # Node/Hermes under that ceiling so the Linux OOM-killer does not stop the
+      # Gradle daemon during web bundling (#19338273615).
+      mem_total_mb=$(awk '/^MemTotal:/ { print int($2 / 1024); exit }' /proc/meminfo 2>/dev/null || echo 16384)
+      constrained_mem=0
+      if [ "${mem_total_mb:-16384}" -lt 12288 ]; then
+        gradle_jvmargs='org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8'
+        workers_max=1
+        kotlin_jvmargs='kotlin.daemon.jvmargs=-Xmx1g'
+        constrained_mem=1
+        # EAS eager bundling runs `bun expo export:embed`; Bun/JSC ignores
+        # NODE_OPTIONS and grew past 6.4 GB RSS before the OOM-killer fired
+        # (#19348755048). Skip EAS eager bundling here so Gradle's
+        # createBundleReleaseJsAndAssets task runs `node @expo/cli export:embed`,
+        # where V8 enforces NODE_OPTIONS=--max-old-space-size. Keep Node plus
+        # Gradle daemon inside the 8 GB container: Metro worker threads share
+        # the Node process RSS, so cap their heap and worker count as well.
+        export EAS_BUILD_DISABLE_BUNDLE_JAVASCRIPT_STEP=1
+        export NODE_OPTIONS="--max-old-space-size=2048"
+        echo "memory tier: constrained (${mem_total_mb} MB RAM) -> workers_max=$workers_max, NODE_OPTIONS=$NODE_OPTIONS, R8 maxWorkers=1/threadPoolSize=1, EAS_BUILD_DISABLE_BUNDLE_JAVASCRIPT_STEP=1"
+      else
+        gradle_jvmargs='org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8'
+        workers_max=2
+        kotlin_jvmargs=''
+        echo "memory tier: standard (${mem_total_mb} MB RAM) -> workers_max=$workers_max"
+      fi
+      # Rewrite the cached gradle.properties so entries appended by earlier jobs
+      # (for example -Xmx6g / workers.max=2) cannot accumulate.
+      : > "$GRADLE_USER_HOME/gradle.properties"
+      echo "$gradle_jvmargs" >> "$GRADLE_USER_HOME/gradle.properties"
       echo "org.gradle.workers.max=$workers_max"
       echo "org.gradle.workers.max=$workers_max" >> "$GRADLE_USER_HOME/gradle.properties"
+      if [ -n "$kotlin_jvmargs" ]; then
+        echo "$kotlin_jvmargs" >> "$GRADLE_USER_HOME/gradle.properties"
+      fi
+      if [ "$constrained_mem" = 1 ]; then
+        # AGP 9 runs R8 in-process with one work-stealing thread per CPU by
+        # default. Bound R8 parallelism on the 8 GB runner (#19351911966).
+        echo "android.r8.maxWorkers=1" >> "$GRADLE_USER_HOME/gradle.properties"
+        echo "android.r8.threadPoolSize=1" >> "$GRADLE_USER_HOME/gradle.properties"
+      fi
       echo 'org.gradle.caching=true' >> "$GRADLE_USER_HOME/gradle.properties"
       cat "$GRADLE_USER_HOME/gradle.properties"
       cat > "$GRADLE_USER_HOME/init.gradle" <<'EOF'
       gradle.taskGraph.whenReady { graph ->
         graph.allTasks.findAll { it.name == 'lintVitalAnalyzeRelease' }.each { it.enabled = false }
+      }
+      gradle.taskGraph.beforeTask { task ->
+        if (task.name == 'minifyReleaseWithR8') {
+          try {
+            def rt = Runtime.runtime
+            println "R8 memory guard: stopping Kotlin daemon before ${task.path} (heap max=${rt.maxMemory() / 1048576} MB, free=${rt.freeMemory() / 1048576} MB)"
+            def stopDaemon = ["bash", "-c", "pkill -f 'org[.]jetbrains[.]kotlin[.]daemon[.]KotlinCompileDaemon' || true"].execute()
+            stopDaemon.waitFor()
+            Thread.sleep(1000)
+            println "R8 memory guard: Kotlin daemon stop exit=${stopDaemon.exitValue()}"
+          } catch (Exception e) {
+            println "R8 memory guard: could not stop Kotlin daemon: ${e}"
+          }
+        }
       }
       EOF
       mkdir -p diagnostics
@@ -318,9 +396,43 @@ build:android:
       fi
       setsid nohup bash scripts/ci/android-watchdog.sh "$CI_PROJECT_DIR/diagnostics" "/cache/${CI_PROJECT_PATH}" 30 >/dev/null 2>&1 &
       watchdog_pid=$!
+      min_free_mb=8000
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        min_free_mb=14000
+      fi
+      rm -rf "${CI_PROJECT_DIR}-scratch" /var/tmp/openbot-android-scratch-* || true
+      builds_fstype=$(awk '$2 == "/builds" { print $3; exit }' /proc/mounts 2>/dev/null || true)
+      vartmp_free_mb=$(df -Pm /var/tmp 2>/dev/null | awk 'NR==2 { print $4 }' || echo 0)
+      scratch_min_mb=$(( min_free_mb + 2000 ))
       scratch_root="${CI_PROJECT_DIR}-scratch"
-      rm -rf "$scratch_root" || true
+      case "$builds_fstype" in
+        virtiofs|osxfs|fuse*|fakeowner)
+          # When falling back to openbot-local-docker on macOS, /builds is a host
+          # VirtioFS/FUSE mount (Docker Desktop may report "fakeowner") where
+          # unpacking ~225k node_modules files inside EAS takes 50-85 minutes;
+          # container-local /var/tmp runs on native ext4.
+          if [ "${vartmp_free_mb:-0}" -ge "$scratch_min_mb" ]; then
+            scratch_root="/var/tmp/openbot-android-scratch-${CI_JOB_ID}"
+          fi
+          ;;
+      esac
       mkdir -p "$scratch_root"
+      if [ "$constrained_mem" = 1 ]; then
+        cat > "$scratch_root/metro-limits.cjs" <<'METRO_LIMITS'
+      const fs = require("node:fs");
+      const path = require("node:path");
+      let dir = process.cwd();
+      while (!fs.existsSync(path.join(dir, "metro.config.js")) && path.dirname(dir) !== dir) {
+        dir = path.dirname(dir);
+      }
+      const config = require(path.join(dir, "metro.config.js"));
+      config.maxWorkers = 2;
+      module.exports = config;
+      METRO_LIMITS
+        export EXPO_OVERRIDE_METRO_CONFIG="$scratch_root/metro-limits.cjs"
+        echo "metro worker cap: maxWorkers=2 via EXPO_OVERRIDE_METRO_CONFIG"
+      fi
+      echo "android scratch_root=$scratch_root (builds_fstype=${builds_fstype:-native}, vartmp_free_mb=${vartmp_free_mb:-0})"
       export EAS_LOCAL_BUILD_WORKINGDIR="$scratch_root/workdir-${CI_JOB_ID}"
       export TMPDIR="$scratch_root/tmp"
       export GRADLE_OPTS="-Djava.io.tmpdir=$TMPDIR"
@@ -345,15 +457,13 @@ build:android:
         df -i || true
       } > "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt" 2>&1 || true
       cat "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt" || true
-      free_mb=$(df -Pm "$CI_PROJECT_DIR" | awk 'NR==2 { print $4 }')
-      min_free_mb=8000
-      if [ -n "${CI_COMMIT_TAG:-}" ]; then
-        min_free_mb=14000
-      fi
-      echo "free disk before build: ${free_mb:-0} MB (minimum ${min_free_mb} MB)"
-      if [ "${free_mb:-0}" -lt "$min_free_mb" ]; then
-        echo "Runner disk space too low: ${free_mb:-0} MB free, need at least ${min_free_mb} MB. Stopping before the EAS build; clean stale runner slot caches (.gradle-home, .android-tools, .bun-cache) or /cache and retry." | tee -a "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt"
+      free_mb=$(df -Pm "$scratch_root" | awk 'NR==2 { print $4 }')
+      project_free_mb=$(df -Pm "$CI_PROJECT_DIR" | awk 'NR==2 { print $4 }')
+      echo "free disk before build: scratch_root=${free_mb:-0} MB (minimum ${min_free_mb} MB), project_dir=${project_free_mb:-0} MB (minimum 4000 MB)"
+      if [ "${free_mb:-0}" -lt "$min_free_mb" ] || [ "${project_free_mb:-0}" -lt 4000 ]; then
+        echo "Runner disk space too low: scratch=${free_mb:-0} MB (need ${min_free_mb} MB), project=${project_free_mb:-0} MB (need 4000 MB). Stopping before the EAS build; clean stale runner slot caches (.gradle-home, .android-tools, .bun-cache) or /cache and retry." | tee -a "$CI_PROJECT_DIR/diagnostics/pre-build-disk.txt"
         kill "$watchdog_pid" 2>/dev/null || true
+        rm -rf "$scratch_root" || true
         exit 1
       fi
       export CMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g1 -DNDEBUG"
@@ -361,9 +471,9 @@ build:android:
       echo "cmake RelWithDebInfo flags: CXX=$CMAKE_CXX_FLAGS_RELWITHDEBINFO C=$CMAKE_C_FLAGS_RELWITHDEBINFO"
       mkdir -p android-assets eas-output
       eas_status=0
-      build_deadline_minutes=45
+      build_deadline_minutes=90
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
-        build_deadline_minutes=75
+        build_deadline_minutes=135
       fi
       deadline=$(( $(date +%s) + build_deadline_minutes * 60 ))
       setsid bash -c 'cd apps/mobile && exec "$@"' openbot-eas \
@@ -373,7 +483,7 @@ build:android:
         remaining=$(( deadline - $(date +%s) ))
         echo "=== build heartbeat $(date -u +%H:%M:%S) pid=$build_pid remaining=${remaining}s ==="
         ps -eo pid,stat,wchan:24,comm --sort=-rss | head -n 8 || true
-        df -h "$CI_PROJECT_DIR" | tail -n 1 || true
+        df -h "$scratch_root" | tail -n 1 || true
         if [ "$remaining" -le 0 ]; then
           echo "Deadline reached. Sending TERM to process group $build_pid, then KILL after 30s."
           kill -TERM -- "-$build_pid" 2>/dev/null || true
@@ -415,20 +525,48 @@ build:android:
       pkill -9 -f KotlinCompileDaemon || true
       rm -rf "$scratch_root" || true
       found=0
+      aab_path=""
       for f in eas-output/*.aab eas-output/*.apk; do
         [ -e "$f" ] || continue
         found=1
         ext="${f##*.}"
-        cp "$f" "android-assets/openbot-android-$version.$ext"
+        dest="android-assets/openbot-android-$publish_version.$ext"
+        cp "$f" "$dest"
+        if [ "$ext" = "aab" ]; then
+          aab_path="$dest"
+        fi
       done
       if [ "$found" != 1 ]; then
         echo "EAS build produced no .aab or .apk in eas-output/."
         ls -la eas-output/ || true
         exit 1
       fi
+      if [ -n "$aab_path" ]; then
+        mkdir -p "$TMPDIR"
+        if [ -n "${EXPO_TOKEN:-}" ]; then
+          eas_keystore_dir="$(mktemp -d "${TMPDIR:-/tmp}/openbot-eas-keystore.XXXXXX")"
+          bun scripts/ci/export-eas-android-keystore.ts --out-dir "$eas_keystore_dir"
+          REQUIRE_ANDROID_ABIS="$ORG_GRADLE_PROJECT_reactNativeArchitectures" \
+            ANDROID_KEYSTORE_PATH="$eas_keystore_dir/upload-keystore.jks" \
+            ANDROID_KEY_ALIAS_FILE="$eas_keystore_dir/key-alias" \
+            ANDROID_KEYSTORE_PASSWORD_FILE="$eas_keystore_dir/keystore.pass" \
+            ANDROID_KEY_PASSWORD_FILE="$eas_keystore_dir/key.pass" \
+            bash scripts/ci/android-universal-apk.sh "$aab_path" "android-assets/openbot-android-$publish_version.apk"
+          rm -rf "$eas_keystore_dir"
+          eas_keystore_dir=""
+          rm -rf "$scratch_root" || true
+        elif [ "$keystore_ready" = 1 ]; then
+          REQUIRE_ANDROID_ABIS="$ORG_GRADLE_PROJECT_reactNativeArchitectures" \
+            ANDROID_KEYSTORE_PATH="apps/mobile/upload-keystore.jks" \
+            bash scripts/ci/android-universal-apk.sh "$aab_path" "android-assets/openbot-android-$publish_version.apk"
+          rm -rf "$scratch_root" || true
+        else
+          echo "APK skipped: no EXPO_TOKEN (EAS upload keystore) or local keystore variables are available to sign a matching universal APK. Publishing only the signed AAB."
+        fi
+      fi
       {
         printf 'SIGNED=1\n'
-        printf 'VERSION=%s\n' "$version"
+        printf 'VERSION=%s\n' "$publish_version"
         printf 'COMMIT=%s\n' "$CI_COMMIT_SHA"
       } > android-assets/build-info.txt
       (cd android-assets && sha256sum ./*.aab ./*.apk 2>/dev/null | sed 's| \./||' > SHA256SUMS.txt || true)

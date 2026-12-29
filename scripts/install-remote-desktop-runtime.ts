@@ -52,29 +52,39 @@ export async function installRemoteDesktopRuntime(
     return "current";
   }
 
-  const releaseResponse = await fetchImpl(
+  const releaseMetadataBytes = await download(
+    fetchImpl,
     `https://api.github.com/repos/${release.repository}/releases/tags/${encodeURIComponent(release.tag)}`,
+    "Runtime release lookup",
     {
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "OpenBot-runtime-installer",
         ...(githubToken ? { Authorization: `Bearer ${githubToken}` } : {}),
       },
+      maxTimeMs: 120_000,
     },
   );
-  if (!releaseResponse.ok) throw new Error(`Runtime release lookup failed with HTTP ${releaseResponse.status}.`);
-  const githubRelease = githubReleaseSchema.parse(await releaseResponse.json());
+  const githubRelease = githubReleaseSchema.parse(JSON.parse(releaseMetadataBytes.toString("utf8")));
   validateGitHubRelease(githubRelease, release.tag);
 
   const manifestAsset = findAsset(githubRelease, release.manifestAsset);
-  const manifestBytes = await download(fetchImpl, manifestAsset.browser_download_url, "Runtime asset");
+  const manifestBytes = await download(
+    fetchImpl,
+    manifestAsset.browser_download_url,
+    `Runtime manifest (${release.manifestAsset})`,
+    { maxTimeMs: 120_000 },
+  );
   if (sha256(manifestBytes) !== release.manifestSha256)
     throw new Error("The runtime release manifest checksum is invalid.");
   const manifest = parseReleaseManifest(JSON.parse(manifestBytes.toString("utf8")));
   validateManifest(lock, manifest, target);
 
   const archiveAsset = findAsset(githubRelease, artifact.asset);
-  const archiveBytes = await download(fetchImpl, archiveAsset.browser_download_url, "Runtime asset");
+  const archiveBytes = await download(
+    fetchImpl,
+    archiveAsset.browser_download_url,
+    `Runtime archive (${artifact.asset})`,
+  );
   if (sha256(archiveBytes) !== artifact.sha256) throw new Error(`The ${target} runtime archive checksum is invalid.`);
 
   const temporaryRoot = await mkdtemp(join(tmpdir(), "openbot-runtime-install-"));

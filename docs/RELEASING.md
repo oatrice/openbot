@@ -5,9 +5,10 @@ For iOS builds uploaded to TestFlight through GitHub Actions, see
 builds uploaded to Google Play, see
 [the Google Play release guide](../apps/mobile/README.md#github-actions-google-play-release).
 The mobile workflows are separate from the desktop tag release described below. A request to release
-OpenBot is a desktop release only. An agent does not start `release-ios.yml` or `release-android.yml`
-and does not run `mobile:ios:release:testflight` or `mobile:android:release:play`: a maintainer
-releases mobile by hand. A mobile version bump and mobile notes in the preparation PR are permitted.
+OpenBot is a desktop release only. An agent starts `release-mobile.yml`, `release-ios.yml` or
+`release-android.yml`, or a command that starts them, only when the developer asks for a mobile
+release, such as with the `mobile-release-version` skill. A mobile version bump and mobile notes in the
+preparation PR are permitted.
 
 OpenBot updates are published through GitHub Releases and installed with `electron-updater`.
 macOS requires every auto-updatable build to be signed with a Developer ID Application certificate.
@@ -34,15 +35,15 @@ newest version that is not blocked, also when that version is older. A CLI that 
 
 ## GitLab macOS release (fork)
 
-The fork (`oatricedev/openbot`) cuts a macOS release from a `v<version>` tag pipeline. The jobs run automatically; no manual click is needed:
+The fork (`oatricedev/openbot`) cuts a macOS and Android release from a `v<version>` tag pipeline. The jobs run automatically; no manual click is needed:
 
-1. Push a tag `v<version>` (for example `v0.88.0-oat.3`). A `main` push still runs the build jobs, but not `release:create`.
-2. `build:macos` runs on the runner with tag `macos` (the MacBook). It packages arm64 dmg and zip and keeps them as artifacts for 7 days. `build:android` runs on the GCE Linux runner in parallel (see below).
-3. `release:create` runs after both build jobs, and only when both are present in the pipeline. A release needs the tag pushed by hand: the job never creates it on its own. It reads `version` from `package.json`, uses tag `v<version>` (it creates the tag only when someone starts the job on a pipeline without a tag, which the current rules do not allow), uploads the dmg, zip, and Android files to the generic package registry, and creates the GitLab release with the files as assets. The release notes carry the version, the commit, the SHA-256 of the files, and the merge requests merged since the previous tag.
+1. Push a tag `v<version>` (for example `v0.88.0-oat.3` or `v0.96.3-oat.10`). A `main` push still runs the build jobs, but not `release:create`.
+2. `build:macos` runs on the runner with tag `macos` (the MacBook). It packages arm64 dmg and zip and keeps them as artifacts for 7 days. `build:android` runs on the Linux runner in parallel, builds the signed AAB, converts it to a signed universal APK with the same upload keystore, and names all Android artifacts with the tag version without the leading `v` (see below).
+3. `release:create` runs after both build jobs, and only when both are present in the pipeline. A release needs the tag pushed by hand: the job never creates it on its own. It accepts plain `vX.Y.Z` and fork `vX.Y.Z-oat.N` tags through `checkReleaseTag`, validates the base version against `package.json`, and uses the full tag version (for example `0.96.3-oat.10`) for the release title, notes and generic package path. It uploads the dmg, zip, AAB and APK to `/packages/generic/openbot-macos/<version>/...` and creates the GitLab release with those files as assets. The release notes carry the tag version, the commit, the SHA-256 of the files, and the merge requests merged since the previous tag.
 
 Each of the three jobs has its own `resource_group`, so at most one run of each job executes at a time. A job from a later pipeline waits in the queue until the running one finishes.
 
-Each build job first checks that the pipeline tag, when present, matches `version` in `package.json`; a mismatch fails with a clear message before any build work. On a tag pipeline, `release:create` uses the existing tag and creates only the release.
+Each build job first checks that the pipeline tag, when present, matches the base version in `package.json` (`vX.Y.Z` or the fork's `vX.Y.Z-oat.N`); a mismatch fails with a clear message before any build work. On a tag pipeline, `release:create` uses the existing tag and creates only the release.
 
 If the tag or the release already exists, `release:create` fails with a clear message and changes nothing. It never deletes anything.
 
@@ -63,14 +64,20 @@ Normal runs compile only `arm64-v8a`; tag pipelines compile all four ABIs. To ve
 
 The job caches the downloaded toolchain (`.android-tools/`) and the Gradle user home (`.gradle-home/`: dependencies, transforms, and the build cache) between runs. The cache key is `bun.lock`, so dependency changes start a fresh cache while CI-only changes keep it. The job also sets `org.gradle.caching=true`. The cache saves even when the build fails, so the first run seeds it. The job deletes restored daemon logs at the start of each run to keep the cache small. During the build, a background loop prints the last 80 lines of the Gradle daemon log to the job trace every 3 minutes, so a timed-out job still leaves daemon evidence in the log. Gradle workers stay at 2 on every pipeline. To force a clean cache, change the cache key prefix in `.gitlab-ci.yml` or clear the project caches in Settings → CI/CD. The cached directories hold no signing material: the keystore and `credentials.json` stay outside `.gradle-home/`.
 
+Artifact names follow the pipeline tag version: `publish_version` is `${CI_COMMIT_TAG#v}` on a tag pipeline (for example `0.96.3-oat.10`) and the `package.json` version otherwise. The signed bundle is written as `android-assets/openbot-android-$publish_version.aab`, and the signed universal APK as `android-assets/openbot-android-$publish_version.apk`; `android-assets/build-info.txt` records the same `VERSION`. The Android app's own `versionName` (from the mobile app configuration) does not change.
+
+The EAS `production` profile signs the AAB with the project's default remote Android credentials stored in Expo (the upload key), not with local keystore files. When `EXPO_TOKEN` is present, `build:android` therefore signs the AAB through EAS managed credentials and does not write `credentials.json`, so AAB and APK share the same EAS upload certificate across releases. To give the universal APK that same signing certificate, `build:android` uses `scripts/ci/export-eas-android-keystore.ts` with `EXPO_TOKEN` to fetch the default EAS Android keystore into a private temporary directory (files mode `0600`), then pass it to `scripts/ci/android-universal-apk.sh`. The local `ANDROID_KEYSTORE_*` files are only a fallback when `EXPO_TOKEN` is not configured, for builds with local credentials; they are not the EAS upload key and cannot sign an APK matching an EAS-signed AAB.
+
+The helper downloads pinned bundletool `1.18.3` to `.android-tools/bundletool-all-1.18.3.jar` (SHA-256 verified, cached with the toolchain), runs `bundletool build-apks --mode=universal` with the exported keystore, and extracts `universal.apk`. Passwords are passed through temporary `file:` password files, never as command-line values, and are never printed. `scripts/ci/android-universal-apk.sh` checks that `apksigner` reports exactly one APK signer certificate matching the AAB certificate from `keytool -printcert -jarfile`, and that the APK contains every ABI present in the AAB (the requested architecture list, all four ABIs on tag pipelines). Only after those checks does it write the APK to `android-assets/`. The exported keystore, passwords and `apps/mobile/credentials.json` are deleted when the job exits and are never artifacts.
+
 Every EAS build runs under a `timeout` (45 minutes on branch pipelines, 75 minutes on 4-ABI tag pipelines), so a hung build ends in the diagnostics path instead of the GitLab hard timeout. The timeout sends TERM first and kills the process group 30 seconds later, so a build that ignores TERM still ends. The job also supervises the build itself on every pipeline: it runs it in its own session, prints a heartbeat with the remaining time, top processes and free disk, and at the deadline sends TERM to the whole process group, then KILL. A frozen Gradle cannot keep the job open past that point. Before the build, the job stops early with a clear message when free disk is below 8 GB on branches or 14 GB on tags; clean stale runner slot caches (`.gradle-home/`, `.android-tools/`, `.bun-cache/`) or `/cache` on the runner before retrying. If the job is killed by the server timeout anyway, the failure branch copies `diagnostics/` to `/cache/<project>/diagnostics-<job id>/` on the runner cache, which survives the job. The job also sets `TMPDIR`, `EAS_LOCAL_BUILD_WORKINGDIR`, and `-Djava.io.tmpdir` under one scratch sibling next to the project (`<project>-scratch`, same filesystem, never inside the project and never `/tmp`). The EAS working directory inside it is job-scoped and left for EAS to create empty; the scratch tree is deleted at the start of the job and again at the end, so leftovers from a killed job cannot poison the next one. A repo-root `.easignore` keeps `.gradle-home/`, `.android-tools/`, `node_modules/`, and `.expo/` out of the EAS archive. The production EAS profile runs Gradle with `--no-daemon --no-parallel --stacktrace --console=plain`, so a failed task prints its exception at once. A watchdog appends memory, disk, and top-process snapshots to `diagnostics/watchdog.log` every 30 seconds (to a file, not the job trace). A failed build also saves a JVM thread dump of the Gradle and Kotlin daemons and recent kernel messages when permitted.
 
 Signing uses masked CI variables only. Set one of these two sources:
 
-- `EXPO_TOKEN` — EAS managed credentials for the production profile.
-- `ANDROID_KEYSTORE_BASE64` (the upload keystore, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` — the job writes the keystore and `apps/mobile/credentials.json` inside the CI workspace only. It never uploads them as artifacts.
+- `EXPO_TOKEN` — EAS managed credentials for the production profile, including the default remote Android upload keystore. When present, this is the signing source for the AAB (no `credentials.json` is written); the job also uses it to export that keystore to a private temporary directory for signing the universal APK with the same certificate, then deletes it.
+- `ANDROID_KEYSTORE_BASE64` (a local upload keystore, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` — fallback local keystore files written inside the CI workspace only when `EXPO_TOKEN` is not configured. The current EAS production profile signs with the remote EAS keystore, so when `EXPO_TOKEN` is present both AAB and APK use the EAS keystore rather than these files. The generated files are removed on exit and never uploaded as artifacts.
 
-With neither source, `build:android` stops before the build and prints these instructions. Play `build:android` and then `release:create`: the release job needs both jobs, and it uploads the Android `.aab` or `.apk` files to the same GitLab release as the macOS dmg and zip. Rollback is the same as for macOS: delete the release, then delete the tag.
+With neither source, `build:android` stops before the build and prints these instructions. When `EXPO_TOKEN` is set, `build:android` produces both `openbot-android-$publish_version.aab` and `openbot-android-$publish_version.apk` with the same EAS upload certificate; if only local keystore variables are available without `EXPO_TOKEN`, it can produce the AAB and logs the APK result explicitly rather than publishing an unsigned or debug-signed APK. Play `build:android` and then `release:create`: the release job needs both jobs, and it uploads all Android `.aab` and `.apk` files to the same GitLab release as the macOS dmg and zip, with tag-versioned names. Rollback is the same as for macOS: delete the release, then delete the tag.
 
 ## One-time GitHub setup
 
@@ -805,11 +812,12 @@ The publish jobs wait for every platform job, so a failed attempt publishes noth
 - The `nix-sources` job opens a `build(nix)` PR and turns on auto-merge. Only some maintainers can
   push to `main`, and GitHub cannot add GitHub Actions to that list, so a maintainer merges the PR
   when its checks pass. First compare its hashes with the `SHA256SUMS*.txt` files of the release.
-- When the release changed the database schema, run `bun scripts/released-schema-fixtures.ts` with
-  the tags fetched, and open a PR with `src/backend/released-schemas/releases.json` and the
-  `no-changelog` label. Do it before a Worker change that must deploy. Until it merges,
-  `Check released database schemas` fails on each push to `main`, so `Deploy Cloudflare production`
-  does not run, also for a PR that was green.
+- When the release changed the database schema, the `released-schemas` job opens a PR with
+  `src/backend/released-schemas/releases.json` and turns on auto-merge. When the job fails, run
+  `bun scripts/released-schema-fixtures.ts` with the tags fetched, and open the PR with the
+  `no-changelog` label yourself. Until the PR merges, the `Released database schemas` job fails on each push to
+  `main` and on each PR that changes the database schema. It does not stop `Deploy Cloudflare
+  production`.
 
 Before a tag, run the release path without publishing:
 
@@ -923,23 +931,22 @@ such as the SHA-512 or the size of a file.
 ### Release to all installs
 
 1. Push the tag. The release goes to 10% of the installs.
-2. Wait about one day. Then examine the release:
-   - Run the [release regression report](../.agents/skills/openpanel/SKILL.md#release-regression-report):
-     `gh workflow run release-regression.yml`. It posts to the private Discord channel. It compares
-     the two newest releases that each have 30 computers in the last 14 days. For some hours, a
-     10% stage can have fewer. When the report says that there is nothing to compare, or it does not
-     name the new release, wait and run it again.
-   - With the `openpanel` skill, compare `system_unclean_exit` (by `previous_app_version`) and
-     `system_startup` of the new and the previous version. The report does not show unclean exits.
-   - Read the new crash reports and feedback for the new version.
-3. When the numbers are good, release to all installs:
+2. Wait for the decision in the private release regression Discord channel. It comes about 6 hours
+   after the release:
+   - **GO**: read the in-app bug reports that the message lists. When none of them is a serious
+     regression, release to all installs with the command in the message:
 
-   ```sh
-   gh workflow run release-rollout.yml --ref main -f tag=vX.Y.Z -f percentage=100
-   ```
+     ```sh
+     gh workflow run release-rollout.yml --ref main -f tag=vX.Y.Z -f percentage=100
+     ```
 
-   You can go to 50 first. Add `-f dry-run=true` to see the change in the run summary and upload
-   nothing.
+   - **HOLD**: do not raise the percentage. Find the cause, then [pause](#pause-a-release) the
+     release or [ship a patch](#ship-a-patch-over-a-paused-release).
+
+There is no 50% step. The check measures the computers that updated in the first 2 hours, so a
+second step gives no new data. Add `-f dry-run=true` to see the change in the run summary and upload
+nothing. [Release health after publishing](#release-health-after-publishing) says how the decision
+is made.
 
 Decide the rollout of a release before you push the next tag. electron-updater reads only the
 latest release, so a percentage change on an older release has no effect after a newer one is out.
@@ -1078,57 +1085,58 @@ service routes. Use it on a pull request that changes the extension.
 
 ## Release health after publishing
 
-Before a staged rollout goes to 100%, run the release health check. It compares how the new release
-starts and keeps running with the release before it, over the same hours after each GitHub Release was
-published, from production analytics. Run it with the read-only ClickHouse access of the `openpanel`
-skill (`.agents/skills/openpanel/SKILL.md`):
+`scripts/release-health.ts` decides if a staged release can go from 10% to 100%.
+`.github/workflows/release-health.yml` runs it two times each hour in the first 24 hours of the newest
+release and posts each GO or HOLD once to the private release regression Discord channel. To run it by
+hand, use the read-only ClickHouse access of the `openpanel` skill
+(`.agents/skills/openpanel/SKILL.md`):
 
 ```sh
 MAIN="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
 GH_TOKEN="$(gh auth token)" ./node_modules/.bin/dotenvx run -q -f apps/auth-api/.env.dev -fk "$MAIN/.env.keys" -- \
-  bun scripts/release-health.ts <version>
+  bun scripts/release-health.ts <version | latest>
 ```
 
-It prints a table per platform and for servers, and writes `.openbot-build/release-health/report.json`.
-The metrics are finished starts (only starts with a known start kind: the first start after a fresh install has the kind `unknown`, mostly stops at sign-in, and a new Latest release gets all new installs at once), the share of the computers with a crash, with a startup crash and
-with a quit hang, and update arrivals: the share of the computers that started an update install and
-then started a version other than the one that installed it, before the end of the window. The crash
-and hang metrics count each computer once, so one computer that crashes again and again does not stop
-a rollout. They skip an unclean exit when the next start has a different version: on Windows the
-installer stops a running OpenBot that did not start the install, and that is not a crash of the
-release. The table also shows crashes, startup crashes and quit hangs per 100 starts, for
-information only. An install of an older release that a computer downloaded
-earlier counts for the window in which it started. The thresholds are in the script header.
+| Decision | Exit code | Meaning |
+| --- | --- | --- |
+| GO | 0 | No signal is clearly worse. Read the bug reports, then go to 100% |
+| HOLD | 1 | A signal is clearly worse, or too few computers got the release. Do not raise |
+| WAIT | 3 | The 6 hours are not over, or there are too few computers. It shows the time of the next decision |
 
-The check removes three causes of false alarms:
+**What it compares.** The computers that updated to the release in its first 2 hours, each followed for
+4 hours, against the same group of the last 5 releases together. New installs do not count. A computer
+whose first start crashed before it could report counts from its crash report. The group
+is fixed, so a later run gives the same answer, and a rollout that goes faster does not change it. A
+release that a newer one replaced in less than 6 hours is not in the comparison.
 
-- New installs. Only computers that were seen in the 60 days before the window can fail the check.
-  The number and the mix of new installs change with each release (0.82.0 turned analytics on by
-  default outside Europe, so many more new installs became visible), and a new install that closes
-  OpenBot during onboarding sends an unclean exit but no start. New installs have their own crash
-  row, which shows only "?". Finished starts count computers that are not new, and weight the new
-  release by the start kinds (`cold`, `warm`, `updated`) of the previous one.
-- Rollout speed. Each computer counts for the same hours after its first start of the release: half
-  the window, from 1 to 12 hours. Only computers that started early enough for all of these hours
-  count ("computers measured"). A rollout that reaches most computers early would otherwise give
-  them more time to crash. OpenBot reports a crash at its next start, so a crash counts when that
-  report comes in these hours. The rule is the same for both releases.
-- Calendar events. The previous release is scaled by how much the same share changed for the
-  computers that ran neither of the two releases in the same hours ("other versions", measured from
-  their first start in the window). A problem that hits all versions at once, such as the Windows
-  crash dumps of 25 November, then does not count. A row marked `*` is not scaled, because fewer
-  than 200 other computers were measured.
+| Signal | What it finds | Smallest rise that can hold |
+| --- | --- | --- |
+| Update installs with no new start | A broken installer or updater, or a start that fails before analytics | 10 points |
+| First starts that did not finish | The window opens but the workspace does not load | 2 points |
+| Computers with a failed turn | Agents do not work. Limits, sign-in, network and provider outages do not count | 0.3 points |
+| Computers with a crash | The main process stops | 0.3 points |
+| Computers with a window crash | An OpenBot window stops (`system_window_gone`) | 0.3 points |
 
-- Exit code 0: no metric is clearly worse. Raise the rollout.
-- Exit code 1: a metric is clearly worse. Keep the rollout where it is, find the cause, and publish a
-  patch version if the release is bad.
-- Exit code 3: not enough data yet. Run it again later. The previous release gets the same number of
-  hours, so a check soon after the release is fair, but it needs 200 starts in each group, and 200
-  computers that are not new and started the release early enough for the crash and hang shares.
+**When it holds.** The share for all desktop computers must be at least 1.5 times the earlier share and
+not be chance (z of 2.33 or more). One platform, or the servers, must be at least 2 times the earlier
+share with a z of 3.09 or more. At least 5 computers must have the problem. Until an earlier release has
+`system_window_gone`, a window crash on 1% of the computers holds. A "-" means that no release in the
+comparison sent the event, so the check says nothing about window crashes.
 
-`.github/workflows/release-health.yml` runs the check for the newest release every two hours in its
-first 72 hours. When a metric is worse, or the check fails, it posts to the private release regression
-Discord channel, not to the public release channel.
+**Too few computers.** A decision needs 1,000 desktop computers, and 300 of them with a turn. When there
+are fewer, the group grows to the first 4 and then the first 6 hours, and the decision moves to 8 and
+then 10 hours after the release. If there are still too few, the decision is HOLD: a release that
+computers do not reach can be broken in a way that sends nothing. If more than half of at least 20
+update installs have no new start, the decision is HOLD from 2 hours after the release.
+
+**What it cannot find.** A replay of the 14 releases from 0.83.0 to 0.95.0 gave GO for each one, also for
+0.93.0, which had a window crash loop: `system_window_gone` did not exist then. In a simulation, a release with no change got HOLD in about 1% of the runs, a desktop crash share 2 times
+higher in about 74%, and 3 times higher in more than 99%. A fault that sends no event, such as a wrong
+picture or a lost setting, does not change a signal. A stop that hangs on quit does not count:
+read `phase` of `system_unclean_exit` for it. That is why the message lists the in-app bug reports
+that name the version, with the `regression` label first. The
+[release regression report](../.agents/skills/openpanel/SKILL.md#release-regression-report) continues to
+compare speed and resource use each day after the rollout.
 
 Before working this checklist, audit the changes since the last released tag with the
 `.agents/skills/release-upgrade-safety/` skill: it covers the upgrade and data-loss hazards an

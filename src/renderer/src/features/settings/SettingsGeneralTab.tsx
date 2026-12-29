@@ -51,10 +51,11 @@ import { setChatBubbleStyle, useChatBubbleStyle } from "../../chat-bubble-style-
 import { useI18n } from "../../i18n-context";
 import { useInterfaceSizeChoice } from "../../interface-size";
 import { useLayout } from "../../layout";
+import { linkSourceShown, setLinkSourceShown } from "../../link-source-preference";
 import { useLogoColorChoice } from "../../logo-color";
 import { usePlatform } from "../../platform";
 import { setTextStyle, useTextStyle } from "../../text-style-preference";
-import { idleRestartTarget, updatesPort } from "../updates/updates-port";
+import { useUpdates } from "../updates/updates-context";
 import { ChatBackdropSetting } from "./ChatBackdropSetting";
 import { ExternalLinkSelect } from "./ExternalLinkSelect";
 import { MotionSwitches } from "./MotionSwitches";
@@ -178,6 +179,13 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
                 />
               </ItemActions>
             </Item>
+            <SwitchField
+              data-settings-row="settings.linkSource.title"
+              checked={linkSourceShown()}
+              onChange={setLinkSourceShown}
+              label={i18n.t("settings.linkSource.title")}
+              description={i18n.t("settings.linkSource.description")}
+            />
           </ItemGroup>
         </SettingsSection>
 
@@ -307,12 +315,12 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
 function GpuRestartRow() {
   const i18n = useI18n();
   const { errorMessage } = useText();
+  const updates = useUpdates();
   const [restarting, setRestarting] = createSignal(false);
   async function restart(): Promise<void> {
     setRestarting(true);
     try {
-      const update = updatesPort().update;
-      await update.restartWhenIdle(idleRestartTarget(await update.getStatus()));
+      await updates.restartWhenIdle();
     } catch (error) {
       toast.error(errorMessage(error, i18n.t("update.idleRestart.requestFailed")), { error });
     } finally {

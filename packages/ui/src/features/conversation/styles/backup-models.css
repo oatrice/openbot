@@ -55,49 +55,6 @@
   padding-inline: var(--openbot-space-3) var(--openbot-space-2);
 }
 
-.backup-models-grip {
-  display: grid;
-  width: var(--openbot-icon-md);
-  height: var(--openbot-icon-md);
-  flex: none;
-  padding: 0;
-  border: 0;
-  border-radius: var(--openbot-radius-sm);
-  background: transparent;
-  color: var(--openbot-text-muted);
-  cursor: grab;
-  touch-action: none;
-  place-items: center;
-}
-
-.backup-models-grip:hover {
-  background: var(--openbot-bg-control-hover);
-  color: var(--openbot-text-primary);
-}
-
-.backup-models-grip:focus-visible {
-  box-shadow: var(--openbot-focus-ring);
-  outline: none;
-}
-
-.backup-models-grip > svg {
-  width: var(--openbot-icon-sm);
-  height: var(--openbot-icon-sm);
-}
-
-.backup-models-row-dragging {
-  position: relative;
-  z-index: 1;
-  background: var(--openbot-bg-control-hover);
-  box-shadow: var(--openbot-shadow-raised);
-  outline: 1px dashed var(--openbot-border-strong);
-  outline-offset: -1px;
-}
-
-.backup-models-row-dragging .backup-models-grip {
-  cursor: grabbing;
-}
-
 .backup-models-number {
   width: var(--openbot-icon-sm);
   flex: none;

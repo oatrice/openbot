@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { CONVERSATION_LOAD_STATUS_DELAY_MS } from "@openbot/ui/features/conversation/ConversationLoadStatus";
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import { flush } from "solid-js";

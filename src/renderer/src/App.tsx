@@ -3,6 +3,7 @@ import { AppAccessGate } from "./AppView";
 import { type AppProps, AppProviders } from "./app-providers";
 import { reportNotification } from "./error-reports";
 import { ProviderUpdateStackAction } from "./features/provider-updates/provider-update-toast";
+import { connectionBarToastOffset } from "./features/servers/connection-bar";
 import { nativeBrowserPageShown, nativeBrowserPageToastOffset } from "./native-browser-page";
 import { WindowAmbientMotion } from "./window-ambient-motion";
 
@@ -22,7 +23,8 @@ export function App(props: AppProps = {}) {
       </AppProviders>
       <Toaster
         hidden={nativeBrowserPageShown()}
-        offset={nativeBrowserPageToastOffset()}
+        offset={{ ...nativeBrowserPageToastOffset(), ...connectionBarToastOffset() }}
+        mobileOffset={connectionBarToastOffset()}
         onToastShown={reportNotification}
         stackAction={() => <ProviderUpdateStackAction />}
       />

@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, createReadStream, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { createOpenBotLogger } from "@openbot/logging";
 import {
   PARAKEET_MODEL_FILES,
@@ -11,6 +11,7 @@ import {
   VOICE_SPEECH_DETECTOR,
 } from "../src/main/voice-model-service";
 import { elfSearchPaths, ORIGIN_SEARCH_PATH } from "./elf-search-paths";
+import { download, downloadToFile } from "./runtime-install";
 
 const logger = createOpenBotLogger("prepare-voice");
 
@@ -89,10 +90,7 @@ async function prepareRuntime(runtime: RuntimePackage): Promise<void> {
   const workRoot = await mkdtemp(join(buildRoot, "runtime-download-"));
   try {
     const url = `https://registry.npmjs.org/${runtime.name}/-/${runtime.name}-${SHERPA_ONNX_VERSION}.tgz`;
-    logger.info(`Downloading ${runtime.name}@${SHERPA_ONNX_VERSION}…`);
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Unable to download ${runtime.name} (${response.status}).`);
-    const archive = Buffer.from(await response.arrayBuffer());
+    const archive = await download(fetch, url, `${runtime.name}@${SHERPA_ONNX_VERSION}`);
     const integrity = `sha512-${createHash("sha512").update(archive).digest("base64")}`;
     if (integrity !== runtime.integrity) throw new Error(`The downloaded ${runtime.name} failed its SHA-512 check.`);
     const archivePath = join(workRoot, "package.tgz");
@@ -136,11 +134,10 @@ async function downloadVerified(
   file: { name: string; url: string; bytes: number; sha256: string },
 ): Promise<void> {
   if (await isExpectedFile(path, file.bytes, file.sha256)) return;
-  logger.info(`Downloading ${file.name}…`);
-  const response = await fetch(file.url);
-  if (!response.ok) throw new Error(`Unable to download ${file.name} (${response.status}).`);
+  await mkdir(dirname(path), { recursive: true });
   const partialPath = `${path}.part`;
-  await writeFile(partialPath, Buffer.from(await response.arrayBuffer()));
+  await rm(partialPath, { force: true });
+  await downloadToFile(fetch, file.url, partialPath, file.name);
   if (!(await isExpectedFile(partialPath, file.bytes, file.sha256))) {
     await rm(partialPath, { force: true });
     throw new Error(`The downloaded ${file.name} failed its size or SHA-256 check.`);

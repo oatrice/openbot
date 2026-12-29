@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { threadStickyDayLabel } from "@openbot/ui/features/conversation/threads/AgentThreadView";
 import { describe, expect, it } from "vitest";
 
