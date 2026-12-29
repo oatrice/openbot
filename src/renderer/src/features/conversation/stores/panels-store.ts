@@ -537,8 +537,11 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     target: ConversationTarget,
     threadId: string | undefined,
   ): void {
+    if (threadId !== undefined) {
+      actionToast.error(message);
+      return;
+    }
     actionToast.error(message, {});
-    if (threadId !== undefined) return;
     updateSidePanel(ownerAgentId, (state) => ({ ...state, fileError: { message, target } }));
     deps.setComposerError(message, target);
   }
