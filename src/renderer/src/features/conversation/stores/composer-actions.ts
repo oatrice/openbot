@@ -901,30 +901,18 @@ export function createComposerActions(deps: ComposerActionsDeps) {
     );
   }
 
-  function queueSend(
+  function makeDeliver(
     target: ConversationTarget,
-    draft: ComposerDraft,
-    text: string,
-    voice?: VoiceSend,
-    steer = false,
-  ): void {
+    options?: {
+      dictatedSent?: ((messageId: string) => void) | undefined;
+      steer?: boolean;
+      voice?: VoiceSend;
+    },
+  ) {
     const onScreen = () => targetShown(target);
-    if (onScreen()) deps.followSentMessage();
-    const queued = sendWaits(target);
-    const sentDuringWelcome = welcomeRuns(target);
     const send = deps.props.onSendMessage;
     const steerQueued = agentSteers() ? deps.props.onSteerQueuedMessage : deps.props.onSendQueuedMessageNow;
-    const server = deps.props.server;
-    const retrySafe =
-      target.serverId === LOCAL_SERVER_ID ||
-      (server?.id === target.serverId &&
-        (server.kind !== "remote" ||
-          Boolean(server.compatibility?.capabilities.includes(TEAM_MESSAGE_CLIENT_ID_CAPABILITY))));
-    const voiceRecordingDraftId = voice?.recordingDraftId ?? null;
-    const dictatedSent = claimDictatedSend(target);
-    const spoken = voice !== undefined;
-    const input = { draft, text, retrySafe, voiceRecordingDraftId, spoken, queued, sentDuringWelcome };
-    deps.pendingSends.add(target, input, async (pending) => {
+    return async (pending: PendingSend) => {
       rememberAttachmentKinds(pending.draft.attachments);
       const sentFromOldMessages = onScreen() && deps.props.discontinuous === true;
       const result = await send(
@@ -936,20 +924,47 @@ export function createComposerActions(deps: ComposerActionsDeps) {
         pending.voiceRecordingDraftId ?? undefined,
       );
       if ("messageId" in result) {
-        dictatedSent?.(result.messageId);
-        if (steer && onScreen()) steerQueued?.(result.messageId);
+        options?.dictatedSent?.(result.messageId);
+        if (options?.steer && onScreen()) steerQueued?.(result.messageId);
         if (sentFromOldMessages && onScreen()) void deps.leaveOldMessages();
       } else {
         playActionSound("error");
-        voice?.onFailed();
+        options?.voice?.onFailed();
       }
       return result;
-    });
+    };
+  }
+
+  function queueSend(
+    target: ConversationTarget,
+    draft: ComposerDraft,
+    text: string,
+    voice?: VoiceSend,
+    steer = false,
+  ): void {
+    const onScreen = () => targetShown(target);
+    if (onScreen()) deps.followSentMessage();
+    const queued = sendWaits(target);
+    const sentDuringWelcome = welcomeRuns(target);
+    const server = deps.props.server;
+    const retrySafe =
+      target.serverId === LOCAL_SERVER_ID ||
+      (server?.id === target.serverId &&
+        (server.kind !== "remote" ||
+          Boolean(server.compatibility?.capabilities.includes(TEAM_MESSAGE_CLIENT_ID_CAPABILITY))));
+    const voiceRecordingDraftId = voice?.recordingDraftId ?? null;
+    const dictatedSent = claimDictatedSend(target);
+    const spoken = voice !== undefined;
+    const input = { draft, text, retrySafe, voiceRecordingDraftId, spoken, queued, sentDuringWelcome };
+    deps.pendingSends.add(target, input, makeDeliver(target, { dictatedSent, steer, voice }));
   }
 
   function retryPendingSend(clientMessageId: string): void {
     const target = deps.currentTarget();
-    if (target) deps.pendingSends.retry(target, clientMessageId);
+    if (!target) return;
+    const send = deps.pendingSends.list(target).find((item) => item.clientMessageId === clientMessageId);
+    if (!send) return;
+    deps.pendingSends.retry(target, clientMessageId, makeDeliver(target));
   }
 
   function restorePendingSend(clientMessageId: string): void {

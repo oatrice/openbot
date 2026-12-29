@@ -5,6 +5,7 @@ import { createStore } from "solid-js";
 import { formatMessageTime } from "../../../app-message-projection";
 import { composerDraftKey } from "../conversation-keys";
 import type { ComposerDraft, ConversationTarget, SendMessageResult } from "../conversation-types";
+import { loadStoredPendingSends, scheduleWritePendingSends } from "./pending-send-storage";
 
 export const PENDING_SEND_ID_PREFIX = "pending:";
 
@@ -62,8 +63,11 @@ export function pendingSendHoldsQueue(send: PendingSend): boolean {
 }
 
 export function createPendingSendStore() {
-  const queues = new Map<string, PendingSend[]>();
-  const [sends, setSends] = createStore<Record<string, PendingSend[]>>({});
+  const restored = loadStoredPendingSends();
+  const queues = new Map<string, PendingSend[]>(Object.entries(restored));
+  const [sends, setSends] = createStore<Record<string, PendingSend[]>>(
+    Object.fromEntries([...queues.entries()].map(([key, queue]) => [key, queue.map((send) => ({ ...send }))])),
+  );
   const deliverers = new Map<string, DeliverPendingSend>();
 
   function publish(key: string): void {
@@ -71,6 +75,7 @@ export function createPendingSendStore() {
     setSends((current) => {
       current[key] = queue;
     });
+    scheduleWritePendingSends(queues);
   }
 
   const find = (key: string, clientMessageId: string) =>
@@ -95,10 +100,25 @@ export function createPendingSendStore() {
       })
       .then((result) => {
         if (find(key, next.clientMessageId) !== next) return;
-        if ("messageId" in result) {
+        if ("messageId" in result && typeof result.messageId === "string" && result.messageId) {
           deliverers.delete(next.clientMessageId);
           next.state = "sent";
           next.messageId = result.messageId;
+          next.starting = !next.queued;
+          if (next.starting)
+            window.setTimeout(() => {
+              if (find(key, next.clientMessageId) !== next) return;
+              next.starting = false;
+              publish(key);
+            }, START_GRACE_MS);
+        } else if ("messageId" in result) {
+          // Sent but server returned no message id (e.g. channel path). Keep the
+          // bubble visible as sent; never silently drop it. No id means we cannot
+          // auto-reconcile or safely retry without a dedupe guarantee.
+          next.state = "sent";
+          next.retrySafe = false;
+          next.unconfirmed = true;
+          next.messageId = null;
           next.starting = !next.queued;
           if (next.starting)
             window.setTimeout(() => {
@@ -155,11 +175,19 @@ export function createPendingSendStore() {
     pump(key);
   }
 
-  function retry(target: ConversationTarget, clientMessageId: string): void {
+  function retry(target: ConversationTarget, clientMessageId: string, deliver?: DeliverPendingSend): void {
     const key = composerDraftKey(target);
     const send = find(key, clientMessageId);
     if (send?.state !== "failed" || !send.retrySafe) return;
     if (!pendingSendRetrySafe(send)) {
+      send.retrySafe = false;
+      publish(key);
+      return;
+    }
+    if (deliver && !deliverers.has(clientMessageId)) deliverers.set(clientMessageId, deliver);
+    if (!deliverers.has(clientMessageId)) {
+      // Restored send lost its in-memory deliverer; keep the bubble visible.
+      send.unconfirmed = true;
       send.retrySafe = false;
       publish(key);
       return;
@@ -174,11 +202,13 @@ export function createPendingSendStore() {
   function confirm(target: ConversationTarget, clientMessageId: string, messageId: string): void {
     const key = composerDraftKey(target);
     const send = find(key, clientMessageId);
-    if (send?.state !== "failed" || !send.unconfirmed) return;
+    if (!send?.unconfirmed || (send.state !== "failed" && send.state !== "sent")) return;
+    if (send.messageId !== null) return;
     deliverers.delete(clientMessageId);
     send.state = "sent";
     send.unconfirmed = false;
     send.messageId = messageId;
+    send.retrySafe = false;
     publish(key);
     pump(key);
   }
