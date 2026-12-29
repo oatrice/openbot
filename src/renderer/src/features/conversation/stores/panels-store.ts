@@ -537,12 +537,10 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     target: ConversationTarget,
     threadId: string | undefined,
   ): void {
-    if (threadId !== undefined) {
-      actionToast.error(message);
-      return;
-    }
+    actionToast.error(message);
+    if (threadId !== undefined) return;
     updateSidePanel(ownerAgentId, (state) => ({ ...state, fileError: { message, target } }));
-    deps.setComposerError(message, target);
+    deps.setComposerError(null, target);
   }
 
   function clearShownFileError(ownerAgentId: string): void {
@@ -783,11 +781,12 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
                 ),
               );
             };
-            if (place !== "tab" || lookup.exactPath || !linkTargetMissing(error)) {
+            const findWorkspacePath = agent.findWorkspacePath?.bind(agent);
+            if (place !== "tab" || lookup.exactPath || !linkTargetMissing(error) || !findWorkspacePath) {
               showError();
               return;
             }
-            void agent.findWorkspacePath({ agentId, path }).then(
+            void findWorkspacePath({ agentId, path }).then(
               ({ path: found }) => {
                 if (!request.active()) return;
                 if (found === null) showError();
@@ -896,7 +895,11 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const threadId = file.threadId ?? (place === "tab" ? undefined : (existing ?? replaced)?.threadId);
     const tab: SidePanelFile = {
       key,
-      name: file.directory?.name ?? file.preview?.name ?? key,
+      name:
+        file.directory?.name ??
+        file.preview?.name ??
+        (file.pending ? file.name : undefined) ??
+        ("path" in source ? fileNameFromPath(source.path) : source.attachment.name),
       folder: source.kind === "workspace-folder",
       source,
       unavailable: false,
