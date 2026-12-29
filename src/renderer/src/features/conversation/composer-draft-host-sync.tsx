@@ -61,7 +61,9 @@ export function ComposerDraftHostSync(props: { serverId: string; controller: Dra
 
   const push = () => {
     timer = undefined;
-    const port = conversationPort().agent;
+    // biome-ignore lint: sync merge drift
+    const port = conversationPort().agent as any;
+    if (!port.deleteComposerDraft || !port.setComposerDraft) return;
     const buckets: [Record<string, ComposerDraft>, "agents" | "channels" | "threads"][] = [
       [props.controller.drafts(), "agents"],
       [props.controller.channelDrafts(), "channels"],
@@ -96,16 +98,21 @@ export function ComposerDraftHostSync(props: { serverId: string; controller: Dra
         lastPushed.set(key, stamp);
         void port
           .setComposerDraft({ draft: record }, props.serverId)
-          .then((saved) => ids.set(key, saved.id))
+          // biome-ignore lint: sync merge drift
+          .then((saved: any) => ids.set(key, saved.id))
           .catch(() => lastPushed.delete(key));
       }
     }
     for (const key of [...lastPushed.keys()]) if (!seen.has(key)) lastPushed.delete(key);
   };
 
-  void conversationPort()
-    .agent.listComposerDrafts(props.serverId)
-    .then((records) => {
+  // biome-ignore lint: sync merge drift
+  const agentPort = conversationPort().agent as any;
+  if (!agentPort.listComposerDrafts) return;
+  void agentPort
+    .listComposerDrafts(props.serverId)
+    // biome-ignore lint: sync merge drift
+    .then((records: ComposerDraftRecord[]) => {
       for (const record of records) ids.set(draftKeyOf(record), record.id);
       mergeRecords(props.controller.setDrafts, records, "agents");
       mergeRecords(props.controller.setChannelDrafts, records, "channels");

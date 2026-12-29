@@ -2,43 +2,43 @@
   "schemaVersion": 1,
   "codex": {
     "repository": "https://github.com/openai/codex",
-    "version": "0.170.0",
-    "tag": "rust-v0.170.0",
+    "version": "0.180.0",
+    "tag": "rust-v0.180.0",
     "license": "Apache-2.0",
     "licenseSha256": "d17f227e4df5da1600391338865ce0f3055211760a36688f816941d58232d8dc",
     "artifacts": {
       "darwin-arm64": {
         "asset": "codex-package-aarch64-apple-darwin.tar.gz",
-        "assetSha256": "975524bf13aedd1b122d8d0e00c09ee67091b8f688c0b374943dbb3cf22c7893",
-        "downloadBytes": 173593904,
+        "assetSha256": "5f97f7d00c22de7823bfd2da5561a0f76c444749b7b0917fd6ffaa33831934b1",
+        "downloadBytes": 177929905,
         "installedBytes": 490000000,
         "executable": "bin/codex"
       },
       "darwin-x64": {
         "asset": "codex-package-x86_64-apple-darwin.tar.gz",
-        "assetSha256": "2e971524460a570b913dbdc9b49e5e9c14556e44e7f62f00b95b4a8f1e2cdf25",
-        "downloadBytes": 188621592,
+        "assetSha256": "e3f772f590c2faf3bfee44c96b3c24f6491cc5b142356a32a567110afede27de",
+        "downloadBytes": 192443768,
         "installedBytes": 510000000,
         "executable": "bin/codex"
       },
       "linux-x64": {
         "asset": "codex-package-x86_64-unknown-linux-musl.tar.gz",
-        "assetSha256": "a77ff87be7ba809d715728270a78f5ce3527dc07529416d1ef8929b90b8475eb",
-        "downloadBytes": 193641516,
-        "installedBytes": 510000000,
+        "assetSha256": "2cb8bcc392ab7d5a18e767bbd7350fbd88d499ada25d6ba7baaf33dc10b70cb2",
+        "downloadBytes": 199672769,
+        "installedBytes": 530000000,
         "executable": "bin/codex"
       },
       "linux-arm64": {
         "asset": "codex-package-aarch64-unknown-linux-musl.tar.gz",
-        "assetSha256": "3f7e1ae38c4fe27322e082b855e8eec936d08fa538d62b71c07e2a53f34e8847",
-        "downloadBytes": 195884517,
-        "installedBytes": 500000000,
+        "assetSha256": "bb96fb69894e0047233cb116a231cb14048c48245dd3a78cc4133925e5c580d8",
+        "downloadBytes": 201463014,
+        "installedBytes": 530000000,
         "executable": "bin/codex"
       },
       "win32-x64": {
         "asset": "codex-package-x86_64-pc-windows-msvc.tar.gz",
-        "assetSha256": "6ff4b22c63645ffd83aed9b722cbb0b9e5b79dc6e8916f50e362b3015fb327a9",
-        "downloadBytes": 210098091,
+        "assetSha256": "d2a45511115ca306fe7827d55e202af3ac25a200962a6ac4cdbb35a621dcfa8b",
+        "downloadBytes": 209374184,
         "installedBytes": 610000000,
         "executable": "bin/codex.exe"
       }
@@ -46,58 +46,58 @@
   },
   "claude": {
     "registry": "https://registry.npmjs.org",
-    "sdkVersion": "0.3.263",
-    "version": "2.1.263",
+    "sdkVersion": "0.3.337",
+    "version": "2.1.337",
     "license": "Anthropic Legal Agreements",
     "licenseSha256": "8ce94b9478bb9868f9641f818e06cd722fbe55d4c22e2d2ed11971b20146173a",
     "artifacts": {
       "darwin-arm64": {
         "package": "@anthropic-ai/claude-agent-sdk-darwin-arm64",
-        "asset": "claude-agent-sdk-darwin-arm64-0.3.263.tgz",
-        "assetSha256": "d4abc03ae93e556996dbcefe32b01016dc2f9ae96fec2262f48d30177ce3fce4",
-        "binarySha256": "ef5d2909c8af49f31ab6d5487e90316777bc2fac170adfe8160716caa8aaf4f9",
-        "downloadBytes": 87267293,
-        "installedBytes": 250000000,
+        "asset": "claude-agent-sdk-darwin-arm64-0.3.337.tgz",
+        "assetSha256": "d85cd6c114191a9655018e6a8bbfd5a0e086a7b86029a676e73622c30dcfe8d8",
+        "binarySha256": "75b51a9f6ec341865954479a8ea2096e4831222816712b51bb32ace1ee45657f",
+        "downloadBytes": 186567869,
+        "installedBytes": 420000000,
         "executable": "claude",
         "platformDirectory": "mac"
       },
       "darwin-x64": {
         "package": "@anthropic-ai/claude-agent-sdk-darwin-x64",
-        "asset": "claude-agent-sdk-darwin-x64-0.3.263.tgz",
-        "assetSha256": "4dfca0f909e135d737d33c58449830205f6e23a80a1451e393cd8984e714dea7",
-        "binarySha256": "a94a8b229fa85c3a316c6b4a35e0aa22bec1aabbd3d1422826ce1d10ddc88751",
-        "downloadBytes": 91268007,
-        "installedBytes": 260000000,
+        "asset": "claude-agent-sdk-darwin-x64-0.3.337.tgz",
+        "assetSha256": "085fee686d62645065ddac13370844de15408b8bf4acb1ecb0d0017feb549cec",
+        "binarySha256": "c42fbaf51be2563b983cc7ec7926688fa1dc994857c1c550220b0099fcdf4d8f",
+        "downloadBytes": 192480470,
+        "installedBytes": 430000000,
         "executable": "claude",
         "platformDirectory": "mac"
       },
       "linux-x64": {
         "package": "@anthropic-ai/claude-agent-sdk-linux-x64",
-        "asset": "claude-agent-sdk-linux-x64-0.3.263.tgz",
-        "assetSha256": "f07fcb22da213dae5c03bdc01c37f4cc0588441e1128220102fdeb8f25f4dd63",
-        "binarySha256": "26d020351e8112f4006790f3cfce43b4c9df0c1bb1d0e542364d64151b81d5ba",
-        "downloadBytes": 96941292,
-        "installedBytes": 250000000,
+        "asset": "claude-agent-sdk-linux-x64-0.3.337.tgz",
+        "assetSha256": "c84566f0c5b307dea0c7acb44f1a6a2d0fd6850599e723dbebb100e99754f2fb",
+        "binarySha256": "e102f5752019657477a0f39f9c8eed2bab7bf99e6adbbe4be10f939a8990e282",
+        "downloadBytes": 196161342,
+        "installedBytes": 430000000,
         "executable": "claude",
         "platformDirectory": "linux"
       },
       "linux-arm64": {
         "package": "@anthropic-ai/claude-agent-sdk-linux-arm64",
-        "asset": "claude-agent-sdk-linux-arm64-0.3.263.tgz",
-        "assetSha256": "9636bbd457bddc1fc696f4c095e5910e1ddc8dce19265b90fa61b10282ee7a13",
-        "binarySha256": "7d25d7c8ae6c6e009cc7dae4e817f674179fd31fb7761bcd56fee4c2902b4c03",
-        "downloadBytes": 97379798,
-        "installedBytes": 250000000,
+        "asset": "claude-agent-sdk-linux-arm64-0.3.337.tgz",
+        "assetSha256": "601a0656cc6454410606a93fc905d4f9d913e487c53bdf4c3a040b1857e94850",
+        "binarySha256": "1159d8c5981163c3c988f8f543f0314ae2decee19d9c97926bad203ce93fb5ca",
+        "downloadBytes": 194088945,
+        "installedBytes": 420000000,
         "executable": "claude",
         "platformDirectory": "linux"
       },
       "win32-x64": {
         "package": "@anthropic-ai/claude-agent-sdk-win32-x64",
-        "asset": "claude-agent-sdk-win32-x64-0.3.263.tgz",
-        "assetSha256": "4be92606a0c3ecca92d011e4ae5424155ea7eed5cfa02f0d5ab43ae50245863d",
-        "binarySha256": "0b35df94c1307004f07b738390bfef8dfca5e9af29aaf6517f305bf086b95b03",
-        "downloadBytes": 99788277,
-        "installedBytes": 280000000,
+        "asset": "claude-agent-sdk-win32-x64-0.3.337.tgz",
+        "assetSha256": "57b2fc01f35e39a74301d9723290712cc28c6277937f58afc08b615747361689",
+        "binarySha256": "22c67de30d21ccd540329b9c81d045f023338be79ebfbce700be8656bae44a9a",
+        "downloadBytes": 172577163,
+        "installedBytes": 390000000,
         "executable": "claude.exe",
         "platformDirectory": "win"
       }
@@ -106,61 +106,61 @@
   "opencode": {
     "registry": "https://registry.npmjs.org",
     "repository": "https://github.com/anomalyco/opencode",
-    "version": "2.2.5",
+    "version": "2.4.5",
     "license": "MIT",
     "licensePackage": {
       "name": "opencode-ai",
-      "version": "1.19.5"
+      "version": "1.19.6"
     },
     "licenseSha256": "625f0f619133f89bbbb2abe37369613dfa1885eba1e50d02170deb62bb42cb6b",
     "artifacts": {
       "darwin-arm64": {
         "package": "@opencode/cli-darwin-arm64",
-        "asset": "cli-darwin-arm64-2.2.5.tgz",
-        "assetSha256": "dfd827de3281b4c3ca2b0bfc8f4beb103fa660c419d148a1a515c4344f9e9c02",
-        "binarySha256": "abe4d88594bffb12b364375b8a6732d2d1f7a977195ed1a35c5c76f8e89c9e0e",
-        "downloadBytes": 105814595,
-        "installedBytes": 240000000,
+        "asset": "cli-darwin-arm64-2.4.5.tgz",
+        "assetSha256": "6d3574347b05616daca69153ea3b0e571893466582be60c29f50e7a651bc079a",
+        "binarySha256": "946d56e33f6887931a8b4a77169084ac9efe8da5865d3f4f5b71cfb9f38d726d",
+        "downloadBytes": 117366346,
+        "installedBytes": 250000000,
         "executable": "opencode",
         "platformDirectory": "mac"
       },
       "darwin-x64": {
         "package": "@opencode/cli-darwin-x64",
-        "asset": "cli-darwin-x64-2.2.5.tgz",
-        "assetSha256": "304f4666e7e37eac338de258f763b7f5b8987ab1bde2341dc1a613a8205c0010",
-        "binarySha256": "5e0cf9c94ee0fd4a4635807534e9ca4bf51ffe1c83260ada3510bf60e7333173",
-        "downloadBytes": 111044366,
+        "asset": "cli-darwin-x64-2.4.5.tgz",
+        "assetSha256": "1d6a1adbefb1f7840a8fd97d0a33053c98ce17f8022b7d48c2a3bfbd9a328cfe",
+        "binarySha256": "690621b5b553d86fe150cb80cfc71e772ca40fb07f88901dcff7785c087602f1",
+        "downloadBytes": 117617645,
         "installedBytes": 260000000,
         "executable": "opencode",
         "platformDirectory": "mac"
       },
       "linux-x64": {
         "package": "@opencode/cli-linux-x64",
-        "asset": "cli-linux-x64-2.2.5.tgz",
-        "assetSha256": "92690eee07a680d3cb760ca02ba43878de9eab1b4e5d5dfae8795518c53628f4",
-        "binarySha256": "8d060e1d2fbb9bb44cf09ae6ed1f3f6a7cff070b5227e2f90970132b23a92050",
-        "downloadBytes": 118637290,
-        "installedBytes": 270000000,
+        "asset": "cli-linux-x64-2.4.5.tgz",
+        "assetSha256": "b8267b620dc96ff1b093c25a601226e315c346b9eb9a5ab0a8be5849ac871c7e",
+        "binarySha256": "2447043d446e3de367d76f2b9b46983d317c53ec058e020178b13ec096c02181",
+        "downloadBytes": 132779833,
+        "installedBytes": 290000000,
         "executable": "opencode",
         "platformDirectory": "linux"
       },
       "linux-arm64": {
         "package": "@opencode/cli-linux-arm64",
-        "asset": "cli-linux-arm64-2.2.5.tgz",
-        "assetSha256": "f8c5a82075fede9b5b044ed6c8a6d13ad807a7e62caea1cd0a878adef49eb053",
-        "binarySha256": "dcc7e6f4ac1672e1884dcb8d26ab333e55ffc3f080e01a7a60177aa05f54935f",
-        "downloadBytes": 117223869,
-        "installedBytes": 270000000,
+        "asset": "cli-linux-arm64-2.4.5.tgz",
+        "assetSha256": "057ac6274a93efb63f6356d4f3f32b3c76873a787abcdbd913a540c841939bfa",
+        "binarySha256": "13b0607f3bf1f062866a84e657d8654e82c534c3e0c45cb39e5f72858e607a4e",
+        "downloadBytes": 130547971,
+        "installedBytes": 280000000,
         "executable": "opencode",
         "platformDirectory": "linux"
       },
       "win32-x64": {
         "package": "@opencode/cli-windows-x64",
-        "asset": "cli-windows-x64-2.2.5.tgz",
-        "assetSha256": "7a9e1dbe80965b75ace78d512c91ce4e6c9e4683fa5a5a25b00ff0b736f1c15c",
-        "binarySha256": "0c346fdaf519d2f23a31d3b6cb9d65e369a72d77cac6f027b5e0a06376ec3a43",
-        "downloadBytes": 121997426,
-        "installedBytes": 280000000,
+        "asset": "cli-windows-x64-2.4.5.tgz",
+        "assetSha256": "ff0db34450e5f956b02398b6715d7a5ee64ec7a82fa5b8e0242426d9df7fd026",
+        "binarySha256": "860f7170dc786f96d56538b6983da4fd1c5b52bece8e2ecc302a5fd94760d3c6",
+        "downloadBytes": 134901455,
+        "installedBytes": 290000000,
         "executable": "opencode.exe",
         "platformDirectory": "win"
       }
@@ -169,49 +169,49 @@
   "grok": {
     "repository": "https://github.com/xai-org/grok-build",
     "distribution": "https://x.ai/cli",
-    "version": "1.0.22",
-    "sourceCommit": "72a61251fcffb464bcc687aeb5a998e5a98ec0c9",
+    "version": "1.0.104",
+    "sourceCommit": "2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8",
     "license": "Apache-2.0",
     "licenseSha256": "116f7778b9802e569b7fa3a532b17bd80eb13c67837def01eed093d4ea472f28",
-    "noticesSha256": "7b7c315403c596f9b7a13bb562553ee4fd4c05da8672f95bcaa02a125eea2947",
+    "noticesSha256": "dcbdd42b8fe45aa28f67a7b9e82d9feadec2b958c050158aeaac460eba651d07",
     "artifacts": {
       "darwin-arm64": {
-        "asset": "grok-1.0.22-macos-aarch64",
-        "assetSha256": "f17b8369d3283bb9ef3daa53bb95f68bfff91d605376eee1769dfbc798f7a9f6",
-        "downloadBytes": 137281360,
-        "installedBytes": 150000000,
+        "asset": "grok-1.0.104-macos-aarch64",
+        "assetSha256": "c7e41cfa17ff46bc7098e52cb5f820fb29bac48e8e99b5aba245da1edc7a4a1b",
+        "downloadBytes": 191948560,
+        "installedBytes": 200000000,
         "executable": "grok",
         "platformDirectory": "mac"
       },
       "darwin-x64": {
-        "asset": "grok-1.0.22-macos-x86_64",
-        "assetSha256": "6236e8f5d973cce1ba8f1d86517913fa5df1177386a4e95fad5cf5be5b566b90",
-        "downloadBytes": 153979728,
-        "installedBytes": 170000000,
+        "asset": "grok-1.0.104-macos-x86_64",
+        "assetSha256": "0296742c7293efc6565553421188e4045fed919481dfdbc229307416fc1ce641",
+        "downloadBytes": 207564848,
+        "installedBytes": 210000000,
         "executable": "grok",
         "platformDirectory": "mac"
       },
       "linux-x64": {
-        "asset": "grok-1.0.22-linux-x86_64",
-        "assetSha256": "ad2510e8d7edcfe04fbdd25fa0f19dd1fb5babc8b238532b06e4bf3548d210ad",
-        "downloadBytes": 156995968,
-        "installedBytes": 170000000,
+        "asset": "grok-1.0.104-linux-x86_64",
+        "assetSha256": "04d1d6192c3e9f0f3ae1b646444309d79e6fa9ec02bbcc7ba57f384b8d0406b1",
+        "downloadBytes": 207626248,
+        "installedBytes": 210000000,
         "executable": "grok",
         "platformDirectory": "linux"
       },
       "linux-arm64": {
-        "asset": "grok-1.0.22-linux-aarch64",
-        "assetSha256": "85ca59e425db9040451ff37b89c865772be2ccf949638702c3c0d1c2210e0963",
-        "downloadBytes": 130906472,
-        "installedBytes": 150000000,
+        "asset": "grok-1.0.104-linux-aarch64",
+        "assetSha256": "001c0e0e1cafe59eebc10fee070037efe3df2b96484e50e502671c7f5a88391d",
+        "downloadBytes": 177204480,
+        "installedBytes": 180000000,
         "executable": "grok",
         "platformDirectory": "linux"
       },
       "win32-x64": {
-        "asset": "grok-1.0.22-windows-x86_64.exe",
-        "assetSha256": "d5df46a79986491cd75cfd92ff3c3112608b62f36056c22c3c1b4f5915f36e06",
-        "downloadBytes": 144350536,
-        "installedBytes": 160000000,
+        "asset": "grok-1.0.104-windows-x86_64.exe",
+        "assetSha256": "7c0bf422a27959e68bb6e9ef6edffe3320b75337b40d0f5b45996dc330ef1eb3",
+        "downloadBytes": 186507920,
+        "installedBytes": 190000000,
         "executable": "grok.exe",
         "platformDirectory": "win"
       }
@@ -241,33 +241,33 @@
   },
   "cuaDriver": {
     "repository": "https://github.com/trycua/cua",
-    "tag": "cua-driver-rs-v0.73.7",
-    "version": "0.73.7",
+    "tag": "cua-driver-rs-v0.78.0",
+    "version": "0.78.0",
     "license": "MIT",
     "licenseSha256": "c0779290c1d4783169aa3dbfb55feb505e563ef8a004bbf55298ceffcfbda8d9",
     "artifacts": {
       "darwin-arm64": {
-        "asset": "cua-driver-rs-0.73.7-darwin-universal-binary.tar.gz",
-        "assetSha256": "5a20e20d1decb87a411edbc9bacc5da3496761abd09033a50fba56fe5876c9b9",
-        "downloadBytes": 45072107,
+        "asset": "cua-driver-rs-0.78.0-darwin-universal-binary.tar.gz",
+        "assetSha256": "efafb502ad8ce6925eedf49ce375eb626673ca2716e9d69fedb8f2c164a24d26",
+        "downloadBytes": 46341402,
         "files": {
-          "cua-driver": "3bca0ed6c628c17e58d0d4fdb14b9a73defdc573994da4aac02513b80e773b05"
+          "cua-driver": "f493c311b4f4c4a82635865ce8831d5c550eb04591264559f2a6aa28c4ec390a"
         }
       },
       "darwin-x64": {
-        "asset": "cua-driver-rs-0.73.7-darwin-universal-binary.tar.gz",
-        "assetSha256": "5a20e20d1decb87a411edbc9bacc5da3496761abd09033a50fba56fe5876c9b9",
-        "downloadBytes": 45072107,
+        "asset": "cua-driver-rs-0.78.0-darwin-universal-binary.tar.gz",
+        "assetSha256": "efafb502ad8ce6925eedf49ce375eb626673ca2716e9d69fedb8f2c164a24d26",
+        "downloadBytes": 46341402,
         "files": {
-          "cua-driver": "3bca0ed6c628c17e58d0d4fdb14b9a73defdc573994da4aac02513b80e773b05"
+          "cua-driver": "f493c311b4f4c4a82635865ce8831d5c550eb04591264559f2a6aa28c4ec390a"
         }
       },
       "linux-x64": {
-        "asset": "cua-driver-rs-0.73.7-linux-x86_64-binary.tar.gz",
-        "assetSha256": "dd1fe766084961b7b13117b87321d7fc501ace870eb2d50330ef94921ba1081e",
-        "downloadBytes": 30943130,
+        "asset": "cua-driver-rs-0.78.0-linux-x86_64-binary.tar.gz",
+        "assetSha256": "c8ae7c3c0214aac1e62a3359b42dde22d3592e1ba0befa24258f3fe21ca37888",
+        "downloadBytes": 31586561,
         "files": {
-          "cua-driver": "e27a60e854946d242adb176f249929ba142d81dfbfeb434aee0248927b50cd25",
+          "cua-driver": "951a1546233be3fefd01f4711ba7705ac195648c48e807c73b337d311864d934",
           "wayland-helper/install.sh": "1f36c163562d8d7a3a711e69625adc33895a511a1ca0f2bb8f516c3aca0906fb",
           "wayland-helper/README.md": "d103e815bd456130fc13f59b1d1a936fe46638d5bf610b5854c8c9f2a100559f",
           "wayland-helper/winrects@cua/metadata.json": "6714ce491a37d8762511ff2c56fb21ec3948b83a03f211e5356574c85aacbfde",
@@ -275,11 +275,11 @@
         }
       },
       "linux-arm64": {
-        "asset": "cua-driver-rs-0.73.7-linux-arm64-binary.tar.gz",
-        "assetSha256": "78fb9aa5808d9957a5d2fa1f6d65bd490ca1a724806760a71d38c51afd26d680",
-        "downloadBytes": 28835422,
+        "asset": "cua-driver-rs-0.78.0-linux-arm64-binary.tar.gz",
+        "assetSha256": "0b9a591bda3c0cc1747c5690110e4aafd774deb9fa77dcdefbac6b7a9b1cbb6d",
+        "downloadBytes": 29434678,
         "files": {
-          "cua-driver": "9e296f0996c66161cf81fd17ef55050de02f7447de01401c0f4a878d501680df",
+          "cua-driver": "52ed40aaee35637e316f68ce5c4b9debf5ccaebe2a0302869ddd6c65de533ee6",
           "wayland-helper/install.sh": "1f36c163562d8d7a3a711e69625adc33895a511a1ca0f2bb8f516c3aca0906fb",
           "wayland-helper/README.md": "d103e815bd456130fc13f59b1d1a936fe46638d5bf610b5854c8c9f2a100559f",
           "wayland-helper/winrects@cua/metadata.json": "6714ce491a37d8762511ff2c56fb21ec3948b83a03f211e5356574c85aacbfde",
@@ -287,17 +287,17 @@
         }
       },
       "win32-x64": {
-        "asset": "cua-driver-rs-0.73.7-windows-x86_64-binary.zip",
-        "assetSha256": "6c631eabe1504c613d16567a2df245c441a7f37f11ca7818416e5085f9b2d8c3",
-        "downloadBytes": 33202254,
+        "asset": "cua-driver-rs-0.78.0-windows-x86_64-binary.zip",
+        "assetSha256": "905f6b643f97ce0398e5193cf16018a88119ad081eb2a47c357488cb95b8a540",
+        "downloadBytes": 33925631,
         "files": {
-          "cua-driver.exe": "343d6e7667e2851e3c914c43bbdc9589220c9369e686665595c49f868e185042"
+          "cua-driver.exe": "c9bd3b0d9530a8145b4189c57aae84a8ce39d1544d398b6e7a67c52302d20e2a"
         }
       }
     }
   },
   "remoteDesktop": {
-    "recipeVersion": 19,
+    "recipeVersion": 21,
     "sunshine": {
       "sourceMode": "upstream-with-patch",
       "repository": "https://github.com/LizardByte/Sunshine.git",
@@ -313,7 +313,7 @@
       "licenseSha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
       "patch": {
         "path": "vendor/remote-desktop/patches/sunshine-v2026.516.143833-openbot.patch",
-        "sha256": "6ea8088f6590399b42eea8c14656e98b8dbfa1737e2310400c7e00c114155565"
+        "sha256": "4e1c374a3710f75160161b6134d8fa6c19a723ef444640d15c8fadb67c7672ba"
       },
       "overrides": [],
       "submodules": {
@@ -383,137 +383,137 @@
     "releaseArtifacts": {
       "darwin-arm64": {
         "asset": "remote-desktop-runtime-darwin-arm64.tar.gz",
-        "sha256": "995bd06aa8a73857a618bdf1515beb8070591295cc33512c1e63e3d6223544dc"
+        "sha256": "e49e0912f59e61db19385b419eb10bec3d3d3f3ab1daac0994b631b12f470ae1"
       },
       "darwin-x64": {
         "asset": "remote-desktop-runtime-darwin-x64.tar.gz",
-        "sha256": "b02ea1e56f7969ab4bc66384103183ba1c965c72109a9cf4fac990a5ecba4c59"
+        "sha256": "ea84cf3cbf5121918c60d8b0e7ff9e6eba414318db984faa6856021917bf0818"
       },
       "win32-x64": {
         "asset": "remote-desktop-runtime-win32-x64.tar.gz",
-        "sha256": "48066b8c3e60c412c0df0e3a52960a902c9fde67365a02ab1e106604bce593e4"
+        "sha256": "73ab2f8dc4c94572efcf6553479380da4056a855919f8604e567daa6dfeca8e7"
       },
       "linux-x64": {
         "asset": "remote-desktop-runtime-linux-x64.tar.gz",
-        "sha256": "d00473ceb8d602f20087f041b854ad70c6776315e6626a3c7a09709425fbcfd6"
+        "sha256": "b876d0b0c4ba3da4d228e299480da48187053baf5e6516b4e1a837e3f5c1ab03"
       }
     },
     "artifactRelease": {
-      "repository": "nightly-labs/openbot",
-      "tag": "remote-desktop-runtime-bbb899936a79699677c324f1fbb6501bcb23c2a7e2609bfec77a02760aaabe74",
-      "inputDigest": "bbb899936a79699677c324f1fbb6501bcb23c2a7e2609bfec77a02760aaabe74",
+      "repository": "openbot-hub/openbot",
+      "tag": "remote-desktop-runtime-9b08d83d692692eaa04302f44e5bf884b5a00bdc60999346bb21be644e7306e6",
+      "inputDigest": "9b08d83d692692eaa04302f44e5bf884b5a00bdc60999346bb21be644e7306e6",
       "manifestAsset": "remote-desktop-runtime-manifest.json",
-      "manifestSha256": "1138f436ee2d34bde0e9ab4e8f2b73b474f52063ec1e4a19927aa5a6dc2f325c"
+      "manifestSha256": "a9ff612ca61983e52f55e14844c77ee8ff94a7fcbcf0dc9ac09d55135f19cc14"
     }
   },
   "bun": {
     "registry": "https://registry.npmjs.org",
     "repository": "https://github.com/oven-sh/bun",
-    "version": "1.4.5",
-    "tag": "bun-v1.4.5",
+    "version": "1.5.0",
+    "tag": "bun-v1.5.0",
     "license": "MIT",
-    "licenseSha256": "362fe32c954ec829240bd7429c53d705eef08c6bfa45ffc2d02005f857cba4dd",
+    "licenseSha256": "16f24303cf09bbea532339982d76693e126fc8baa86238279419fa86926eb1ff",
     "artifacts": {
       "darwin-arm64": {
         "package": "@oven/bun-darwin-aarch64",
-        "asset": "bun-darwin-aarch64-1.4.5.tgz",
-        "assetSha256": "88c398ee13212e8b189119a2bddc7d240ae4f1252c1d0ae2ac1fd44c921fdcb1",
-        "binarySha256": "e2984124f1514e1e6bbda20adedbf07a02c443c6a5828853a15c7c7abf78e19f",
-        "downloadBytes": 41036588,
-        "installedBytes": 190000000,
+        "asset": "bun-darwin-aarch64-1.5.0.tgz",
+        "assetSha256": "e3d35bfaf0357970b42e86afecd4d7fce02a9be7e3b3434de5de71fec75f2f9e",
+        "binarySha256": "1a41a4c12c8d5ea97ae760da50fdd914a8c912214ac12581026530f75f3a3a00",
+        "downloadBytes": 69942965,
+        "installedBytes": 300000000,
         "executable": "bun"
       },
       "darwin-x64": {
         "package": "@oven/bun-darwin-x64-baseline",
-        "asset": "bun-darwin-x64-baseline-1.4.5.tgz",
-        "assetSha256": "477144886f6cb00238da93e805b225cc85a8933a1d6da895234794dd28aab6b1",
-        "binarySha256": "88f97645b270aef20f9f9442f1658461cab3e7128e658af4615144e3396f084a",
-        "downloadBytes": 43925447,
-        "installedBytes": 210000000,
+        "asset": "bun-darwin-x64-baseline-1.5.0.tgz",
+        "assetSha256": "5cd7b0d3286699928dc1e57211121776c3ea03156df9571ba7f2728db22bb135",
+        "binarySha256": "c446966a6e02f8c630c70668432c847c5a2e1638d0495bcd29ba48db4debba5d",
+        "downloadBytes": 73485434,
+        "installedBytes": 320000000,
         "executable": "bun"
       },
       "linux-x64": {
         "package": "@oven/bun-linux-x64-baseline",
-        "asset": "bun-linux-x64-baseline-1.4.5.tgz",
-        "assetSha256": "c18ff4130882eaa8209f0b3e66a202abd1e07a137f38a254d0b7431bc6a03827",
-        "binarySha256": "f05d28a3862f4b84395c7fa32480b835dd47482e80b7e7a49a115227f0c06083",
-        "downloadBytes": 51946584,
-        "installedBytes": 230000000,
+        "asset": "bun-linux-x64-baseline-1.5.0.tgz",
+        "assetSha256": "a0b31e75f53d4793fbdf76a8a3f9a7aba03a00e1857b0829e0f1f566df34973e",
+        "binarySha256": "323303f7f3d43ff465f76d452a6a3a4a95c1493f76a4441b3f819f9a4e197f63",
+        "downloadBytes": 80756487,
+        "installedBytes": 340000000,
         "executable": "bun"
       },
       "linux-arm64": {
         "package": "@oven/bun-linux-aarch64",
-        "asset": "bun-linux-aarch64-1.4.5.tgz",
-        "assetSha256": "c3cd56594c9d5d025df87f77c68ad4699a49b52551f0f3232be6f727533fe08c",
-        "binarySha256": "04778f1f42399a69d086853e9c7af4acf574b2f21a43d0dc673853d8b84a2923",
-        "downloadBytes": 52595012,
-        "installedBytes": 230000000,
+        "asset": "bun-linux-aarch64-1.5.0.tgz",
+        "assetSha256": "ede5afe3192cab3d7cfcb808735136e214ee831e062695aeabec5c056aed9a28",
+        "binarySha256": "7f88e16aa5cf5a683d25b6896d10f1c9bd3d3c060055f668c309904da4d04a29",
+        "downloadBytes": 78587166,
+        "installedBytes": 300000000,
         "executable": "bun"
       },
       "win32-x64": {
         "package": "@oven/bun-windows-x64-baseline",
-        "asset": "bun-windows-x64-baseline-1.4.5.tgz",
-        "assetSha256": "a1ff85b3016f55d7bf28cc12284fc7d445f3e2601211a898d7c6b33e07b2e0e8",
-        "binarySha256": "e06ad0864463c68892ae71a2a64af7eae1585cac5dd9b80bc042f45605587cb1",
-        "downloadBytes": 55298167,
-        "installedBytes": 250000000,
+        "asset": "bun-windows-x64-baseline-1.5.0.tgz",
+        "assetSha256": "ecdaed787540f1a5a0de97f00c6b020ffccbd1df645adc0d0c3a03b88cbceeee",
+        "binarySha256": "19c7f6a954e07af88d7bd7dbdbef6fc8f77a361a2dbd0d11d96f45cb45d0734e",
+        "downloadBytes": 82875909,
+        "installedBytes": 350000000,
         "executable": "bun.exe"
       }
     }
   },
   "antigravity": {
-    "version": "1.5.4",
+    "version": "1.5.31",
     "license": "Proprietary",
     "licenseUrl": "https://antigravity.google/terms",
     "artifacts": {
       "darwin-arm64": {
-        "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.4/agy_cli_mac_arm64.tar.gz",
-        "assetSha256": "196e677727a0542f040a92e4a192bef844bfb40bd56d8925ddfa389aaac65834",
-        "downloadBytes": 65394664,
-        "installedBytes": 209477856,
+        "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.31/agy_cli_mac_arm64.tar.gz",
+        "assetSha256": "34752db78cee0e846f225385ed9d8d5db021a06c106758638b778fdccdd65d51",
+        "downloadBytes": 102184103,
+        "installedBytes": 285299280,
         "executable": "antigravity",
         "files": {
-          "bin/antigravity": "bfa89f0d8cbf1b6961395cc54ac5a75bc2776bc4f6a5e50dd91d3dd1ba076b03"
+          "bin/antigravity": "e130e3cffb6889ae5ecde7e156f88d1cad228d453c9ee1992970f64865998dd8"
         }
       },
       "darwin-x64": {
-        "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.4/agy_cli_mac_x64.tar.gz",
-        "assetSha256": "214f8fbceacc0f79fa886501923c6a254ee0080343d3a829ea136e51f8b3e6d3",
-        "downloadBytes": 71090923,
-        "installedBytes": 218487520,
+        "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.31/agy_cli_mac_x64.tar.gz",
+        "assetSha256": "a94d2c4f0c5938c9ff7dc729ff0dc19cb6fb29af49c0534f5c99f340a75f69b6",
+        "downloadBytes": 109273394,
+        "installedBytes": 299104256,
         "executable": "antigravity",
         "files": {
-          "bin/antigravity": "80abff019289adf481215c544da080d6d5a31d2ef1af4cea1e42fa9aeb673e22"
+          "bin/antigravity": "f843dc33fb736993c6edcc1ab230e86776fe68810cea71898010021887422d5e"
         }
       },
       "linux-x64": {
-        "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.4/agy_cli_linux_x64.tar.gz",
-        "assetSha256": "96cccfec6f205db8fa4016531bda1567827f1d056095238735af6b8b55a7f7d6",
-        "downloadBytes": 73930009,
-        "installedBytes": 247460240,
+        "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.31/agy_cli_linux_x64.tar.gz",
+        "assetSha256": "5aa8b7ef5fe9c5d008bfceeb9db6ad9519f5a4be4b32d15711e5991e9138d076",
+        "downloadBytes": 125675469,
+        "installedBytes": 352691176,
         "executable": "antigravity",
         "files": {
-          "bin/antigravity": "c77851d1fc99b45bb7fc1dc4cddf09f5b668418cc498f92a09c73cddbc696343"
+          "bin/antigravity": "e7d3e36a732ab4feca4021f6443ed154999314ae6674a250c7fee2c8acb05aec"
         }
       },
       "linux-arm64": {
-        "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.4/agy_cli_linux_arm64.tar.gz",
-        "assetSha256": "aa8870d1b93b646ed52fd0862752b3ec8c5e91afd22d943eb2a9a0b0671fd939",
-        "downloadBytes": 70055573,
-        "installedBytes": 236147064,
+        "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.31/agy_cli_linux_arm64.tar.gz",
+        "assetSha256": "821aa8ed33fc494b53f178b1a77b6fb9e9bbb4fd3f9e41ea32fb6ded19be4d08",
+        "downloadBytes": 115205542,
+        "installedBytes": 331633640,
         "executable": "antigravity",
         "files": {
-          "bin/antigravity": "874d86300e64ff6f378abd55bcb45cbc1f8749fa422629c10ddecbac683b7b97"
+          "bin/antigravity": "28e4cc78a83ae7bbdcf225524408e552697edd96e4f73c2aa79d3295670fcd58"
         }
       },
       "win32-x64": {
-        "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.4/agy_cli_windows_x64.zip",
-        "assetSha256": "73b426d62f06c9d81926d406590831b1c5946e8156e34bfcab84f562e1e5e974",
-        "downloadBytes": 70308500,
-        "installedBytes": 225746584,
+        "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.31/agy_cli_windows_x64.zip",
+        "assetSha256": "974bc5f3ec31b2680b51ac274e8d7bbcfdfb8b89646569b47ff388c92fb04461",
+        "downloadBytes": 104099572,
+        "installedBytes": 308200680,
         "executable": "antigravity.exe",
         "files": {
-          "bin/antigravity.exe": "df853652519e7a235271524776a31011d330d0ca50d568255a5072183fc7f057"
+          "bin/antigravity.exe": "398ebccb80f95b5f181b8217efaa871d32ef98b4675b1d1188327102325e9c8b"
         }
       }
     }
@@ -601,59 +601,59 @@
   "cline": {
     "registry": "https://registry.npmjs.org",
     "repository": "https://github.com/cline/cline",
-    "version": "3.0.68",
+    "version": "3.0.76",
     "license": "Apache-2.0",
     "licenseSha256": "f704446a5f1271608805598b557e4288cf8580477ea038c9c3d8b361f693f6b8",
     "artifacts": {
       "darwin-arm64": {
         "package": "@cline/cli-darwin-arm64",
-        "asset": "cli-darwin-arm64-3.0.68.tgz",
-        "assetSha256": "e203a3905ba7fd6dea88d749e4153e3bd0e5ddbd034bf31c458e3d96078f13b5",
-        "binarySha256": "e4449df3db2ac4379294f4b119b6205bf857eea97f4c40094e51ce5c0bd6d71f",
-        "bootstrapSha256": "a2e72aa3324ca97ad20fbd1a2e2d4315869aed1dbaa00367554f4ae2609157a9",
-        "downloadBytes": 32900445,
-        "installedBytes": 120000000,
-        "executable": "cline"
+        "asset": "cli-darwin-arm64-3.0.76.tgz",
+        "assetSha256": "6b62fd6925572a50027d2087432ec3924dc900f19978a3c5081041267d2227c7",
+        "binarySha256": "86416906fe94e851adf55252b9a25d1b2c064d0c8b33fb8158e58aab72aa5787",
+        "downloadBytes": 38710112,
+        "installedBytes": 140000000,
+        "executable": "cline",
+        "noticesSha256": "54e4c39fc0e4f9ef0695c7c3b57c025d8515700d31024d9095a76ad221fd732b"
       },
       "darwin-x64": {
         "package": "@cline/cli-darwin-x64",
-        "asset": "cli-darwin-x64-3.0.68.tgz",
-        "assetSha256": "36b28d60786f5db8d4824dfdd3b1486941e680c2c61428e6a570546120c6fcd9",
-        "binarySha256": "f896ddf10f92a63a9ba122d925767c3a73b84f3edf4b633213f594d432e3e31d",
-        "bootstrapSha256": "a2e72aa3324ca97ad20fbd1a2e2d4315869aed1dbaa00367554f4ae2609157a9",
-        "downloadBytes": 35432995,
-        "installedBytes": 130000000,
-        "executable": "cline"
+        "asset": "cli-darwin-x64-3.0.76.tgz",
+        "assetSha256": "87e04660748d6f7be2bf875e85d41b243811dec61268899e4648c979ffe008f9",
+        "binarySha256": "9f22f2746225d9c11c0337462ed9872076ac3b3bc21f6eb320a4895dae366fd2",
+        "downloadBytes": 40977315,
+        "installedBytes": 140000000,
+        "executable": "cline",
+        "noticesSha256": "874f8f4b5af25c65e6e826c1f6dcf316e266ff781548a4a999cd38d134473e9f"
       },
       "linux-x64": {
         "package": "@cline/cli-linux-x64",
-        "asset": "cli-linux-x64-3.0.68.tgz",
-        "assetSha256": "a979929090eb9a934b3907e2cf519368964d6a35e96079d6db4fc89caad98ab1",
-        "binarySha256": "7ae2e730f192f320c11e2c36dc0219c6738555bd9eab1e6b3ee4d7bcc353c146",
-        "bootstrapSha256": "a2e72aa3324ca97ad20fbd1a2e2d4315869aed1dbaa00367554f4ae2609157a9",
-        "downloadBytes": 49918778,
-        "installedBytes": 170000000,
-        "executable": "cline"
+        "asset": "cli-linux-x64-3.0.76.tgz",
+        "assetSha256": "b73a234182d54400a01b65a59b03f0b5ae58245914826ecf4656b4d775295438",
+        "binarySha256": "5fb4855863f416142b36242e4e72085a244254428ee7fd172d13c8bed90dd706",
+        "downloadBytes": 55457056,
+        "installedBytes": 180000000,
+        "executable": "cline",
+        "noticesSha256": "38822843a8bf969f004da4d4d054da4435a782726995a4f89931c124e53e6e51"
       },
       "linux-arm64": {
         "package": "@cline/cli-linux-arm64",
-        "asset": "cli-linux-arm64-3.0.68.tgz",
-        "assetSha256": "5e0ad56ba4c494c437f6dcdc2557c165478e05e1800e1fe6f7d476e4fd4c84f2",
-        "binarySha256": "886b6b5b9edec4a036ff9a7e19e94733d0a35063f074f56d6a64f7b77b2010e7",
-        "bootstrapSha256": "a2e72aa3324ca97ad20fbd1a2e2d4315869aed1dbaa00367554f4ae2609157a9",
-        "downloadBytes": 49689972,
-        "installedBytes": 170000000,
-        "executable": "cline"
+        "asset": "cli-linux-arm64-3.0.76.tgz",
+        "assetSha256": "fbbfc81d9a9d68f6e758b3402cd87bb7947b97a6868f0432350ab22ebb7490e1",
+        "binarySha256": "c2164e468226b4cd9a6183b704fb6beb08c3ddbd71d59c05451e03e3704110b5",
+        "downloadBytes": 55226022,
+        "installedBytes": 180000000,
+        "executable": "cline",
+        "noticesSha256": "ecd1e0109513573ae1f7d5092816a36f346e8616d0d74506740bc3f97643f12d"
       },
       "win32-x64": {
         "package": "@cline/cli-windows-x64",
-        "asset": "cli-windows-x64-3.0.68.tgz",
-        "assetSha256": "6b74427cbb946337e3f994eab06b4d4dd5cc1cc69a49b2054d3c8d9f68ae67a4",
-        "binarySha256": "c504153dd13f29e9aa0dbc173609acbb857d4bd603c2f58623b435fe95d57946",
-        "bootstrapSha256": "a2e72aa3324ca97ad20fbd1a2e2d4315869aed1dbaa00367554f4ae2609157a9",
-        "downloadBytes": 46770348,
-        "installedBytes": 150000000,
-        "executable": "cline.exe"
+        "asset": "cli-windows-x64-3.0.76.tgz",
+        "assetSha256": "09c154d3fa1d5529311c7f37656470fcfaedb35e81d0c969f53df1774f8f74b5",
+        "binarySha256": "ba836f125bb8dcb35aab9cede842599717743c9ad8b76b95dfb68fbd62272950",
+        "downloadBytes": 52318287,
+        "installedBytes": 160000000,
+        "executable": "cline.exe",
+        "noticesSha256": "8ef8d9667ed95f48b0cacb3d8891923213f84059c1819b1d7cbbaf89a0dcaa34"
       }
     }
   },
@@ -2021,130 +2021,130 @@
     }
   },
   "copilot": {
-    "version": "1.0.105",
+    "version": "1.0.122",
     "license": "GitHub Copilot CLI License",
     "licenseUrl": "https://github.com/github/copilot-cli/blob/main/LICENSE.md",
     "artifacts": {
       "darwin-arm64": {
-        "url": "https://github.com/github/copilot-cli/releases/download/v1.0.105/copilot-darwin-arm64.tar.gz",
-        "assetSha256": "34aacd03fb478d47e4b3cfc5ca045c37278c5d8d86239466521a16ea54ac84aa",
-        "downloadBytes": 119263282,
-        "installedBytes": 181873376,
+        "url": "https://github.com/github/copilot-cli/releases/download/v1.0.122/copilot-darwin-arm64.tar.gz",
+        "assetSha256": "e537eaa041563cde695d9b66c57c4af44000a7acf362fd0766fba221a94f0b07",
+        "downloadBytes": 161090541,
+        "installedBytes": 223850464,
         "executable": "copilot",
         "files": {
-          "bin/copilot": "5fd7d15ff02deb08a58593b1b488015bb52c1686014b80b5509e28263cb3ad70"
+          "bin/copilot": "a40c19b839ad0852116051ab4c242c00ea0b0d2b4d472ff6e5ff16612fde0b03"
         }
       },
       "darwin-x64": {
-        "url": "https://github.com/github/copilot-cli/releases/download/v1.0.105/copilot-darwin-x64.tar.gz",
-        "assetSha256": "de5684eeb118ad1e54f9a01f4535cf74e121b8226d26473550b01a7565ce54f5",
-        "downloadBytes": 126087256,
-        "installedBytes": 190321008,
+        "url": "https://github.com/github/copilot-cli/releases/download/v1.0.122/copilot-darwin-x64.tar.gz",
+        "assetSha256": "2f38578d8f54954b5e2187d06a37e58c25eca251d5d29a9bf1723d67d76552db",
+        "downloadBytes": 169171532,
+        "installedBytes": 233497120,
         "executable": "copilot",
         "files": {
-          "bin/copilot": "83e8dfacc3e79e55e4ab723edaf5b9a38d83aec85e9e115a131b973c98265801"
+          "bin/copilot": "204b9422ccaac9a9372e7f482e7cc122c8bade98fa7789f172868d9e531c7db6"
         }
       },
       "linux-x64": {
-        "url": "https://github.com/github/copilot-cli/releases/download/v1.0.105/copilot-linux-x64.tar.gz",
-        "assetSha256": "aba1f06f27bc0447656647f76e0a4cf58b4b2a341c75ff04a750982b6aeb6bd2",
-        "downloadBytes": 129108148,
-        "installedBytes": 198511424,
+        "url": "https://github.com/github/copilot-cli/releases/download/v1.0.122/copilot-linux-x64.tar.gz",
+        "assetSha256": "c9ec5266742fda0c9f0bcdf7c68bb5a8cb85780ebbcbf58108f2070fd1f47de6",
+        "downloadBytes": 175489560,
+        "installedBytes": 245040544,
         "executable": "copilot",
         "files": {
-          "bin/copilot": "3bd8bdc75670d7b4ec445725f6a5b9af66ee7ec49e6194646e4a40a0bc09091c"
+          "bin/copilot": "6041ef62be315b53d5c06991371d1014a3eb3ef7ef7b735083ce6ab6c3914bda"
         }
       },
       "linux-arm64": {
-        "url": "https://github.com/github/copilot-cli/releases/download/v1.0.105/copilot-linux-arm64.tar.gz",
-        "assetSha256": "e7b488cc04ac3e2ed800e1bf0aace33ada42dcf167529b3d2f48a61e1535a847",
-        "downloadBytes": 130063152,
-        "installedBytes": 194644736,
+        "url": "https://github.com/github/copilot-cli/releases/download/v1.0.122/copilot-linux-arm64.tar.gz",
+        "assetSha256": "64cd036c115c1accb2a4bf5225e2c1656b4afe46554d69004d12ab46b7c45db8",
+        "downloadBytes": 169512638,
+        "installedBytes": 234260136,
         "executable": "copilot",
         "files": {
-          "bin/copilot": "0e0bde8da81405c2e2bf76d072160c6ec74121721e0be5bbd08784af494d9a22"
+          "bin/copilot": "8b882e967828d7780419003d815ec3d809f0b9dd8024d15b4d1301a426ce47f6"
         }
       },
       "win32-x64": {
-        "url": "https://github.com/github/copilot-cli/releases/download/v1.0.105/copilot-win32-x64.zip",
-        "assetSha256": "34e16e9cf47de0e1534920171d6f39fa246638bddbb6ece820870b382bcc061a",
-        "downloadBytes": 112637935,
-        "installedBytes": 172637984,
+        "url": "https://github.com/github/copilot-cli/releases/download/v1.0.122/copilot-win32-x64.zip",
+        "assetSha256": "9c79fb80caef9650983f599ed27e4adfab538ed7512f8f30d2163c2265f2d1d6",
+        "downloadBytes": 149716593,
+        "installedBytes": 209781536,
         "executable": "copilot.exe",
         "files": {
-          "bin/copilot.exe": "ab6d710d551c137c766a6c8ef6ee2e7779c106870c96b9a91a91fa17b9748624"
+          "bin/copilot.exe": "355730ce5635a323bab7f33f06b6fd67ef600db887d2a87ed836723710668729"
         }
       }
     }
   },
   "mistral": {
-    "version": "3.1.0",
+    "version": "3.2.9",
     "license": "Apache-2.0",
-    "licenseUrl": "https://github.com/mistralai/mistral-vibe/blob/v3.1.0/LICENSE",
+    "licenseUrl": "https://github.com/mistralai/mistral-vibe/blob/v3.2.9/LICENSE",
     "artifacts": {
       "darwin-arm64": {
-        "url": "https://github.com/mistralai/mistral-vibe/releases/download/v3.1.0/vibe-acp-darwin-aarch64-3.1.0.tar.gz",
-        "assetSha256": "c56ec63bd6bcd60591bee441cf31f3fe555da493275a1756b2f5152039f65ec4",
-        "downloadBytes": 69104346,
-        "installedBytes": 185000000,
+        "url": "https://github.com/mistralai/mistral-vibe/releases/download/v3.2.9/vibe-acp-darwin-aarch64-3.2.9.tar.gz",
+        "assetSha256": "320c50fbe4125096c4ae93344ade941997eddc25444cc6e7ebacb407c2ce76cc",
+        "downloadBytes": 105914964,
+        "installedBytes": 270000000,
         "executable": "vibe-acp",
         "files": {
-          "bin/vibe-acp": "b4082a8de6cf0a6a1248a5a1978896e9f7c18d4b2e36c664e72258ad706c857a",
-          "bin/_internal/base_library.zip": "591eb6a30c681cff56440bfe4f42272fabd8d928b9098f6d1b982a612650d49c",
+          "bin/vibe-acp": "e9484314ded3ec376939ec419e7429f2150558fe86dcea9c5e54aadab67c300f",
+          "bin/_internal/base_library.zip": "124bc7973c6014ba917d09f61dee4af08b52e9d47928836e13f2ff85bff4d6b0",
           "bin/_internal/Python.framework/Versions/3.12/Python": "523e4fc99e08c08c37bc536925db01bc2fff54a5205d62c0b2e75155526d6364",
-          "bin/_internal/mistral_vibe-3.1.0.dist-info/licenses/LICENSE": "3375b98d59c50073c1ea6667fda7df54d122f4e8c67d1ae2fb7afdfe311abf27"
+          "bin/_internal/mistral_vibe-3.2.9.dist-info/licenses/LICENSE": "3375b98d59c50073c1ea6667fda7df54d122f4e8c67d1ae2fb7afdfe311abf27"
         }
       },
       "darwin-x64": {
-        "url": "https://github.com/mistralai/mistral-vibe/releases/download/v3.1.0/vibe-acp-darwin-x86_64-3.1.0.tar.gz",
-        "assetSha256": "6a7e3399f344e43ad38851b56cbff522cde5af714fca1139c5d04d778ba2dea9",
-        "downloadBytes": 70891457,
-        "installedBytes": 186000000,
+        "url": "https://github.com/mistralai/mistral-vibe/releases/download/v3.2.9/vibe-acp-darwin-x86_64-3.2.9.tar.gz",
+        "assetSha256": "36c3d4155ed339ab6ca89a9865e054cadbf563d172f2fa9720925610f314c96a",
+        "downloadBytes": 111473520,
+        "installedBytes": 280000000,
         "executable": "vibe-acp",
         "files": {
-          "bin/vibe-acp": "a8535061d647b723ade952b424f7ed8c38d938f15f5277acdbbce2d220de2a5b",
-          "bin/_internal/base_library.zip": "be457ea991aab90c005bff004e7c2ed0d4c2625cb35b6ad3d370e99b516bdba7",
+          "bin/vibe-acp": "808c3f7efc8958ccd1c3ae26c4bf91a192280cea7a5a0d4f5936661dd6d9a604",
+          "bin/_internal/base_library.zip": "c148995f555d62053c47101e6cfb48448b15699fb0d4a7f37e1d5e3d2682fade",
           "bin/_internal/Python.framework/Versions/3.12/Python": "3ef9e1a1c7650daafc87bdc1d0ecd1e961be5aab1be387f40f0679be9d22d42c",
-          "bin/_internal/mistral_vibe-3.1.0.dist-info/licenses/LICENSE": "3375b98d59c50073c1ea6667fda7df54d122f4e8c67d1ae2fb7afdfe311abf27"
+          "bin/_internal/mistral_vibe-3.2.9.dist-info/licenses/LICENSE": "3375b98d59c50073c1ea6667fda7df54d122f4e8c67d1ae2fb7afdfe311abf27"
         }
       },
       "linux-x64": {
-        "url": "https://github.com/mistralai/mistral-vibe/releases/download/v3.1.0/vibe-acp-linux-x86_64-3.1.0.tar.gz",
-        "assetSha256": "31e03174516ddc1b8dc2a229a3085ba59a50f4b380753a510ebb204730da4def",
-        "downloadBytes": 117539856,
-        "installedBytes": 376000000,
+        "url": "https://github.com/mistralai/mistral-vibe/releases/download/v3.2.9/vibe-acp-linux-x86_64-3.2.9.tar.gz",
+        "assetSha256": "4374be51610b91e7d28aeb38df788fee382f32d4081da32c50e0db4a8013fad2",
+        "downloadBytes": 162364016,
+        "installedBytes": 500000000,
         "executable": "vibe-acp",
         "files": {
-          "bin/vibe-acp": "1f8df17f65ef0683efba39a9a2cd3b0c9e1d9a72582707e568994d5a5c41da05",
-          "bin/_internal/base_library.zip": "8bc684394d36c2aed21e7f71ed4a9149e2541ca1bbe2aa414f7f79a56b1749ce",
-          "bin/_internal/libpython3.12.so.1.0": "03a0af33071a152cb92274e07310c2988b4cd0ae548a416a490dfefa5661fbd6",
-          "bin/_internal/mistral_vibe-3.1.0.dist-info/licenses/LICENSE": "3375b98d59c50073c1ea6667fda7df54d122f4e8c67d1ae2fb7afdfe311abf27"
+          "bin/vibe-acp": "bebaf5d4c6c1e5876b4450816e177517a34dd2e6f7c39deb63a3244bb3d31cd4",
+          "bin/_internal/base_library.zip": "6a28787395a1cab1fdc553c43a6f416cbea1388abbb3443e967f42e5f1eb5892",
+          "bin/_internal/libpython3.12.so.1.0": "684fa19571f221f876ccc46fc3d8d6bd6675ed8289c8e47d53aa8e81afcdcb75",
+          "bin/_internal/mistral_vibe-3.2.9.dist-info/licenses/LICENSE": "3375b98d59c50073c1ea6667fda7df54d122f4e8c67d1ae2fb7afdfe311abf27"
         }
       },
       "linux-arm64": {
-        "url": "https://github.com/mistralai/mistral-vibe/releases/download/v3.1.0/vibe-acp-linux-aarch64-3.1.0.tar.gz",
-        "assetSha256": "96276b6d7cc49473e48a79f95c397a05dc7f8b1d5c459893562e0dd533112074",
-        "downloadBytes": 111005824,
-        "installedBytes": 365000000,
+        "url": "https://github.com/mistralai/mistral-vibe/releases/download/v3.2.9/vibe-acp-linux-aarch64-3.2.9.tar.gz",
+        "assetSha256": "1456683bccaed40f3a235fdd20e7ac5dee691ee2bd723902077f57184afe102f",
+        "downloadBytes": 154418634,
+        "installedBytes": 490000000,
         "executable": "vibe-acp",
         "files": {
-          "bin/vibe-acp": "63147aa865b30cd1fd4b0a38594d6b1fa4d5071cf9c1a9176912a28a6b906444",
-          "bin/_internal/base_library.zip": "ae7f738fb3034de2148fdd37c905f24c4c7e0942d19de5e0071cf20128e3349c",
-          "bin/_internal/libpython3.12.so.1.0": "557081cd2f74a3c820be3983d5d1ee1e1e317046886a5467af975ef5876fb4bf",
-          "bin/_internal/mistral_vibe-3.1.0.dist-info/licenses/LICENSE": "3375b98d59c50073c1ea6667fda7df54d122f4e8c67d1ae2fb7afdfe311abf27"
+          "bin/vibe-acp": "9db566b1d106e872661109719f4c34cf873fd4114fdeb44ba65a52d1dc5b8379",
+          "bin/_internal/base_library.zip": "15401d435b8b9a02a93a1a2b7c85aa9f4790dd8fc4d111beb4245fa5deab5af1",
+          "bin/_internal/libpython3.12.so.1.0": "454a6b82b8b1f0845fb9551a01428fd126902b38cac2d4cbb6c64e89374057e7",
+          "bin/_internal/mistral_vibe-3.2.9.dist-info/licenses/LICENSE": "3375b98d59c50073c1ea6667fda7df54d122f4e8c67d1ae2fb7afdfe311abf27"
         }
       },
       "win32-x64": {
-        "url": "https://github.com/mistralai/mistral-vibe/releases/download/v3.1.0/vibe-acp-windows-x86_64-3.1.0.zip",
-        "assetSha256": "2b65e70d0dc5cc0a5edba0ae836b225edf2068b6aebd321f047ccfae32275416",
-        "downloadBytes": 68844142,
-        "installedBytes": 165000000,
+        "url": "https://github.com/mistralai/mistral-vibe/releases/download/v3.2.9/vibe-acp-windows-x86_64-3.2.9.zip",
+        "assetSha256": "8ff71c1d1ba7a7eb688c1af46d179a942d75c54c30400b2e55933de0f28058d3",
+        "downloadBytes": 107669961,
+        "installedBytes": 261000000,
         "executable": "vibe-acp.exe",
         "files": {
-          "bin/vibe-acp.exe": "5f49f055a27f6338fb04e2177ddd11e758bbe5bb927f2758c2bc862f4c4c189a",
-          "bin/_internal/base_library.zip": "a8b0a9e18c7094a85b8fa49e396c230f1e827163e9ebf3838b297ec7620a197f",
+          "bin/vibe-acp.exe": "80db0af4485d6c7c5e030ac0596ada96334f9a9ac147f62ee48e83143c609b2a",
+          "bin/_internal/base_library.zip": "66490937f64c8131484593037776460f801701b47bd8da92cd6ad3675dcd4049",
           "bin/_internal/python312.dll": "9a0e3435aaa680d868150f87ab3e388ad2eebc22f87e036155c7b4eda8cd2120",
-          "bin/_internal/mistral_vibe-3.1.0.dist-info/licenses/LICENSE": "815ad2f988bc0e55678643ccd41ce6b17f879c7a5a78857e546af1bc26d0d401"
+          "bin/_internal/mistral_vibe-3.2.9.dist-info/licenses/LICENSE": "815ad2f988bc0e55678643ccd41ce6b17f879c7a5a78857e546af1bc26d0d401"
         }
       }
     }

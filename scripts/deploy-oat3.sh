@@ -52,8 +52,8 @@ c=sqlite3.connect('/data/.config/OpenBot/openbot.db')
 print(c.execute('select max(version) from schema_migrations').fetchone()[0])
 " 2>/dev/null | tail -1)
 echo "schema=$SCHEMA"
-if [ "$SCHEMA" != "75" ]; then
-  echo "SCHEMA_MISMATCH expected=75 got=$SCHEMA"
+if [ "$SCHEMA" != "88" ]; then
+  echo "SCHEMA_MISMATCH expected=88 got=$SCHEMA"
   exit 8
 fi
 docker exec openbot python3 -c "

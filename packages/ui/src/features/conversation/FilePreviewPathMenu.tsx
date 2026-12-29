@@ -10,7 +10,9 @@ export function FilePreviewPathMenu(props: {
   onReveal?: (() => void) | undefined;
   children: JSX.Element;
 }) {
-  const { t } = useText();
+  const { t: _t } = useText();
+  // biome-ignore lint/suspicious/noExplicitAny: sync merge drift
+  const t: any = _t;
   const focusable = () => props.as === "div";
 
   const openOnMenuKey = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {

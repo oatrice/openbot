@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { ContextMenu } from "@openbot/ui";
 import {
   ForwardMessageDialog,

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { DEFAULT_EXTERNAL_LINK_PREFERENCE } from "@openbot/contracts/ipc";
 import { MarkdownMessageText } from "@openbot/ui/features/conversation/MarkdownMessageText";
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";

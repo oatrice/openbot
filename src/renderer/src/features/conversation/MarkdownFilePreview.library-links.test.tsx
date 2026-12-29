@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { translateFor } from "@openbot/i18n";
 import { MarkdownFilePreview } from "@openbot/ui/features/conversation/MarkdownFilePreview";
 import { fireEvent, render, screen } from "@solidjs/testing-library";

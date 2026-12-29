@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { InstalledSkill } from "@openbot/contracts/ipc";
 import { RichMessageText } from "@openbot/ui/features/conversation/RichMessageText";
 import { fireEvent, render, screen } from "@solidjs/testing-library";

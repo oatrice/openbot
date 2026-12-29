@@ -157,4 +157,27 @@ out="$(FAIL_RESTART=1 run_agent)"
 [[ "$out" == *"OPS_RESULT id=restart-fail restart service=openbot before=running after=running failed=1"* ]] || fail "failed restart not reported: $out"
 [[ "$out" == *"[restart-fail] restart failed:"* ]] || fail "failed restart output not tagged: $out"
 
+# update-app-asar: malformed / path-escape payloads must be rejected by regex.
+set_command '{"id":"upd-bad1","action":"update-app-asar","target":"openbot","releaseId":"../../etc","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","version":"1.2.3"}'
+out="$(run_agent)"
+[[ "$out" == *"OPS_AGENT rejected malformed command"* ]] || fail "expected reject for bad releaseId: $out"
+
+set_command '{"id":"upd-bad2","action":"update-app-asar","target":"openbot","releaseId":"release-2026-12-24","sha256":"NOTHEX","version":"1.2.3"}'
+out="$(run_agent)"
+[[ "$out" == *"OPS_AGENT rejected malformed command"* ]] || fail "expected reject for bad sha256: $out"
+
+# update-app-asar: valid shape but must fail safely before mutation when artifact proof fails.
+set_command '{"id":"upd-fc1","action":"update-app-asar","target":"openbot","releaseId":"release-2026-12-24","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","version":"1.2.3"}'
+mkdir -p "$tmp/releases/release-2026-12-24/resources"
+printf 'dummy' > "$tmp/releases/release-2026-12-24/resources/app.asar"
+printf 'version: 1.2.3
+' > "$tmp/releases/release-2026-12-24/MANIFEST.txt"
+# sha256 will mismatch (dummy), so it must fail before any copy.
+out="$(OPS_AGENT_STATE_DIR="$tmp/state" OPS_AGENT_RESTART_WAIT_SECONDS=2 OPS_AGENT_POLL_SECONDS=0 OPS_AGENT_METADATA_URL="http://127.0.0.1:$port/instance/attributes/ops-command" OPS_RELEASE_BASE="$tmp/releases" OPS_BACKUP_DIR="$tmp/backups" PATH="$tmp/bin:$PATH" CALLS="$tmp/calls" bash "$agent" 2>&1 || true)"
+[[ "$out" == *"OPS_RESULT id=upd-fc1 action=update-app-asar start"* ]] || fail "missing start: $out"
+[[ "$out" == *"artifact sha256 mismatch"* ]] || fail "expected sha mismatch: $out"
+[[ "$out" == *"failed=1"* ]] || fail "expected failure: $out"
+[[ "$out" != *"docker cp"* ]] || fail "must not copy on sha mismatch: $(calls)"
+[[ "$out" == *"OPS_RESULT id=upd-fc1 done"* ]] || fail "missing done: $out"
+
 echo "ok: ops-agent.sh tests passed"
