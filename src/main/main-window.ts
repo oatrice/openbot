@@ -364,10 +364,11 @@ export function createMainWindowController({
     if (window.webContents.getZoomFactor() !== zoom) window.webContents.setZoomFactor(zoom);
   }
 
-  const titledWindows = new Set<BrowserWindow>();
+  const titledWindows = new Map<BrowserWindow, string | null>();
   let unsubscribeServerTitle: (() => void) | null = null;
+  let subscribedRemoteServers: RemoteServerManager | null = null;
 
-  function desktopWindowTitle(): string {
+  function desktopWindowTitle(serverId?: string | null): string {
     const baseTitle =
       developmentProfile === "test-client"
         ? getTranslate()("window.localClientTitle")
@@ -375,36 +376,48 @@ export function createMainWindowController({
     const services = getServices();
     if (!services) return desktopWindowTitleWhenServicesUnavailable(baseTitle);
     return composeDesktopWindowTitle({
-      activeServerId: services.remoteServers.activeServerId,
+      baseTitle,
+      activeServerId: serverId == null ? services.remoteServers.activeServerId : serverId,
       servers: services.remoteServers.list(),
     });
   }
 
-  function applyDesktopWindowTitle(window: BrowserWindow): void {
+  function applyDesktopWindowTitle(window: BrowserWindow, serverId: string | null): void {
     if (window.isDestroyed()) return;
-    window.setTitle(desktopWindowTitle());
+    window.setTitle(desktopWindowTitle(serverId));
   }
 
   function refreshDesktopWindowTitles(): void {
-    for (const window of titledWindows) applyDesktopWindowTitle(window);
+    for (const [window, serverId] of titledWindows) applyDesktopWindowTitle(window, serverId);
   }
 
-  function trackTitledWindow(window: BrowserWindow): void {
-    titledWindows.add(window);
-    applyDesktopWindowTitle(window);
-    window.on("closed", () => titledWindows.delete(window));
+  function trackTitledWindow(window: BrowserWindow, serverId: string | null = null): void {
+    titledWindows.set(window, serverId);
+    applyDesktopWindowTitle(window, serverId);
+    // Keep the server in the native window title even when the renderer updates document.title.
+    window.webContents.on("page-title-updated", (event) => event.preventDefault());
+    window.webContents.on("did-finish-load", () => applyDesktopWindowTitle(window, serverId));
+    window.on("closed", () => {
+      titledWindows.delete(window);
+      if (titledWindows.size === 0) unsubscribeServerTitle?.();
+    });
   }
 
   function ensureServerTitleSubscription(): void {
-    if (unsubscribeServerTitle) return;
     const services = getServices();
     if (!services) return;
+    const remoteServers = services.remoteServers;
+    if (subscribedRemoteServers === remoteServers) return;
+    unsubscribeServerTitle?.();
     const onChanged = () => {
       refreshDesktopWindowTitles();
     };
-    services.remoteServers.on("changed", onChanged);
+    remoteServers.on("changed", onChanged);
+    subscribedRemoteServers = remoteServers;
     unsubscribeServerTitle = () => {
-      services.remoteServers.off("changed", onChanged);
+      remoteServers.off("changed", onChanged);
+      if (subscribedRemoteServers === remoteServers) subscribedRemoteServers = null;
+      unsubscribeServerTitle = null;
     };
   }
 
@@ -605,6 +618,7 @@ export function createMainWindowController({
     height: number;
     minWidth: number;
     minHeight: number;
+    serverId: string;
     onClosed: () => void;
   }): BrowserWindow {
     const window = new BrowserWindow({
@@ -613,7 +627,7 @@ export function createMainWindowController({
       ...windowMinimumSize({ minWidth: options.minWidth, minHeight: options.minHeight }),
       show: false,
       ...glassWindowOptions(MAIN_WINDOW_DARK_BACKGROUND),
-      title: desktopWindowTitle(),
+      title: desktopWindowTitle(options.serverId),
       icon: appIconPath,
       ...(process.platform === "darwin"
         ? { titleBarStyle: "hidden" as const, trafficLightPosition: WINDOW_BUTTON_INSET }
@@ -629,7 +643,7 @@ export function createMainWindowController({
     });
     hideMenuBar(window);
     followWindowGlass(window, MAIN_WINDOW_DARK_BACKGROUND);
-    trackTitledWindow(window);
+    trackTitledWindow(window, options.serverId);
     window.once("ready-to-show", () => window.show());
     window.on("closed", options.onClosed);
     keepDockWhileWindowShows(window);
@@ -668,6 +682,7 @@ export function createMainWindowController({
       height: 760,
       minWidth: 380,
       minHeight: 480,
+      serverId: target.serverId,
       onClosed: () => {
         if (chatWindows.get(key)?.window === window) chatWindows.delete(key);
         announceChatWindows();
@@ -687,6 +702,7 @@ export function createMainWindowController({
       height: 720,
       minWidth: 380,
       minHeight: 320,
+      serverId: target.serverId,
       onClosed: () => {
         for (const page of previewPages) filePreviewPages.release(page);
         if (gameWindows.get(key)?.window === window) gameWindows.delete(key);
@@ -727,6 +743,7 @@ export function createMainWindowController({
       height: 780,
       minWidth: 900,
       minHeight: 480,
+      serverId: target.serverId,
       onClosed: () => {
         if (emailWindows.get(key) === window) emailWindows.delete(key);
       },
@@ -744,6 +761,7 @@ export function createMainWindowController({
       height: 780,
       minWidth: 900,
       minHeight: 480,
+      serverId: target.serverId,
       onClosed: () => {
         if (dashboardWindows.get(key) === window) dashboardWindows.delete(key);
       },
