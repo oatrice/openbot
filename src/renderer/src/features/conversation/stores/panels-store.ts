@@ -31,6 +31,7 @@ import type {
   RoutinePreset,
   RoutineSelectionRequest,
   SidebarFilePreview,
+  SidebarFilePreviewSource,
   SidePanelPane,
 } from "../conversation-types";
 import { agentSkillsMode } from "../installed-skills-source";
@@ -865,7 +866,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
   function showPendingSidebarFile(
     ownerAgentId: string,
     threadId: string | undefined,
-    source: SidebarFilePreview["source"],
+    source: SidebarFilePreviewSource,
     name: string,
     place: FileTabPlace,
   ) {
