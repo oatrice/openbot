@@ -113,11 +113,19 @@ export function createPendingSendStore() {
             }, START_GRACE_MS);
         } else if ("messageId" in result) {
           // Sent but server returned no message id (e.g. channel path). Keep the
-          // bubble visible and reconcilable; never silently drop it.
-          next.state = "failed";
+          // bubble visible as sent; never silently drop it. No id means we cannot
+          // auto-reconcile or safely retry without a dedupe guarantee.
+          next.state = "sent";
           next.retrySafe = false;
           next.unconfirmed = true;
           next.messageId = null;
+          next.starting = !next.queued;
+          if (next.starting)
+            window.setTimeout(() => {
+              if (find(key, next.clientMessageId) !== next) return;
+              next.starting = false;
+              publish(key);
+            }, START_GRACE_MS);
         } else if ("unconfirmed" in result) {
           next.state = "failed";
           next.retrySafe = false;

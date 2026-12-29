@@ -139,7 +139,7 @@ describe("pending-send-store", () => {
     expect(store.list(TARGET)[0]?.state).toBe("sent");
   });
 
-  it("treats a null messageId result as unconfirmed (never silently drops)", async () => {
+  it("treats a null messageId result as a visible sent bubble (never silently drops)", async () => {
     const store = createPendingSendStore();
     store.add(TARGET, { draft: draft("chan"), text: "chan", retrySafe: false }, async () => {
       // Simulate channel send path returning no message id at runtime.
@@ -149,9 +149,10 @@ describe("pending-send-store", () => {
     await flush();
 
     const [send] = store.list(TARGET);
-    expect(send?.state).toBe("failed");
+    expect(send?.state).toBe("sent");
     expect(send?.unconfirmed).toBe(true);
     expect(send?.retrySafe).toBe(false);
+    expect(send?.messageId).toBeNull();
     expect(store.list(TARGET)).toHaveLength(1);
   });
 
