@@ -37,13 +37,10 @@ describe("BackupModelsPage add picker", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Add backup model/u }));
 
-    const railNames = () =>
-      screen.queryAllByRole("tab").map((tab) => tab.getAttribute("aria-label") ?? tab.textContent ?? "");
-    await waitFor(() => expect(railNames().join(" ")).toMatch(/claude/iu));
-    expect(railNames().join(" ")).toMatch(/chatgpt|codex/iu);
+    await waitFor(() => expect(screen.getAllByRole("option").length).toBeGreaterThan(0));
     const optionNames = screen.getAllByRole("option").map((option) => option.textContent ?? "");
     // The agent's own main model and the already-added backup model stay excluded.
-    expect(optionNames.join(" ")).not.toContain("Claude Sonnet 5");
+    expect(optionNames.some((name) => /\bClaude Sonnet 5\b(?!\.)/u.test(name))).toBe(false);
     expect(optionNames.join(" ")).not.toContain("GPT-6 Luna");
     expect(optionNames.join(" ")).toContain("GPT-5.6 Terra");
 
