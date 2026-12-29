@@ -38,6 +38,7 @@ import { ChatRunDock, createChatRunDock } from "@openbot/ui/features/conversatio
 import { ChatScrollRail, createChatScrollRail } from "@openbot/ui/features/conversation/ChatScrollRail";
 import { ChatSearch } from "@openbot/ui/features/conversation/ChatSearch";
 import { ContextCompactionMarker, type ContextCompactionView } from "@openbot/ui/features/conversation/ContextUsage";
+import { ConversationLoadStatus } from "@openbot/ui/features/conversation/ConversationLoadStatus";
 import {
   continuesSenderRun,
   groupedMessageIds,
@@ -184,6 +185,55 @@ function routineMarkerAvailable(
 }
 
 const REPLY_KINDS: ReadonlySet<MessageKind> = new Set(["text", "question"]);
+
+/**
+ * Day label to pin above the visible rows, or null when nothing should be pinned.
+ *
+ * Returns null while another workspace page covers the conversation, so the
+ * sticky date cannot float over Dashboard, Workflows or Settings.
+ */
+export function stickyDayLabel(input: {
+  covered: boolean;
+  scroller: HTMLElement | undefined;
+  panel: HTMLElement | undefined;
+  sections: readonly { index: number; label: string }[];
+}): string | null {
+  const { scroller } = input;
+  if (input.covered || !scroller || !input.panel) return null;
+  const top = scroller.getBoundingClientRect().top;
+  let firstIndex: number | undefined;
+  for (const row of scroller.querySelectorAll<HTMLElement>(".virtual-chat-row[data-index]")) {
+    if (row.getBoundingClientRect().bottom <= top + 4) continue;
+    const index = Number(row.dataset.index);
+    if (Number.isInteger(index)) firstIndex = index;
+    break;
+  }
+  if (firstIndex === undefined) return null;
+  let current: { index: number; label: string } | undefined;
+  for (const section of input.sections) {
+    if (section.index > firstIndex) break;
+    current = section;
+  }
+  return current !== undefined && firstIndex > current.index ? current.label : null;
+}
+
+export function ConversationTimelineLoadStatus(props: {
+  loaded: boolean;
+  loading?: boolean | undefined;
+  loadError?: string | null | undefined;
+  onRetryLoad?: (() => void) | undefined;
+  channel?: { loading?: (() => boolean) | undefined } | undefined;
+}) {
+  return (
+    <Show when={!props.loaded}>
+      <ConversationLoadStatus
+        loading={props.channel ? props.channel.loading?.() === true : props.loading === true}
+        error={props.channel ? null : props.loadError}
+        onRetry={props.channel ? undefined : props.onRetryLoad}
+      />
+    </Show>
+  );
+}
 
 export function ConversationTimeline() {
   const {
