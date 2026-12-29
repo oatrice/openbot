@@ -202,11 +202,13 @@ export function createPendingSendStore() {
   function confirm(target: ConversationTarget, clientMessageId: string, messageId: string): void {
     const key = composerDraftKey(target);
     const send = find(key, clientMessageId);
-    if (send?.state !== "failed" || !send.unconfirmed) return;
+    if (!send?.unconfirmed || (send.state !== "failed" && send.state !== "sent")) return;
+    if (send.messageId !== null) return;
     deliverers.delete(clientMessageId);
     send.state = "sent";
     send.unconfirmed = false;
     send.messageId = messageId;
+    send.retrySafe = false;
     publish(key);
     pump(key);
   }

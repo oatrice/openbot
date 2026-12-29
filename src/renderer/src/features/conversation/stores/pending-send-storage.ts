@@ -36,18 +36,15 @@ function isStoredSend(value: unknown): value is PendingSend {
 }
 
 function restoreSend(send: PendingSend): PendingSend {
-  // A reload interrupts in-flight delivery. Never auto-resume an ambiguous send.
   if (send.state === "waiting" || send.state === "sending") {
     return {
       ...send,
       state: "failed",
-      // "waiting" never left the client; "sending" may have reached the server.
       unconfirmed: send.state === "sending",
       retrySafe: send.state === "sending" ? false : send.retrySafe,
       starting: false,
     };
   }
-  // A sent row without a message id cannot be reconciled; keep it visible.
   if (send.state === "sent" && !send.messageId) {
     return { ...send, state: "failed", unconfirmed: true, retrySafe: false, starting: false };
   }
@@ -95,9 +92,7 @@ function storableQueues(queues: ReadonlyMap<string, readonly PendingSend[]>): St
 export function scheduleWritePendingSends(queues: ReadonlyMap<string, readonly PendingSend[]>): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, queues: storableQueues(queues) }));
-  } catch {
-    // Ignore storage quota / privacy mode failures; in-memory queue still works.
-  }
+  } catch {}
 }
 
 export function flushPendingSendsWrite(queues: ReadonlyMap<string, readonly PendingSend[]>): void {

@@ -19,7 +19,6 @@ function deferred<T>() {
 }
 
 async function flush() {
-  // Solid store updates and promise callbacks settle.
   await Promise.resolve();
   await Promise.resolve();
   await new Promise((r) => setTimeout(r, 0));
@@ -76,17 +75,15 @@ describe("pending-send-store", () => {
     store.add(TARGET, { draft: draft("drafted"), text: "drafted", retrySafe: true }, async () => hang.promise);
     await flush();
 
-    // simulate reload: new store instance reads persisted storage
     const restored = createPendingSendStore();
     const [send] = restored.list(TARGET);
     expect(send?.text).toBe("drafted");
     expect(send?.state).toBe("failed");
-    expect(send?.unconfirmed).toBe(true); // was in-flight => ambiguous, no auto-resend
+    expect(send?.unconfirmed).toBe(true);
     expect(send?.retrySafe).toBe(false);
   });
 
   it("restores a never-sent waiting item as unconfirmed (no duplicate on reload)", async () => {
-    // build a store, add a send that stays waiting behind a sending one
     const hang = deferred<{ messageId: string }>();
     const store = createPendingSendStore();
     store.add(TARGET, { draft: draft("first"), text: "first", retrySafe: true }, async () => hang.promise);
@@ -98,11 +95,9 @@ describe("pending-send-store", () => {
     expect(sends).toHaveLength(2);
     const first = sends.find((s) => s.text === "first");
     const second = sends.find((s) => s.text === "second");
-    // in-flight -> ambiguous, cannot auto-resend
     expect(first?.state).toBe("failed");
     expect(first?.unconfirmed).toBe(true);
     expect(first?.retrySafe).toBe(false);
-    // never-sent waiting -> kept visible and retryable (never left client)
     expect(second?.state).toBe("failed");
     expect(second?.unconfirmed).toBe(false);
     expect(second?.retrySafe).toBe(true);
@@ -124,7 +119,6 @@ describe("pending-send-store", () => {
     const id = store.list(TARGET)[0]?.clientMessageId;
     expect(id).toBeDefined();
     if (!id) return;
-    // five rapid retry taps (synchronous) — only the first should take effect
     store.retry(TARGET, id, deliver);
     store.retry(TARGET, id, deliver);
     store.retry(TARGET, id, deliver);
@@ -132,7 +126,6 @@ describe("pending-send-store", () => {
     store.retry(TARGET, id, deliver);
     await flush();
 
-    // only one retry actually ran (others saw non-failed / in-flight state)
     expect(deliver).toHaveBeenCalledTimes(2);
     expect(store.list(TARGET)).toHaveLength(1);
     expect(store.list(TARGET)[0]?.clientMessageId).toBe(id);
@@ -142,7 +135,6 @@ describe("pending-send-store", () => {
   it("treats a null messageId result as a visible sent bubble (never silently drops)", async () => {
     const store = createPendingSendStore();
     store.add(TARGET, { draft: draft("chan"), text: "chan", retrySafe: false }, async () => {
-      // Simulate channel send path returning no message id at runtime.
       const result: { messageId: string } = JSON.parse('{"messageId":null}');
       return result;
     });
@@ -164,6 +156,122 @@ describe("pending-send-store", () => {
     const [send] = store.list(TARGET);
     expect(send?.state).toBe("failed");
     expect(send?.unconfirmed).toBe(true);
+    expect(send?.retrySafe).toBe(false);
+  });
+
+  it("reconciles a sent no-id row from chat history without making it retryable", async () => {
+    const store = createPendingSendStore();
+    store.add(TARGET, { draft: draft("chan"), text: "chan", retrySafe: false }, async () => {
+      const result: { messageId: string } = JSON.parse('{"messageId":null}');
+      return result;
+    });
+    await flush();
+
+    const before = store.list(TARGET)[0];
+    expect(before?.state).toBe("sent");
+    expect(before?.unconfirmed).toBe(true);
+    expect(before?.messageId).toBeNull();
+    const id = before?.clientMessageId;
+    expect(id).toBeDefined();
+    if (!id) return;
+
+    store.confirm(TARGET, id, "m-history-1");
+    await flush();
+
+    const [send] = store.list(TARGET);
+    expect(send?.state).toBe("sent");
+    expect(send?.unconfirmed).toBe(false);
+    expect(send?.messageId).toBe("m-history-1");
+    expect(send?.retrySafe).toBe(false);
+
+    const deliver = vi.fn(async () => ({ messageId: "m-retry" }));
+    store.retry(TARGET, id, deliver);
+    await flush();
+    expect(deliver).not.toHaveBeenCalled();
+    expect(store.list(TARGET)[0]?.state).toBe("sent");
+  });
+
+  it("keeps a no-id row unconfirmed when history refresh cannot verify delivery", async () => {
+    const store = createPendingSendStore();
+    store.add(TARGET, { draft: draft("offline-no-id"), text: "offline-no-id", retrySafe: false }, async () => {
+      const result: { messageId: string } = JSON.parse('{"messageId":null}');
+      return result;
+    });
+    await flush();
+
+    const id = store.list(TARGET)[0]?.clientMessageId;
+    expect(id).toBeDefined();
+    if (!id) return;
+
+    const deliver = vi.fn(async () => ({ messageId: "m-retry" }));
+    store.retry(TARGET, id, deliver);
+    await flush();
+
+    const [send] = store.list(TARGET);
+    expect(deliver).not.toHaveBeenCalled();
+    expect(send?.state).toBe("sent");
+    expect(send?.unconfirmed).toBe(true);
+    expect(send?.messageId).toBeNull();
+    expect(send?.retrySafe).toBe(false);
+  });
+
+  it("reconciles a restored failed unconfirmed no-id row after reload when history proves delivery", async () => {
+    const store = createPendingSendStore();
+    store.add(TARGET, { draft: draft("restored-no-id"), text: "restored-no-id", retrySafe: false }, async () => {
+      const result: { messageId: string } = JSON.parse('{"messageId":null}');
+      return result;
+    });
+    await flush();
+
+    const restored = createPendingSendStore();
+    const before = restored.list(TARGET)[0];
+    expect(before?.state).toBe("failed");
+    expect(before?.unconfirmed).toBe(true);
+    expect(before?.messageId).toBeNull();
+    expect(before?.retrySafe).toBe(false);
+
+    const id = before?.clientMessageId;
+    expect(id).toBeDefined();
+    if (!id) return;
+
+    restored.confirm(TARGET, id, "m-restored-1");
+    await flush();
+
+    const [send] = restored.list(TARGET);
+    expect(send?.state).toBe("sent");
+    expect(send?.unconfirmed).toBe(false);
+    expect(send?.messageId).toBe("m-restored-1");
+    expect(send?.retrySafe).toBe(false);
+
+    const deliver = vi.fn(async () => ({ messageId: "m-retry" }));
+    restored.retry(TARGET, id, deliver);
+    await flush();
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  it("reconciles a no-id row after transport recovery without resending", async () => {
+    const deliver = vi.fn(async () => {
+      const result: { messageId: string } = JSON.parse('{"messageId":null}');
+      return result;
+    });
+    const store = createPendingSendStore();
+    store.add(TARGET, { draft: draft("reconnect"), text: "reconnect", retrySafe: false }, deliver);
+    await flush();
+
+    const id = store.list(TARGET)[0]?.clientMessageId;
+    expect(id).toBeDefined();
+    if (!id) return;
+    expect(store.list(TARGET)[0]?.state).toBe("sent");
+    expect(store.list(TARGET)[0]?.unconfirmed).toBe(true);
+
+    store.confirm(TARGET, id, "m-reconnect-1");
+    await flush();
+
+    const [send] = store.list(TARGET);
+    expect(deliver).toHaveBeenCalledTimes(1);
+    expect(send?.state).toBe("sent");
+    expect(send?.unconfirmed).toBe(false);
+    expect(send?.messageId).toBe("m-reconnect-1");
     expect(send?.retrySafe).toBe(false);
   });
 });

@@ -1001,7 +1001,10 @@ export function createConversationViewScope(props: ConversationProps) {
         (!message.senderMember || !readerKnown() || props.isOwnSender(message.senderMember.id));
   const awaitsArrival = (send: PendingSend) =>
     !send.messageId &&
-    (channel ? send.state === "sending" || send.unconfirmed : send.state === "sending" && !send.queued);
+    (channel
+      ? send.state === "sending" || send.unconfirmed
+      : (send.state === "sending" && !send.queued) ||
+        (send.unconfirmed && (send.state === "sent" || send.state === "failed")));
   const arrivedSentIds = createMemo((): ReadonlyMap<string, string> => {
     const found = new Map<string, string>();
     const sends = currentPendingSends();
@@ -1013,18 +1016,21 @@ export function createConversationViewScope(props: ConversationProps) {
     const taken = new Set(sends.flatMap((send) => (send.messageId ? [send.messageId] : [])));
     for (const send of waiting) {
       const before = ownMessagesBefore.get(send.clientMessageId);
+      const freshSending = send.state === "sending";
       if (!before) {
         ownMessagesBefore.set(
           send.clientMessageId,
           new Set((channel ? own : props.messages).map((message) => message.id)),
         );
-        continue;
+        if (freshSending) continue;
       }
-      const after = own.filter((message) => !before.has(message.id) && !taken.has(message.id));
+      const candidates = before
+        ? own.filter((message) => !before.has(message.id) && !taken.has(message.id))
+        : own.filter((message) => !taken.has(message.id));
       const match = channel
-        ? (after.find((message) => message.body.trim() === send.text.trim()) ??
-          (waiting.length === 1 && !send.unconfirmed ? after[0] : undefined))
-        : onlySentCopy(after, send);
+        ? (candidates.find((message) => message.body.trim() === send.text.trim()) ??
+          (freshSending && waiting.length === 1 && !send.unconfirmed ? candidates[0] : undefined))
+        : onlySentCopy(candidates, send);
       if (!match) continue;
       found.set(send.clientMessageId, match.id);
       taken.add(match.id);
