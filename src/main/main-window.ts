@@ -80,6 +80,10 @@ import {
   resolveMainWindowBounds,
   writeMainWindowBounds,
 } from "./main-window-state";
+import {
+  desktopWindowTitle as composeDesktopWindowTitle,
+  desktopWindowTitleWhenServicesUnavailable,
+} from "./main-window-title";
 import { createQuitShortcut, isQuitGuarded, type QuitShortcut } from "./quit-shortcut";
 import type { RemoteServerManager } from "./remote-server-manager";
 import type { RemoteWorkflowError } from "./remote-service-effects";
@@ -360,6 +364,63 @@ export function createMainWindowController({
     if (window.webContents.getZoomFactor() !== zoom) window.webContents.setZoomFactor(zoom);
   }
 
+  const titledWindows = new Map<BrowserWindow, string | null>();
+  let unsubscribeServerTitle: (() => void) | null = null;
+  let subscribedRemoteServers: RemoteServerManager | null = null;
+
+  function desktopWindowTitle(serverId?: string | null): string {
+    const baseTitle =
+      developmentProfile === "test-client"
+        ? getTranslate()("window.localClientTitle")
+        : getTranslate()("window.localHostTitle");
+    const services = getServices();
+    if (!services) return desktopWindowTitleWhenServicesUnavailable(baseTitle);
+    return composeDesktopWindowTitle({
+      baseTitle,
+      activeServerId: serverId == null ? services.remoteServers.activeServerId : serverId,
+      servers: services.remoteServers.list(),
+    });
+  }
+
+  function applyDesktopWindowTitle(window: BrowserWindow, serverId: string | null): void {
+    if (window.isDestroyed()) return;
+    window.setTitle(desktopWindowTitle(serverId));
+  }
+
+  function refreshDesktopWindowTitles(): void {
+    for (const [window, serverId] of titledWindows) applyDesktopWindowTitle(window, serverId);
+  }
+
+  function trackTitledWindow(window: BrowserWindow, serverId: string | null = null): void {
+    titledWindows.set(window, serverId);
+    applyDesktopWindowTitle(window, serverId);
+    // Keep the server in the native window title even when the renderer updates document.title.
+    window.webContents.on("page-title-updated", (event) => event.preventDefault());
+    window.webContents.on("did-finish-load", () => applyDesktopWindowTitle(window, serverId));
+    window.on("closed", () => {
+      titledWindows.delete(window);
+      if (titledWindows.size === 0) unsubscribeServerTitle?.();
+    });
+  }
+
+  function ensureServerTitleSubscription(): void {
+    const services = getServices();
+    if (!services) return;
+    const remoteServers = services.remoteServers;
+    if (subscribedRemoteServers === remoteServers) return;
+    unsubscribeServerTitle?.();
+    const onChanged = () => {
+      refreshDesktopWindowTitles();
+    };
+    remoteServers.on("changed", onChanged);
+    subscribedRemoteServers = remoteServers;
+    unsubscribeServerTitle = () => {
+      remoteServers.off("changed", onChanged);
+      if (subscribedRemoteServers === remoteServers) subscribedRemoteServers = null;
+      unsubscribeServerTitle = null;
+    };
+  }
+
   function createWindow(): BrowserWindow {
     const cursor = screen.getCursorScreenPoint();
     const minimumSize = windowMinimumSize(MAIN_WINDOW_MINIMUM_SIZE);
@@ -375,10 +436,7 @@ export function createMainWindowController({
       ...minimumSize,
       show: false,
       ...glassWindowOptions(MAIN_WINDOW_DARK_BACKGROUND),
-      title:
-        developmentProfile === "test-client"
-          ? getTranslate()("window.localClientTitle")
-          : getTranslate()("window.localHostTitle"),
+      title: desktopWindowTitle(),
       icon: appIconPath,
       ...(process.platform === "darwin"
         ? { titleBarStyle: "hidden" as const, trafficLightPosition: WINDOW_BUTTON_INSET }
@@ -395,6 +453,7 @@ export function createMainWindowController({
     });
     hideMenuBar(window);
     followWindowGlass(window, MAIN_WINDOW_DARK_BACKGROUND);
+    trackTitledWindow(window);
 
     window.once("ready-to-show", async () => {
       await earlyEntryHold?.released;
@@ -479,6 +538,8 @@ export function createMainWindowController({
     window.webContents.on("did-stop-loading", () => {
       const services = getServices();
       if (!services) return;
+      ensureServerTitleSubscription();
+      refreshDesktopWindowTitles();
       sendToRenderer(window, IPC_ENDPOINTS.auth.event, services.centralAuth.getState());
       sendToRenderer(
         window,
@@ -557,6 +618,7 @@ export function createMainWindowController({
     height: number;
     minWidth: number;
     minHeight: number;
+    serverId: string;
     onClosed: () => void;
   }): BrowserWindow {
     const window = new BrowserWindow({
@@ -565,7 +627,7 @@ export function createMainWindowController({
       ...windowMinimumSize({ minWidth: options.minWidth, minHeight: options.minHeight }),
       show: false,
       ...glassWindowOptions(MAIN_WINDOW_DARK_BACKGROUND),
-      title: getTranslate()("window.localHostTitle"),
+      title: desktopWindowTitle(options.serverId),
       icon: appIconPath,
       ...(process.platform === "darwin"
         ? { titleBarStyle: "hidden" as const, trafficLightPosition: WINDOW_BUTTON_INSET }
@@ -581,6 +643,7 @@ export function createMainWindowController({
     });
     hideMenuBar(window);
     followWindowGlass(window, MAIN_WINDOW_DARK_BACKGROUND);
+    trackTitledWindow(window, options.serverId);
     window.once("ready-to-show", () => window.show());
     window.on("closed", options.onClosed);
     keepDockWhileWindowShows(window);
@@ -619,6 +682,7 @@ export function createMainWindowController({
       height: 760,
       minWidth: 380,
       minHeight: 480,
+      serverId: target.serverId,
       onClosed: () => {
         if (chatWindows.get(key)?.window === window) chatWindows.delete(key);
         announceChatWindows();
@@ -638,6 +702,7 @@ export function createMainWindowController({
       height: 720,
       minWidth: 380,
       minHeight: 320,
+      serverId: target.serverId,
       onClosed: () => {
         for (const page of previewPages) filePreviewPages.release(page);
         if (gameWindows.get(key)?.window === window) gameWindows.delete(key);
@@ -678,6 +743,7 @@ export function createMainWindowController({
       height: 780,
       minWidth: 900,
       minHeight: 480,
+      serverId: target.serverId,
       onClosed: () => {
         if (emailWindows.get(key) === window) emailWindows.delete(key);
       },
@@ -695,6 +761,7 @@ export function createMainWindowController({
       height: 780,
       minWidth: 900,
       minHeight: 480,
+      serverId: target.serverId,
       onClosed: () => {
         if (dashboardWindows.get(key) === window) dashboardWindows.delete(key);
       },
