@@ -2634,7 +2634,6 @@ export const IPC_ENDPOINTS = {
   chatLinks: {
     takePending: request<undefined, ChatLink | null>()("chat-links:take-pending"),
     openInMainWindow: request<ChatLink, void>()("chat-links:open-in-main-window"),
-    open: event<ChatLink>()("chat-links:open"),
   },
   host: {
     getStatus: request<undefined, HostStatus>()("host:get-status"),

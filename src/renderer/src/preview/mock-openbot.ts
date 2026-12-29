@@ -4626,10 +4626,6 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     chatLinks: {
       takePending: async () => null,
       openInMainWindow: async () => undefined,
-      onOpen: (listener) => {
-        void listener;
-        return () => undefined;
-      },
     },
     emailLinks: {
       takePending: async () => null,
