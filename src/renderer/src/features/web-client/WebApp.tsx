@@ -53,6 +53,7 @@ import { clearStorageUsageCache } from "../files/storage-usage";
 import { AnalyticsConsentRow, ConsentNotice } from "../onboarding/AnalyticsConsent";
 import { createOnboardingTeam, onboardingSessionSeed } from "../onboarding/onboarding-avatars";
 import { SignInScene } from "../onboarding/SignInScene";
+import { ProviderUpdateStackAction } from "../provider-updates/provider-update-toast";
 import { keepLoadedSchedules } from "../schedule/schedule-cache";
 import { connectionBarToastOffset } from "../servers/connection-bar";
 import { deleteRemoteWorkspaceFrames } from "../servers/remote-workspace-frame";
@@ -692,6 +693,7 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
               offset={connectionBarToastOffset()}
               mobileOffset={connectionBarToastOffset()}
               onToastShown={reportNotification}
+              stackAction={() => <ProviderUpdateStackAction />}
             />
             <Show when={state.loaded && phoneAppShown()}>
               <WebPhoneAppScreen variant={variant} onContinue={() => setPhoneAppShown(false)} />
