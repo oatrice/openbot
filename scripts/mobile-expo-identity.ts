@@ -29,7 +29,7 @@ function get(value: unknown, key: string): JsonValue | undefined {
   return undefined;
 }
 
-function set(value: unknown, key: string, next: unknown): object {
+function set(value: unknown, key: string, next: unknown): Record<string, JsonValue | undefined> {
   const entries = isObj(value) ? Object.entries(value) : [];
   return { ...Object.fromEntries(entries), [key]: next };
 }
