@@ -50,7 +50,7 @@ It does not change deploy configuration or production secrets.
 
 ## Lint false pass (issue #147)
 
-On 2026-12-14 the `openbot-local-docker` runner reported `lint` success on a commit that a clean
+On 2026-12-14 the `openbot-build-vm-docker` runner reported `lint` success on a commit that a clean
 checkout rejected with 37 errors. The shared build directory held a 225,444-file `.bun-cache`
 (9.7 GB) from other jobs; over the Docker mount biome's file walk aborted silently with exit 0 and
 no output. Mounting an empty directory over `.bun-cache` made the same container report the errors
