@@ -141,8 +141,10 @@ export function truthLocalCache(bindings: TruthLocalCacheBindings): TruthLocalCa
   };
 }
 
+type PurgedBy<Key extends string, T> = readonly Key[] | ((value: T) => readonly Key[]);
+
 export interface LocalAnswerCache<Key extends string> {
-  lookup<T>(key: Key, now: number, purgedBy?: readonly Key[]): Effect.Effect<T | null>;
+  lookup<T>(key: Key, now: number, purgedBy?: PurgedBy<Key, T>): Effect.Effect<T | null>;
   store<T>(key: Key, value: T, cachedAt: number): Effect.Effect<void>;
   replace<T>(key: Key, value: T, now: number): Effect.Effect<void>;
   purge(keys: readonly Key[], now: number): Effect.Effect<void>;
@@ -192,21 +194,38 @@ export function localAnswerCache<Key extends string>(options: LocalAnswerCacheOp
       yield* Effect.tryPromise(() => cache.delete(request));
     }).pipe(Effect.orElseSucceed(() => undefined));
   return {
-    lookup: <T>(key: Key, now: number, purgedBy: readonly Key[] = []) =>
-      Effect.all(
-        [
-          read<StoredAnswer<T>>("answer", key),
-          Effect.forEach([key, ...purgedBy], (purgeKey) => read<StoredPurge>("purge", purgeKey), {
-            concurrency: "unbounded",
-          }),
-        ],
-        { concurrency: "unbounded" },
-      ).pipe(
-        Effect.map(([entry, purges]) => {
-          if (!entry || now >= entry.cachedUntil || now < entry.cachedAt) return null;
-          return purges.some((purge) => purgedSince(purge, entry.cachedAt, now)) ? null : entry.value;
-        }),
-      ),
+    lookup: <T>(key: Key, now: number, purgedBy: PurgedBy<Key, T> = []) =>
+      typeof purgedBy === "function"
+        ? read<StoredAnswer<T>>("answer", key).pipe(
+            Effect.flatMap((entry) => {
+              if (!entry || now >= entry.cachedUntil || now < entry.cachedAt) return Effect.succeed(null);
+              return Effect.forEach(
+                [key, ...purgedBy(entry.value)],
+                (purgeKey) => read<StoredPurge>("purge", purgeKey),
+                {
+                  concurrency: "unbounded",
+                },
+              ).pipe(
+                Effect.map((purges) =>
+                  purges.some((purge) => purgedSince(purge, entry.cachedAt, now)) ? null : entry.value,
+                ),
+              );
+            }),
+          )
+        : Effect.all(
+            [
+              read<StoredAnswer<T>>("answer", key),
+              Effect.forEach([key, ...purgedBy], (purgeKey) => read<StoredPurge>("purge", purgeKey), {
+                concurrency: "unbounded",
+              }),
+            ],
+            { concurrency: "unbounded" },
+          ).pipe(
+            Effect.map(([entry, purges]) => {
+              if (!entry || now >= entry.cachedUntil || now < entry.cachedAt) return null;
+              return purges.some((purge) => purgedSince(purge, entry.cachedAt, now)) ? null : entry.value;
+            }),
+          ),
     store: <T>(key: Key, value: T, cachedAt: number) =>
       write("answer", key, { value, cachedAt, cachedUntil: cachedAt + ttlMs } satisfies StoredAnswer<T>, ttl),
     replace: <T>(key: Key, value: T, now: number) =>
