@@ -35,7 +35,7 @@ variables:
   # sits outside $CI_PROJECT_DIR so the checkout cleanup cannot wipe it, and the
   # pipeline still saves no GitLab cache (`cache: []` below): the tree holds
   # ~225k small files and archiving it ran past the job timeout. /builds is the
-  # host directory (~/gitlab-runner-builds) that every openbot-local-docker job
+  # host directory (~/gitlab-runner-builds) that every openbot-build-vm-docker job
   # container mounts at the same path.
   BUN_INSTALL_CACHE_DIR: "/builds/.bun-cache"
   # The test job diffs against the target branch, so the clone must contain it.
@@ -407,7 +407,7 @@ build:android:
       scratch_root="${CI_PROJECT_DIR}-scratch"
       case "$builds_fstype" in
         virtiofs|osxfs|fuse*|fakeowner)
-          # When falling back to openbot-local-docker on macOS, /builds is a host
+          # When falling back to openbot-build-vm-docker on macOS, /builds is a host
           # VirtioFS/FUSE mount (Docker Desktop may report "fakeowner") where
           # unpacking ~225k node_modules files inside EAS takes 50-85 minutes;
           # container-local /var/tmp runs on native ext4.
