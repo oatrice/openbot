@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { AccountDeletion, AccountDeletionError, type AccountDeletionRemote } from "./account-deletion";
 import type { AgentTemplates } from "./agent-templates";
-import { deleteStoredAvatar } from "./avatar-storage";
+import { deletePreviousAvatar } from "./avatar-storage";
 import type { D1AuthRepository } from "./d1-auth-repository";
 import type { RemoteControlPlane } from "./remote-control-plane";
 
@@ -57,7 +57,8 @@ export function createAccountDeletion(input: {
     now: Date.now,
     remote: () => accountDeletionRemote(input.hosts, input.remote()),
     closeAccount: (userId, at) => input.repository.closeAccount(userId, at),
-    removeAvatar: (userId, avatarUrl) => (avatars ? deleteStoredAvatar(avatars, userId, avatarUrl) : Effect.void),
+    removeAvatar: (userId, avatarUrl) =>
+      avatars ? deletePreviousAvatar(avatars, { id: userId, avatarUrl }) : Effect.void,
     removeTemplates: (userId) =>
       templates
         ? templates.removeAllOf(userId)

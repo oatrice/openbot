@@ -21,7 +21,6 @@ import { HostCredentialCache } from "../src/server/host-credential-cache";
 import type {
   HostTruthAnswer,
   HostTruthHostSessionsAnswer,
-  HostTruthMembersAnswer,
   HostTruthOutboxRow,
   HostTruthPending,
   HostTruthSessionAnswer,
@@ -199,7 +198,7 @@ export class DownHostState extends SourceHostState {
     throw new Error("host state unavailable");
   }
 
-  override async readTruthMembers(): Promise<HostTruthMembersAnswer> {
+  override readTruthMembers(): never {
     throw new Error("host state unavailable");
   }
 }

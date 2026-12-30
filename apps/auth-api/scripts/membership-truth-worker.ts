@@ -17,7 +17,7 @@ export interface ProbeObjectState {
 export class MembershipHostState extends MeasuredHostState {
   #membershipReads = 0;
 
-  override async readTruthMembership(userId: string): Promise<HostTruthMembershipAnswer> {
+  override readTruthMembership(userId: string): HostTruthMembershipAnswer {
     this.#membershipReads += 1;
     return super.readTruthMembership(userId);
   }
