@@ -31,6 +31,7 @@ import type {
   RoutinePreset,
   RoutineSelectionRequest,
   SidebarFilePreview,
+  SidebarFilePreviewSource,
   SidePanelPane,
 } from "../conversation-types";
 import { agentSkillsMode } from "../installed-skills-source";
@@ -118,6 +119,16 @@ export function isSidePanelMode(mode: RightPanelMode | undefined): boolean {
     mode === "file-preview" ||
     (mode !== undefined && isSidePanelPane(mode))
   );
+}
+
+/**
+ * The right panel mode to show after Close all tabs clears a group. A pane, its file, and the file
+ * preview each render an empty column once their tabs are gone, so the panel returns to its
+ * launcher. An open side thread keeps its panel because this action never closes side-thread tabs.
+ */
+export function sidePanelModeAfterCloseAll(mode: RightPanelMode, panelThreadId: string | null): RightPanelMode {
+  if (mode === "thread" && panelThreadId !== null) return "thread";
+  return isSidePanelMode(mode) ? "side-panel" : mode;
 }
 
 const SIDE_PANEL_EMPTY: SidePanelState = { panes: [], selected: null, files: [], file: null, maximized: false };
@@ -530,6 +541,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
       actionToast.error(message);
       return;
     }
+    actionToast.error(message, {});
     updateSidePanel(ownerAgentId, (state) => ({ ...state, fileError: { message, target } }));
     deps.setComposerError(message, target);
   }
@@ -659,6 +671,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const tab = openingTab(place);
     const request = fileRequest(ownerAgentId);
     if (!tab?.quiet) clearFileError(target, threadId);
+    showPendingSidebarFile(ownerAgentId, threadId, { kind: "shared", path }, fileNameFromPath(path), place);
     void conversationRuntime(deps.props)
       .agent.previewSharedFile({ path })
       .then(
@@ -672,31 +685,38 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
           const next = fallback ?? (copy && (() => openAttachedCopy(copy, place)));
           const showError = () => {
             if (!request.active()) return;
+            clearPendingSidebarFile(ownerAgentId, request);
             if (next) {
               if (panelOwnerId(deps.props) === ownerAgentId) openFileFromThread(threadId, next);
             } else {
               fileTabReadFailed(tab, sharedFileMayBeMissing(error), () =>
                 showFileError(ownerAgentId, filePreviewError(error, path), target, threadId),
               );
+              if (threadId === undefined) deps.setComposerError(null, target);
             }
           };
           const joinsLaterPath = cutPath !== undefined && /[/\\]/u.test(path.slice(cutPath.length));
           if (cutPath && (!fallback || joinsLaterPath) && sharedFileMayBeMissing(error)) {
             const showWholePathError = () => {
+              clearPendingSidebarFile(ownerAgentId, request);
               const knownError = linkTargetMissing(error) ? error : undefined;
               fileTabReadFailed(tab, sharedFileMayBeMissing(error), () =>
                 showFileError(ownerAgentId, filePreviewError(knownError, path), target, threadId),
               );
+              if (threadId === undefined) deps.setComposerError(null, target);
             };
             if (request.belongsToView())
               openFileFromThread(threadId, () => openSharedFile(cutPath, place, next ?? showWholePathError));
+            else clearPendingSidebarFile(ownerAgentId, request);
             return;
           }
           if (serverId !== "local" || deps.props.runtime) {
             showError();
             return;
           }
-          void conversationRuntime(deps.props).agent.openSharedFile({ path, action: "reveal" }).catch(showError);
+          void conversationRuntime(deps.props)
+            .agent.openSharedFile({ path, action: "reveal" })
+            .then(() => clearPendingSidebarFile(ownerAgentId, request), showError);
         },
       );
   }
@@ -723,6 +743,13 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const request = fileRequest(ownerAgentId);
     const agent = conversationRuntime(deps.props).agent;
     if (!tab?.quiet) clearFileError(target, threadId);
+    showPendingSidebarFile(
+      ownerAgentId,
+      threadId,
+      { kind: "workspace", agentId, path, folder },
+      fileNameFromPath(path),
+      place,
+    );
     void agent.previewWorkspaceFile({ agentId, path, ...(lookup.exactPath ? { exactPath: true } : {}) }).then(
       (preview) => {
         if (!request.accepts(preview)) return;
@@ -749,6 +776,7 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
               return;
             }
             const showError = () => {
+              clearPendingSidebarFile(ownerAgentId, request);
               fileTabReadFailed(tab, fileMissing(error), () =>
                 showFileError(
                   ownerAgentId,
@@ -758,11 +786,12 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
                 ),
               );
             };
-            if (place !== "tab" || lookup.exactPath || !linkTargetMissing(error)) {
+            const findWorkspacePath = agent.findWorkspacePath?.bind(agent);
+            if (place !== "tab" || lookup.exactPath || !linkTargetMissing(error) || !findWorkspacePath) {
               showError();
               return;
             }
-            void agent.findWorkspacePath({ agentId, path }).then(
+            void findWorkspacePath({ agentId, path }).then(
               ({ path: found }) => {
                 if (!request.active()) return;
                 if (found === null) showError();
@@ -834,6 +863,30 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     );
   }
 
+  function fileNameFromPath(path: string): string {
+    return path.split(/[/\\]/).filter(Boolean).pop() ?? path;
+  }
+
+  function showPendingSidebarFile(
+    ownerAgentId: string,
+    threadId: string | undefined,
+    source: SidebarFilePreviewSource,
+    name: string,
+    place: FileTabPlace,
+  ) {
+    showSidebarFile({ ownerAgentId, threadId, source, preview: null, pending: true, name }, place);
+  }
+
+  /**
+   * Drops a loading placeholder only while it still belongs to the request that started it. A newer
+   * open replaces the placeholder first, so this cannot clear a newer preview.
+   */
+  function clearPendingSidebarFile(ownerAgentId: string, request: { active: () => boolean }) {
+    if (!request.active()) return;
+    const shown = deps.sidebarFilePreview();
+    if (shown?.ownerAgentId === ownerAgentId && shown.pending) deps.setSidebarFilePreview(null);
+  }
+
   function showSidebarFile(file: SidebarFilePreview, place: FileTabPlace) {
     const { ownerAgentId, source } = file;
     const key = filePreviewKey(source);
@@ -847,7 +900,11 @@ export function createPanelsStore(deps: PanelsStoreDeps) {
     const threadId = file.threadId ?? (place === "tab" ? undefined : (existing ?? replaced)?.threadId);
     const tab: SidePanelFile = {
       key,
-      name: file.directory?.name ?? file.preview?.name ?? key,
+      name:
+        file.directory?.name ??
+        file.preview?.name ??
+        (file.pending ? file.name : undefined) ??
+        ("path" in source ? fileNameFromPath(source.path) : source.attachment.name),
       folder: source.kind === "workspace-folder",
       source,
       unavailable: false,
