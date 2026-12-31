@@ -3,6 +3,18 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "檔案路徑操作",
+  "preview.path.copy": "複製路徑",
+  "preview.path.copied": "已複製路徑",
+  "preview.path.copyFailed": "無法複製路徑",
+  "preview.search.label": "在檔案預覽中搜尋",
+  "preview.search.filterPlaceholder": "篩選檔案",
+  "preview.search.findPlaceholder": "在檔案中查詢",
+  "preview.search.noMatches": "沒有匹配項",
+  "preview.search.position": "第 {current} 項，共 {total} 項",
+  "preview.search.entriesPosition": { other: "{count} 個檔案中的第 {shown} 個" },
+  "preview.search.loadedOnly": "僅搜尋此檔案已載入的部分。",
+  "preview.search.capped": "{limit}+ 個匹配項",
   "preview.panel.label": "檔案預覽窗格",
   "preview.panel.resize": "調整檔案預覽大小",
   "preview.panel.copy": "複製檔案文字",

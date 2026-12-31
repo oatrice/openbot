@@ -2,6 +2,24 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "إجراءات مسار الملف",
+  "preview.path.copy": "نسخ المسار",
+  "preview.path.copied": "تم نسخ المسار",
+  "preview.path.copyFailed": "تعذر نسخ المسار",
+  "preview.search.label": "البحث في معاينة الملف",
+  "preview.search.filterPlaceholder": "تصفية الملفات",
+  "preview.search.findPlaceholder": "بحث في الملف",
+  "preview.search.noMatches": "لا توجد نتائج",
+  "preview.search.position": "{current} من {total}",
+  "preview.search.entriesPosition": {
+    one: "{shown} من {count} ملف",
+    two: "{shown} من {count} ملفين",
+    few: "{shown} من {count} ملفات",
+    many: "{shown} من {count} ملفًا",
+    other: "{shown} من {count} ملف",
+  },
+  "preview.search.loadedOnly": "يبحث في الجزء المحمّل من هذا الملف.",
+  "preview.search.capped": "{limit}+ من النتائج",
   "preview.panel.label": "معاينة الملف",
   "preview.panel.resize": "تغيير حجم معاينة الملف",
   "preview.panel.copy": "نسخ نص الملف",

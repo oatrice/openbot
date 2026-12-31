@@ -78,6 +78,7 @@ import { CLAUDE_COMPACT_WINDOW_CODECS } from "./claude-compact-window-v1";
 import { CLAUDE_USER_SETUP_CODECS } from "./claude-user-setup-v1";
 import { CLIENT_BROWSER_CODECS } from "./client-browser-v1";
 import { CLIENT_COMPUTER_CODECS } from "./client-computer-v1";
+import { COMPOSER_DRAFTS_CODECS } from "./composer-drafts-v1";
 import { COMPUTER_ACTIVITY_CODECS } from "./computer-activity-v1";
 import { CONNECTORS_CODECS } from "./connectors-v1";
 import { CONTEXT_COMPACT_CODECS } from "./context-compact-v1";
@@ -560,6 +561,7 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   ...ROUTINE_CALENDAR_WORKFLOWS_CODECS,
   ...AGENT_BACKGROUND_WORK_STOP_CODECS,
   ...PROVIDER_DOWNLOAD_CODECS,
+  ...COMPOSER_DRAFTS_CODECS,
 ]);
 
 export function optionalRouteCodec(path: string): OptionalRouteCodec | undefined {

@@ -2,6 +2,18 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "ファイルパスの操作",
+  "preview.path.copy": "パスをコピー",
+  "preview.path.copied": "パスをコピーしました",
+  "preview.path.copyFailed": "パスをコピーできませんでした",
+  "preview.search.label": "ファイルプレビュー内を検索",
+  "preview.search.filterPlaceholder": "ファイルを絞り込む",
+  "preview.search.findPlaceholder": "ファイル内を検索",
+  "preview.search.noMatches": "一致なし",
+  "preview.search.position": "{total} 件中 {current} 件",
+  "preview.search.entriesPosition": { other: "{count} 件中 {shown} 件のファイル" },
+  "preview.search.loadedOnly": "このファイルの読み込み済み部分を検索します。",
+  "preview.search.capped": "{limit}+ 件の一致",
   "preview.panel.label": "ファイルのプレビュー",
   "preview.panel.resize": "ファイルのプレビューのサイズを変更",
   "preview.panel.copy": "ファイルのテキストをコピー",

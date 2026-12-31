@@ -277,6 +277,7 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
       else setActiveMatch((current) => (current < 0 || current >= total ? 0 : current));
     },
   );
+  const shownFile = createMemo(() => props.fileKey ?? file());
   createEffect(
     () => `${props.directory?.path ?? ""}\u0000${String(shownFile())}`,
     () => {
@@ -357,7 +358,6 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
       onWidthChange(width);
     },
   );
-  const shownFile = createMemo(() => props.fileKey ?? file());
   createEffect(shownFile, () => {
     setRawSource(false);
     toolbarRun += 1;
@@ -645,6 +645,7 @@ export default function FilePreviewPanel(props: FilePreviewPanelProps) {
             onSelectAgent={() => undefined}
             onOpenLink={props.onOpenLink}
             onOpenSharedFile={props.onOpenSharedFile}
+            onOpenLibraryFile={props.onOpenLibraryFile}
             onOpenWorkspaceFile={props.onOpenWorkspaceFile}
             remoteContent={props.remoteContent}
           />

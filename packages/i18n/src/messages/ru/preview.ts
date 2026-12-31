@@ -2,6 +2,23 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "Действия с путем к файлу",
+  "preview.path.copy": "Копировать путь",
+  "preview.path.copied": "Путь скопирован",
+  "preview.path.copyFailed": "Не удалось скопировать путь",
+  "preview.search.label": "Поиск в просмотре файла",
+  "preview.search.filterPlaceholder": "Фильтр файлов",
+  "preview.search.findPlaceholder": "Поиск в файле",
+  "preview.search.noMatches": "Совпадений нет",
+  "preview.search.position": "{current} из {total}",
+  "preview.search.entriesPosition": {
+    one: "{shown} из {count} файла",
+    few: "{shown} из {count} файлов",
+    many: "{shown} из {count} файлов",
+    other: "{shown} из {count} файла",
+  },
+  "preview.search.loadedOnly": "Поиск по загруженной части этого файла.",
+  "preview.search.capped": "{limit}+ совпадений",
   "preview.panel.label": "Предпросмотр файла",
   "preview.panel.resize": "Изменить размер предпросмотра файла",
   "preview.panel.copy": "Копировать текст файла",

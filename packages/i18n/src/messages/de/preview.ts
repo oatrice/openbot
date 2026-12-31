@@ -2,6 +2,18 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "Aktionen für den Dateipfad",
+  "preview.path.copy": "Pfad kopieren",
+  "preview.path.copied": "Pfad kopiert",
+  "preview.path.copyFailed": "Der Pfad konnte nicht kopiert werden",
+  "preview.search.label": "Im Dateivorschau suchen",
+  "preview.search.filterPlaceholder": "Dateien filtern",
+  "preview.search.findPlaceholder": "In Datei suchen",
+  "preview.search.noMatches": "Keine Treffer",
+  "preview.search.position": "{current} von {total}",
+  "preview.search.entriesPosition": { one: "{shown} von {count} Datei", other: "{shown} von {count} Dateien" },
+  "preview.search.loadedOnly": "Durchsucht den geladenen Teil dieser Datei.",
+  "preview.search.capped": "{limit}+ Treffer",
   "preview.panel.label": "Dateivorschau",
   "preview.panel.resize": "Größe der Dateivorschau ändern",
   "preview.panel.copy": "Dateitext kopieren",

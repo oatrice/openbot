@@ -1,6 +1,19 @@
 import { defineMessages } from "../../message";
 
 export const messages = defineMessages("preview", {
+  "preview.path.menu": "File path actions",
+  "preview.path.copy": "Copy path",
+  "preview.path.copied": "Path copied",
+  "preview.path.copyFailed": "Could not copy the path",
+  "preview.loading": "Loading {name}…",
+  "preview.search.label": "Search in file preview",
+  "preview.search.filterPlaceholder": "Filter files",
+  "preview.search.findPlaceholder": "Find in file",
+  "preview.search.noMatches": "No matches",
+  "preview.search.position": "{current} of {total}",
+  "preview.search.entriesPosition": { one: "{shown} of {count} file", other: "{shown} of {count} files" },
+  "preview.search.loadedOnly": "Searches the loaded part of this file.",
+  "preview.search.capped": "{limit}+ matches",
   "preview.panel.label": "File preview",
   "preview.panel.resize": "Resize file preview",
   "preview.panel.copy": "Copy file text",

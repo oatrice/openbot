@@ -2,6 +2,18 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "파일 경로 작업",
+  "preview.path.copy": "경로 복사",
+  "preview.path.copied": "경로를 복사했어요",
+  "preview.path.copyFailed": "경로를 복사하지 못했어요",
+  "preview.search.label": "파일 미리보기에서 검색",
+  "preview.search.filterPlaceholder": "파일 필터",
+  "preview.search.findPlaceholder": "파일에서 찾기",
+  "preview.search.noMatches": "일치하는 항목 없음",
+  "preview.search.position": "{total}개 중 {current}개",
+  "preview.search.entriesPosition": { other: "{count}개 중 {shown}개 파일" },
+  "preview.search.loadedOnly": "이 파일의 로드된 부분만 검색해요.",
+  "preview.search.capped": "{limit}+개 일치",
   "preview.panel.label": "파일 미리 보기",
   "preview.panel.resize": "파일 미리 보기 크기 조절",
   "preview.panel.copy": "파일 텍스트 복사",

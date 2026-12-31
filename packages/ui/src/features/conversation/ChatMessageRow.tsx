@@ -20,6 +20,7 @@ import { prefersReducedMotion } from "../../utils";
 import { AgentAvatar } from "../agents/AgentAvatar";
 import type { AttachmentDownloads, AttachmentMediaSource } from "./AttachmentCards";
 import { chatBubbleColor, useBackdropBubbles } from "./BackdropBubbles";
+import { FileChangesCard } from "./FileChangesCard";
 import type { ImageCopies } from "./ImageLightbox";
 import type { MessageImageFile, MessagePages } from "./MarkdownMessageText";
 import { conversationBubbleVariant, MessageBody } from "./MessageRendering";
@@ -62,6 +63,7 @@ export interface ChatMessageRowProps {
   actionsBeside?: boolean | undefined;
   actionRow?: boolean | undefined;
   actionTime?: boolean | undefined;
+  timeVisible?: boolean | undefined;
   class?: string | undefined;
   "data-chat-search-message"?: string | undefined;
   onSelectAgent: (agentId: string) => void;
@@ -303,12 +305,23 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
       </span>
     </Show>
   );
+  const captionTimeVisible = () =>
+    props.timeVisible === true &&
+    props.actionTime !== false &&
+    props.actionRow !== false &&
+    !(props.showAuthor === true && props.showTime === true);
   const markBelowBubble = () => props.actionRow === false || (beside() && own());
   const actionRow = (): JSX.Element => (
     <div class="message-action-row">
       {props.failedSteps}
       {props.actions}
-      <Show when={props.actionTime !== false && (!props.showAuthor || own())}>
+      <Show
+        when={
+          props.actionTime !== false &&
+          !captionTimeVisible() &&
+          (!props.showAuthor || own() || (props.timeVisible === true && props.showTime !== true))
+        }
+      >
         <time class="message-time" datetime={props.message.createdAt}>
           {props.message.time}
         </time>
@@ -375,8 +388,25 @@ export function ChatMessageRow(props: ChatMessageRowProps): JSX.Element {
           <Show when={props.actionRow !== false && beside()}>{actionRow()}</Show>
           {props.steps}
         </div>
+        <Show when={captionTimeVisible()}>
+          <time
+            class="message-time message-time-visible message-time-caption"
+            data-message-time="caption"
+            datetime={props.message.createdAt}
+          >
+            {props.message.time}
+          </time>
+        </Show>
         <Show when={markBelowBubble()}>{pinnedMark()}</Show>
         <Show when={props.actionRow !== false && !beside()}>{actionRow()}</Show>
+        <Show when={!person() && props.message.fileChanges}>
+          {(changes) => (
+            <FileChangesCard
+              changes={changes()}
+              onOpenFile={props.onOpenWorkspaceFile ? (path) => props.onOpenWorkspaceFile?.(path) : undefined}
+            />
+          )}
+        </Show>
       </MessageContent>
     </>
   );

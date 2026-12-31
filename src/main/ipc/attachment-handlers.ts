@@ -99,6 +99,7 @@ import {
 import { eventPayloadHandler, type IpcGroupHandlers, payloadHandler } from "./define-ipc-group";
 import { routeToServer } from "./route-to-server";
 import { scopedHandler } from "./scoped-handler";
+import { canOpenWorkspaceFilePath } from "./workspace-file-open-policy";
 
 const logger = createOpenBotLogger("attachments");
 
@@ -342,8 +343,11 @@ export function attachmentIpcHandlers({
         local: async (parsed) => {
           const workspaceFile = await runCauseEffect(service.resolveLocalWorkspaceFile(parsed.agentId, parsed.path));
           await deliverLocalFile(workspaceFile.path, workspaceFile.name, parsed.action, async () => {
-            if (workspaceFile.insideWorkspace) await openPath(workspaceFile.path);
-            else await openOrRevealPath(workspaceFile.path);
+            if (canOpenWorkspaceFilePath(workspaceFile.path, workspaceFile.insideWorkspace)) {
+              await openPath(workspaceFile.path);
+            } else {
+              shell.showItemInFolder(workspaceFile.path);
+            }
           });
         },
         remote: async (parsed, serverId) => {
