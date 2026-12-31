@@ -36,7 +36,7 @@ function withoutSlashBeforeDrive(path: string): string {
 }
 
 export function sharedPathFromInput(sharedRoot: string, written: string): string {
-  const inputPath = withoutSlashBeforeDrive(written);
+  const inputPath = withoutSlashBeforeDrive(decodePath(written.trim()));
   const normalized = inputPath.replaceAll("\\", "/");
   for (const prefix of ["~/OpenBot/Shared/", "OpenBot/Shared/", "Shared/"]) {
     if (normalized.startsWith(prefix)) return join(sharedRoot, normalized.slice(prefix.length));
