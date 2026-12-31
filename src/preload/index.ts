@@ -2118,7 +2118,6 @@ const openbotApi: OpenBotDesktopApi = {
   chatLinks: bridgeGroup(IPC_ENDPOINTS.chatLinks, {
     takePending: decodePendingChatLink,
     openInMainWindow: decodeVoid,
-    open: dropInvalid(decodePendingChatLink),
   }),
   host: bridgeGroup(IPC_ENDPOINTS.host, {
     getStatus: decodeHostStatus,

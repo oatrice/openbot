@@ -29,6 +29,15 @@ export interface ThreadStem {
 
 export type ThreadRowMode = "tabs" | "compact" | "minimal";
 
+export type MarkUnreadDisabledReason =
+  | "busy"
+  | "queued"
+  | "alreadyUnread"
+  | "closed"
+  | "serverUnavailable"
+  | "noIncomingMessage"
+  | "unavailable";
+
 export interface ThreadReadingPlace {
   messageId: string;
   offset: number;
@@ -63,6 +72,9 @@ export interface ThreadHeaderProps {
   onCloseToTheRight: (id: string) => void;
   onMove: (id: string, index: number) => void;
   onArchive?: ((id: string) => void) | undefined;
+  onMarkUnread?: ((id: string) => void) | undefined;
+  canMarkUnread?: ((thread: ThreadItem) => boolean) | undefined;
+  markUnreadDisabledReason?: ((thread: ThreadItem) => MarkUnreadDisabledReason | undefined) | undefined;
   archiveFinished?: FinishedThreadArchive | undefined;
   onRestore: (id: string) => void;
   olderArchived?: { loading: boolean } | undefined;

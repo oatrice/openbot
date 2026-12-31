@@ -2,6 +2,19 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "การดำเนินการกับพาธไฟล์",
+  "preview.path.copy": "คัดลอกพาธ",
+  "preview.path.copied": "คัดลอกพาธแล้ว",
+  "preview.path.copyFailed": "คัดลอกพาธไม่สำเร็จ",
+  "preview.loading": "กำลังโหลด {name}…",
+  "preview.search.label": "ค้นหาในตัวอย่างไฟล์",
+  "preview.search.filterPlaceholder": "กรองไฟล์",
+  "preview.search.findPlaceholder": "ค้นหาในไฟล์",
+  "preview.search.noMatches": "ไม่พบรายการที่ตรงกัน",
+  "preview.search.position": "{current} จาก {total}",
+  "preview.search.entriesPosition": { other: "{shown} จาก {count} ไฟล์" },
+  "preview.search.loadedOnly": "ค้นหาเฉพาะส่วนที่โหลดแล้วของไฟล์นี้",
+  "preview.search.capped": "{limit}+ รายการที่ตรงกัน",
   "preview.panel.label": "ตัวอย่างไฟล์",
   "preview.panel.resize": "ปรับขนาดตัวอย่างไฟล์",
   "preview.panel.copy": "คัดลอกข้อความในไฟล์",

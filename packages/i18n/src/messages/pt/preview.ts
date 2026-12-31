@@ -2,6 +2,18 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "Ações do caminho do arquivo",
+  "preview.path.copy": "Copiar caminho",
+  "preview.path.copied": "Caminho copiado",
+  "preview.path.copyFailed": "Não foi possível copiar o caminho",
+  "preview.search.label": "Pesquisar na pré-visualização do arquivo",
+  "preview.search.filterPlaceholder": "Filtrar arquivos",
+  "preview.search.findPlaceholder": "Pesquisar no arquivo",
+  "preview.search.noMatches": "Nenhuma correspondência",
+  "preview.search.position": "{current} de {total}",
+  "preview.search.entriesPosition": { one: "{shown} de {count} arquivo", other: "{shown} de {count} arquivos" },
+  "preview.search.loadedOnly": "Pesquisa na parte carregada deste arquivo.",
+  "preview.search.capped": "{limit}+ correspondências",
   "preview.panel.label": "Pré-visualização do arquivo",
   "preview.panel.resize": "Redimensionar pré-visualização do arquivo",
   "preview.panel.copy": "Copiar texto do arquivo",

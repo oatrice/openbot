@@ -10,6 +10,7 @@ import {
   inlineChatMath,
 } from "@openbot/contracts/chat-math";
 import { type ChatPageToken, splitChatPages } from "@openbot/contracts/chat-page-links";
+import { parseConversationLink } from "@openbot/contracts/conversation-links";
 import { type DashboardPageBlocks, dashboardPageBlocks } from "@openbot/contracts/dashboard-page-document";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import { dashboardPageActionId, dashboardPageLinkId, mailLinkAddress } from "@openbot/contracts/ipc";
@@ -106,6 +107,13 @@ interface MarkdownTokenByType {
   inlineMath: MathToken;
   attachmentTag: AttachmentTagToken;
   chatPage: ChatPageToken;
+  conversationLink: ConversationLinkToken;
+}
+
+interface ConversationLinkToken extends Tokens.Generic {
+  type: "conversationLink";
+  text: string;
+  href: string;
 }
 
 interface AttachmentTagToken extends Tokens.Generic {
@@ -159,6 +167,17 @@ const options: MarkedExtension = {
     },
   },
   extensions: [
+    {
+      name: "conversationLink",
+      level: "inline",
+      start: (source) => source.indexOf("openbot://"),
+      tokenizer(source): ConversationLinkToken | undefined {
+        const match = /^openbot:\/\/(?:chat|thread|channel|agent|message)\/[^\s<>()\]]+/u.exec(source);
+        const raw = match?.[0]?.replace(/[.,;:!?]+$/u, "") ?? "";
+        if (!raw || !parseConversationLink(raw)) return undefined;
+        return { type: "conversationLink", raw, text: raw, href: raw };
+      },
+    },
     {
       name: "attachmentTag",
       level: "inline",
@@ -315,8 +334,11 @@ export function MarkdownMessageText(props: MarkdownMessageTextProps) {
       citations: props.citations,
       onSelectAgent: props.onSelectAgent,
       onOpenLink: props.onOpenLink,
+      onOpenLinkExternally: props.onOpenLinkExternally,
       onOpenAttachment: props.onOpenAttachment,
       onOpenSharedFile: props.onOpenSharedFile,
+      onOpenAttachmentFile: props.onOpenAttachmentFile,
+      onOpenLibraryFile: props.onOpenLibraryFile,
       onOpenWorkspaceFile: props.onOpenWorkspaceFile,
       onOpenQuote: props.onOpenQuote,
       onOpenTag: props.onOpenTag,
@@ -359,8 +381,11 @@ export function MarkdownInlineText(
     citations: props.citations,
     onSelectAgent: props.onSelectAgent,
     onOpenLink: props.onOpenLink,
+    onOpenLinkExternally: props.onOpenLinkExternally,
     onOpenAttachment: props.onOpenAttachment,
     onOpenSharedFile: props.onOpenSharedFile,
+    onOpenAttachmentFile: props.onOpenAttachmentFile,
+    onOpenLibraryFile: props.onOpenLibraryFile,
     onOpenWorkspaceFile: props.onOpenWorkspaceFile,
     onOpenQuote: props.onOpenQuote,
     onOpenTag: props.onOpenTag,
@@ -871,6 +896,13 @@ function MarkdownInline(props: {
           case "inlineMath":
             if (!tokenIs(token, "inlineMath")) return token.raw;
             return <MathFormula tex={token.text} raw={token.raw} display={token.display} />;
+          case "conversationLink":
+            if (!tokenIs(token, "conversationLink")) return token.raw;
+            return (
+              <MessageLink url={token.href} title={token.href} favicon={false} onOpenLink={props.content.onOpenLink}>
+                {token.text}
+              </MessageLink>
+            );
           case "link": {
             if (!tokenIs(token, "link")) return token.raw;
             if (item.semanticTag) {
@@ -914,7 +946,7 @@ function MarkdownInline(props: {
                 </Show>
               );
             }
-            const url = item.linkUrl;
+            const url = item.linkUrl ?? (parseConversationLink(token.href) ? token.href : null);
             const webLink = (address: string) => (
               <MessageLink
                 url={address}
@@ -922,6 +954,7 @@ function MarkdownInline(props: {
                 isolate={linkTitle(token.text, token.href) === undefined}
                 favicon={props.content.linkFavicons !== false && props.content.remoteContent === true}
                 onOpenLink={props.content.onOpenLink}
+                onOpenLinkExternally={props.content.onOpenLinkExternally}
               >
                 {token.text === token.href ? (
                   token.text
@@ -968,6 +1001,8 @@ function MarkdownInline(props: {
             const label = markdownInlinePlainText(token.tokens) || token.text;
             const link = () => {
               const openShared = props.content.onOpenSharedFile;
+              const openAttachment = props.content.onOpenAttachmentFile;
+              const openLibrary = props.content.onOpenLibraryFile;
               const openWorkspace = props.content.onOpenWorkspaceFile;
               if (shared && openShared)
                 return (
@@ -978,6 +1013,10 @@ function MarkdownInline(props: {
                     onOpen={(path) => openShared(path, linkedAsWritten)}
                   />
                 );
+              if (workspace && openLibrary)
+                return <LocalFileLink path={workspace} label={label} kind="library" onOpen={openLibrary} />;
+              if (workspace && openAttachment)
+                return <LocalFileLink path={workspace} label={label} kind="attachment" onOpen={openAttachment} />;
               if (workspace && openWorkspace)
                 return (
                   <LocalFileLink
@@ -1015,6 +1054,7 @@ function MarkdownInline(props: {
                   title={url}
                   favicon={props.content.linkFavicons !== false && props.content.remoteContent === true}
                   onOpenLink={props.content.onOpenLink}
+                  onOpenLinkExternally={props.content.onOpenLinkExternally}
                 >
                   {token.text || t("chat.image.view")}
                 </MessageLink>
@@ -1439,7 +1479,7 @@ function markdownInlinePlainText(tokens: Token[]): string {
 function LocalFileLink(props: {
   path: string;
   label: string;
-  kind: "shared" | "workspace";
+  kind: "shared" | "workspace" | "library" | "attachment";
   onOpen: (path: string) => void;
 }) {
   const { t } = useText();
@@ -1447,6 +1487,8 @@ function LocalFileLink(props: {
   const name = fileReferenceName(folder ? props.path.replace(/[/\\]+$/u, "") : props.path);
   const label = () => {
     if (props.kind === "shared") return t("chat.file.openShared", { name });
+    if (props.kind === "library") return t("chat.file.openLibrary", { name });
+    if (props.kind === "attachment") return t("chat.file.openAttached", { name });
     return folder ? t("chat.file.openWorkspaceFolder", { name }) : t("chat.file.openWorkspace", { name });
   };
   return (
@@ -1479,7 +1521,7 @@ function sharedFileTarget(value: string): string | null {
 
 function repairEscapedLocalFileLinkTokens(tokens: Token[], parser: Marked): Token[] {
   const raw = tokens.map((token) => token.raw).join("");
-  if (!raw.includes("\\(<")) return tokens;
+  if (!raw.includes("](")) return tokens;
   const result: Token[] = [];
   let candidates: Token[] = [];
   const openHtmlElements: string[] = [];
@@ -1487,7 +1529,7 @@ function repairEscapedLocalFileLinkTokens(tokens: Token[], parser: Marked): Toke
     if (candidates.length === 0) return;
     const source = candidates.map((token) => token.raw).join("");
     const maskedSource = candidates.map(maskProtectedMarkdownToken).join("");
-    const repaired = normalizeEscapedLocalFileLinkCandidate(source, maskedSource);
+    const repaired = normalizeLocalFileLinkCandidate(source, maskedSource);
     result.push(...(repaired === source ? candidates : lexInlineTokens(repaired, parser)));
     candidates = [];
   };
@@ -1549,11 +1591,16 @@ function updateOpenHtmlElements(elements: string[], raw: string): void {
   }
 }
 
-function normalizeEscapedLocalFileLinkCandidate(value: string, maskedValue = value): string {
-  const pattern = /(?<!!)(\[[^\]\r\n]+\])\\\(<([^<>\r\n]+)>(\\?\))/gu;
-  let result = "";
-  let cursor = 0;
-  for (const match of maskedValue.matchAll(pattern)) {
+interface LocalFileLinkReplacement {
+  start: number;
+  end: number;
+  text: string;
+}
+
+function normalizeLocalFileLinkCandidate(value: string, maskedValue = value): string {
+  const replacements: LocalFileLinkReplacement[] = [];
+  const escapedPattern = /(?<!!)(\[[^\]\r\n]+\])\\\(<([^<>\r\n]+)>(\\?\))/gu;
+  for (const match of maskedValue.matchAll(escapedPattern)) {
     const start = match.index;
     const labelLength = match[1]?.length ?? 0;
     const targetLength = match[2]?.length ?? 0;
@@ -1561,10 +1608,29 @@ function normalizeEscapedLocalFileLinkCandidate(value: string, maskedValue = val
     const target = value.slice(targetStart, targetStart + targetLength);
     if (!localFileTarget(target)) continue;
     const label = value.slice(start, start + labelLength);
-    result += `${value.slice(cursor, start)}${label}(<${target}>)`;
-    cursor = start + match[0].length;
+    replacements.push({ start, end: start + match[0].length, text: `${label}(<${target}>)` });
   }
-  return cursor === 0 ? value : result + value.slice(cursor);
+
+  const unbracketedPattern =
+    /(?<!!)(\[[^\]\r\n]+\])\((?!<)(\s*(?:~[/\\]|[/\\](?![/\\])|[A-Za-z]:[/\\]|file:\/\/(?:localhost)?\/|sandbox:(?:[/\\]?[A-Za-z]:[/\\]|\/)|\.\.?[/\\]|[A-Za-z0-9._~](?=[^\r\n)]*[/\\]))[^\r\n)]*\s[^\r\n)]*)\)/gu;
+  for (const match of maskedValue.matchAll(unbracketedPattern)) {
+    const start = match.index;
+    const label = match[1] ?? "";
+    const target = (match[2] ?? "").trim();
+    if (!localFileTarget(target)) continue;
+    replacements.push({ start, end: start + match[0].length, text: `${label}(<${target}>)` });
+  }
+
+  if (replacements.length === 0) return value;
+  replacements.sort((left, right) => left.start - right.start);
+  let result = "";
+  let cursor = 0;
+  for (const replacement of replacements) {
+    if (replacement.start < cursor) continue;
+    result += `${value.slice(cursor, replacement.start)}${replacement.text}`;
+    cursor = replacement.end;
+  }
+  return result + value.slice(cursor);
 }
 
 function localFileTarget(value: string): string | null {
@@ -1723,7 +1789,7 @@ function linkFileTargets(href: string): { shared: string | null; workspace: stri
   const localPath = /^\s*sandbox:/iu.test(href) ? sandboxFilePath(href) : (fileUrlPath(href) ?? href);
   if (localPath === null) return { shared: null, workspace: null };
   return {
-    shared: sharedFileTarget(decodedFileUrlPath(localPath)),
+    shared: sharedFileTarget(localPath),
     workspace: workspaceFileTarget(localPath),
   };
 }

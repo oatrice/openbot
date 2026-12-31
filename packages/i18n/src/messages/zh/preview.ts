@@ -2,6 +2,18 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "文件路径操作",
+  "preview.path.copy": "复制路径",
+  "preview.path.copied": "已复制路径",
+  "preview.path.copyFailed": "无法复制路径",
+  "preview.search.label": "在文件预览中搜索",
+  "preview.search.filterPlaceholder": "筛选文件",
+  "preview.search.findPlaceholder": "在文件中查找",
+  "preview.search.noMatches": "没有匹配项",
+  "preview.search.position": "第 {current} 项，共 {total} 项",
+  "preview.search.entriesPosition": { other: "{count} 个文件中的第 {shown} 个" },
+  "preview.search.loadedOnly": "仅搜索此文件已加载的部分。",
+  "preview.search.capped": "{limit}+ 个匹配项",
   "preview.panel.label": "文件预览窗格",
   "preview.panel.resize": "调整文件预览大小",
   "preview.panel.copy": "复制文件文本",

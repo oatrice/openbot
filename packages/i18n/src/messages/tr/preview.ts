@@ -2,6 +2,18 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "Dosya yolu işlemleri",
+  "preview.path.copy": "Yolu kopyala",
+  "preview.path.copied": "Yol kopyalandı",
+  "preview.path.copyFailed": "Yol kopyalanamadı",
+  "preview.search.label": "Dosya önizlemesinde ara",
+  "preview.search.filterPlaceholder": "Dosyaları filtrele",
+  "preview.search.findPlaceholder": "Dosyada ara",
+  "preview.search.noMatches": "Eşleşme yok",
+  "preview.search.position": "{current} / {total}",
+  "preview.search.entriesPosition": { other: "{shown} / {count} dosya" },
+  "preview.search.loadedOnly": "Bu dosyanın yüklenen bölümünde arar.",
+  "preview.search.capped": "{limit}+ eşleşme",
   "preview.panel.label": "Dosyanın önizlemesi",
   "preview.panel.resize": "Dosya önizlemesinin boyutunu ayarla",
   "preview.panel.copy": "Dosya metnini kopyala",

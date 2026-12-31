@@ -12,6 +12,8 @@ import { type DynamicRecord, isString } from "@openbot/contracts/runtime-values"
 import { AGENT_TASK_CONTINUED_ANSWER_CAPABILITY } from "@openbot/contracts/team-protocol/agent-task-continued-answer-v1";
 import { AGENT_TASKS_CAPABILITY, AGENT_TASKS_ROUTES } from "@openbot/contracts/team-protocol/agent-tasks-v1";
 import { AGENT_THREAD_NAMING_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-naming-v1";
+import { AGENT_THREAD_QUEUE_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-queue-v1";
+import { AGENT_THREAD_REQUESTS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-requests-v1";
 import { AGENT_MEET_RECOVERY_CAPABILITY } from "@openbot/contracts/team-protocol/current";
 import { QUEUE_HOLD_SIGN_IN_CAPABILITY } from "@openbot/contracts/team-protocol/queue-hold-v1";
 import { ROUTINE_CARDS_CAPABILITY, ROUTINE_CARDS_ROUTES } from "@openbot/contracts/team-protocol/routine-cards-v1";
@@ -42,6 +44,8 @@ export function agentTaskWire(task: AgentTask, capabilities: ReadonlySet<string>
     routineThreadOpened,
     activeRoutineCards,
     model,
+    awaitedReplies,
+    queue,
     ...rest
   } = task;
   const held = task.hold === "sign-in" && !capabilities.has(QUEUE_HOLD_SIGN_IN_CAPABILITY);
@@ -62,6 +66,8 @@ export function agentTaskWire(task: AgentTask, capabilities: ReadonlySet<string>
     ...(startedByAgentId && capabilities.has(TEAMMATE_THREADS_CAPABILITY) ? { startedByAgentId } : {}),
     ...(continuedAnswerId && capabilities.has(AGENT_TASK_CONTINUED_ANSWER_CAPABILITY) ? { continuedAnswerId } : {}),
     ...(model && capabilities.has(THREAD_MODELS_CAPABILITY) ? { model } : {}),
+    ...(capabilities.has(AGENT_THREAD_REQUESTS_CAPABILITY) && awaitedReplies !== undefined ? { awaitedReplies } : {}),
+    ...(capabilities.has(AGENT_THREAD_QUEUE_CAPABILITY) && queue !== undefined ? { queue } : {}),
   };
 }
 

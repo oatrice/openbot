@@ -26,6 +26,7 @@ import { type AgentLevelsSource, createAgentLevels } from "../conversation/messa
 import { useRemoteChatContent } from "../servers/remote-chat-content";
 import { serverRoleCanAdminister, serverSupportsCapability } from "../servers/server-capabilities";
 import type { FilesPort } from "./files-port";
+import { libraryLinkAction, resolveLibraryLink } from "./library-file-links";
 import { createLibraryFolders } from "./library-folders";
 import {
   readLibraryCollapsedRows,
@@ -33,6 +34,14 @@ import {
   saveLibraryCollapsedRows,
   saveLibraryFavorites,
 } from "./library-rows-storage";
+import {
+  backLibraryViewer,
+  closeLibraryViewer,
+  EMPTY_LIBRARY_VIEWER_HISTORY,
+  type LibraryViewerHistory,
+  openLibraryViewer,
+  openLibraryViewerLinked,
+} from "./library-viewer-history";
 import { canManageStorage, createServerAgents, createStorageUsage, LIBRARY_FILES_INPUT } from "./storage-usage";
 import { escapeClosesViewer } from "./viewer-escape";
 
@@ -69,7 +78,8 @@ export function ServerLibrary(props: ServerLibraryProps) {
   const storage = createStorageUsage(() => ({ serverId: props.serverId, input: LIBRARY_FILES_INPUT }), props.calls);
   const agents = createServerAgents(() => props.serverId, props.calls);
   const remoteChatContent = useRemoteChatContent();
-  const [viewing, setViewing] = createSignal<Viewing | null>(null);
+  const [viewer, setViewer] = createSignal<LibraryViewerHistory<Viewing>>(EMPTY_LIBRARY_VIEWER_HISTORY);
+  const viewing = () => viewer().current;
   const agentIds = createMemo(() => new Set((agents() ?? []).map((agent) => agent.id)));
   const fileAgents = createMemo(
     () => new Map((storage.state.usage?.files ?? []).map((file) => [file.id, file.agentId] as const)),
@@ -142,6 +152,7 @@ export function ServerLibrary(props: ServerLibraryProps) {
   }
 
   let openRequest = 0;
+  let linkRequest = 0;
   const cancelOpen = () => {
     openRequest += 1;
   };
@@ -152,6 +163,7 @@ export function ServerLibrary(props: ServerLibraryProps) {
   onCleanup(cancelOpen);
 
   async function open(file: StoredFileRow, origin: HTMLElement | undefined): Promise<void> {
+    linkRequest += 1;
     if (!canPreviewAttachment(file) || !file.previewUrl) return act(file, "open");
     const request = ++openRequest;
     try {
@@ -159,7 +171,7 @@ export function ServerLibrary(props: ServerLibraryProps) {
       if (request !== openRequest) return;
       if (preview.previewKind === "none") return act(file, "open");
       const focused = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-      setViewing({ file, preview, origin: origin ?? focused });
+      setViewer(openLibraryViewer({ file, preview, origin: origin ?? focused }));
     } catch (error) {
       if (request !== openRequest) return;
       actionToast.error(t("files.storage.openFailed", { name: file.name }), {
@@ -169,10 +181,68 @@ export function ServerLibrary(props: ServerLibraryProps) {
     }
   }
 
+  function openLinkedPath(path: string): void {
+    const current = viewing();
+    if (!current) return;
+    const request = ++linkRequest;
+    const snapshot = folders.snapshot();
+    const result = resolveLibraryLink({
+      link: path,
+      fromFileId: current.file.id,
+      files: (storage.state.usage?.files ?? []).filter((file) => file.status === "available"),
+      folders: snapshot?.folders ?? [],
+      placement: snapshot?.placement ?? {},
+      foldersKnown: !foldersLoading(),
+      truncated: storage.state.usage?.truncated === true,
+    });
+    const action = libraryLinkAction(result, current.file.id);
+    if (action.kind === "noop") return;
+    if (action.kind === "notice") {
+      if (action.reason === "ambiguous") {
+        actionToast.warning(t("files.library.linkAmbiguous", { name: action.name, count: action.count ?? 0 }));
+      } else if (action.reason === "outside") {
+        actionToast.warning(t("files.library.linkOutside", { name: action.name }));
+      } else if (action.reason === "folders") {
+        actionToast.warning(t("files.library.linkFoldersUnavailable"));
+      } else if (action.reason === "incomplete") {
+        actionToast.warning(t("files.library.linkIncomplete", { name: action.name }));
+      } else {
+        actionToast.warning(t("files.library.linkMissing", { name: action.name }));
+      }
+      return;
+    }
+    void openLinkedFile(action.file, current.file.id, request);
+  }
+
+  async function openLinkedFile(file: StoredFileRow, fromFileId: string, request: number): Promise<void> {
+    try {
+      const preview = await attachmentFilePreview(file);
+      const current = viewing();
+      if (request !== linkRequest || !current || current.file.id !== fromFileId) return;
+      if (preview.previewKind === "none") {
+        void act(file, "open");
+        return;
+      }
+      setViewer(openLibraryViewerLinked(viewer(), { file, preview, origin: current.origin }));
+    } catch (error) {
+      if (request !== linkRequest) return;
+      actionToast.error(t("files.storage.openFailed", { name: file.name }), {
+        description: errorMessage(error, t("files.storage.tryAgain")),
+        report: { operation: "other", source: "action", cause_code: classifyFailure(error) },
+      });
+    }
+  }
+
+  function backViewer(): void {
+    linkRequest += 1;
+    setViewer(backLibraryViewer(viewer()));
+  }
+
   function closeViewer(): void {
     cancelOpen();
+    linkRequest += 1;
     const origin = viewing()?.origin;
-    setViewing(null);
+    setViewer(closeLibraryViewer<Viewing>());
     flush();
     if (origin?.isConnected) origin.focus({ preventScroll: true });
   }
@@ -221,6 +291,8 @@ export function ServerLibrary(props: ServerLibraryProps) {
             remoteContent={remoteChatContent.enabled(props.serverId)}
             onAction={act}
             onOpenUrl={props.onOpenUrl}
+            onOpenLinkedPath={openLinkedPath}
+            onBack={viewer().back.length > 0 ? backViewer : undefined}
             onClose={closeViewer}
           />
         )}
@@ -238,6 +310,8 @@ function LibraryViewer(props: {
   remoteContent: boolean;
   onAction: (file: StoredFileRow, action: StoredFileAction) => Promise<void>;
   onOpenUrl: (url: string) => void;
+  onOpenLinkedPath: (path: string) => void;
+  onBack?: (() => void) | undefined;
   onClose: () => void;
 }) {
   const platform = usePlatform();
@@ -270,11 +344,13 @@ function LibraryViewer(props: {
           maxWidth={() => VIEWER_WIDTH}
           onWidthChange={() => undefined}
           onOpenLink={props.onOpenUrl}
+          onOpenLibraryFile={props.onOpenLinkedPath}
           onOpenSharedFile={() => undefined}
           allowExternalOpen={props.opensFiles}
           onOpenExternally={() => act("open")}
           onDownload={() => act("download")}
           onReveal={onReveal()}
+          onBack={props.onBack}
           transfer={props.transfer}
           onClose={props.onClose}
         />

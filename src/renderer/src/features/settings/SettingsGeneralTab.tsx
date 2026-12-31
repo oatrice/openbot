@@ -48,6 +48,7 @@ import { setShowAcpNotes, useShowAcpNotes } from "../../acp-notes-preference";
 import { useInstalledFonts } from "../../app-fonts";
 import { useAppearanceChoice } from "../../appearance-choice";
 import { setChatBubbleStyle, useChatBubbleStyle } from "../../chat-bubble-style-preference";
+import { setChatTimestamps, useChatTimestamps } from "../../chat-timestamps-preference";
 import { useI18n } from "../../i18n-context";
 import { useInterfaceSizeChoice } from "../../interface-size";
 import { useLayout } from "../../layout";
@@ -91,6 +92,7 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
   const platform = usePlatform();
   const layout = useLayout();
   const showAcpNotes = useShowAcpNotes();
+  const chatTimestamps = useChatTimestamps();
   function update<Key extends keyof GeneralSettingsValue>(key: Key) {
     return (value: GeneralSettingsValue[Key]) => props.onUpdateSetting(key, value);
   }
@@ -157,6 +159,13 @@ export function SettingsGeneralTab(props: SettingsGeneralTabProps) {
               onChange={update("compactMessageActions")}
               label={i18n.t("settings.compactMessageActions.title")}
               description={i18n.t("settings.compactMessageActions.description")}
+            />
+            <SwitchField
+              data-settings-row="settings.chatTimestamps.title"
+              checked={chatTimestamps()}
+              onChange={(checked) => setChatTimestamps(checked)}
+              label={i18n.t("settings.chatTimestamps.title")}
+              description={i18n.t("settings.chatTimestamps.description")}
             />
             <SwitchField
               data-settings-row="settings.chatScrollNavigation.title"

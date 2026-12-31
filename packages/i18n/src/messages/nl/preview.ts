@@ -2,6 +2,18 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "Acties voor bestandspad",
+  "preview.path.copy": "Pad kopiëren",
+  "preview.path.copied": "Pad gekopieerd",
+  "preview.path.copyFailed": "Het pad kon niet worden gekopieerd",
+  "preview.search.label": "Zoeken in bestandsvoorbeeld",
+  "preview.search.filterPlaceholder": "Bestanden filteren",
+  "preview.search.findPlaceholder": "Zoeken in bestand",
+  "preview.search.noMatches": "Geen resultaten",
+  "preview.search.position": "{current} van {total}",
+  "preview.search.entriesPosition": { one: "{shown} van {count} bestand", other: "{shown} van {count} bestanden" },
+  "preview.search.loadedOnly": "Doorzoekt het geladen deel van dit bestand.",
+  "preview.search.capped": "{limit}+ resultaten",
   "preview.panel.label": "Bestandsvoorvertoning",
   "preview.panel.resize": "Grootte van bestandsvoorvertoning wijzigen",
   "preview.panel.copy": "Bestandstekst kopiëren",

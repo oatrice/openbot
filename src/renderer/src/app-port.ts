@@ -73,7 +73,7 @@ export interface AppPort {
     "onOpenListing" | "takePendingListing" | "onOpenMcpInstall" | "takePendingMcpInstall"
   >;
   emailLinks: Pick<OpenBotDesktopApi["emailLinks"], "onOpen" | "takePending" | "openInMainWindow">;
-  chatLinks: Pick<OpenBotDesktopApi["chatLinks"], "onOpen" | "takePending" | "openInMainWindow">;
+  chatLinks: Pick<OpenBotDesktopApi["chatLinks"], "takePending" | "openInMainWindow">;
   servers: Pick<
     OpenBotDesktopApi["servers"],
     "onInvite" | "takePendingInvite" | "getOwnerTransfer" | "startOwnerTransfer" | "cancelOwnerTransfer"

@@ -47,6 +47,7 @@ import { setShowAcpNotes, useShowAcpNotes } from "../../acp-notes-preference";
 import { readActionSoundChoice, setActionSoundChoice } from "../../action-sounds";
 import { setShowAgentSteps, useShowAgentSteps } from "../../agent-steps-preference";
 import { setChatBubbleStyle, useChatBubbleStyle } from "../../chat-bubble-style-preference";
+import { setChatTimestamps, useChatTimestamps } from "../../chat-timestamps-preference";
 import { setCompactMessageActions, useCompactMessageActions } from "../../compact-message-actions-preference";
 import { playSoundChoice, readTaskSound, setTaskSound } from "../../completion-sound";
 import { webReportsEnabled } from "../../error-reports";
@@ -154,6 +155,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
   const showAgentSteps = useShowAgentSteps();
   const showAcpNotes = useShowAcpNotes();
   const compactMessageActions = useCompactMessageActions();
+  const chatTimestamps = useChatTimestamps();
   const bubbleStyle = useChatBubbleStyle();
   const chatBackground = useWebChatBackground();
   const textStyle = useTextStyle();
@@ -355,11 +357,18 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
                 description={t("settings.compactMessageActions.description")}
               />
               <SwitchField
+                checked={chatTimestamps()}
+                onChange={(checked) => setChatTimestamps(checked)}
+                label={t("settings.chatTimestamps.title")}
+                description={t("settings.chatTimestamps.description")}
+              />
+              <SwitchField
                 checked={linkSourceShown()}
                 onChange={setLinkSourceShown}
                 label={t("settings.linkSource.title")}
                 description={t("settings.linkSource.description")}
               />
+
               <Item class="settings-modal-row">
                 <ItemContent>
                   <ItemTitle>{t("settings.language.title")}</ItemTitle>

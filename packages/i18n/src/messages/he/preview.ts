@@ -2,6 +2,22 @@ import type { PartialTranslation } from "../../message";
 import type { messages as source } from "../en/preview";
 
 export const messages = {
+  "preview.path.menu": "פעולות נתיב הקובץ",
+  "preview.path.copy": "העתקת הנתיב",
+  "preview.path.copied": "הנתיב הועתק",
+  "preview.path.copyFailed": "לא ניתן להעתיק את הנתיב",
+  "preview.search.label": "חיפוש בתצוגת הקובץ",
+  "preview.search.filterPlaceholder": "סינון קבצים",
+  "preview.search.findPlaceholder": "חיפוש בקובץ",
+  "preview.search.noMatches": "אין התאמות",
+  "preview.search.position": "{current} מתוך {total}",
+  "preview.search.entriesPosition": {
+    one: "{shown} מתוך {count} קובץ",
+    two: "{shown} מתוך {count} קבצים",
+    other: "{shown} מתוך {count} קבצים",
+  },
+  "preview.search.loadedOnly": "מחפש בחלק הטעון של הקובץ הזה.",
+  "preview.search.capped": "{limit}+ התאמות",
   "preview.panel.label": "תצוגה מקדימה של קובץ",
   "preview.panel.resize": "שינוי גודל התצוגה המקדימה",
   "preview.panel.copy": "העתקת טקסט הקובץ",

@@ -124,3 +124,68 @@ describe("resolveWorkspaceFile with a short file name", () => {
     if (Exit.isSuccess(exit)) expect(exit.value.path).toBe(only);
   });
 });
+
+describe("resolveWorkspaceFile path decoding and work folder lookup", () => {
+  it("resolves an absolute path with spaces inside the workspace", async () => {
+    const workspace = await temporaryRoot("workspace");
+    const target = await fileAt(workspace, "Software Project/index.html");
+
+    const exit = await Effect.runPromiseExit(resolveWorkspaceFile(agent(workspace), target, { allowOutside: true }));
+
+    expect(Exit.isSuccess(exit)).toBe(true);
+    if (Exit.isSuccess(exit)) expect(exit.value.path).toBe(target);
+  });
+
+  it("decodes a percent-encoded absolute path once", async () => {
+    const workspace = await temporaryRoot("workspace");
+    const target = await fileAt(workspace, "Software Project/index.html");
+    const encoded = target.replace("Software Project", "Software%20Project");
+
+    const exit = await Effect.runPromiseExit(resolveWorkspaceFile(agent(workspace), encoded, { allowOutside: true }));
+
+    expect(Exit.isSuccess(exit)).toBe(true);
+    if (Exit.isSuccess(exit)) expect(exit.value.path).toBe(target);
+  });
+
+  it("does not double-decode percent-encoded paths (%2520)", async () => {
+    const workspace = await temporaryRoot("workspace");
+    const literal = await fileAt(workspace, "Software%20Project/index.html");
+
+    const exit = await Effect.runPromiseExit(
+      resolveWorkspaceFile(agent(workspace), literal.replace("Software%20Project", "Software%2520Project"), {
+        allowOutside: true,
+      }),
+    );
+
+    expect(Exit.isSuccess(exit)).toBe(true);
+    if (Exit.isSuccess(exit)) expect(exit.value.path).toBe(literal);
+  });
+
+  it("resolves a relative path to an existing file under the agent working folder", async () => {
+    const workspace = await temporaryRoot("workspace");
+    const target = await fileAt(workspace, "03-vertical/dashboard/index.html");
+
+    const exit = await Effect.runPromiseExit(
+      resolveWorkspaceFile(agent(workspace), "03-vertical/dashboard/index.html", { allowOutside: true }),
+    );
+
+    expect(Exit.isSuccess(exit)).toBe(true);
+    if (Exit.isSuccess(exit)) expect(exit.value.path).toBe(target);
+  });
+
+  it("resolves a relative path outside the workspace when a work folder contains it", async () => {
+    const workspace = await temporaryRoot("workspace");
+    const outside = await temporaryRoot("outside");
+    const target = await fileAt(outside, "03-vertical/dashboard/index.html");
+
+    const exit = await resolve(workspace, "03-vertical/dashboard/index.html", {
+      workFolders: [outside],
+    });
+
+    expect(Exit.isSuccess(exit)).toBe(true);
+    if (Exit.isSuccess(exit)) {
+      expect(exit.value.path).toBe(target);
+      expect(exit.value.insideWorkspace).toBe(false);
+    }
+  });
+});

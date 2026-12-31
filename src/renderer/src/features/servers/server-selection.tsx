@@ -228,14 +228,12 @@ const ServerSelection = createSimpleContext({
         return setChatLinkOpener((link) => void appPort().chatLinks.openInMainWindow(link).catch(chatLinkFailed));
       const open = (link: ChatLink) => void openLinkedChat(link).catch(chatLinkFailed);
       const stopOpener = setChatLinkOpener(open);
-      const stopEvents = appPort().chatLinks.onOpen(open);
       void appPort()
         .chatLinks.takePending()
         .then((link) => link && open(link))
         .catch(() => undefined);
       return () => {
         stopOpener();
-        stopEvents();
       };
     });
 

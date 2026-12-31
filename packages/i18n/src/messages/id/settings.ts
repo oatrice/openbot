@@ -1293,6 +1293,9 @@ export const messages = {
   "settings.googleApps.apps.title": "Per aplikasi",
   "settings.googleApps.apps.description": "Semua akun Google dan anggota di server ini.",
   "settings.googleApps.apps.bar": "{app}: {calls} pada {month}",
+  "settings.chatTimestamps.title": "Stempel waktu pesan",
+  "settings.chatTimestamps.description":
+    "Tampilkan pemisah tanggal dan waktu di setiap pesan. Aktif secara default; matikan untuk tampilan yang lebih rapi.",
   "settings.googleApps.tierNotice":
     "Google mengubah kebijakan untuk aplikasi ini pada {date}. Kuota panggilan gratis dan harga dapat berubah pada tanggal itu.",
 } as const satisfies PartialTranslation<typeof source>;

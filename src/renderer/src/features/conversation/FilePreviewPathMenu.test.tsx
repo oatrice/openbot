@@ -50,7 +50,7 @@ describe("FilePreviewPathMenu", () => {
     const trigger = renderMenu(onReveal);
 
     fireEvent.contextMenu(trigger);
-    const reveal = await screen.findByRole("menuitem", { name: "Show file in Finder" });
+    const reveal = await screen.findByRole("menuitem", { name: "Show file in folder" });
     fireEvent.pointerDown(reveal);
     fireEvent.pointerUp(reveal);
 

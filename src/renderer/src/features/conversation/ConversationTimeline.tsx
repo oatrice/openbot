@@ -1275,7 +1275,7 @@ export function ConversationTimeline() {
                 const workspaceAgentId = () => {
                   if (!channel) return props.agent?.id;
                   const current = message();
-                  return current?.author === "agent" ? current.senderAgentId : undefined;
+                  return current?.author === "agent" ? (current.senderAgentId ?? props.agent?.id) : props.agent?.id;
                 };
                 const turnAttachmentsNamed = (path: string) => {
                   const turnId = message()?.turnId;

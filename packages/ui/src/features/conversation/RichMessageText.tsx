@@ -7,10 +7,12 @@ import {
   ArrowUp,
   Blocks,
   Button,
+  ContextMenu,
   InlineFileNameText,
   isInlineFileNameCut,
   Puzzle,
   Split,
+  SquareArrowOutUpRight,
   TextQuote,
 } from "@openbot/ui";
 import { ReferenceChip } from "@openbot/ui/reference-chip";
@@ -39,9 +41,13 @@ export interface RichMessageTextProps {
   attachments?: AttachmentSummary[] | undefined;
   citations?: MessageCitation[] | undefined;
   onSelectAgent: (agentId: string) => void;
+  onSelectSkill?: ((skillId: string) => void) | undefined;
   onOpenLink: (url: string) => void;
+  onOpenLinkExternally?: ((url: string) => void) | undefined;
   onOpenAttachment?: ((attachment: AttachmentSummary) => void) | undefined;
   onOpenSharedFile?: ((path: string, asWritten?: string, cutPath?: string) => void) | undefined;
+  onOpenAttachmentFile?: ((path: string) => void) | undefined;
+  onOpenLibraryFile?: ((path: string) => void) | undefined;
   onOpenWorkspaceFile?: ((path: string, asWritten?: string) => void) | undefined;
   onOpenQuote?: ((messageId: string, text: string) => void) | undefined;
   onOpenTag?: ((kind: "tab" | "thread" | "dashboard", id: string) => void) | undefined;
@@ -158,6 +164,7 @@ export function RichMessageText(props: RichMessageTextProps) {
                 isolate={linkTitle(part.text, part.url) === undefined}
                 favicon={props.linkFavicons !== false && props.remoteContent === true}
                 onOpenLink={props.onOpenLink}
+                onOpenLinkExternally={props.onOpenLinkExternally}
               >
                 {part.text}
               </MessageLink>
@@ -176,8 +183,16 @@ export function RichMessageText(props: RichMessageTextProps) {
             );
           }
           if (part.skill) {
+            const skill = part.skill;
+            const onSelectSkill = props.onSelectSkill;
             return (
-              <ReferenceChip class="message-reference-chip" kind="skill" name={part.skill.name} icon={<Puzzle />} />
+              <ReferenceChip
+                class="message-reference-chip"
+                kind="skill"
+                name={skill.name}
+                icon={<Puzzle />}
+                onClick={onSelectSkill ? () => onSelectSkill(skill.skillId) : undefined}
+              />
             );
           }
           if (part.mcpName) {
@@ -325,20 +340,11 @@ export function MessageLink(props: {
   favicon?: boolean;
   isolate?: boolean | undefined;
   onOpenLink: (url: string) => void;
+  onOpenLinkExternally?: ((url: string) => void) | undefined;
 }) {
-  return (
-    <a
-      class="message-link"
-      href={props.url}
-      dir={props.isolate ? "auto" : undefined}
-      data-cuelume-navigate=""
-      data-cuelume-emphasis="subtle"
-      title={props.title}
-      onClick={(event) => {
-        event.preventDefault();
-        props.onOpenLink(props.url);
-      }}
-    >
+  const { t } = useText();
+  const content = () => (
+    <>
       <span class="message-link-icon" aria-hidden="true">
         <LinkIcon />
         <Show when={props.favicon !== false && !isMailLink(props.url)}>
@@ -353,7 +359,56 @@ export function MessageLink(props: {
         </Show>
       </span>
       {props.children}
-    </a>
+    </>
+  );
+  return (
+    <Show
+      when={props.onOpenLinkExternally}
+      fallback={
+        <a
+          class="message-link"
+          href={props.url}
+          dir={props.isolate ? "auto" : undefined}
+          data-cuelume-navigate=""
+          data-cuelume-emphasis="subtle"
+          title={props.title}
+          onClick={(event) => {
+            event.preventDefault();
+            props.onOpenLink(props.url);
+          }}
+        >
+          {content()}
+        </a>
+      }
+    >
+      {(openExternally) => (
+        <ContextMenu.Root>
+          <ContextMenu.Trigger
+            as="a"
+            class="message-link"
+            href={props.url}
+            dir={props.isolate ? "auto" : undefined}
+            data-cuelume-navigate=""
+            data-cuelume-emphasis="subtle"
+            title={props.title}
+            onClick={(event: MouseEvent) => {
+              event.preventDefault();
+              props.onOpenLink(props.url);
+            }}
+          >
+            {content()}
+          </ContextMenu.Trigger>
+          <ContextMenu.Portal>
+            <ContextMenu.Content aria-label={t("chat.link.actions")}>
+              <ContextMenu.Item onSelect={() => openExternally()(props.url)}>
+                <SquareArrowOutUpRight aria-hidden="true" />
+                <span>{t("chat.link.openInDefaultBrowser")}</span>
+              </ContextMenu.Item>
+            </ContextMenu.Content>
+          </ContextMenu.Portal>
+        </ContextMenu.Root>
+      )}
+    </Show>
   );
 }
 
