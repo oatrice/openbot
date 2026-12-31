@@ -1497,7 +1497,8 @@ export function AgentThreadView(props: AgentThreadViewProps) {
                           }}
                           actions={messageActions(message(), stepsMenu)}
                           pinned={pinAction(message())?.pinned}
-                          actionTime={showTimestamps() && props.compactMessageActions === false}
+                          actionTime={showTimestamps()}
+                          timeVisible={showTimestamps()}
                           failedSteps={<MessageFailedSteps steps={stepsMenu()} />}
                           steps={
                             <Show when={stepsMenu()}>
