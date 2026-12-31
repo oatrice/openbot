@@ -457,6 +457,7 @@ import {
   UnknownToolNamesError,
 } from "./tool-catalog";
 import { ToolOperationFailed, toolStep, toToolOperationFailed } from "./tool-operation";
+import type { TurnCapabilityGuard } from "./turn-capability";
 import type { AgentBrowserHost } from "./turn-lifecycle";
 import { unknownAgentMessage } from "./unknown-agent";
 import { handleUpdateAgentsTool } from "./update-agents-tool";
@@ -872,6 +873,7 @@ export interface OpenBotToolRouterOptions {
   fromChrome?: ((deliveryId: string) => boolean) | undefined;
   sentHere?: ((deliveryId: string) => boolean) | undefined;
   channelPeople?: ((deliveryId: string) => ReadonlySet<string> | undefined) | undefined;
+  capabilities?: TurnCapabilityGuard | null | undefined;
   hooks: OpenBotToolRouterHooks;
 }
 
@@ -942,6 +944,7 @@ export class OpenBotToolRouter {
   readonly #openedChromeTabs = new OpenedChromeTabs();
   readonly #clientComputer: ClientComputer | null;
   readonly #fromChrome: (deliveryId: string) => boolean;
+  readonly #capabilities: TurnCapabilityGuard | null;
   readonly #sentHere: (deliveryId: string) => boolean;
   readonly #channelPeople: (deliveryId: string) => ReadonlySet<string> | undefined;
   readonly #attachments: AttachmentGateway;
@@ -1050,6 +1053,7 @@ export class OpenBotToolRouter {
     this.#clientBrowser = options.clientBrowser ?? null;
     this.#clientComputer = options.clientComputer ?? null;
     this.#fromChrome = options.fromChrome ?? (() => false);
+    this.#capabilities = options.capabilities ?? null;
     this.#sentHere = options.sentHere ?? (() => false);
     this.#channelPeople = options.channelPeople ?? (() => undefined);
     this.#attachments = options.attachments;
@@ -1392,6 +1396,20 @@ export class OpenBotToolRouter {
             params,
             ...(fromSubagent ? { subagent: true as const } : {}),
           };
+          const capabilityAgentId = this.#conversation.agentForThread(toolRequest.params.threadId);
+          const capabilityRefusal = capabilityAgentId
+            ? this.#capabilities?.refuse({
+                namespace: toolRequest.params.namespace,
+                tool: toolRequest.params.tool,
+                turnId: toolRequest.params.turnId,
+                agentId: capabilityAgentId,
+                threadId: this.#conversation.publicThreadId(capabilityAgentId, toolRequest.params.threadId),
+              })
+            : null;
+          if (capabilityRefusal) {
+            client.respond(toolRequest.id, openBotToolFailure(capabilityRefusal));
+            return;
+          }
           if (toolRequest.params.namespace === OPENBOT_BROWSER_NAMESPACE) {
             const agentId = this.#conversation.agentForThread(toolRequest.params.threadId);
             if (!agentId) throw new Error("The browsing OpenBot agent is unknown.");

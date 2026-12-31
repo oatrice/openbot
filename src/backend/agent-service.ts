@@ -487,6 +487,7 @@ import { type RuntimeRefreshTiming, ThreadLifecycle, type ThreadOperationFailed 
 import { ThreadModels } from "./agent/thread-models";
 import { cleanThreadTitle, THREAD_TITLE_DEADLINE, ThreadTitleResult, threadTitlePrompt } from "./agent/thread-title";
 import { ToolOperationFailed, toToolOperationFailed } from "./agent/tool-operation";
+import { TurnCapabilityGuard } from "./agent/turn-capability";
 import { TurnContext } from "./agent/turn-context";
 import {
   type AgentBrowserHost,
@@ -1017,6 +1018,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #boot: BootRecovery;
   readonly #deltas: DeltaBuffer;
   readonly #turn: TurnLifecycle;
+  readonly #capabilities: TurnCapabilityGuard;
   readonly #compaction: ContextCompaction;
   readonly #duplication: DuplicationGate;
   readonly #removal: AgentRemoval;
@@ -3101,6 +3103,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           ),
       },
     });
+    this.#capabilities = TurnCapabilityGuard.forUserData(store.database.userDataPath);
     this.#turn = new TurnLifecycle({
       store,
       mailbox,
@@ -3116,6 +3119,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       deltas: this.#deltas,
       usageLimits: this.#usageLimits,
       planContinuation: this.#planContinuation,
+      capabilities: this.#capabilities,
       hooks: {
         emitFailure: (failure) => this.emit("failure", failure),
         emit: (event) => this.#emit(event),
@@ -3452,6 +3456,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       fromChrome: (deliveryId) => this.#fromChrome.has(deliveryId),
       sentHere: (deliveryId) => this.#sentHere.has(deliveryId),
       channelPeople: (deliveryId) => this.#channelPeople.get(deliveryId),
+      capabilities: this.#capabilities,
       ...(options.crm === undefined ? {} : { crm: options.crm }),
       ...(options.email === undefined ? {} : { email: options.email }),
       ...(options.emailLinks === undefined ? {} : { emailLinks: options.emailLinks }),
