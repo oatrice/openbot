@@ -216,3 +216,29 @@ describe("resolveWorkspaceFile path decoding and work folder lookup", () => {
     }
   });
 });
+
+describe("resolveWorkspaceFile traversal guards", () => {
+  it("refuses a relative traversal path outside workspace when outside access is disabled", async () => {
+    const workspace = await temporaryRoot("workspace");
+    const outside = await temporaryRoot("outside");
+    await fileAt(outside, "secret.md");
+
+    const exit = await Effect.runPromiseExit(
+      resolveWorkspaceFile(agent(workspace), `../${basename(outside)}/secret.md`, {}),
+    );
+
+    expect(refusal(exit)?.reason).toBe("outside");
+  });
+
+  it("refuses an encoded traversal path outside workspace when outside access is disabled", async () => {
+    const workspace = await temporaryRoot("workspace");
+    const outside = await temporaryRoot("outside");
+    await fileAt(outside, "secret.md");
+
+    const exit = await Effect.runPromiseExit(
+      resolveWorkspaceFile(agent(workspace), `..%2F${basename(outside)}%2Fsecret.md`, {}),
+    );
+
+    expect(refusal(exit)?.reason).toBe("outside");
+  });
+});
