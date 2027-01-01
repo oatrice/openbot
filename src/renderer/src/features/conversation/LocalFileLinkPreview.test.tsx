@@ -219,3 +219,51 @@ it("does not rewrite file-like links inside multiline code spans", () => {
   expect(screen.queryByRole("link")).toBeNull();
   expect(onOpenWorkspaceFile).not.toHaveBeenCalled();
 });
+
+it("opens local file links with spaces as workspace file previews", () => {
+  const onOpenWorkspaceFile = vi.fn();
+  render(() => (
+    <MarkdownMessageText
+      body="[my file](/tmp/openbot-file-link-preview/my file.md)"
+      agents={[]}
+      onSelectAgent={vi.fn()}
+      onOpenLink={vi.fn()}
+      onOpenWorkspaceFile={onOpenWorkspaceFile}
+    />
+  ));
+
+  workspaceFileButton("my file.md").click();
+  expect(onOpenWorkspaceFile).toHaveBeenCalledWith("/tmp/openbot-file-link-preview/my file.md", undefined);
+});
+
+it("opens encoded local file links once without double-decoding", () => {
+  const onOpenWorkspaceFile = vi.fn();
+  render(() => (
+    <MarkdownMessageText
+      body="[my file](</tmp/openbot-file-link-preview/my%20file.md>)"
+      agents={[]}
+      onSelectAgent={vi.fn()}
+      onOpenLink={vi.fn()}
+      onOpenWorkspaceFile={onOpenWorkspaceFile}
+    />
+  ));
+
+  workspaceFileButton("my file.md").click();
+  expect(onOpenWorkspaceFile).toHaveBeenCalledWith("/tmp/openbot-file-link-preview/my%20file.md", undefined);
+});
+
+it("opens relative local file links with spaces as workspace file previews", () => {
+  const onOpenWorkspaceFile = vi.fn();
+  render(() => (
+    <MarkdownMessageText
+      body="[notes](./my notes/report.md)"
+      agents={[]}
+      onSelectAgent={vi.fn()}
+      onOpenLink={vi.fn()}
+      onOpenWorkspaceFile={onOpenWorkspaceFile}
+    />
+  ));
+
+  workspaceFileButton("report.md").click();
+  expect(onOpenWorkspaceFile).toHaveBeenCalledWith("./my notes/report.md", undefined);
+});

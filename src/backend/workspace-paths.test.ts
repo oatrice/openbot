@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { Cause, Effect, Exit } from "effect";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AttachmentOperationError } from "./attachment-effects";
@@ -44,6 +44,33 @@ function refusal(exit: Exit.Exit<unknown, AttachmentOperationError>): WorkspaceP
   const cause = failure.value.cause;
   return cause instanceof WorkspacePathRefused ? cause : null;
 }
+
+describe("resolveWorkspaceFile relative/encoded paths", () => {
+  it("resolves a relative outside-workspace path with spaces", async () => {
+    const workspace = await temporaryRoot("workspace");
+    const outside = await temporaryRoot("outside");
+    const dir = join(outside, "sub dir");
+    await mkdir(dir, { recursive: true });
+    const full = join(dir, "notes file.md");
+    await writeFile(full, "content");
+    const target = await realpath(full);
+    const relativePath = join("..", basename(outside), "sub dir", "notes file.md");
+    const exit = await resolve(workspace, relativePath, { workFolders: [outside] });
+    expect(Exit.isSuccess(exit)).toBe(true);
+    if (Exit.isSuccess(exit)) expect(exit.value.path).toBe(target);
+  });
+
+  it("resolves an encoded workspace path once (no double-decode)", async () => {
+    const workspace = await temporaryRoot("workspace");
+    await mkdir(join(workspace, "my folder"), { recursive: true });
+    const full = join(workspace, "my folder", "file.md");
+    await writeFile(full, "content");
+    const target = await realpath(full);
+    const exit = await resolve(workspace, "my%20folder/file.md", {});
+    expect(Exit.isSuccess(exit)).toBe(true);
+    if (Exit.isSuccess(exit)) expect(exit.value.path).toBe(target);
+  });
+});
 
 describe("resolveWorkspaceFile with a short file name", () => {
   it("refuses a short name that matches two files in the file history instead of opening one", async () => {
@@ -187,5 +214,31 @@ describe("resolveWorkspaceFile path decoding and work folder lookup", () => {
       expect(exit.value.path).toBe(target);
       expect(exit.value.insideWorkspace).toBe(false);
     }
+  });
+});
+
+describe("resolveWorkspaceFile traversal guards", () => {
+  it("refuses a relative traversal path outside workspace when outside access is disabled", async () => {
+    const workspace = await temporaryRoot("workspace");
+    const outside = await temporaryRoot("outside");
+    await fileAt(outside, "secret.md");
+
+    const exit = await Effect.runPromiseExit(
+      resolveWorkspaceFile(agent(workspace), `../${basename(outside)}/secret.md`, {}),
+    );
+
+    expect(refusal(exit)?.reason).toBe("outside");
+  });
+
+  it("refuses an encoded traversal path outside workspace when outside access is disabled", async () => {
+    const workspace = await temporaryRoot("workspace");
+    const outside = await temporaryRoot("outside");
+    await fileAt(outside, "secret.md");
+
+    const exit = await Effect.runPromiseExit(
+      resolveWorkspaceFile(agent(workspace), `..%2F${basename(outside)}%2Fsecret.md`, {}),
+    );
+
+    expect(refusal(exit)?.reason).toBe("outside");
   });
 });
