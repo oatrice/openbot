@@ -140,7 +140,11 @@ sudo systemctl enable --now ops-agent.timer
 ```
 
 The gateway service account also needs `compute.instances.setMetadata` on the
-target instance before live use.
+target instance **and** `roles/iam.serviceAccountUser` on the target VM's
+service account before live use (without `serviceAccountUser`, GCP rejects
+`setMetadata` with `SERVICE_ACCOUNT_ACCESS_DENIED`; note that `server.ts` does
+not currently surface async `setMetadata` operation errors before polling logs,
+so that denial appears as a 180s HTTP 502 timeout).
 
 ## Limits
 
@@ -154,17 +158,15 @@ a hard quota.
 
 ## Deploy
 
-`deploy.sh` prints every command and refuses to run without `--yes`. First
-applied in GCP on 2026-12-07 (service `ops-gateway`, region `asia-southeast1`).
+`deploy.sh` prints every command and refuses to run without both an explicit
+`OPS_PROJECT` env var (no silent default project) and `--yes`. Moved to
+`project-83b56f6f-af7d-4907-8ec` (`asia-southeast1`,
+`https://ops-gateway-47g3b5xnsa-as.a.run.app`, verified 2027-01-01).
 
-1. Create the service account and the custom role (`deploy.sh roles`).
-2. Build and deploy the service with writes off (`deploy.sh deploy`).
-3. Grant `roles/run.invoker` to the VM service account (`deploy.sh grant`). Since
-   2026-12-11 the Ops VM service account `ops-agent@openbot-ops-2026.iam.gserviceaccount.com`
-   is also an authorized invoker, so the Ops VM remote-hands agent can call the
-   fixed actions (notably `restart`) under the rules below. No direct
-   `compute.instances.reset`/`stop` permission was granted to the Ops VM.
-4. Smoke test from the VM (`deploy.sh smoke`).
+1. Create the service account and the custom role (`OPS_PROJECT=... ./deploy.sh roles --yes`).
+2. Build and deploy the service with writes off (`OPS_PROJECT=... ./deploy.sh deploy --yes`).
+3. Grant `roles/run.invoker` to the VM and Ops agent service accounts plus `roles/iam.serviceAccountUser` on the target VM SA to the gateway SA (`OPS_PROJECT=... ./deploy.sh grant --yes`). No direct `compute.instances.reset`/`stop` permission is granted to the Ops VM.
+4. Smoke test from the VM (`OPS_PROJECT=... ./deploy.sh smoke --yes`).
 5. Turn writes on with `gcloud run services update ... --update-env-vars OPS_WRITE_ENABLED=true`.
    `--set-env-vars` would drop `OPS_PROJECT`, `OPS_ZONE` and `OPS_INSTANCE`.
 
@@ -213,12 +215,12 @@ limiting before any API call, the approval ledger, the guest command loop
 before/after), metadata conflict mapping, the audit fields, and the proposed IAM
 role having no forbidden permission.
 
-## Authorized invokers (updated 2026-12-11)
+## Authorized invokers (updated 2027-01-01)
 
 | Invoker | Who | Purpose |
 | --- | --- | --- |
-| `openbot-vm@openbot-prod-2026.iam.gserviceaccount.com` | agent on the production VM | status / snapshot / logs / restart from inside prod |
-| `ops-agent@openbot-ops-2026.iam.gserviceaccount.com` | Ops VM remote-hands agent | status / logs / diag, and `service-restart` or VM `restart` only after owner-assigned diagnosis, explicit owner request, and the restart gate (reason, actor, ref) |
+| `openbot-vm@project-83b56f6f-af7d-4907-8ec.iam.gserviceaccount.com` | agent on the production VM (`openbot-vm`) | status / snapshot / logs / restart from inside prod |
+| `ops-agent@project-83b56f6f-af7d-4907-8ec.iam.gserviceaccount.com` | Ops VM remote-hands agent (`ops-vm`) | status / logs / diag, and `service-restart` or VM `restart` only after owner-assigned diagnosis, explicit owner request, and the restart gate (reason, actor, ref) |
 
 The Ops VM keeps only read-only viewer roles on this project; its restart path is
 this gateway alone. `iam-role.yaml` documents the proposed split: the Ops VM
@@ -231,7 +233,7 @@ agent, remove just that binding:
 
 ```bash
 gcloud run services remove-iam-policy-binding ops-gateway \
-  --region asia-southeast1 --project openbot-prod-2026 \
-  --member=serviceAccount:ops-agent@openbot-ops-2026.iam.gserviceaccount.com \
+  --region asia-southeast1 --project project-83b56f6f-af7d-4907-8ec \
+  --member=serviceAccount:ops-agent@project-83b56f6f-af7d-4907-8ec.iam.gserviceaccount.com \
   --role=roles/run.invoker
 ```
