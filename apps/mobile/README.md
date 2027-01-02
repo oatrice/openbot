@@ -1096,9 +1096,9 @@ its own package name:
 | `OPENBOT_APP_VARIANT` | Package name | App name |
 | --- | --- | --- |
 | `default` (unset) | `run.openbot.mobile` | OpenBot |
-| `one` | `run.openbot.mobile.one` | OpenBot 1 |
-| `two` | `run.openbot.mobile.two` | OpenBot 2 |
-| `three` | `run.openbot.mobile.three` | OpenBot 3 |
+| `s1` | `run.openbot.mobile.s1` | OpenBot S1 |
+| `s2` | `run.openbot.mobile.s2` | OpenBot S2 |
+| `s3` | `run.openbot.mobile.s3` | OpenBot S3 |
 
 The `default` package is the Google Play app. The other three are separate packages, so Google Play
 cannot update them; install a newer APK over the old one, with a higher
@@ -1110,7 +1110,7 @@ variant. To build one on a computer:
 
 ```bash
 cd apps/mobile
-OPENBOT_APP_VARIANT=one OPENBOT_ANDROID_VERSION_CODE=2 bunx expo prebuild --platform android --clean
+OPENBOT_APP_VARIANT=s1 OPENBOT_ANDROID_VERSION_CODE=2 bunx expo prebuild --platform android --clean
 cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
 ```
 
