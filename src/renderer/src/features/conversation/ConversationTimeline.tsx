@@ -143,6 +143,7 @@ import { desktopChatEventRoutinesApi } from "./routine-webhooks-api";
 import { ServerInstallChatCard } from "./ServerInstallChatCard";
 import { SettingLinkChatCard } from "./SettingLinkChatCard";
 import { SkillSuggestionChatCard, skillSuggestionOutcome } from "./SkillSuggestionChatCard";
+import { measureStickyDayFrame, type StickyDayFrame, StickyDayOverlay } from "./StickyDayOverlay";
 import { PENDING_SEND_ID_PREFIX, pendingSendRestorable, pendingSendRetrySafe } from "./stores/pending-send-store";
 import { createTurnSteps, SUBAGENT_SPAN_PREFIX } from "./turn-steps";
 import { useTurnTrace } from "./turn-trace";
@@ -337,6 +338,7 @@ export function ConversationTimeline() {
     shownSubagentId,
     toggleSubagentPanel,
     sideThreadOpen,
+    conversationPanelElement,
     messagePins,
     browserTakeoverResolution,
     typedPromptAnswersOf,
@@ -907,6 +909,25 @@ export function ConversationTimeline() {
     return rows.every((row) => shown.has(row.key)) ? rows : rows.filter((row) => shown.has(row.key));
   });
   let timelineScrollElement: HTMLDivElement | undefined;
+  const [stickyDay, setStickyDay] = createSignal<string | null>(null);
+  const [stickyFrame, setStickyFrame] = createSignal<StickyDayFrame | null>(null);
+  const updateStickyDay = () => {
+    const scroller = timelineScrollElement;
+    const panel = conversationPanelElement();
+    if (!scroller || !panel) {
+      setStickyDay(null);
+      setStickyFrame(null);
+      return;
+    }
+    const label = stickyDayLabel({
+      covered: sideThreadOpen(),
+      scroller,
+      panel,
+      sections: [],
+    });
+    setStickyDay(label);
+    setStickyFrame(label === null ? null : measureStickyDayFrame(panel, scroller));
+  };
   const runDock = createChatRunDock({
     rows: timelineMessages,
     routineTasks: () => (channel ? undefined : props.threads?.tasks),
@@ -1123,6 +1144,7 @@ export function ConversationTimeline() {
           updateUnreadDividerVisibility();
           replyJump.updateReturnVisibility();
           runDock.update();
+          updateStickyDay();
         }}
       >
         <ChatScrollRail {...rail.props} />
@@ -2385,6 +2407,7 @@ export function ConversationTimeline() {
         onDelete={deleteMessage}
         onClose={() => setDeleteTargetId(null)}
       />
+      <StickyDayOverlay mount={conversationPanelElement()} label={stickyDay()} frame={stickyFrame()} />
     </>
   );
 }
