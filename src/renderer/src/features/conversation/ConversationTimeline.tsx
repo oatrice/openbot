@@ -39,6 +39,7 @@ import { ChatScrollRail, createChatScrollRail } from "@openbot/ui/features/conve
 import { ChatSearch } from "@openbot/ui/features/conversation/ChatSearch";
 import { ContextCompactionMarker, type ContextCompactionView } from "@openbot/ui/features/conversation/ContextUsage";
 import { ConversationLoadStatus } from "@openbot/ui/features/conversation/ConversationLoadStatus";
+import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
 import {
   continuesSenderRun,
   groupedMessageIds,
@@ -909,6 +910,19 @@ export function ConversationTimeline() {
     return rows.every((row) => shown.has(row.key)) ? rows : rows.filter((row) => shown.has(row.key));
   });
   let timelineScrollElement: HTMLDivElement | undefined;
+  const daySections = createMemo(() => {
+    const messages = timelineMessages();
+    const sections: Array<{ index: number; label: string }> = [];
+    let previousIso: string | undefined;
+    for (let index = 0; index < messages.length; index += 1) {
+      const currentIso = messages[index]?.createdAt;
+      if (!currentIso) continue;
+      const label = dayMarkerLabel(previousIso, currentIso, { format });
+      if (label !== null) sections.push({ index, label });
+      previousIso = currentIso;
+    }
+    return sections;
+  });
   const [stickyDay, setStickyDay] = createSignal<string | null>(null);
   const [stickyFrame, setStickyFrame] = createSignal<StickyDayFrame | null>(null);
   const updateStickyDay = () => {
@@ -923,7 +937,7 @@ export function ConversationTimeline() {
       covered: sideThreadOpen(),
       scroller,
       panel,
-      sections: [],
+      sections: daySections(),
     });
     setStickyDay(label);
     setStickyFrame(label === null ? null : measureStickyDayFrame(panel, scroller));
