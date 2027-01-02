@@ -1,6 +1,6 @@
 name: Build Android app variants
 
-# Builds the three side-by-side packages of the phone app: run.openbot.mobile.one, .two and .three.
+# Builds the three side-by-side packages of the phone app: run.openbot.mobile.s1, .s2 and .s3.
 # Each package has its own data, so one phone can keep three servers open without switching.
 # The APK is signed with the debug key, for sideloading only; it is not a Google Play upload.
 # Push notifications are off in these three packages until each one joins the Firebase project.
@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [one, two, three]
+        variant: [s1, s2, s3]
     env:
       CI: "1"
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
