@@ -499,6 +499,81 @@ describe("guest commands (diag / prune)", () => {
     await expect(runAction(deps, "diag", {})).rejects.toThrow(/timeout/);
   });
 
+  it("reports a setMetadata async operation error immediately without polling logs", async () => {
+    let polledLogs = false;
+    const opUrl = `https://compute.googleapis.com/compute/v1/projects/${config.project}/zones/${config.zone}/operations/op-err-1`;
+    const fakeFetch: FetchLike = async (url) => {
+      if (url.includes("metadata.google")) return response({ access_token: "tok" });
+      if (url.endsWith("/setMetadata")) {
+        return response({ name: "op-err-1", status: "RUNNING", selfLink: opUrl });
+      }
+      if (url === opUrl) {
+        return response({
+          name: "op-err-1",
+          status: "DONE",
+          error: {
+            errors: [{ code: "SERVICE_ACCOUNT_ACCESS_DENIED", message: "The caller does not have permission" }],
+          },
+        });
+      }
+      if (url.includes("entries:list")) {
+        polledLogs = true;
+        return response({ entries: [] });
+      }
+      return response(instanceWithMetadata);
+    };
+    const deps = createDeps({ ...config, pollIntervalMs: 1 }, fakeFetch);
+    await expect(runAction(deps, "diag", {})).rejects.toThrow(/SERVICE_ACCOUNT_ACCESS_DENIED/);
+    expect(polledLogs).toBe(false);
+  });
+
+  it("reports an immediate error returned directly on the setMetadata operation", async () => {
+    let polledLogs = false;
+    const fakeFetch: FetchLike = async (url) => {
+      if (url.includes("metadata.google")) return response({ access_token: "tok" });
+      if (url.endsWith("/setMetadata")) {
+        return response({
+          name: "op-err-2",
+          status: "DONE",
+          error: { errors: [{ code: "PERMISSION_DENIED", message: "denied" }] },
+        });
+      }
+      if (url.includes("entries:list")) {
+        polledLogs = true;
+        return response({ entries: [] });
+      }
+      return response(instanceWithMetadata);
+    };
+    const deps = createDeps(config, fakeFetch);
+    await expect(runAction(deps, "diag", {})).rejects.toThrow(/PERMISSION_DENIED/);
+    expect(polledLogs).toBe(false);
+  });
+
+  it("does not follow an untrusted setMetadata operation selfLink outside the project zone", async () => {
+    let sentId = "";
+    let touchedEvil = false;
+    const fakeFetch: FetchLike = async (url, init) => {
+      if (url.includes("evil.example")) {
+        touchedEvil = true;
+        return response({ status: "DONE" });
+      }
+      if (url.includes("metadata.google")) return response({ access_token: "tok" });
+      if (url.endsWith("/setMetadata")) {
+        const sent = sentCommandId(String(init?.body));
+        if (sent) sentId = sent;
+        return response({ status: "RUNNING", selfLink: "https://evil.example/op" });
+      }
+      if (url.includes("entries:list")) {
+        return response({ entries: [{ textPayload: `OPS_RESULT id=${sentId} done` }] });
+      }
+      return response(instanceWithMetadata);
+    };
+    const deps = createDeps(config, fakeFetch);
+    const result = await runAction(deps, "diag", {});
+    expect(result.id).toBe(sentId);
+    expect(touchedEvil).toBe(false);
+  });
+
   it("does not clear a newer command left by another run", async () => {
     let sentId = "";
     let setMetadataCalls = 0;
