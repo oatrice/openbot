@@ -779,6 +779,56 @@ interface GuestCommandResult {
   output: string[];
 }
 
+/** Extracts formatted error text from a Compute Engine Operation object, if any. */
+export function operationError(raw: object): string | null {
+  if (!("error" in raw) || !isObject(raw.error)) return null;
+  const errors = "errors" in raw.error && Array.isArray(raw.error.errors) ? raw.error.errors : [];
+  const parts = errors
+    .map((entry) => {
+      if (!isObject(entry)) return "";
+      const code = "code" in entry && typeof entry.code === "string" ? entry.code : "";
+      const message = "message" in entry && typeof entry.message === "string" ? entry.message : "";
+      return [code, message].filter(Boolean).join(": ");
+    })
+    .filter(Boolean);
+  if (parts.length > 0) return parts.join("; ").slice(0, 300);
+  return "operation returned an error";
+}
+
+function allowedOperationUrl(config: GatewayConfig, raw: object): string | null {
+  const prefix = `https://compute.googleapis.com/compute/v1/projects/${config.project}/zones/${config.zone}/operations/`;
+  if ("selfLink" in raw && typeof raw.selfLink === "string" && raw.selfLink.startsWith(prefix)) {
+    return raw.selfLink;
+  }
+  const status = "status" in raw && typeof raw.status === "string" ? raw.status : "";
+  if (
+    (status === "PENDING" || status === "RUNNING") &&
+    "name" in raw &&
+    typeof raw.name === "string" &&
+    /^[a-z0-9-]+$/i.test(raw.name)
+  ) {
+    return `${prefix}${raw.name}`;
+  }
+  return null;
+}
+
+async function assertOperationSucceeded(deps: Deps, token: string, op: object, deadline: number): Promise<void> {
+  const immediateError = operationError(op);
+  if (immediateError) throw new UpstreamError(`setMetadata operation failed: ${immediateError}`);
+  const status = "status" in op && typeof op.status === "string" ? op.status : "";
+  if (status === "" || status === "DONE") return;
+  const opUrl = allowedOperationUrl(deps.config, op);
+  if (!opUrl) return;
+  while (deps.now() < deadline) {
+    const current = await compute(deps, "GET", opUrl, token);
+    const err = operationError(current);
+    if (err) throw new UpstreamError(`setMetadata operation failed: ${err}`);
+    if ("status" in current && current.status === "DONE") return;
+    await deps.sleep(deps.config.pollIntervalMs);
+  }
+  throw new UpstreamError("timeout waiting for setMetadata operation");
+}
+
 /** Writes one canonical command to the metadata slot and reads its output back. */
 async function runGuestCommand(
   deps: Deps,
@@ -790,8 +840,10 @@ async function runGuestCommand(
   const current = parseInstance(raw);
   const metadata = parseMetadata("metadata" in raw ? raw.metadata : undefined);
   if (!metadata.fingerprint) throw new UpstreamError("instance metadata fingerprint missing");
+  const deadline = deps.now() + deps.config.operationTimeoutMs;
+  let op: object;
   try {
-    await compute(deps, "POST", `${instanceUrl(deps.config, target)}/setMetadata`, token, {
+    op = await compute(deps, "POST", `${instanceUrl(deps.config, target)}/setMetadata`, token, {
       fingerprint: metadata.fingerprint,
       items: withCommand(metadata.items, command),
     });
@@ -799,7 +851,7 @@ async function runGuestCommand(
     if (error instanceof ConflictError) throw new CommandNotSentError(error.message);
     throw error;
   }
-  const deadline = deps.now() + deps.config.operationTimeoutMs;
+  await assertOperationSucceeded(deps, token, op, deadline);
   try {
     const output = await waitForCommand(deps, token, current.id || target, command.id, deadline);
     return { id: command.id, output };
