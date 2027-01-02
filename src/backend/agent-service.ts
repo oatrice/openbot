@@ -7,6 +7,7 @@ import {
   agentProviderDescriptor,
   agentSteersTurns,
   customAgentIdOfModel,
+  isAgentProviderRef,
   isKnownAgentProvider,
   providerRunsToolless,
 } from "@openbot/contracts/agent-providers";
@@ -4758,6 +4759,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return accountId === undefined
       ? undefined
       : this.#providers.accountModels(provider, accountId).find((option) => option.id === model);
+  }
+
+  defaultModelFor(provider: string): string | null {
+    if (!isAgentProviderRef(provider) || !isKnownAgentProvider(provider)) return null;
+    return startingModel(provider, this.listModels(), this.#preference())?.id ?? null;
   }
 
   #noteListedAfterStart(client: AgentClient | null): void {

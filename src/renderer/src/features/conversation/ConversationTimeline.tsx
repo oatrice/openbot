@@ -39,11 +39,18 @@ import { ChatScrollRail, createChatScrollRail } from "@openbot/ui/features/conve
 import { ChatSearch } from "@openbot/ui/features/conversation/ChatSearch";
 import { ContextCompactionMarker, type ContextCompactionView } from "@openbot/ui/features/conversation/ContextUsage";
 import { ConversationLoadStatus } from "@openbot/ui/features/conversation/ConversationLoadStatus";
+import { dayMarkerLabel } from "@openbot/ui/features/conversation/chat-day-markers";
 import {
   continuesSenderRun,
   groupedMessageIds,
   timeMarkerLabel,
 } from "@openbot/ui/features/conversation/chat-grouping";
+import {
+  ForwardMessageDialog,
+  type ForwardSelection,
+  forwardedMessageText,
+  forwardGroupsForServer,
+} from "@openbot/ui/features/conversation/ForwardMessageDialog";
 import { answersAbovePlacedFiles } from "@openbot/ui/features/conversation/file-rows";
 import {
   type MessageImageFile,
@@ -81,6 +88,7 @@ import { teamMemberName } from "@openbot/ui/features/team/TeamPersonAvatar";
 import { NearPaymentRecordCard } from "@openbot/ui/features/vault/NearPaymentRecordCard";
 import { useText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show, untrack } from "solid-js";
+import { actionToast } from "../../action-toast";
 import { useShowAgentSteps } from "../../agent-steps-preference";
 import { planItems, planTitle, replacedPlanIds } from "../../app-message-projection";
 import { useChatBubbleStyle } from "../../chat-bubble-style-preference";
@@ -143,6 +151,7 @@ import { desktopChatEventRoutinesApi } from "./routine-webhooks-api";
 import { ServerInstallChatCard } from "./ServerInstallChatCard";
 import { SettingLinkChatCard } from "./SettingLinkChatCard";
 import { SkillSuggestionChatCard, skillSuggestionOutcome } from "./SkillSuggestionChatCard";
+import { measureStickyDayFrame, type StickyDayFrame, StickyDayOverlay } from "./StickyDayOverlay";
 import { PENDING_SEND_ID_PREFIX, pendingSendRestorable, pendingSendRetrySafe } from "./stores/pending-send-store";
 import { createTurnSteps, SUBAGENT_SPAN_PREFIX } from "./turn-steps";
 import { useTurnTrace } from "./turn-trace";
@@ -337,6 +346,7 @@ export function ConversationTimeline() {
     shownSubagentId,
     toggleSubagentPanel,
     sideThreadOpen,
+    conversationPanelElement,
     messagePins,
     browserTakeoverResolution,
     typedPromptAnswersOf,
@@ -444,6 +454,62 @@ export function ConversationTimeline() {
     if (message.actionMarker) return;
     const pinned = messagePins.isPinned(undefined, message.id);
     return { pinned, onToggle: () => messagePins.set(undefined, message.id, !pinned) };
+  };
+  const [forwardState, setForwardState] = createSignal<{
+    message: AgentMessage;
+    sourceAgent: string;
+    sourceThread: string;
+  } | null>(null);
+  const forwardServer = () => ({
+    serverId: props.server?.id ?? "local",
+    serverName: props.server?.name ?? t("chat.forward.localServer"),
+  });
+  const openForward = (message: AgentMessage) => {
+    const sender = props.agents.find((agent) => agent.id === message.senderAgentId);
+    setForwardState({
+      message,
+      sourceAgent:
+        message.author === "you" ? t("chat.forward.you") : (sender?.name ?? props.agent?.name ?? t("chat.forward.you")),
+      sourceThread: channel ? channel.name() : t("chat.forward.mainChat"),
+    });
+  };
+  const forwardAction = (message: AgentMessage) => {
+    if (message.streaming || !message.body.trim() || message.id.startsWith(PENDING_SEND_ID_PREFIX)) return;
+    return () => openForward(message);
+  };
+  const forwardGroups = () => {
+    const server = forwardServer();
+    return forwardGroupsForServer(
+      server.serverId,
+      server.serverName,
+      props.agents,
+      props.agent?.id,
+      props.threads?.tasks ?? [],
+    );
+  };
+  const pickForward = async (selection: ForwardSelection) => {
+    const state = forwardState();
+    if (!state) return;
+    setForwardState(null);
+    const text = forwardedMessageText(
+      messageText(state.message),
+      t("chat.forward.attribution", {
+        agent: state.sourceAgent,
+        thread: state.sourceThread,
+        server: forwardServer().serverName,
+      }),
+    );
+    try {
+      if (selection.threadId !== undefined) {
+        const destination = props.threads?.side.thread(selection.threadId);
+        if (!destination || !(await destination.onSend(text, [], null))) throw new Error("forward target unreachable");
+      } else if (!sendCardMessage(text, { agentId: selection.agentId, serverId: selection.serverId })) {
+        throw new Error("forward target unreachable");
+      }
+      actionToast.success(t("chat.forward.sent"));
+    } catch {
+      actionToast.error(t("chat.forward.failed"));
+    }
   };
   const sendToChannelAction = (message: AgentMessage) => {
     const target = props.sendToChannel;
@@ -907,6 +973,38 @@ export function ConversationTimeline() {
     return rows.every((row) => shown.has(row.key)) ? rows : rows.filter((row) => shown.has(row.key));
   });
   let timelineScrollElement: HTMLDivElement | undefined;
+  const daySections = createMemo(() => {
+    const messages = timelineMessages();
+    const sections: Array<{ index: number; label: string }> = [];
+    let previousIso: string | undefined;
+    for (let index = 0; index < messages.length; index += 1) {
+      const currentIso = messages[index]?.createdAt;
+      if (!currentIso) continue;
+      const label = dayMarkerLabel(previousIso, currentIso, { format });
+      if (label !== null) sections.push({ index, label });
+      previousIso = currentIso;
+    }
+    return sections;
+  });
+  const [stickyDay, setStickyDay] = createSignal<string | null>(null);
+  const [stickyFrame, setStickyFrame] = createSignal<StickyDayFrame | null>(null);
+  const updateStickyDay = () => {
+    const scroller = timelineScrollElement;
+    const panel = conversationPanelElement();
+    if (!scroller || !panel) {
+      setStickyDay(null);
+      setStickyFrame(null);
+      return;
+    }
+    const label = stickyDayLabel({
+      covered: sideThreadOpen(),
+      scroller,
+      panel,
+      sections: daySections(),
+    });
+    setStickyDay(label);
+    setStickyFrame(label === null ? null : measureStickyDayFrame(panel, scroller));
+  };
   const runDock = createChatRunDock({
     rows: timelineMessages,
     routineTasks: () => (channel ? undefined : props.threads?.tasks),
@@ -1123,6 +1221,7 @@ export function ConversationTimeline() {
           updateUnreadDividerVisibility();
           replyJump.updateReturnVisibility();
           runDock.update();
+          updateStickyDay();
         }}
       >
         <ChatScrollRail {...rail.props} />
@@ -1974,6 +2073,7 @@ export function ConversationTimeline() {
                   readAloud: messageReadAloud(),
                   onMarkUnread: markUnreadAction(message() ?? initialMessage),
                   sendToChannel: sendToChannelAction(message() ?? initialMessage),
+                  onForward: forwardAction(message() ?? initialMessage),
                   onBranch: branchAction(message() ?? initialMessage),
                   branchDisabled: Boolean(props.activeTurnId),
                   pin: pinAction(message() ?? initialMessage),
@@ -2385,6 +2485,14 @@ export function ConversationTimeline() {
         onDelete={deleteMessage}
         onClose={() => setDeleteTargetId(null)}
       />
+      <ForwardMessageDialog
+        open={forwardState() !== null}
+        hasAttachments={(forwardState()?.message.attachments?.length ?? 0) > 0}
+        groups={forwardGroups()}
+        onPick={(selection) => void pickForward(selection)}
+        onClose={() => setForwardState(null)}
+      />
+      <StickyDayOverlay mount={conversationPanelElement()} label={stickyDay()} frame={stickyFrame()} />
     </>
   );
 }
