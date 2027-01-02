@@ -76,10 +76,12 @@ case "$STEP" in
       --member="serviceAccount:$SA" --role="projects/$PROJECT/roles/$ROLE" --condition=None
     ;;
   deploy)
+    # Use '^|^' as the gcloud env-var delimiter because OPS_INSTANCES is comma-separated
+    # (e.g. "openbot-vm,build-vm"), which otherwise breaks default comma parsing.
     run gcloud run deploy "$SERVICE" --project="$PROJECT" --region="$REGION" \
       --source=. --no-allow-unauthenticated \
       --service-account="$SA" --max-instances=1 --concurrency=1 --timeout=300 \
-      --set-env-vars="OPS_PROJECT=$PROJECT,OPS_ZONE=$ZONE,OPS_INSTANCE=$INSTANCE,OPS_INSTANCES=$INSTANCES,OPS_WRITE_ENABLED=false"
+      --set-env-vars="^|^OPS_PROJECT=$PROJECT|OPS_ZONE=$ZONE|OPS_INSTANCE=$INSTANCE|OPS_INSTANCES=$INSTANCES|OPS_WRITE_ENABLED=false"
     ;;
   grant)
     run gcloud run services add-iam-policy-binding "$SERVICE" --project="$PROJECT" --region="$REGION" \
