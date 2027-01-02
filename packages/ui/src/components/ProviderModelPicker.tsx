@@ -2,6 +2,7 @@ import { ProviderLogo } from "@openbot/brand";
 import type {
   AccountUsage,
   AccountUsageWindow,
+  AgentModelChoice,
   AgentModelId,
   AgentProviderId,
   AgentProviderStatus,
@@ -116,6 +117,7 @@ interface ProviderModelPickerProps {
   accountUsage?: AccountUsage | null | undefined;
   workspaceOnly?: boolean | undefined;
   foreignProvider?: ForeignProviderId | undefined;
+  excludedChoices?: readonly AgentModelChoice[] | undefined;
   confirmsSelection?: boolean | undefined;
   scope?: ProviderModelScope | undefined;
   onChange: (
@@ -999,7 +1001,18 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                   return id && id !== DEFAULT_PROVIDER_ACCOUNT_ID ? id : null;
                 };
                 const status = () => entryStatus(key);
-                const models = createMemo(() => pickerModels(entryModelOptions(key), props.customProviders));
+                const models = createMemo(() =>
+                  pickerModels(entryModelOptions(key), props.customProviders).filter(
+                    (model) =>
+                      !(props.excludedChoices ?? []).some(
+                        (choice) =>
+                          choice.provider === model.provider &&
+                          (choice.providerAccountId ?? DEFAULT_PROVIDER_ACCOUNT_ID) ===
+                            (accountId() ?? DEFAULT_PROVIDER_ACCOUNT_ID) &&
+                          (model.id === choice.model || model.variants.some((variant) => variant.id === choice.model)),
+                      ),
+                  ),
+                );
                 const endpointModelsElsewhere = () =>
                   provider !== CUSTOM_RAIL &&
                   railModelOptions(CUSTOM_RAIL).some((option) => option.provider === provider);
